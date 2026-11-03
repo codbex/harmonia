@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { classListStartsWith } from '../common/class-list';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
 export default function (Alpine) {
@@ -61,6 +62,9 @@ export default function (Alpine) {
 
   Alpine.directive('h-table-head', (el) => {
     const table = findAncestorState(Alpine, el, '_h_table');
+    if (!classListStartsWith(el.classList, 'whitespace-')) {
+      el.classList.add('whitespace-nowrap');
+    }
     el.classList.add(
       'text-foreground',
       '[&[data-hoverable=true]:hover]:bg-table-hover',
@@ -78,7 +82,6 @@ export default function (Alpine) {
       'text-left',
       'align-middle',
       'font-medium',
-      'whitespace-nowrap',
       '[&:has([role=checkbox])]:pr-0',
       '[&>[role=checkbox]]:flex',
       '[&>[role=checkbox]]:items-center',
@@ -98,12 +101,14 @@ export default function (Alpine) {
 
   Alpine.directive('h-table-cell', (el, _, { Alpine }) => {
     const table = findAncestorState(Alpine, el, '_h_table');
+    if (!classListStartsWith(el.classList, 'whitespace-')) {
+      el.classList.add('whitespace-nowrap');
+    }
     el.classList.add(
       'p-2',
       '[&:has([data-slot|=cell-input])]:p-0',
       '[&:has([data-slot=table-group-button])]:p-0',
       'align-middle',
-      'whitespace-nowrap',
       '[&:has([role=checkbox])]:pr-0',
       '[&>[role=checkbox]]:flex',
       '[&>[role=checkbox]]:items-center',

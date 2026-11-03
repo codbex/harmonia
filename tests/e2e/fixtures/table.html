@@ -393,5 +393,47 @@
         </table>
       </div>
     </div>
+
+    <div id="nowrap" x-h-table-container data-border="true" class="max-w-sm">
+      <table x-h-table>
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col">Item</th>
+            <th x-h-table-head scope="col">Qty</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell>A sentence-long item description, which is ordinary invoice data and should be allowed to wrap onto several lines</td>
+            <td x-h-table-cell>1</td>
+          </tr>
+          <tr x-h-table-row>
+            <td x-h-table-cell>Another item description that runs on for long enough to need more than one line in a narrow column</td>
+            <td x-h-table-cell>2</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="wrapping" x-h-table-container data-border="true" class="max-w-sm">
+      <table x-h-table>
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col">Item</th>
+            <th x-h-table-head scope="col">Qty</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell class="whitespace-normal">A sentence-long item description, which is ordinary invoice data and should be allowed to wrap onto several lines</td>
+            <td x-h-table-cell>1</td>
+          </tr>
+          <tr x-h-table-row>
+            <td x-h-table-cell class="whitespace-normal">Another item description that runs on for long enough to need more than one line in a narrow column</td>
+            <td x-h-table-cell>2</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </body>
 </html>

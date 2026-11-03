@@ -273,3 +273,23 @@ test('a bound data-border takes effect after initialisation', async ({ page }) =
   await settle(page);
   expect(await borderWidth()).toBe('0px');
 });
+
+test('a whitespace-normal cell wraps instead of widening the table', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const measure = (id) =>
+    page.locator(`#${id}`).evaluate((el) => {
+      const cell = el.querySelector('tbody [data-slot=table-cell]');
+      return {
+        whiteSpace: getComputedStyle(cell).whiteSpace,
+        rowHeight: cell.closest('tr').getBoundingClientRect().height,
+        overflows: el.scrollWidth > el.clientWidth,
+      };
+    });
+  const nowrap = await measure('nowrap');
+  const wrapping = await measure('wrapping');
+  expect(nowrap.whiteSpace).toBe('nowrap');
+  expect(nowrap.overflows).toBe(true);
+  expect(wrapping.whiteSpace).toBe('normal');
+  expect(wrapping.overflows).toBe(false);
+  expect(wrapping.rowHeight).toBeGreaterThan(nowrap.rowHeight);
+});

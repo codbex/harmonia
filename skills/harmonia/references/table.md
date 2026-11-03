@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use tables to present datasets, lists, or records where a clear relationship between rows and columns is important. Headers must be descriptive and for large datasets, consider features like sorting or filtering. Do NOT use tables for layout purposes.
 
+## Behavior
+
+A cell or header cell keeps its text on one line, so a long value widens its column and the container scrolls sideways. A `whitespace-` class on the cell replaces that default.
+
 ## Directives
 
 `x-h-table-container` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
@@ -291,6 +295,37 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
             <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
           </button>
         </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+### Wrapping cell text
+
+Put `whitespace-normal` on every cell of a column whose values are sentences, so the column wraps instead of widening the table.
+
+```html
+<div x-h-table-container data-border="true" class="max-w-sm">
+  <table x-h-table data-borders="rows">
+    <thead x-h-table-header>
+      <tr x-h-table-row>
+        <th x-h-table-head scope="col">Item</th>
+        <th x-h-table-head scope="col">Qty</th>
+      </tr>
+    </thead>
+    <tbody x-h-table-body>
+      <tr x-h-table-row>
+        <td x-h-table-cell class="whitespace-normal">Stainless steel hex bolts, M8 x 40 mm, pack of 50 with matching washers</td>
+        <td x-h-table-cell>3</td>
+      </tr>
+      <tr x-h-table-row>
+        <td x-h-table-cell class="whitespace-normal">Replacement filter cartridge for the workshop dust extractor, fine grade</td>
+        <td x-h-table-cell>1</td>
+      </tr>
+      <tr x-h-table-row>
+        <td x-h-table-cell class="whitespace-normal">Oak veneer panel, 2440 x 1220 mm, sanded on both faces and ready to finish</td>
+        <td x-h-table-cell>6</td>
       </tr>
     </tbody>
   </table>

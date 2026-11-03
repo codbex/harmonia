@@ -77,6 +77,7 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | tabular-nums        | Uses fixed-width figures so numbers align vertically (`font-variant-numeric: tabular-nums`). Useful for tables, timers, and amounts. |
 | truncate            | Combines `overflow: hidden`, `text-overflow: ellipsis`, and `white-space: nowrap` in one class.                                      |
 | align-middle        | Sets `vertical-align: middle`. Aligns an inline element to the middle of the surrounding text.                                       |
+| whitespace-normal   | Wraps text and collapses whitespace. Browser default (`white-space: normal`).                                                        |
 | whitespace-nowrap   | Prevents text from wrapping, equivalent to `white-space: nowrap`.                                                                    |
 | whitespace-pre      | Preserves whitespace and newlines. Text does not wrap (`white-space: pre`).                                                          |
 | whitespace-pre-wrap | Preserves whitespace and newlines. Text wraps normally (`white-space: pre-wrap`).                                                    |

@@ -114,7 +114,17 @@ describe('h-table-head', () => {
     expect(el.classList.contains('px-2')).toBe(true);
     expect(el.classList.contains('font-medium')).toBe(true);
     expect(el.classList.contains('text-left')).toBe(true);
+    expect(el.classList.contains('whitespace-nowrap')).toBe(true);
     expect(el.getAttribute('data-slot')).toBe('table-head');
+  });
+
+  it('keeps the author whitespace class instead of adding whitespace-nowrap', () => {
+    const el = document.createElement('th');
+    el.classList.add('whitespace-normal');
+    parentEl.appendChild(el);
+    mountDirective(tablePlugin, 'h-table-head', el);
+    expect(el.classList.contains('whitespace-nowrap')).toBe(false);
+    expect(el.classList.contains('whitespace-normal')).toBe(true);
   });
 
   it('applies the header data-bordered variant classes', () => {
@@ -166,6 +176,15 @@ describe('h-table-cell', () => {
     expect(el.classList.contains('align-middle')).toBe(true);
     expect(el.classList.contains('whitespace-nowrap')).toBe(true);
     expect(el.getAttribute('data-slot')).toBe('table-cell');
+  });
+
+  it('keeps the author whitespace class instead of adding whitespace-nowrap', () => {
+    const el = document.createElement('td');
+    el.classList.add('whitespace-normal');
+    parentEl.appendChild(el);
+    mountDirective(tablePlugin, 'h-table-cell', el);
+    expect(el.classList.contains('whitespace-nowrap')).toBe(false);
+    expect(el.classList.contains('whitespace-normal')).toBe(true);
   });
 
   it('drops the padding around a group button', () => {
