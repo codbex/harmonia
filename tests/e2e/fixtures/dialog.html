@@ -92,6 +92,38 @@
       </div>
     </div>
 
+    <div x-data="{ processing: false, payments: 0 }" @keydown.escape.window="processing = false">
+      <button id="pay" x-h-button @click="payments++; processing = true">Pay</button>
+      <p>Payments started: <span id="payments" x-text="payments"></span></p>
+
+      <div id="busy-overlay" x-h-dialog-overlay :data-open="processing">
+        <div id="busy-dialog" x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Processing the payment</h2>
+          </div>
+          <div x-h-dialog-content class="hbox items-center gap-2">
+            <span x-h-spinner></span>
+            <span>Please wait, this takes a few seconds.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showTerms: false }" @keydown.escape.window="showTerms = false">
+      <button id="terms-opener" x-h-button @click="showTerms = !showTerms">Show terms</button>
+
+      <div id="terms-overlay" x-h-dialog-overlay :data-open="showTerms">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Terms</h2>
+          </div>
+          <div x-h-dialog-content>
+            <p>Read the <a id="terms-link" href="#terms">terms and conditions</a> before you continue.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

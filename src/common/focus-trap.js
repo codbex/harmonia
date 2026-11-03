@@ -26,9 +26,10 @@ export function activeElement() {
  * directive is torn down.
  *
  * @param {Element} el element to contain focus within.
+ * @param {() => Element} [fallback] resolves the element that takes focus when nothing inside is focusable, which is the element itself by default.
  * @returns {{trap: () => void, release: () => void, dispose: () => void}} the trap controls.
  */
-export function focusTrap(el) {
+export function focusTrap(el, fallback = () => el) {
   // Whatever had focus when the element opened, so it can be handed back on
   // close instead of dropping the user at the top of the document.
   let opener = null;
@@ -37,10 +38,10 @@ export function focusTrap(el) {
     if (event.key !== 'Tab') return;
     const focusable = getFocusable(el);
     if (!focusable.length) {
-      // Nothing inside to hold focus, so the element itself does. It carries
-      // tabindex="-1", so it takes focus without becoming a tab stop.
+      // Nothing inside to hold focus, so the fallback is the element itself.
+      // It carries tabindex="-1", so it takes focus without becoming a tab stop.
       event.preventDefault();
-      el.focus();
+      fallback().focus();
       return;
     }
     const first = focusable[0];

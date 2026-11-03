@@ -317,6 +317,103 @@ describe('h-dialog-overlay focus containment', () => {
     expect(document.activeElement).toBe(last);
   });
 
+  it('starts on a link when that is all it has', async () => {
+    const link = document.createElement('a');
+    link.setAttribute('href', '#terms');
+    el.replaceChildren(link);
+    await open();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('starts on a select when that is all it has', async () => {
+    const select = document.createElement('select');
+    el.replaceChildren(select);
+    await open();
+    expect(document.activeElement).toBe(select);
+  });
+
+  it('starts on a widget with tabindex="0" when that is all it has', async () => {
+    const widget = document.createElement('div');
+    widget.setAttribute('tabindex', '0');
+    el.replaceChildren(widget);
+    await open();
+    expect(document.activeElement).toBe(widget);
+  });
+
+  // Plain buttons are a dialog's actions, so a widget in its content comes
+  // before them even when the header's close button is earlier in the DOM.
+  it('starts on a widget before a plain button', async () => {
+    const widget = document.createElement('div');
+    widget.setAttribute('tabindex', '0');
+    el.replaceChildren(last, widget);
+    await open();
+    expect(document.activeElement).toBe(widget);
+  });
+
+  it('starts on a select trigger before a plain button', async () => {
+    const trigger = document.createElement('button');
+    trigger.setAttribute('role', 'combobox');
+    el.replaceChildren(last, trigger);
+    await open();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('starts on a button before a link', async () => {
+    const link = document.createElement('a');
+    link.setAttribute('href', '#terms');
+    el.replaceChildren(link, last);
+    await open();
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('follows DOM order among fields', async () => {
+    const textarea = document.createElement('textarea');
+    el.prepend(textarea);
+    await open();
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('honours autofocus on a button', async () => {
+    last.setAttribute('autofocus', '');
+    await open();
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('skips a disabled button', async () => {
+    const link = document.createElement('a');
+    link.setAttribute('href', '#terms');
+    last.setAttribute('disabled', '');
+    el.replaceChildren(last, link);
+    await open();
+    expect(document.activeElement).toBe(link);
+  });
+
+  // A dialog that only shows progress has no field or button to land on. Left
+  // on the page, focus stayed on the opener, where Enter and Space started the
+  // action again behind the scrim.
+  it('takes focus on the dialog itself when it has nothing focusable inside', async () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('tabindex', '-1');
+    el.replaceChildren(dialog);
+    await open();
+    expect(document.activeElement).toBe(dialog);
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('brings Tab back to the dialog itself when it has nothing focusable inside', async () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('tabindex', '-1');
+    el.replaceChildren(dialog);
+    await open();
+    opener.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(dialog);
+  });
+
   // The overlay focuses a control of its own on open, so the opener has to be
   // recorded before that happens, or the dialog would hand focus back to itself.
   it('returns focus to the opener rather than the control it autofocused', async () => {
@@ -380,6 +477,16 @@ describe('h-dialog', () => {
   it('sets role="dialog"', () => {
     mountDirective(dialogPlugin, 'h-dialog', el);
     expect(el.getAttribute('role')).toBe('dialog');
+  });
+
+  it('sets aria-modal="true"', () => {
+    mountDirective(dialogPlugin, 'h-dialog', el);
+    expect(el.getAttribute('aria-modal')).toBe('true');
+  });
+
+  it('sets tabindex="-1"', () => {
+    mountDirective(dialogPlugin, 'h-dialog', el);
+    expect(el.getAttribute('tabindex')).toBe('-1');
   });
 
   it('sets data-slot="dialog"', () => {

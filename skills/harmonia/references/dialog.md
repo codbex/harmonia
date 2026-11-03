@@ -64,9 +64,9 @@ A border can be added on the header and footer by using the `border-t` and a `bo
 
 ## Accessibility
 
-When a dialog opens, focus moves to a control inside it. The focused element is either the first input/textarea, the first button or a control marked with `autofocus`. Fields that a component keeps behind its own interface are passed over, so an OTP in a dialog starts on its first cell rather than on the native field it hides.
+The dialog is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. When a dialog opens, focus moves to a control inside it. Focus goes to the control marked with `autofocus` if there is one. Otherwise it goes to the first field or widget in the tab order, such as an input, a select, a listbox or a rating, then to the first button, then to the first link. Fields that a component keeps behind its own interface are passed over, so an OTP in a dialog starts on its first cell rather than on the native field it hides. A dialog with nothing focusable inside, such as one that only shows progress, takes focus itself, so a screen reader announces its title and no key press reaches the page behind.
 
-While it is open the dialog keeps focus inside itself - `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought back in. Closing hands focus back to whatever had it when the dialog opened, so a keyboard user returns to the button they came from. A dialog with nothing focusable inside holds focus on the overlay itself.
+While it is open the dialog keeps focus inside itself - `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought back in. Closing hands focus back to whatever had it when the dialog opened, so a keyboard user returns to the button they came from.
 
 Because the surrounding component owns the open state, wire up your own dismissal, for example closing on `Esc`, to match your use case.
 

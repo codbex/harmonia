@@ -1,4 +1,5 @@
 import { focusTrap } from '../common/focus-trap';
+import { getFocusable } from '../common/focusable';
 import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
@@ -8,18 +9,26 @@ export default function (Alpine) {
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'dialog-overlay');
 
+    // The dialog inside, which takes focus when nothing in it is focusable. Looked up lazily, since the child directive initialises after the overlay.
+    const dialog = () => el.querySelector('[role="dialog"]') ?? el;
+
     // Tab and Shift+Tab cycle within the dialog rather than walking out into
     // the page behind it, which is inert to the eye but not to the keyboard.
-    const trap = focusTrap(el);
+    const trap = focusTrap(el, dialog);
 
     // The page behind it must not scroll.
     const scroll = scrollLock();
 
-    // Returns the controls of the given tag that the dialog may focus on open,
-    // skipping the ones a component has hidden behind its own UI. The OTP keeps
-    // such a field: aria-hidden and out of the tab order, so focus landing there
-    // would strand the user on a control they cannot see.
-    const candidates = (tag) => [...el.getElementsByTagName(tag)].filter((control) => control.getAttribute('aria-hidden') !== 'true' && !(control.getAttribute('tabindex') || '').startsWith('-'));
+    // What the dialog may focus on open - everything the page puts in the tab
+    // order, minus the controls a component keeps behind its own UI. The OTP and
+    // the select keep such a field: aria-hidden and out of the tab order, so
+    // focus landing there would strand the user on a control they cannot see.
+    const candidates = () => getFocusable(el).filter((control) => control.getAttribute('aria-hidden') !== 'true' && !(control.getAttribute('tabindex') || '').startsWith('-'));
+
+    // Plain buttons and links are a dialog's actions, so its fields and widgets come first.
+    // A form starts on its first field, not on the close button in its header.
+    // A button with a widget role, such as a select's combobox trigger, counts as a field.
+    const isAction = (control) => control.matches('button:not([role]), a[href], area[href]');
 
     // Guarded on the live state, not a class snapshot, so a late transitionend
     // from an abandoned close cannot hide an overlay reopened mid-fade.
@@ -51,33 +60,16 @@ export default function (Alpine) {
             el.classList.remove('*:scale-95', 'opacity-0');
           });
         }
-        const inputs = candidates('INPUT');
-        if (inputs.length) {
-          for (let i = 0; i < inputs.length; i++) {
-            if (inputs[i].autofocus) {
-              inputs[i].focus();
-              return;
-            }
-          }
-          inputs[0].focus();
-          return;
-        } else {
-          const textareas = candidates('TEXTAREA');
-          if (textareas.length) {
-            for (let i = 0; i < textareas.length; i++) {
-              if (textareas[i].autofocus) {
-                textareas[i].focus();
-                return;
-              }
-            }
-            textareas[0].focus();
-            return;
-          }
-        }
-        const buttons = el.getElementsByTagName('BUTTON');
-        if (buttons.length) {
-          buttons[0].focus();
-        }
+        const focusable = candidates();
+        const target =
+          focusable.find((control) => control.hasAttribute('autofocus')) ??
+          focusable.find((control) => !isAction(control)) ??
+          focusable.find((control) => control.matches('button')) ??
+          focusable[0] ??
+          // Nothing inside to land on, so the dialog itself takes focus.
+          // A screen reader announces its title, and focus left on the page would let Enter and Space reach the control that opened it behind the scrim.
+          dialog();
+        target.focus();
       } else {
         trap.release();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -105,6 +97,10 @@ export default function (Alpine) {
   Alpine.directive('h-dialog', (el, _, { cleanup }) => {
     el.classList.add('bg-background', 'fixed', 'z-50', 'vbox', 'w-full', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
     el.setAttribute('role', 'dialog');
+    // Always modal, so assistive technologies treat the page behind as inert too.
+    el.setAttribute('aria-modal', 'true');
+    // So the dialog can take focus itself when it has nothing focusable inside.
+    el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'dialog');
 
     // 'inset-0' gives the fullscreen surface a definite height, which the

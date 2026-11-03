@@ -68,6 +68,17 @@ describe('focusTrap', () => {
     expect(document.activeElement).toBe(el);
   });
 
+  it('hands focus to the fallback instead when one is given', () => {
+    const inner = document.createElement('div');
+    inner.setAttribute('tabindex', '-1');
+    el.replaceChildren(inner);
+    trap.dispose();
+    trap = focusTrap(el, () => inner);
+    trap.trap();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(inner);
+  });
+
   it('skips a disabled control when wrapping', () => {
     last.setAttribute('disabled', '');
     trap.trap();

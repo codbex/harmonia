@@ -49,6 +49,37 @@ test('closing returns focus to the opener', async ({ page }) => {
   expect(await activeId(page)).toBe('opener');
 });
 
+test('a dialog with nothing focusable takes focus itself, so Enter and Space no longer reach the opener', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#pay').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#busy-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('busy-dialog');
+
+  // Before the fix these two reached the Pay button behind the scrim.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#payments')).toHaveText('1');
+
+  // Tab has nowhere to go inside, so it stays on the dialog rather than the page.
+  await page.keyboard.press('Tab');
+  expect(await activeId(page)).toBe('busy-dialog');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#busy-overlay')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('pay');
+});
+
+test('a dialog whose only focusable content is a link starts on that link', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#terms-opener').click();
+  await expect(page.locator('#terms-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('terms-link');
+});
+
 test('reopening during the close transition still ends up open', async ({ page }) => {
   await gotoFixture(page, 'dialog');
   await openDialog(page);
