@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import calendarPlugin from '../../src/components/calendar.js';
-import { mountDirective } from '../test-utils.js';
+import { createMockAlpine, mountDirective } from '../test-utils.js';
 
 vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addListener: vi.fn(), removeListener: vi.fn() }));
 
@@ -893,6 +893,44 @@ describe('h-calendar', () => {
       const titleBtns = Array.from(el.querySelectorAll('button')).filter((b) => /\b\d{4}$/.test(b.getAttribute('aria-label') || ''));
       expect(titleBtns.length).toBe(12);
       expect(el.querySelectorAll('[role="grid"]').length).toBe(12);
+    });
+  });
+
+  describe('configuration updates', () => {
+    // Mount with a reactive config so an assignment re-runs the config effect.
+    function mountReactive(initial) {
+      const cfg = createMockAlpine().reactive({ value: initial });
+      mount('calConfig', { evaluateLater: () => (cb) => cb(cfg.value) });
+      return cfg;
+    }
+    const activeView = () => el.querySelector('ul li[data-active="true"]').textContent.trim();
+    const period = () => el.querySelector('h2').textContent;
+    const viewItem = (label) => Array.from(el.querySelectorAll('ul li')).find((i) => i.textContent.trim() === label);
+    const next = () => el.querySelector('button[aria-label="Next"]').click();
+
+    it('keeps the view the user switched to when the configuration repeats the same view', () => {
+      const cfg = mountReactive({ view: 'month', date: '2026-06-18', events: [] });
+      viewItem('Week').click();
+      expect(activeView()).toBe('Week');
+      cfg.value = { view: 'month', date: '2026-06-18', events: [{ title: 'Loaded event', start: '2026-06-18', allDay: true }] };
+      expect(activeView()).toBe('Week');
+      expect(el.textContent).toContain('Loaded event');
+    });
+
+    it('keeps the period the user navigated to when the configuration repeats the same date', () => {
+      const cfg = mountReactive({ view: 'month', date: '2026-06-18' });
+      next();
+      expect(period()).toBe('July 2026');
+      cfg.value = { view: 'month', date: '2026-06-18', events: [] };
+      expect(period()).toBe('July 2026');
+    });
+
+    it('switches the view and moves the period when view or date changes', () => {
+      const cfg = mountReactive({ view: 'month', date: '2026-06-18' });
+      next();
+      cfg.value = { view: 'year', date: '2024-03-01' };
+      expect(activeView()).toBe('Year');
+      expect(period()).toBe('2024');
     });
   });
 });

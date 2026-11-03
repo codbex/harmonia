@@ -74,6 +74,9 @@ export default function (Alpine) {
     let dragStep = 15;
     // Set when a drag just completed so the click that follows it does not fire event-click.
     let suppressClick = false;
+    // The last `view` and `date` the configuration applied.
+    let appliedView = null;
+    let appliedDate = null;
 
     el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden');
     el.setAttribute('data-slot', 'calendar');
@@ -587,15 +590,18 @@ export default function (Alpine) {
         viewSwitcher.classList.toggle('hidden', !showViewSwitcher);
       }
       events = (config.events || []).map(normalizeEvent);
-      if (config.view && ['month', 'week', 'day', 'year'].includes(config.view)) view = config.view;
-      if (config.date) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(config.date);
-        if (m) {
-          focusDate = new Date(+m[1], +m[2] - 1, +m[3]);
-          focusDate.setHours(0, 0, 0, 0);
-        }
+      // Only a new `view` or `date` moves the calendar, so a configuration that repeats them (an events reload) keeps the view and period the user chose.
+      if (config.view !== appliedView && ['month', 'week', 'day', 'year'].includes(config.view)) {
+        appliedView = config.view;
+        view = config.view;
       }
-      focusedDay = new Date(focusDate);
+      const m = config.date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(config.date) : null;
+      if (m && m[0] !== appliedDate) {
+        appliedDate = m[0];
+        focusDate = new Date(+m[1], +m[2] - 1, +m[3]);
+        focusDate.setHours(0, 0, 0, 0);
+        focusedDay = new Date(focusDate);
+      }
       render();
     }
 
