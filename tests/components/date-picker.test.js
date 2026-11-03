@@ -530,6 +530,63 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('refuses a typed day that does not exist in its month (de-DE "31.02.2026")', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '31.02.2026',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'de-DE' }) });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    inputChangeHandler();
+
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(modelSet).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it('refuses a model day that does not exist in its month', () => {
+    const wrapper = document.createElement('div');
+    const input = {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    calEl.setAttribute('x-model', 'd');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const store = createMockAlpine().reactive({ value: '2026-02-31' });
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => store.value, set: (v) => (store.value = v) }, configurable: true });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' }, { evaluateLater: () => (cb) => cb(store.value) });
+
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    consoleSpy.mockRestore();
+  });
+
   it('does not error when a calendar day click fires a synthetic change event (ar-SA)', () => {
     // Regression: dayClick -> modelChange(true) -> onSelectionChanged fires synthetic change on input.
     // onInputChange must skip non-trusted events (isTrusted: false) to avoid parsing errors.

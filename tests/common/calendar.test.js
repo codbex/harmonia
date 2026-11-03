@@ -110,6 +110,10 @@ describe('parseDateValue', () => {
     const d = parseDateValue('June 19, 2026');
     expect(d.getMonth()).toBe(5);
   });
+
+  it('returns an invalid date for an ISO day that does not exist', () => {
+    expect(isNaN(parseDateValue('2026-02-31'))).toBe(true);
+  });
 });
 
 describe('sameDay', () => {

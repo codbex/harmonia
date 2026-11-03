@@ -38,6 +38,10 @@ describe('toDate', () => {
     expect(d.getHours()).toBe(14);
     expect(d.getMinutes()).toBe(30);
   });
+
+  it('returns an invalid date for an ISO day that does not exist', () => {
+    expect(isNaN(toDate('2026-02-31'))).toBe(true);
+  });
 });
 
 describe('createDateFormatter', () => {
@@ -117,6 +121,22 @@ describe('createDateFormatter', () => {
     const { start, end } = f.parseRange('6/1/2026 - 6/5/2026');
     expect(start.getDate()).toBe(1);
     expect(end.getDate()).toBe(5);
+  });
+
+  it('refuses a day that does not exist in its month', () => {
+    const f = createDateFormatter({ locale: 'en-US' });
+    // A rolled-over date must come back invalid, not fall through to the
+    // browser's own parsing, which reads 2/31/2026 as 3 March.
+    for (const value of ['2/31/2026', '4/31/2026', '2/29/2026', '13/1/2026', '6/0/2026', '2026-02-31']) {
+      expect(isNaN(f.parse(value)), value).toBe(true);
+    }
+    expect(isNaN(f.parseRange('2/31/2026 - 3/5/2026').start)).toBe(true);
+    const leap = f.parse('2/29/2024');
+    expect(leap.getFullYear()).toBe(2024);
+    expect(leap.getMonth()).toBe(1);
+    expect(leap.getDate()).toBe(29);
+    expect(isNaN(createDateFormatter({ locale: 'de-DE' }).parse('31.02.2026'))).toBe(true);
+    expect(isNaN(createDateFormatter({ locale: 'en-US', order: 'DMY', delimiter: '.' }).parse('31.02.2026'))).toBe(true);
   });
 });
 

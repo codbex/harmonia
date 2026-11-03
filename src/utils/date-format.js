@@ -45,9 +45,16 @@ function placeholderTokens(locale, parts) {
   return tokens;
 }
 
+// A date built from fields is real only when every field survives the Date
+// constructor, which otherwise rolls 31 February over into March.
+export function dateFromFields(year, month, day) {
+  const d = new Date(year, month - 1, day);
+  return d.getMonth() === month - 1 && d.getDate() === day ? d : new Date(NaN);
+}
+
 function isoDateToParts(value) {
   const iso = ISO_DATE.exec(value);
-  return iso ? new Date(parseInt(iso[1]), parseInt(iso[2]) - 1, parseInt(iso[3])) : null;
+  return iso ? dateFromFields(parseInt(iso[1]), parseInt(iso[2]), parseInt(iso[3])) : null;
 }
 
 // A parsed `Date` is usable only when it is a real, non-`NaN` date. Shared by
@@ -202,7 +209,7 @@ export function createDateFormatter(config = {}) {
           fields[field] = parseInt(match[i + 1]);
         });
         const year = fields.year < 100 ? 2000 + fields.year : fields.year;
-        return new Date(year, fields.month - 1, fields.day);
+        return dateFromFields(year, fields.month, fields.day);
       }
     }
     return new Date(value);

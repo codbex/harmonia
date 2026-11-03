@@ -1,4 +1,4 @@
-import { createDateFormatter } from '../utils/date-format';
+import { createDateFormatter, dateFromFields } from '../utils/date-format';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, createSvg } from './icons';
@@ -14,7 +14,7 @@ export function toDateString(d) {
 export function parseDateValue(value) {
   const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (isoDate) {
-    return new Date(parseInt(isoDate[1]), parseInt(isoDate[2]) - 1, parseInt(isoDate[3]));
+    return dateFromFields(parseInt(isoDate[1]), parseInt(isoDate[2]), parseInt(isoDate[3]));
   }
   return new Date(value);
 }
