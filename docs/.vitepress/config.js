@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress';
-import { version } from '../../package.json';
+import pkg from '../../package.json' with { type: 'json' };
 
+const { version } = pkg;
 const basePath = '/harmonia/'; // Also in component-container.js
 const siteUrl = 'https://codbex.com/harmonia/';
 

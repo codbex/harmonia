@@ -119,6 +119,12 @@ describe('h-field', () => {
     expect(el.classList.contains('vbox')).toBe(true);
   });
 
+  it('gives every child its full width except a checkbox, radio or switch', () => {
+    mountDirective(fieldsetPlugin, 'h-field', el);
+    expect(el.classList.contains('[&>*:not([data-slot=checkbox],[data-slot=radio],[data-slot=switch])]:w-full')).toBe(true);
+    expect(el.classList.contains('[&>*]:w-full')).toBe(false);
+  });
+
   it('applies horizontal layout when data-orientation="horizontal"', () => {
     el.setAttribute('data-orientation', 'horizontal');
     mountDirective(fieldsetPlugin, 'h-field', el);
@@ -141,6 +147,7 @@ describe('h-field', () => {
     mountDirective(fieldsetPlugin, 'h-field', el);
     expect(el.classList.contains('vbox')).toBe(true);
     expect(el.classList.contains('@md/field-group:flex-row')).toBe(true);
+    expect(el.classList.contains('[&>*:not([data-slot=field-label],[data-slot=checkbox],[data-slot=radio],[data-slot=switch])]:w-full')).toBe(true);
   });
 
   it('switches to a grid at @md when a responsive field has an error or description child', () => {

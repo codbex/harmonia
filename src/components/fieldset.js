@@ -44,7 +44,7 @@ export default function (Alpine) {
       case 'responsive':
         el.classList.add(
           'vbox',
-          '[&>*:not([data-slot=field-label])]:w-full',
+          '[&>*:not([data-slot=field-label],[data-slot=checkbox],[data-slot=radio],[data-slot=switch])]:w-full',
           '[&>.sr-only]:w-auto',
           '@md/field-group:flex-row',
           '@md/field-group:items-center',
@@ -61,7 +61,7 @@ export default function (Alpine) {
         );
         break;
       default:
-        el.classList.add('vbox', '[&>*]:w-full', '[&>.sr-only]:w-auto');
+        el.classList.add('vbox', '[&>*:not([data-slot=checkbox],[data-slot=radio],[data-slot=switch])]:w-full', '[&>.sr-only]:w-auto');
     }
     el.setAttribute('role', 'group');
     el.setAttribute('data-slot', 'field');

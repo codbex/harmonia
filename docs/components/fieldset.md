@@ -31,10 +31,10 @@ x-h-field-error
 
 #### x-h-field
 
-| Attribute        | Values                                       | Required | Description                                                               |
-| ---------------- | -------------------------------------------- | -------- | ------------------------------------------------------------------------- |
-| data-disabled    | boolean                                      | false    | Applies a disabled style to the field and label. Does NOT disable inputs. |
-| data-orientation | `vertical`<br/>`horizontal`<br/>`responsive` | false    | Changes the alignment of the label and input.                             |
+| Attribute        | Values                                       | Required | Description                                                                                                                                                      |
+| ---------------- | -------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-disabled    | boolean                                      | false    | Applies a disabled style to the field and label. Does NOT disable inputs.                                                                                        |
+| data-orientation | `vertical`<br/>`horizontal`<br/>`responsive` | false    | Changes the alignment of the label and input. A vertical field gives every control its full width, except a checkbox, radio or switch, which keeps its own size. |
 
 #### x-h-field-description
 

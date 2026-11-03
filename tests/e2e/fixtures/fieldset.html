@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>fieldset fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="vbox w-xs gap-4">
+      <div x-h-field id="vertical-checkbox">
+        <span x-h-checkbox id="checkbox">
+          <input type="checkbox" id="checkbox-input" />
+        </span>
+        <label x-h-label for="checkbox-input">Urgent</label>
+      </div>
+      <div x-h-field id="vertical-radio">
+        <span x-h-radio id="radio">
+          <input type="radio" name="plan" id="radio-input" />
+        </span>
+        <label x-h-label for="radio-input">Pro</label>
+      </div>
+      <div x-h-field id="vertical-switch">
+        <span x-h-switch id="switch">
+          <input type="checkbox" id="switch-input" />
+        </span>
+        <label x-h-label for="switch-input">Notifications</label>
+      </div>
+      <div x-h-field id="vertical-input">
+        <label x-h-label for="text">Name</label>
+        <input x-h-input id="text" />
+      </div>
+      <div x-h-field-group id="responsive">
+        <div x-h-field data-orientation="responsive">
+          <span x-h-checkbox id="responsive-checkbox">
+            <input type="checkbox" id="responsive-checkbox-input" />
+          </span>
+          <label x-h-label for="responsive-checkbox-input">Urgent</label>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
