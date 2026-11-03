@@ -375,5 +375,23 @@
         </tbody>
       </table>
     </div>
+
+    <div x-data="{ bordered: false }" class="max-w-md">
+      <button id="toggle-border" x-h-button @click="bordered = !bordered">Toggle border</button>
+      <div id="toggled" x-h-table-container :data-border="bordered">
+        <table x-h-table>
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th x-h-table-head scope="col">A</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <tr x-h-table-row>
+              <td x-h-table-cell>1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </body>
 </html>

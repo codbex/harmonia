@@ -258,3 +258,18 @@ test('a select list inside a table container opens in full', async ({ page }) =>
   });
   expect(result).toEqual({ tallerThanContainer: true, bottomPainted: true });
 });
+
+test('a bound data-border takes effect after initialisation', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#toggled');
+  const borderWidth = () => container.evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(await borderWidth()).toBe('0px');
+
+  await page.locator('#toggle-border').click();
+  await settle(page);
+  expect(await borderWidth()).toBe('1px');
+
+  await page.locator('#toggle-border').click();
+  await settle(page);
+  expect(await borderWidth()).toBe('0px');
+});

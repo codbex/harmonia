@@ -21,9 +21,7 @@ export default function (Alpine) {
     }
     el.setAttribute('data-slot', 'table-container');
 
-    if (el.getAttribute('data-border') === 'true') {
-      el.classList.add('border', 'rounded-md');
-    }
+    el.classList.add('data-[border=true]:border', 'data-[border=true]:rounded-md');
   });
 
   Alpine.directive('h-table', (el) => {

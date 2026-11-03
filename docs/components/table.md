@@ -30,9 +30,9 @@ x-h-table-footer
 
 #### x-h-table-container
 
-| Attribute   | Type    | Required | Description                 |
-| ----------- | ------- | -------- | --------------------------- |
-| data-border | boolean | false    | Adds a border to the table. |
+| Attribute   | Type    | Required | Description                           |
+| ----------- | ------- | -------- | ------------------------------------- |
+| data-border | boolean | false    | Adds a border to the table. Reactive. |
 
 #### x-h-table
 

@@ -27,12 +27,11 @@ describe('h-table-container', () => {
     expect(el.classList.contains('[&_tbody_tr_th[data-slot|=table]]:left-0')).toBe(false);
   });
 
-  it('adds border classes when data-border=true', () => {
+  it('draws the border from the live data-border attribute', () => {
     const el = document.createElement('div');
-    el.setAttribute('data-border', 'true');
     mountDirective(tablePlugin, 'h-table-container', el, { modifiers: [] });
-    expect(el.classList.contains('border')).toBe(true);
-    expect(el.classList.contains('rounded-md')).toBe(true);
+    expect(el.classList.contains('data-[border=true]:border')).toBe(true);
+    expect(el.classList.contains('data-[border=true]:rounded-md')).toBe(true);
   });
 });
 
