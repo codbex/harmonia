@@ -32,7 +32,6 @@ export default function (Alpine) {
           'items-center',
           '[&>[data-slot=field-label]]:flex-auto',
           'has-[>[data-slot=field-content]]:items-start',
-          'has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
           'has-[>[data-slot=field-error]]:grid',
           'has-[>[data-slot=field-description]]:grid',
           'has-[>[data-slot=field-error]]:grid-cols-[auto_1fr]',
@@ -51,7 +50,6 @@ export default function (Alpine) {
           '@md/field-group:[&>*]:w-auto',
           '@md/field-group:[&>[data-slot=field-label]]:flex-auto',
           '@md/field-group:has-[>[data-slot=field-content]]:items-start',
-          '@md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
           '@md/field-group:has-[>[data-slot=field-error]]:grid',
           '@md/field-group:has-[>[data-slot=field-description]]:grid',
           '@md/field-group:has-[>[data-slot=field-error]]:grid-cols-[auto_1fr]',
@@ -72,6 +70,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'field-content');
   });
 
+  // Deprecated in 3.8.0. Remove this directive in the next major version (4.0.0).
   Alpine.directive('h-field-title', (el) => {
     el.classList.add('flex', 'w-fit', 'items-center', 'gap-2', 'text-sm', 'leading-snug', 'font-medium', 'group-data-[disabled=true]/field:opacity-disabled');
     el.setAttribute('data-slot', 'field-title');

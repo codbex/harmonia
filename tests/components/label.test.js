@@ -59,18 +59,6 @@ describe('h-label', () => {
     expect(el.classList.contains('leading-snug')).toBe(true);
   });
 
-  it('adds nested field wrapping classes inside a field element', () => {
-    const parent = document.createElement('div');
-    parent.setAttribute('data-slot', 'field');
-    parent.appendChild(el);
-    document.body.appendChild(parent);
-    mountDirective(labelPlugin, 'h-label', el);
-    expect(el.classList.contains('has-[>[data-slot=field]]:w-full')).toBe(true);
-    expect(el.classList.contains('has-[>[data-slot=field]]:flex-col')).toBe(true);
-    expect(el.classList.contains('has-[>[data-slot=field]]:rounded-md')).toBe(true);
-    expect(el.classList.contains('has-[>[data-slot=field]]:border')).toBe(true);
-  });
-
   it('does not set data-slot="field-label" without field modifier', () => {
     mountDirective(labelPlugin, 'h-label', el);
     expect(el.getAttribute('data-slot')).not.toBe('field-label');

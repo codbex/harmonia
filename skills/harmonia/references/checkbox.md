@@ -89,6 +89,22 @@ By default this control shows native-constraint errors (for example `required`) 
 </div>
 ```
 
+### Selectable tile
+
+A `<label x-h-tile>` wrapping the checkbox makes the whole tile the control. See the Tile page for groups of selectable tiles.
+
+```html
+<label x-h-tile>
+  <span x-h-checkbox>
+    <input type="checkbox" />
+  </span>
+  <div x-h-tile-content>
+    <div x-h-tile-title>Email</div>
+    <p x-h-tile-description>News and product updates</p>
+  </div>
+</label>
+```
+
 Full docs: https://www.codbex.com/harmonia/components/checkbox.html
 
 ## Notes

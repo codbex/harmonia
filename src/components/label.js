@@ -23,18 +23,7 @@ export default function (Alpine) {
       'data-[indicator=end]:[[data-slot=field]:not(:has([required]))_&]:after:hidden'
     );
     if (Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'field')) {
-      el.classList.add(
-        'group/field-label',
-        'peer/field-label',
-        'w-fit',
-        'leading-snug',
-        'group-data-[disabled=true]/field:opacity-disabled',
-        'has-[>[data-slot=field]]:w-full',
-        'has-[>[data-slot=field]]:flex-col',
-        'has-[>[data-slot=field]]:rounded-md',
-        'has-[>[data-slot=field]]:border',
-        '[&>[data-slot=field]]:p-4'
-      );
+      el.classList.add('group/field-label', 'peer/field-label', 'w-fit', 'leading-snug', 'group-data-[disabled=true]/field:opacity-disabled');
       el.setAttribute('data-slot', 'field-label');
     } else {
       el.classList.add('leading-none');

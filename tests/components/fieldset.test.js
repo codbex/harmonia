@@ -159,6 +159,19 @@ describe('h-field', () => {
     expect(el.classList.contains('@md/field-group:[&>[data-slot=field-description]]:col-start-2')).toBe(true);
   });
 
+  it('aligns a control with the top of its field content without a nudge', () => {
+    el.setAttribute('data-orientation', 'horizontal');
+    mountDirective(fieldsetPlugin, 'h-field', el);
+    expect(el.classList.contains('has-[>[data-slot=field-content]]:items-start')).toBe(true);
+    expect([...el.classList].some((cls) => cls.includes('mt-px'))).toBe(false);
+
+    const responsive = document.createElement('div');
+    responsive.setAttribute('data-orientation', 'responsive');
+    mountDirective(fieldsetPlugin, 'h-field', responsive);
+    expect(responsive.classList.contains('@md/field-group:has-[>[data-slot=field-content]]:items-start')).toBe(true);
+    expect([...responsive.classList].some((cls) => cls.includes('mt-px'))).toBe(false);
+  });
+
   it('defers native-constraint text-negative to :user-invalid with an immediate opt-in', () => {
     mountDirective(fieldsetPlugin, 'h-field', el);
     expect(el.classList.contains('has-[input:user-invalid]:text-negative')).toBe(true);

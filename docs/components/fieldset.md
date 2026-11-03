@@ -6,6 +6,14 @@ A container that groups related form elements, including labels, controls, and h
 
 Use fieldsets to logically group related inputs, such as multiple options within a survey or sections of a settings form. Each fieldset should include a descriptive legend or label to maintain accessibility and provide context for users navigating the form.
 
+## Behavior
+
+A field stacks its label above its control. With `data-orientation="horizontal"` the label and the control sit side by side, and `responsive` switches from stacked to side by side once the field group is wide enough.
+
+`x-h-field-content` groups a label and a description in a column beside a checkbox, radio or switch in a horizontal field. Put the control before it for a consent line, or after it for a settings row where the switch sits at the end. A horizontal field with field content aligns the control with the first line of the label instead of centering it on the whole block.
+
+A choice where the whole box is the control is a selectable [tile](/components/tile#selectable), a `<label x-h-tile>` wrapping one checkbox or radio, not a field.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -22,6 +30,10 @@ x-h-field-error
 ```
 
 ### Attributes
+
+::: warning
+`x-h-field-title` is deprecated and will be removed in the next major version.
+:::
 
 #### x-h-field-group
 
@@ -71,16 +83,16 @@ This affects only native constraint validation (`:invalid`). Setting `aria-inval
 
 ### Data Slots
 
-| Slot                | Element                 |
-| ------------------- | ----------------------- |
-| `fieldset`          | `x-h-fieldset`          |
-| `legend`            | `x-h-legend`            |
-| `field-group`       | `x-h-field-group`       |
-| `field`             | `x-h-field`             |
-| `field-content`     | `x-h-field-content`     |
-| `field-title`       | `x-h-field-title`       |
-| `field-description` | `x-h-field-description` |
-| `field-error`       | `x-h-field-error`       |
+| Slot                | Element                        |
+| ------------------- | ------------------------------ |
+| `fieldset`          | `x-h-fieldset`                 |
+| `legend`            | `x-h-legend`                   |
+| `field-group`       | `x-h-field-group`              |
+| `field`             | `x-h-field`                    |
+| `field-content`     | `x-h-field-content`            |
+| `field-title`       | `x-h-field-title` (deprecated) |
+| `field-description` | `x-h-field-description`        |
+| `field-error`       | `x-h-field-error`              |
 
 ## Examples
 
@@ -419,6 +431,84 @@ Set `data-type` on a field group that contains only checkboxes or only radios to
     </div>
   </fieldset>
 </form>
+```
+
+</LiveExample>
+
+### Checkbox with a description
+
+<LiveExample>
+
+```html
+<form>
+  <fieldset x-h-fieldset>
+    <div x-h-field-group>
+      <div x-h-field data-orientation="horizontal">
+        <span x-h-checkbox>
+          <input type="checkbox" id="termsCheckbox" />
+        </span>
+        <div x-h-field-content>
+          <label x-h-label for="termsCheckbox">Accept the terms and conditions</label>
+          <p x-h-field-description>By checking this box you agree to the terms of service and the privacy policy.</p>
+        </div>
+      </div>
+    </div>
+  </fieldset>
+</form>
+```
+
+</LiveExample>
+
+### Switch with a description
+
+<LiveExample>
+
+```html
+<form>
+  <fieldset x-h-fieldset>
+    <legend x-h-legend>Security</legend>
+    <div x-h-field-group>
+      <div x-h-field data-orientation="horizontal">
+        <div x-h-field-content>
+          <label x-h-label for="mfaSwitch">Multi-factor authentication</label>
+          <p x-h-field-description>Ask for a code from the authenticator app at every sign-in.</p>
+        </div>
+        <span x-h-switch>
+          <input type="checkbox" id="mfaSwitch" checked />
+        </span>
+      </div>
+      <div x-h-field data-orientation="horizontal">
+        <div x-h-field-content>
+          <label x-h-label for="alertsSwitch">Sign-in alerts</label>
+          <p x-h-field-description>Send an email when a new device signs in.</p>
+        </div>
+        <span x-h-switch>
+          <input type="checkbox" id="alertsSwitch" />
+        </span>
+      </div>
+    </div>
+  </fieldset>
+</form>
+```
+
+</LiveExample>
+
+### Selectable tile
+
+A choice where the whole box is the control is a selectable tile. The [Tile](/components/tile#selectable) page shows checkbox and radio groups of them.
+
+<LiveExample>
+
+```html
+<label x-h-tile>
+  <span x-h-checkbox>
+    <input type="checkbox" />
+  </span>
+  <div x-h-tile-content>
+    <div x-h-tile-title>Same as billing address</div>
+    <p x-h-tile-description>Click anywhere on the tile to check it</p>
+  </div>
+</label>
 ```
 
 </LiveExample>
