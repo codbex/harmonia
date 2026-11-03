@@ -561,6 +561,68 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('refuses a typed date that does not match the display format (de-DE "06/09/2026")', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '06/09/2026',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'de-DE' }) });
+
+    // The browser's own parser would read this as 9 June and write it to the model.
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    inputChangeHandler();
+
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(modelSet).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it('parses manual input typed without the locale suffix (bg-BG "07.06.1990")', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '07.06.1990',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'bg-BG' }) });
+
+    const consoleSpy = vi.spyOn(console, 'error');
+    inputChangeHandler();
+
+    expect(consoleSpy).not.toHaveBeenCalled();
+    expect(modelSet).toHaveBeenCalledWith('1990-06-07');
+    consoleSpy.mockRestore();
+  });
+
   it('refuses a model day that does not exist in its month', () => {
     const wrapper = document.createElement('div');
     const input = {

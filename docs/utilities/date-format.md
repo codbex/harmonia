@@ -144,7 +144,7 @@ Use `$dateFormat` when you need a formatted date inside an expression rather tha
 
 ### Parse input with the magic factory
 
-`$dateFormat.with(config)` returns a reusable formatter, so you can format a date and parse the string back into a `Date`.
+`$dateFormat.with(config)` returns a reusable formatter, so you can format a date and parse the string back into a `Date`. `parse` accepts the display format, with the locale's own text around the date and the spaces of its separators left out, or an ISO `YYYY-MM-DD` date, and returns an invalid `Date` for anything else. A format that writes the month as a word is parsed by the browser's `Date` constructor instead.
 
 <LiveExample>
 

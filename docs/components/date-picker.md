@@ -125,7 +125,7 @@ By default the input displays the date using the user's locale. To customise it,
 </div>
 ```
 
-Manual input typed by the user is parsed using the configured display format. For formats where the month appears as a word rather than a number, parsing falls back to the browser's native `Date` constructor.
+Manual input typed by the user is parsed using the configured display format, and an ISO `YYYY-MM-DD` date is accepted as well. The locale's own text around the date, such as the ` г.` after a `bg-BG` date, and the spaces of its separators may be left out. A value in neither form is refused as not a valid date and the model is left as it was. For formats where the month appears as a word rather than a number, parsing falls back to the browser's native `Date` constructor.
 
 ### Range selection
 

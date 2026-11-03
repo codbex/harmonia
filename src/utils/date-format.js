@@ -146,9 +146,12 @@ export function createDateFormatter(config = {}) {
 
     if (order === undefined && delimiter === undefined) {
       // Default: iterate all parts so locale prefix/suffix literals are included in the regex.
+      const fieldIndexes = parts.flatMap((p, i) => (p.type === 'year' || p.type === 'month' || p.type === 'day' ? [i] : []));
+      const first = fieldIndexes[0];
+      const last = fieldIndexes[fieldIndexes.length - 1];
       let regexStr = '^';
       const fieldOrder = [];
-      for (const part of parts) {
+      for (const [i, part] of parts.entries()) {
         if (part.type === 'year') {
           regexStr += '(\\d{2,4})';
           fieldOrder.push('year');
@@ -160,7 +163,10 @@ export function createDateFormatter(config = {}) {
           fieldOrder.push('day');
         } else if (part.type === 'literal') {
           const normalized = part.value.replace(BIDI_MARKS, '').replace(ODD_SPACES, ' ');
-          if (normalized) regexStr += normalized.replace(REGEX_SPECIALS, '\\$&');
+          if (!normalized) continue;
+          // People type the fields and their separators, not a locale's prefix or suffix (the bg-BG " г.") nor the spaces of a "18. 6. 2027".
+          const escaped = normalized.replace(REGEX_SPECIALS, '\\$&').replace(/ /g, '\\s*');
+          regexStr += i < first || i > last ? `(?:${escaped})?` : escaped;
         }
       }
       inputParser = fieldOrder.length === 3 ? { regex: new RegExp(regexStr + '$'), fieldOrder } : null;
@@ -197,11 +203,11 @@ export function createDateFormatter(config = {}) {
   }
 
   function parse(value) {
-    const iso = isoDateToParts(value);
+    const text = String(value).replace(BIDI_MARKS, '').replace(ODD_SPACES, ' ').trim();
+    const iso = isoDateToParts(text);
     if (iso) return iso;
     if (inputParser) {
-      let normalized = digitNormalizer ? digitNormalizer(value) : value;
-      normalized = normalized.replace(BIDI_MARKS, '').replace(ODD_SPACES, ' ');
+      const normalized = digitNormalizer ? digitNormalizer(text) : text;
       const match = inputParser.regex.exec(normalized);
       if (match) {
         const fields = {};
@@ -211,6 +217,9 @@ export function createDateFormatter(config = {}) {
         const year = fields.year < 100 ? 2000 + fields.year : fields.year;
         return dateFromFields(year, fields.month, fields.day);
       }
+      // A value in neither the display format nor ISO is refused rather than handed
+      // to the browser, which reads a day-first 06/09/2026 month first.
+      return new Date(NaN);
     }
     return new Date(value);
   }

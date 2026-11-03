@@ -138,6 +138,52 @@ describe('createDateFormatter', () => {
     expect(isNaN(createDateFormatter({ locale: 'de-DE' }).parse('31.02.2026'))).toBe(true);
     expect(isNaN(createDateFormatter({ locale: 'en-US', order: 'DMY', delimiter: '.' }).parse('31.02.2026'))).toBe(true);
   });
+
+  // Year, zero-based month and day of a parsed date, for compact assertions.
+  const ymd = (d) => [d.getFullYear(), d.getMonth(), d.getDate()];
+
+  it('refuses a value that does not match the display format', () => {
+    // The browser's own parser reads a day-first 06/09/2026 as 9 June, so a
+    // value in neither the display format nor ISO must come back invalid.
+    const de = createDateFormatter({ locale: 'de-DE' });
+    expect(isNaN(de.parse('06/09/2026'))).toBe(true);
+    expect(isNaN(de.parseRange('06/09/2026 - 07/09/2026').start)).toBe(true);
+    expect(ymd(de.parse('2026-09-06'))).toEqual([2026, 8, 6]);
+    const us = createDateFormatter({ locale: 'en-US' });
+    for (const value of ['6-9-2026', 'June 9, 2026', '9.6.2026']) {
+      expect(isNaN(us.parse(value)), value).toBe(true);
+    }
+    expect(isNaN(createDateFormatter({ locale: 'en-US', order: 'DMY', delimiter: '.' }).parse('06/09/2026'))).toBe(true);
+  });
+
+  it('still hands a format without a pattern parser to the Date constructor', () => {
+    const f = createDateFormatter({ locale: 'en-US', options: { year: 'numeric', month: 'long', day: 'numeric' } });
+    expect(ymd(f.parse('June 9, 2026'))).toEqual([2026, 5, 9]);
+  });
+
+  it('ignores whitespace around the value', () => {
+    const f = createDateFormatter({ locale: 'en-US' });
+    expect(ymd(f.parse(' 6/9/2026 '))).toEqual([2026, 5, 9]);
+    expect(ymd(f.parse(' 2026-06-09 '))).toEqual([2026, 5, 9]);
+  });
+
+  it('reads a date typed without the locale prefix or suffix', () => {
+    const bg = createDateFormatter({ locale: 'bg-BG' });
+    expect(ymd(bg.parse('18.06.2027'))).toEqual([2027, 5, 18]);
+    expect(ymd(bg.parse('18.06.2027 г.'))).toEqual([2027, 5, 18]);
+    // The browser's parser read this one as 6 July.
+    expect(ymd(bg.parse('7.6.1990'))).toEqual([1990, 5, 7]);
+    expect(ymd(bg.parse('25.06.1990'))).toEqual([1990, 5, 25]);
+    // tok writes a prefix: #2027)#6)#18
+    expect(ymd(createDateFormatter({ locale: 'tok' }).parse('2027)#6)#18'))).toEqual([2027, 5, 18]);
+  });
+
+  it('reads a date typed without the spaces of its separators', () => {
+    const cs = createDateFormatter({ locale: 'cs-CZ' });
+    expect(ymd(cs.parse('18. 6. 2027'))).toEqual([2027, 5, 18]);
+    expect(ymd(cs.parse('18.6.2027'))).toEqual([2027, 5, 18]);
+    expect(ymd(createDateFormatter({ locale: 'ko-KR' }).parse('2027.6.18'))).toEqual([2027, 5, 18]);
+  });
 });
 
 // The expectations follow the CLDR data of Node 22, the version CI runs.
