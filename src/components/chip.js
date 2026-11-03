@@ -103,7 +103,6 @@ export default function (Alpine) {
       'rounded-full',
       'text-sm',
       'leading-none',
-      'transform-gpu',
       'transition-all',
       'duration-100',
       'motion-reduce:transition-none',

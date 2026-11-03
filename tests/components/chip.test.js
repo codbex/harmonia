@@ -71,6 +71,11 @@ describe('h-chip', () => {
     }
   });
 
+  it('creates no stacking context, so a popover inside it stacks above the page', () => {
+    mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
+    expect(el.classList.contains('transform-gpu')).toBe(false);
+  });
+
   it('sets data-slot="chip"', () => {
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
     expect(el.getAttribute('data-slot')).toBe('chip');
