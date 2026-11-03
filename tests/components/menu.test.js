@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 10, y: 20, placement: 'bottom' }),
@@ -773,10 +773,6 @@ describe('h-menu point mode', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   const key = (target, k) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
   const mounted = [];
-
-  beforeEach(() => {
-    computePosition.mockClear();
-  });
 
   afterEach(() => {
     // Run the directives' cleanups so no document dismiss listener outlives its test.

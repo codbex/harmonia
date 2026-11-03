@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playNotificationSound } from '../../src/common/notification-sound.js';
 import notificationsPlugin from '../../src/components/notifications.js';
 import { createMockAlpine, createMockContext } from '../test-utils.js';
@@ -186,10 +186,6 @@ describe('h-notification-overlay sound', () => {
     alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
     return { alpine, el, store: alpine.store('_h_notifications') };
   }
-
-  beforeEach(() => {
-    playNotificationSound.mockClear();
-  });
 
   it('stores the sound option on the pushed item', () => {
     const alpine = makeAlpineWithStore();

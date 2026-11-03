@@ -342,10 +342,17 @@ export default function (Alpine) {
       return Array.from(list.querySelectorAll('[role=option]')).filter((option) => !option.classList.contains('hidden'));
     }
 
+    // A custom action is the last stop of the arrow order, after the options.
+    // A natively disabled button cannot take focus and a hidden one is off screen, so neither may swallow a keypress.
+    function getActions() {
+      return Array.from(select.querySelectorAll('[data-slot=select-action]')).filter((action) => !action.disabled && (action.checkVisibility?.() ?? true));
+    }
+
     // Options find "the current one" through the roving tabindex, so the stop
     // has to be moved explicitly rather than just followed by focus.
+    // It can sit on the custom action too, which lives outside the list.
     function clearTabStop() {
-      const current = list?.querySelector('[role=option][tabindex="0"]');
+      const current = select.querySelector('[role=option][tabindex="0"], [data-slot=select-action][tabindex="0"]');
       if (current) current.setAttribute('tabindex', '-1');
     }
 
@@ -371,19 +378,19 @@ export default function (Alpine) {
         case 'Down':
         case 'ArrowDown': {
           event.preventDefault();
-          const options = getFocusableOptions();
-          if (!options.length) break;
-          const current = options.findIndex((option) => option.getAttribute('tabindex') === '0');
-          moveFocus(current === -1 ? options[0] : options[(current + 1) % options.length]);
+          const stops = [...getFocusableOptions(), ...getActions()];
+          if (!stops.length) break;
+          const current = stops.findIndex((stop) => stop.getAttribute('tabindex') === '0');
+          moveFocus(current === -1 ? stops[0] : stops[(current + 1) % stops.length]);
           break;
         }
         case 'Up':
         case 'ArrowUp': {
           event.preventDefault();
-          const options = getFocusableOptions();
-          if (!options.length) break;
-          const current = options.findIndex((option) => option.getAttribute('tabindex') === '0');
-          moveFocus(current === -1 ? options[options.length - 1] : options[(current - 1 + options.length) % options.length]);
+          const stops = [...getFocusableOptions(), ...getActions()];
+          if (!stops.length) break;
+          const current = stops.findIndex((stop) => stop.getAttribute('tabindex') === '0');
+          moveFocus(current === -1 ? stops[stops.length - 1] : stops[(current - 1 + stops.length) % stops.length]);
           break;
         }
         case 'Home':
@@ -629,7 +636,9 @@ export default function (Alpine) {
       throw new Error(`${original} must be inside a select element`);
     }
 
-    el.classList.add('p-1', 'min-h-0', 'overflow-x-hidden', 'overflow-y-auto');
+    // A hairline above a custom action, full-bleed like the search row's.
+    // It is keyed on the action following the list, so it goes with the action.
+    el.classList.add('p-1', 'min-h-0', 'overflow-x-hidden', 'overflow-y-auto', '[&:has(~[data-slot=select-action])]:border-b');
     el.setAttribute('data-slot', 'select-list');
     el.setAttribute('role', 'listbox');
     el.setAttribute('id', select._h_select.controls);
@@ -719,6 +728,66 @@ export default function (Alpine) {
       el.removeEventListener('keydown', onActivate);
       if (select._h_select.filterType !== FilterType.none) searchInput.removeEventListener('keyup', onInput);
       observer.disconnect();
+    });
+  });
+
+  Alpine.directive('h-select-action', (el, { original }, { cleanup, Alpine }) => {
+    if (el.tagName !== 'BUTTON') {
+      throw new Error(`${original} must be a button`);
+    }
+    const select = findAncestorState(Alpine, el, '_h_select');
+    if (!select) {
+      throw new Error(`${original} must be inside an h-select element`);
+    }
+    el.classList.add(
+      'focus:bg-primary',
+      'focus:text-primary-foreground',
+      'hover:bg-secondary-hover',
+      'hover:text-secondary-foreground',
+      'aria-busy:bg-transparent',
+      'aria-busy:text-foreground',
+      'flex',
+      'm-1',
+      'cursor-default',
+      'items-center',
+      'gap-2',
+      'rounded-sm',
+      'py-1.5',
+      'px-2',
+      'text-sm',
+      'outline-hidden',
+      'select-none',
+      'disabled:pointer-events-none',
+      'disabled:opacity-disabled',
+      'svg-defaults',
+      '[&>svg]:text-inherit'
+    );
+    el.setAttribute('data-slot', 'select-action');
+    el.setAttribute('type', 'button');
+    // Reached with the arrow keys like an option, never a stray tab stop.
+    el.setAttribute('tabindex', '-1');
+
+    // A click must not reach the document dismiss, and Enter or Space must
+    // activate the button itself rather than close the list, so neither
+    // bubbles to the root. Every other key still does.
+    function onActivate(event) {
+      if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+      event.stopPropagation();
+    }
+
+    el.addEventListener('click', onActivate);
+    el.addEventListener('keydown', onActivate);
+
+    cleanup(() => {
+      el.removeEventListener('click', onActivate);
+      el.removeEventListener('keydown', onActivate);
+      // Alpine destroys a tree before removing it, so an action removed while
+      // it holds focus (the last page has loaded) is still the active element
+      // here. Left alone, focus would drop to the body and strand the keyboard
+      // with the list open. The listbox keeps the arrow keys and Escape working.
+      if (document.activeElement === el) {
+        select.querySelector(`#${select._h_select.controls}`)?.focus();
+      }
     });
   });
 

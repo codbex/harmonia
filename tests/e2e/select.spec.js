@@ -275,3 +275,51 @@ test('the trigger falls back to the placeholder when the selected option is remo
   await expect(many).toHaveText('Select');
   await expect(selectedOptions).toHaveCount(0);
 });
+
+// A custom action (x-h-select-action) is a consumer button below the options.
+// Clicking it must not count as an outside click, and once it loads the last
+// page the fixture removes it with x-if.
+test('a custom action loads more options and keeps the list open', async ({ page }) => {
+  await gotoFixture(page, 'select-action');
+  await trigger(page).click();
+  await expect(page.locator('#content')).toBeVisible();
+  await settle(page);
+  await expect(page.locator('#content [role=option]')).toHaveCount(3);
+
+  await page.locator('#content [data-slot=select-action]').click();
+  await expect(page.locator('#content [role=option]')).toHaveCount(6);
+  await expect(page.locator('#content')).toBeVisible();
+  await expect(page.locator('#content [data-slot=select-action]')).toHaveCount(0);
+
+  await page.mouse.click(500, 400);
+  await expect(page.locator('#content')).toBeHidden();
+  await expect(page.locator('#model')).toHaveText('');
+});
+
+test('the arrow keys reach the custom action after the last option, and its removal hands focus to the list', async ({ page }) => {
+  await gotoFixture(page, 'select-action');
+  await trigger(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#content')).toBeVisible();
+  await settle(page);
+
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#content [data-slot=select-action]:focus')).toHaveCount(1);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#content [role=option]:focus')).toHaveText('Item 1');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('#content [role=option]')).toHaveCount(6);
+  await expect(page.locator('#content')).toBeVisible();
+  await expect(page.locator('#content [data-slot=select-action]')).toHaveCount(0);
+  const focusIsList = await page.evaluate(() => document.activeElement.getAttribute('role') === 'listbox');
+  expect(focusIsList).toBe(true);
+
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#content [role=option]:focus')).toHaveText('Item 6');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#content')).toBeHidden();
+  const focusIsTrigger = await page.evaluate(() => document.activeElement.getAttribute('data-slot') === 'select-input');
+  expect(focusIsTrigger).toBe(true);
+});

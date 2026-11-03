@@ -1090,7 +1090,7 @@ describe('h-select-input keyboard navigation', () => {
 
   // onKeyDown is registered on the select root inside onClick, so the whole
   // chain has to be mounted and the trigger clicked before keys do anything.
-  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false } = {}) {
+  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false, action = false } = {}) {
     const root = document.createElement('div');
     document.body.appendChild(root);
     mountDirective(selectPlugin, 'h-select', root, { modifiers: [] });
@@ -1131,12 +1131,22 @@ describe('h-select-input keyboard navigation', () => {
       options.push(option);
     }
 
+    // The action sits in the content after the list, outside the listbox.
+    let actionEl, actionCleanup;
+    if (action) {
+      actionEl = document.createElement('button');
+      actionEl.textContent = 'Load more';
+      content.appendChild(actionEl);
+      const { ctx } = mountDirective(selectPlugin, 'h-select-action', actionEl, { original: 'x-h-select-action' });
+      actionCleanup = () => ctx.cleanup.mock.calls[0][0]();
+    }
+
     // Open with Enter on the trigger rather than a click, and without bubbling:
     // the mock's nextTick is synchronous, so a click would still be propagating
     // when the outside-dismiss listener lands on the document and would close
     // the list again, and a bubbling Enter would reach the root's own handler.
     root._h_select.trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-    return { root, content, list, options, input, state: root._h_select };
+    return { root, content, list, options, input, action: actionEl, actionCleanup, state: root._h_select };
   }
 
   const tabIndexes = (options) => options.map((option) => option.getAttribute('tabindex'));
@@ -1416,6 +1426,134 @@ describe('h-select-input keyboard navigation', () => {
     it('still closes the list on Enter over an enabled option', () => {
       const { options, state } = setupWithModel({ count: 2 });
       keydown(options[0], 'Enter');
+      expect(state.expanded).toBe(false);
+    });
+  });
+
+  describe('custom action', () => {
+    it('throws outside a select', () => {
+      const button = document.createElement('button');
+      document.body.appendChild(button);
+      expect(() => mountDirective(selectPlugin, 'h-select-action', button, { original: 'x-h-select-action' })).toThrow('must be inside');
+    });
+
+    it('throws on an element that is not a button', () => {
+      const { content } = createOpenSelect({ count: 1 });
+      const div = document.createElement('div');
+      content.appendChild(div);
+      expect(() => mountDirective(selectPlugin, 'h-select-action', div, { original: 'x-h-select-action' })).toThrow('must be a button');
+    });
+
+    it('is a button styled like an option, under a hairline, and not a tab stop', () => {
+      const { action, list } = createOpenSelect({ count: 1, action: true });
+      expect(action.getAttribute('data-slot')).toBe('select-action');
+      expect(action.getAttribute('type')).toBe('button');
+      expect(action.getAttribute('tabindex')).toBe('-1');
+      expect(action.classList.contains('rounded-sm')).toBe(true);
+      expect(action.classList.contains('m-1')).toBe(true);
+      expect(action.classList.contains('border-t')).toBe(false);
+      expect(list.classList.contains('[&:has(~[data-slot=select-action])]:border-b')).toBe(true);
+    });
+
+    it('a click on the action leaves the list open', () => {
+      const { action, list, state } = createOpenSelect({ count: 1, action: true });
+      action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(true);
+      // The document dismiss is live: a click elsewhere in the panel still closes.
+      list.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(false);
+    });
+
+    // The native button must get to fire its own click, so the root handler
+    // may neither prevent the key nor close the list.
+    it('Enter and Space on the action leave the list open and the key unprevented', () => {
+      for (const key of ['Enter', ' ']) {
+        const { action, state } = createOpenSelect({ count: 1, action: true });
+        const event = keydown(action, key);
+        expect(event.defaultPrevented).toBe(false);
+        expect(state.expanded).toBe(true);
+      }
+    });
+
+    it('ArrowDown moves from the last option to the action and on to the first option', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, action: true });
+      keydown(root, 'ArrowDown');
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[1]);
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(action);
+      expect(action.getAttribute('tabindex')).toBe('0');
+      expect(tabIndexes(options)).toEqual(['-1', '-1']);
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+      expect(action.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('ArrowUp lands on the action from the first option and when nothing is focused yet', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, action: true });
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(options[1]);
+      keydown(root, 'Home');
+      expect(document.activeElement).toBe(options[0]);
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+    });
+
+    it('End stays on the last option', () => {
+      const { root, options } = createOpenSelect({ count: 2, action: true });
+      keydown(root, 'End');
+      expect(document.activeElement).toBe(options[1]);
+    });
+
+    it('skips a disabled action', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, action: true });
+      action.disabled = true;
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(options[1]);
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+    });
+
+    it('typeahead ignores the action', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, labels: ['Apple', 'Banana'], action: true });
+      keydown(root, 'l');
+      expect(document.activeElement).not.toBe(action);
+      keydown(root, 'b');
+      expect(document.activeElement).toBe(options[1]);
+    });
+
+    it('a printable key drops the tab stop from the action on its way to the search', () => {
+      const { root, content, action } = createOpenSelect({ count: 1, action: true, search: true });
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+      keydown(root, 'a');
+      expect(action.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(content.querySelector('[data-slot=select-search-input]'));
+    });
+
+    // Alpine destroys a tree before removing it, so the action still holds
+    // focus when its cleanup runs.
+    it('hands focus to the list when removed while focused', () => {
+      const { root, list, action, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+      actionCleanup();
+      expect(document.activeElement).toBe(list);
+    });
+
+    it('leaves focus alone when removed while unfocused', () => {
+      const { root, options, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      keydown(root, 'ArrowDown');
+      actionCleanup();
+      expect(document.activeElement).toBe(options[0]);
+    });
+
+    it('cleanup removes the listeners', () => {
+      const { action, state, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      actionCleanup();
+      action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       expect(state.expanded).toBe(false);
     });
   });

@@ -4,7 +4,7 @@ Allows users to choose one or more items from a predefined list of options. This
 
 ## Usage
 
-Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature.
+Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature. When the options come from a paged API, add an `x-h-select-action` button below the list to load the next page. The action can also be used as a refresh or add option button.
 
 ## Keyboard Handling
 
@@ -20,6 +20,8 @@ The user can use the following keyboard shortcuts in order to navigate through t
 
 Options the search has filtered out are skipped, since they are not on screen. Disabled options stay reachable and are announced as unavailable, but they cannot be chosen.
 
+A custom action (`x-h-select-action`) is the last stop in the arrow order. `Down` from the last option moves to it and `Up` from the first option wraps to it. `Enter` / `Space` on the action activate it and leave the list open.
+
 ## Accessibility
 
 The select follows the WAI-ARIA listbox pattern. The trigger is a button exposed as a `combobox` that reports its popup state through `aria-haspopup` and `aria-expanded`, the list is a `listbox`, and each option is an `option` whose accessible name comes from its label. A roving tab stop moves between the options while the list is open. Groups are exposed as `role="group"` named by their label, and a multiple select marks the list `aria-multiselectable`.
@@ -31,6 +33,8 @@ Use `data-id` when you want to reference the trigger itself, for example from a 
 The search is its own `combobox`, named "Search" by default. Set an `aria-label` on the `x-h-select-search` element to name it something else.
 
 An option disabled with `aria-disabled="true"` keeps its place in the arrow order so screen readers announce it as unavailable, but it cannot be selected by keyboard or by mouse.
+
+A custom action is a `<button>` placed outside the listbox, so it is announced as a button when the arrow keys reach it. Set `aria-busy="true"` on it while it loads.
 
 ## API Reference
 
@@ -46,6 +50,7 @@ x-h-select-group
 x-h-select-label
 x-h-select-option
 x-h-select-separator
+x-h-select-action
 ```
 
 ### Attributes
@@ -87,6 +92,10 @@ To show a leading icon or image, place an `<svg>` or `<img>` element directly in
 | data-filter       | `starts-with`<br />`contains`<br />`contains-each`<br />`none` | false    | Defines the search matching strategy. Use `none` to disable built-in filtering and implement custom search behavior. With the 'contains-each' filter, search terms are separated using space.   |
 | data-include-desc | boolean                                                        | false    | When set to `true`, the option descriptions are also matched against the search. Applies to the `contains` and `contains-each` filters. The `starts-with` filter always matches the label only. |
 
+#### x-h-select-action
+
+Place it on a `<button>` inside `x-h-select-content`, after `x-h-select-list`. It is styled like an option, below a hairline, and stays visible while the options scroll. Activating it leaves the list open, so it can load the next page of a long list or refresh the options. Remove it with `x-if` when there is nothing more to load.
+
 ### Modifiers
 
 #### x-h-select
@@ -115,6 +124,7 @@ By default this control shows native-constraint errors (for example `required`) 
 | `select-label`        | `x-h-select-label`                           |
 | `select-option`       | `x-h-select-option`                          |
 | `select-separator`    | `x-h-select-separator`                       |
+| `select-action`       | `x-h-select-action`                          |
 
 ## Examples
 
@@ -393,6 +403,51 @@ Set the native `disabled` attribute on the `x-h-select-input` input to disable t
         <div x-h-select-separator></div>
         <div x-h-select-option="'Option 5'" data-value="5"></div>
       </div>
+    </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### With a custom action
+
+An `x-h-select-action` button below the list can load the next page of a long list, refresh the options or add a new option. It stays visible while the options scroll, and the list stays open when it is activated.
+
+<LiveExample>
+
+```html
+<div
+  x-data="{
+    selected: '',
+    items: Array.from({ length: 6 }, (_, i) => ({ value: `item-${i + 1}`, label: `Item ${i + 1}` })),
+    total: 12,
+    loading: false,
+    loadMore() {
+      if (this.loading) return;
+      this.loading = true;
+      setTimeout(() => {
+        const from = this.items.length;
+        for (let i = from + 1; i <= from + 8; i++) this.items.push({ value: `item-${i}`, label: `Item ${i}` });
+        this.loading = false;
+      }, 1000);
+    },
+  }"
+>
+  <div x-h-select>
+    <input x-h-select-input placeholder="Select an item" x-model="selected" aria-label="Item" />
+    <div x-h-select-content>
+      <div x-h-select-list>
+        <template x-for="item in items" :key="item.value">
+          <div x-h-select-option="item.label" :data-value="item.value"></div>
+        </template>
+      </div>
+      <template x-if="items.length < total">
+        <button x-h-select-action :aria-busy="loading" @click="loadMore()">
+          <span x-h-spinner x-show="loading" aria-hidden="true"></span>
+          <span x-text="loading ? 'Loading...' : 'Load more'"></span>
+        </button>
+      </template>
     </div>
   </div>
 </div>
