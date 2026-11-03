@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popover fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex gap-4">
+      <div id="clipped">
+        <button id="clipped-trigger" x-h-button x-h-popover-trigger>Clipped</button>
+        <div x-h-popover.no-scroll data-innerclicks="true" class="p-3">
+          <div x-h-date-picker x-data="{ date: '' }">
+            <input type="text" aria-label="Date" />
+            <button id="clipped-date" x-h-date-picker-trigger aria-label="Choose date"></button>
+            <div x-h-date-picker-popup x-model="date"></div>
+          </div>
+        </div>
+      </div>
+      <div id="visible">
+        <button id="visible-trigger" x-h-button x-h-popover-trigger>Visible</button>
+        <div x-h-popover.no-scroll data-innerclicks="true" class="overflow-visible p-3">
+          <div x-h-date-picker x-data="{ date: '' }">
+            <input type="text" aria-label="Date" />
+            <button id="visible-date" x-h-date-picker-trigger aria-label="Choose date"></button>
+            <div x-h-date-picker-popup x-model="date"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

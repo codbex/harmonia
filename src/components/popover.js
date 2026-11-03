@@ -1,4 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { classListStartsWith } from '../common/class-list';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -117,7 +118,6 @@ export default function (Alpine) {
       'border',
       'shadow-md',
       'outline-hidden',
-      'overflow-auto',
       'transition-[opacity,scale]',
       'motion-reduce:transition-none',
       'duration-100',
@@ -131,10 +131,9 @@ export default function (Alpine) {
     el.setAttribute('id', popover._h_popover.controls);
     el.setAttribute('aria-labelledby', popover._h_popover.id);
 
-    let noScroll = modifiers.includes('no-scroll');
-    if (noScroll) {
-      el.classList.remove('overflow-auto');
-      el.classList.add('overflow-hidden');
+    const noScroll = modifiers.includes('no-scroll');
+    if (!classListStartsWith(el.classList, 'overflow-')) {
+      el.classList.add(noScroll ? 'overflow-hidden' : 'overflow-auto');
     }
 
     const stopPropagation = (event) => {

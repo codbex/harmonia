@@ -185,6 +185,39 @@ describe('h-popover', () => {
     expect(popoverEl.classList.contains('overflow-auto')).toBe(false);
     expect(popoverEl.classList.contains('overflow-hidden')).toBe(true);
   });
+
+  it('adds overflow-auto by default', () => {
+    const { popoverEl } = createPopoverSetup();
+    mountDirective(popoverPlugin, 'h-popover', popoverEl, {
+      original: 'x-h-popover',
+      modifiers: [],
+    });
+    expect(popoverEl.classList.contains('overflow-auto')).toBe(true);
+    expect(popoverEl.classList.contains('overflow-hidden')).toBe(false);
+  });
+
+  it('keeps the author overflow class instead of adding overflow-auto', () => {
+    const { popoverEl } = createPopoverSetup();
+    popoverEl.classList.add('overflow-visible');
+    mountDirective(popoverPlugin, 'h-popover', popoverEl, {
+      original: 'x-h-popover',
+      modifiers: [],
+    });
+    expect(popoverEl.classList.contains('overflow-auto')).toBe(false);
+    expect(popoverEl.classList.contains('overflow-visible')).toBe(true);
+  });
+
+  it('keeps the author overflow class instead of adding overflow-hidden for no-scroll', () => {
+    const { popoverEl } = createPopoverSetup();
+    popoverEl.classList.add('overflow-visible');
+    mountDirective(popoverPlugin, 'h-popover', popoverEl, {
+      original: 'x-h-popover',
+      modifiers: ['no-scroll'],
+    });
+    expect(popoverEl.classList.contains('overflow-hidden')).toBe(false);
+    expect(popoverEl.classList.contains('overflow-auto')).toBe(false);
+    expect(popoverEl.classList.contains('overflow-visible')).toBe(true);
+  });
 });
 
 describe('h-popover open and close', () => {

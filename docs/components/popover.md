@@ -6,6 +6,10 @@ Displays supplementary information or content in a compact overlay without navig
 
 Use popovers to show contextual help, tips, or additional options related to a specific element. Avoid using popovers as dropdowns and use the [Menu](/components/menu) component for selectable lists or navigation. The trigger should be clearly indicated.
 
+## Behavior
+
+A popover scrolls when its content is taller than the space available to it, and with the `no-scroll` modifier it takes its full height and clips anything that reaches past its edge. An `overflow-` class on the popover replaces that default. A date picker, a time picker or a select inside a popover opens its popup past the popover's edge, so give such a popover `overflow-visible`.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -122,6 +126,28 @@ The popover sizes to its content, up to a maximum width. That maximum defaults t
   <div x-h-toolbar.footer data-size="md" class="justify-end">
     <button x-h-button data-size="sm" data-variant="outline">Reset</button>
     <button x-h-button data-size="sm" data-variant="primary">Apply</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Popover with a date picker
+
+The calendar of a date picker opens past the popover's edge, so the popover needs `overflow-visible` to show it in full, `no-scroll` so its height is not capped to the space around the trigger, and `data-innerclicks` so choosing a date does not close it.
+
+<LiveExample>
+
+```html
+<button x-h-button x-h-popover-trigger>Filter</button>
+<div x-h-popover.no-scroll class="w-72 overflow-visible p-4" data-innerclicks="true">
+  <div x-h-field x-data="{ date: '' }">
+    <label x-h-label for="filterFromDate">From date</label>
+    <div x-h-date-picker>
+      <input type="text" id="filterFromDate" />
+      <button x-h-date-picker-trigger aria-label="Choose from date"></button>
+      <div x-h-date-picker-popup x-model="date"></div>
+    </div>
   </div>
 </div>
 ```
