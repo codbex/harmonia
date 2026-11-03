@@ -1,4 +1,5 @@
 import { focusTrap } from '../common/focus-trap';
+import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 
 export default function (Alpine) {
@@ -11,11 +12,18 @@ export default function (Alpine) {
     // the page behind it, which is inert to the eye but not to the keyboard.
     const trap = focusTrap(el);
 
+    // The page behind it must not scroll.
+    const scroll = scrollLock();
+
     // Guarded on the live state, not a class snapshot, so a late transitionend
     // from an abandoned close cannot hide a backdrop reopened mid-fade.
     const closer = transitionClose(el, () => {
       if (el.getAttribute('data-open') !== 'true') {
         el.classList.add('hidden');
+        // Released once the fade is over rather than when the close starts,
+        // so a scrollbar that takes room does not come back and reflow the
+        // page under a backdrop still fading out.
+        scroll.release();
       }
     });
 
@@ -23,6 +31,7 @@ export default function (Alpine) {
       if (el.getAttribute('data-open') === 'true') {
         closer.cancel();
         trap.trap();
+        scroll.hold();
         el.classList.remove('hidden', 'pointer-events-none');
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.remove('*:scale-95', 'opacity-0');
@@ -38,6 +47,7 @@ export default function (Alpine) {
         trap.release();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', '*:scale-95', 'opacity-0');
+          scroll.release();
         } else {
           // pointer-events-none from the first frame of the fade, so the
           // invisible backdrop stops swallowing clicks aimed at the page.
@@ -53,6 +63,7 @@ export default function (Alpine) {
       observer.disconnect();
       trap.dispose();
       closer.dispose();
+      scroll.release();
     });
   });
 

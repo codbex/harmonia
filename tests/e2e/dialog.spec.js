@@ -3,6 +3,8 @@ import { gotoFixture, settle } from './helpers.js';
 
 const activeId = (page) => page.evaluate(() => document.activeElement.id);
 const style = (page, id, prop) => page.locator(`#${id}`).evaluate((el, p) => getComputedStyle(el)[p], prop);
+const scrollY = (page) => page.evaluate(() => window.scrollY);
+const rootOverflow = (page) => page.evaluate(() => getComputedStyle(document.documentElement).overflow);
 
 async function openDialog(page) {
   await page.locator('#opener').click();
@@ -107,4 +109,62 @@ test('a bordered footer keeps its own padding in a dialog with no content slot',
   // is what the border padding depends on rather than a rule that never matched.
   await page.locator('#plain-footer').evaluate((el) => el.classList.remove('border-t'));
   expect(await style(page, 'plain-footer', 'paddingTop')).toBe('16px');
+});
+
+test('the page behind an open dialog does not scroll', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  // Or a scroll that stayed put would prove nothing.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+  await openDialog(page);
+  expect(await rootOverflow(page)).toBe('hidden');
+
+  // Over the scrim beside the centred dialog, not over the dialog itself.
+  await page.mouse.move(20, 400);
+  await page.mouse.wheel(0, 600);
+  await settle(page);
+  expect(await scrollY(page)).toBe(0);
+
+  // From a button: in a text input End only moves the caret.
+  await page.locator('#cancel').focus();
+  await page.keyboard.press('End');
+  await settle(page);
+  expect(await scrollY(page)).toBe(0);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await settle(page);
+  expect(await rootOverflow(page)).toBe('visible');
+  await page.mouse.move(20, 400);
+  await page.mouse.wheel(0, 600);
+  await settle(page);
+  expect(await scrollY(page)).toBeGreaterThan(0);
+});
+
+test('a wheel that runs past the end of the dialog content leaves the page where it was', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#long-opener').click();
+  await expect(page.locator('#long-overlay')).toBeVisible();
+  await settle(page);
+
+  const content = page.locator('#long-content');
+  await content.hover();
+  await page.mouse.wheel(0, 20000);
+  await settle(page);
+  const atBottom = await content.evaluate((el) => Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight);
+  expect(atBottom).toBe(true);
+
+  // A further gesture with the content at its end would otherwise go to the page.
+  await page.mouse.wheel(0, 600);
+  await settle(page);
+  expect(await scrollY(page)).toBe(0);
+});
+
+test('opening keeps the page scroll position', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.evaluate(() => window.scrollTo(0, 300));
+  // dispatchEvent rather than click(): click() scrolls the opener into view first.
+  await page.locator('#opener').dispatchEvent('click');
+  await expect(page.locator('#overlay')).toBeVisible();
+  await settle(page);
+  expect(await scrollY(page)).toBe(300);
 });

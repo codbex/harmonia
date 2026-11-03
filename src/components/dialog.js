@@ -1,4 +1,5 @@
 import { focusTrap } from '../common/focus-trap';
+import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
@@ -11,6 +12,9 @@ export default function (Alpine) {
     // the page behind it, which is inert to the eye but not to the keyboard.
     const trap = focusTrap(el);
 
+    // The page behind it must not scroll.
+    const scroll = scrollLock();
+
     // Returns the controls of the given tag that the dialog may focus on open,
     // skipping the ones a component has hidden behind its own UI. The OTP keeps
     // such a field: aria-hidden and out of the tab order, so focus landing there
@@ -22,6 +26,10 @@ export default function (Alpine) {
     const closer = transitionClose(el, () => {
       if (el.getAttribute('data-open') !== 'true') {
         el.classList.add('hidden');
+        // Released once the fade is over rather than when the close starts,
+        // so a scrollbar that takes room does not come back and reflow the
+        // page under a dialog still fading out.
+        scroll.release();
       }
     });
 
@@ -31,6 +39,7 @@ export default function (Alpine) {
         // Before the autofocus cascade below, which would otherwise be recorded
         // as the opener the dialog has to hand focus back to.
         trap.trap();
+        scroll.hold();
         el.classList.remove('hidden', 'pointer-events-none');
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.remove('*:scale-95', 'opacity-0');
@@ -73,6 +82,7 @@ export default function (Alpine) {
         trap.release();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', '*:scale-95', 'opacity-0');
+          scroll.release();
         } else {
           // pointer-events-none from the first frame of the fade, so the
           // invisible overlay stops swallowing clicks aimed at the page.
@@ -88,6 +98,7 @@ export default function (Alpine) {
       observer.disconnect();
       trap.dispose();
       closer.dispose();
+      scroll.release();
     });
   });
 

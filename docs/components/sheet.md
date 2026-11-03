@@ -6,6 +6,10 @@ The sheet component is a side panel that overlays the window content and is show
 
 Use sheets to present supplementary information or interactive content without navigating away from the main interface. Avoid overloading sheets with too much content, as the available space is limited.
 
+## Behavior
+
+While a sheet is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the sheet's own scrolling content leaves the page where it was, and scrolling returns once the sheet has closed.
+
 ## API Reference
 
 ### Component attribute(s)

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sheetPlugin from '../../src/components/sheet.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -113,14 +113,25 @@ describe('h-sheet', () => {
 });
 
 describe('sheet open and close', () => {
+  let mounted;
+
+  beforeEach(() => {
+    mounted = null;
+  });
+
   afterEach(() => {
+    // An open overlay holds the page scroll, which every overlay shares, so it
+    // has to be torn down rather than just dropped, or it keeps holding into
+    // the next test.
+    mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     vi.useRealTimers();
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   function mountOverlay() {
     const el = document.createElement('div');
     document.body.appendChild(el);
-    mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
+    mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
     return el;
   }
 
@@ -159,6 +170,24 @@ describe('sheet open and close', () => {
     el._h_sheet_overlay.state.open = false;
     vi.advanceTimersByTime(250);
     expect(el.classList.contains('hidden')).toBe(true);
+  });
+
+  it('overlay holds the page scroll while open and releases it once hidden', () => {
+    const el = mountOverlay();
+    el._h_sheet_overlay.state.open = true;
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el._h_sheet_overlay.state.open = false;
+    // Still held through the fade, so the page does not reflow under it.
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.dispatchEvent(new Event('transitionend'));
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('overlay releases the page scroll on cleanup while open', () => {
+    const el = mountOverlay();
+    el._h_sheet_overlay.state.open = true;
+    mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   it('panel stops intercepting pointer events the moment the slide out starts', () => {

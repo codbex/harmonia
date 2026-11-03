@@ -14,6 +14,8 @@ By default a dialog is a centered window with a maximum width. In fullscreen mod
 
 Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. In a fullscreen dialog this keeps the title and the actions visible at all times.
 
+While a dialog is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the dialog's own scrolling content leaves the page where it was, and scrolling returns once the dialog has closed.
+
 A border cab be added on the header and footer by using the `border-t` and a `border-b` classes respectivly. Used when the dialog body is expected to scroll. Both header and footer automatically set their own padding when the border class is set.
 
 ## Directives

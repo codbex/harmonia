@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 export default function (Alpine) {
   Alpine.directive('h-sheet-overlay', (el, { expression }, { effect, evaluate, evaluateLater, cleanup }) => {
@@ -21,11 +22,18 @@ export default function (Alpine) {
       });
     });
 
+    // The page behind it must not scroll.
+    const scroll = scrollLock();
+
     // Guarded on the live state, not a class snapshot, so a late transitionend
     // from an abandoned close cannot hide an overlay reopened mid-fade.
     const closer = transitionClose(el, () => {
       if (!el._h_sheet_overlay.state.open) {
         el.classList.add('hidden');
+        // Released once the fade is over rather than when the close starts,
+        // so a scrollbar that takes room does not come back and reflow the
+        // page under a sheet still sliding out.
+        scroll.release();
       }
     });
 
@@ -33,12 +41,15 @@ export default function (Alpine) {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         if (el._h_sheet_overlay.state.open) {
           closer.cancel();
+          scroll.hold();
           el.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         } else {
           el.classList.add('hidden', 'opacity-0');
+          scroll.release();
         }
       } else if (el._h_sheet_overlay.state.open) {
         closer.cancel();
+        scroll.hold();
         el.classList.remove('hidden', 'pointer-events-none');
         el.offsetHeight;
         el.classList.remove('opacity-0');
@@ -60,6 +71,7 @@ export default function (Alpine) {
     cleanup(() => {
       el.removeEventListener('click', onClick);
       closer.dispose();
+      scroll.release();
     });
   });
 

@@ -8,6 +8,10 @@ Wrap the surface you want to overlay in a backdrop and bind its `data-open` attr
 
 Mark each direct child that should animate with `x-h-backdrop-item`. The backdrop scales its direct children as it opens and closes, and `x-h-backdrop-item` gives those children the matching transition timing so their scale and fade stay in step with the scrim. A child without it still moves, but the change is abrupt rather than smooth.
 
+## Behavior
+
+While a backdrop is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the backdrop's own scrolling content leaves the page where it was, and scrolling returns once the backdrop has closed.
+
 ## Accessibility
 
 The backdrop is focusable through `tabindex="-1"`, and its show and hide transitions respect the user's `prefers-reduced-motion` setting. Because the surrounding component owns the open state, wire up your own dismissal (for example closing on a click of the scrim or on `Esc`) to match your use case.

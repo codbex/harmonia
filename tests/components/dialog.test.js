@@ -66,6 +66,9 @@ describe('h-dialog-overlay open and close', () => {
     mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     document.body.innerHTML = '';
     vi.useRealTimers();
+    // The scroll hold is shared by every overlay, so a test that left it held
+    // would hold the document into the next one.
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   // MutationObserver callbacks need a task turn to be delivered.
@@ -153,6 +156,55 @@ describe('h-dialog-overlay open and close', () => {
     await flush();
     el.dispatchEvent(new Event('transitionend'));
     expect(el.classList.contains('hidden')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('holds the page scroll while open and releases it once hidden', async () => {
+    mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.setAttribute('data-open', 'false');
+    await flush();
+    // Still held through the fade, so the page does not reflow under it.
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.dispatchEvent(new Event('transitionend'));
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('keeps holding the page scroll when reopened mid-fade', async () => {
+    mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    el.setAttribute('data-open', 'false');
+    await flush();
+    el.setAttribute('data-open', 'true');
+    await flush();
+    el.dispatchEvent(new Event('transitionend'));
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('releases the page scroll at once under reduced motion', async () => {
+    window.matchMedia.mockReturnValue({ matches: true, addListener: vi.fn(), removeListener: vi.fn() });
+    try {
+      mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+      el.setAttribute('data-open', 'true');
+      await flush();
+      expect(document.documentElement.style.overflow).toBe('hidden');
+      el.setAttribute('data-open', 'false');
+      await flush();
+      expect(document.documentElement.style.overflow).toBe('');
+    } finally {
+      window.matchMedia.mockReturnValue({ matches: false, addListener: vi.fn(), removeListener: vi.fn() });
+    }
+  });
+
+  it('releases the page scroll on cleanup while open', async () => {
+    mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(document.documentElement.style.overflow).toBe('');
   });
 });
 
@@ -184,6 +236,9 @@ describe('h-dialog-overlay focus containment', () => {
   afterEach(() => {
     mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     document.body.innerHTML = '';
+    // The scroll hold is shared by every overlay, so a test that left it held
+    // would hold the document into the next one.
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   async function open() {
