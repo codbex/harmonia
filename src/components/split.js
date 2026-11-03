@@ -66,9 +66,6 @@ export default function (Alpine) {
       return parseFloat(value);
     };
 
-    // Public API: normalize a size value against the current usable size.
-    const normalize = (value) => resolveSpec(value, usableSize());
-
     // Resets only on structural changes (panel added/removed) and when a panel's show
     // handler calls resetInit(). Intentionally NOT reset when a panel is hidden - the
     // redistribution loop already handles the layout without a full re-init, and
@@ -84,6 +81,13 @@ export default function (Alpine) {
 
       const total = usableSize();
 
+      // No box yet (the split or an ancestor is display:none, or the container is not sized
+      // yet): nothing resolved against total would mean anything, and consuming the init
+      // block here would throw away every data-size, stored fraction and restoreFraction.
+      // `initialized` is left alone so the init block runs on the first pass that has a box,
+      // which the container's ResizeObserver queues on the reveal.
+      if (total <= 0) return;
+
       // Re-resolve each panel's %-based min/max (and rewrite its CSS floor/ceiling
       // vars) against the current total, so a shrinking container relaxes a stale
       // pixel floor instead of pinning the panel and overflowing.
@@ -91,6 +95,10 @@ export default function (Alpine) {
 
       if (!initialized) {
         initialized = true;
+
+        // A data-size is measured once, against the full size of the split (gutters included).
+        const full = measure(el);
+        visible.forEach((p) => p.resolveSize(full));
 
         const anyRestore = visible.some((p) => p.restoreFraction != null);
 
@@ -201,10 +209,9 @@ export default function (Alpine) {
       // Written here (inside the rAF callback, after sizes are final) so that
       // getBoundingClientRect in mutation handlers - which fire before rAF and can
       // reflect external DOM changes - never produces a stale denominator.
-      if (total > 0)
-        visible.forEach((p) => {
-          p.savedFraction = p.size / total;
-        });
+      visible.forEach((p) => {
+        p.savedFraction = p.size / total;
+      });
     };
 
     let layoutFrame = null;
@@ -259,7 +266,6 @@ export default function (Alpine) {
         // and picks up restoreFraction values deposited by one or more show handlers.
         initialized = false;
       },
-      normalize,
       resolveSpec,
     };
 
@@ -408,10 +414,9 @@ export default function (Alpine) {
       '[[data-orientation=vertical]>&]:after:h-2.5',
     ];
 
-    const initialSize = split._h_split.normalize(el.getAttribute('data-size'));
-
-    // Raw min/max specs are kept so resolveBounds() can re-resolve a percentage
-    // against the live container size on every layout pass (see resolveBounds).
+    // Raw specs are kept so they are resolved against a real box: min/max by resolveBounds()
+    // on every layout pass, data-size by resolveSize() once (a split hidden at init measures 0).
+    const sizeRaw = el.getAttribute('data-size');
     const minRaw = el.getAttribute('data-min');
     const maxRaw = el.getAttribute('data-max');
 
@@ -429,8 +434,9 @@ export default function (Alpine) {
       el,
       gutter,
       hidden: el.getAttribute('data-hidden') === 'true',
-      declaredSize: initialSize,
-      size: initialSize,
+      // Both null until the first layout pass with a box resolves data-size (resolveSize).
+      declaredSize: null,
+      size: null,
       // Placeholders until the first layout pass calls resolveBounds(total).
       min: 0,
       max: Infinity,
@@ -444,8 +450,8 @@ export default function (Alpine) {
       // floor/ceiling vars from the fresh values. Called by the container's
       // layout() every pass so a percentage tracks the container as it resizes
       // (a fixed px baked in once would pin the panel and overflow on shrink).
-      // Only min/max are responsive; declaredSize is resolved once at init and
-      // thereafter superseded by persisted/dragged sizes (see the init block).
+      // Only min/max are responsive; declaredSize is resolved once by resolveSize() on
+      // the first layout with a box and thereafter superseded by persisted/dragged sizes.
       // Note: if authored % mins sum to > 100% the flex min floor still wins and
       // content can overflow, but that is an authoring error and % already
       // degrades better than fixed px (it scales down proportionally).
@@ -465,6 +471,13 @@ export default function (Alpine) {
           // Remove (never leave stale) so max-w-(--h-split-panel-max) imposes nothing.
           el.style.removeProperty('--h-split-panel-max');
         }
+      },
+
+      // Resolve data-size once, on the first layout pass that has a box, against the
+      // container's full size (gutters included) so a percentage is a share of the whole split.
+      // A no-op once resolved, so a resize or a structural re-init never re-measures it (see the init block).
+      resolveSize(full) {
+        if (this.declaredSize == null) this.declaredSize = split._h_split.resolveSpec(sizeRaw, full);
       },
 
       apply() {
@@ -673,7 +686,9 @@ export default function (Alpine) {
     const expand = () => {
       if (!panel.collapsed) return;
 
-      const target = panel.prevSize ?? panel.min;
+      // A panel collapsed before its first layout had no size to snapshot, so fall back to
+      // the declared size, then the min.
+      const target = panel.prevSize ?? panel.declaredSize ?? panel.min;
       const delta = target - panel.size;
 
       const visible = split._h_split.panels.filter((p) => !p.hidden && p !== panel);
@@ -702,8 +717,9 @@ export default function (Alpine) {
 
     // Alpine applies `x-bind` before this directive runs, so an initial `data-collapse` is
     // already on the element and the observer below never sees it. Collapse before
-    // registering, while `size` is still the declared one, so `expand()` restores to it
-    // rather than to whatever an early layout pass handed the panel.
+    // registering, before any layout pass has handed the panel a size, so `expand()` falls
+    // back to the declared size (resolved by the first layout with a box) rather than to
+    // whatever an early layout pass handed a lone panel.
     if (el.getAttribute('data-collapse') === 'true') {
       collapse();
     }

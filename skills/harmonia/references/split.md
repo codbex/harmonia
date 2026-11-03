@@ -14,6 +14,7 @@ Use Split when you need a side-by-side layout for content, such as editors, dash
 ## Behavior
 
 - Panels take their `data-size` on first layout and panels without one divide the remaining space evenly. A `data-size` percentage is measured once, against the full size of the split.
+- A split that starts out hidden, behind `x-show`, in an inactive tab or in a closed dialog, is laid out when it is first shown, so `data-size` and the sizes stored under `data-key` are applied to its real size.
 - `data-min` and `data-max` are resolved again whenever the split changes size, so a percentage bound follows the container instead of pinning the panel at the width it had when it was created. A percentage here is measured against the space left once the gutters are subtracted. A panel is never made smaller than its own border and padding.
 - Adding or removing a panel re-applies every panel's declared size, so sizes the user dragged are not carried across a structural change.
 - Hiding a panel hands its space to the panels that stay visible. Showing it again restores the share it had before it was hidden.

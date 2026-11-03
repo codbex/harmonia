@@ -69,7 +69,6 @@ describe('h-split-panel', () => {
       gutterHidden: vi.fn(),
       panelChange: vi.fn(),
       resetInit: vi.fn(),
-      normalize: vi.fn().mockReturnValue(null),
       saveSizes: vi.fn(),
     };
     const panel = document.createElement('div');
@@ -370,6 +369,7 @@ describe('h-split sizing, locking and keyboard', () => {
     global.ResizeObserver = OriginalResizeObserver;
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
+    localStorage.clear();
   });
 
   // Both dimensions, so a split flipped to vertical still measures a real container.
@@ -605,5 +605,52 @@ describe('h-split sizing, locking and keyboard', () => {
     press(gutter(0), 'ArrowLeft');
     expect(state(1).collapsed).toBe(false);
     expect(state(1).size).toBe(66);
+  });
+
+  // A split hidden at init (x-show, an inactive tab, a closed dialog) measures a 0x0
+  // container. Mounting at width 0 models that, firing the ResizeObserver at 1000 the reveal.
+  it('applies a pixel data-size on the first layout that has a box', () => {
+    const { container, panels, state } = mountSplit(0, [{ 'data-size': '300' }, {}]);
+    expect(panels[0].style.flexBasis).toBe(''); // nothing applied while hidden
+    widthOf(container, 1000);
+    observers[0].cb();
+    expect(state(0).size).toBe(300);
+    expect(state(1).size).toBe(700);
+  });
+
+  it('measures a percentage data-size against the first real box', () => {
+    const { container, state } = mountSplit(0, [{ 'data-size': '30%' }, {}]);
+    widthOf(container, 1000);
+    observers[0].cb();
+    expect(state(0).declaredSize).toBe(300);
+    expect(state(0).size).toBe(300);
+    expect(state(1).size).toBe(700);
+  });
+
+  it('restores persisted sizes on the first layout that has a box', async () => {
+    localStorage.setItem('split.hidden', JSON.stringify([0.2, 0.8]));
+    const { container, state } = mountSplit(0, [{}, {}], { 'data-key': 'split.hidden' });
+    widthOf(container, 1000);
+    observers[0].cb();
+    expect(state(0).size).toBe(200);
+    expect(state(1).size).toBe(800);
+
+    // The save that follows the reveal keeps the stored sizes instead of an even split.
+    await new Promise((r) => setTimeout(r, 250));
+    expect(JSON.parse(localStorage.getItem('split.hidden'))).toEqual([0.2, 0.8]);
+  });
+
+  it('collapses a panel at init and expands it to its data-size once the split has a box', async () => {
+    const { container, panels, state } = mountSplit(0, [{ 'data-collapse': 'true', 'data-min': '100', 'data-size': '40%' }, {}]);
+    widthOf(container, 1000);
+    observers[0].cb();
+    expect(state(0).collapsed).toBe(true);
+    expect(state(0).size).toBe(100);
+    expect(state(1).size).toBe(900);
+
+    panels[0].setAttribute('data-collapse', 'false');
+    await flushObserver();
+    expect(state(0).size).toBe(400);
+    expect(state(1).size).toBe(600);
   });
 });

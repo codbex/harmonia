@@ -119,3 +119,15 @@ test('a panel dragged shut stops at its own border and leaves a fixed panel alon
   expect(await width(page.locator('#fixed'))).toBeCloseTo(200, 1);
   expect(await width(page.locator('#panel-a'))).toBeCloseTo(2, 1); // its two 1px borders
 });
+
+// Issue #164: a split that initialized under x-show="false" measured a 0x0 box, so
+// data-size was consumed against nothing and both panels came out at 292px once revealed.
+test('a split hidden by x-show applies data-size once revealed', async ({ page }) => {
+  await gotoFixture(page, 'split-hidden');
+  await page.locator('#reveal').click();
+  await settle(page);
+  expect(Math.round(await width(page.locator('#percent-a')))).toBe(150);
+  expect(Math.round(await width(page.locator('#percent-b')))).toBe(434);
+  expect(Math.round(await width(page.locator('#pixel-a')))).toBe(200);
+  expect(Math.round(await width(page.locator('#pixel-b')))).toBe(384);
+});
