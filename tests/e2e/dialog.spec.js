@@ -78,6 +78,31 @@ test('long content scrolls inside the dialog while the header stays put', async 
   expect(headerAfter.y).toBe(headerBefore.y);
 });
 
+test('a windowed dialog taller than the viewport is capped to it, so its content scrolls between the header and the footer', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#tall-opener').click();
+  await expect(page.locator('#tall-overlay')).toBeVisible();
+  await settle(page);
+
+  const viewportHeight = await page.evaluate(() => window.innerHeight);
+  const dialog = await page.locator('#tall-overlay [data-slot=dialog]').boundingBox();
+  const header = await page.locator('#tall-header').boundingBox();
+  const footer = await page.locator('#tall-footer').boundingBox();
+  expect(dialog.height).toBeLessThanOrEqual(viewportHeight);
+  expect(header.y).toBeGreaterThanOrEqual(0);
+  expect(footer.y + footer.height).toBeLessThanOrEqual(viewportHeight);
+
+  const content = page.locator('#tall-content');
+  expect(await content.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+
+  await content.hover();
+  await page.mouse.wheel(0, 500);
+  await settle(page);
+  expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await page.locator('#tall-header').boundingBox()).y).toBe(header.y);
+  expect(await scrollY(page)).toBe(0);
+});
+
 // The border and the padding it tightens are both plain CSS, and the footer's
 // rule reads its siblings, so only a real browser resolves either of them.
 test('a bordered header and footer draw a rule and tighten their padding to it', async ({ page }) => {

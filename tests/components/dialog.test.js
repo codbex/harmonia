@@ -408,6 +408,7 @@ describe('h-dialog fullscreen', () => {
     expect(el.classList.contains('inset-0')).toBe(true);
     expect(el.classList.contains('position-center')).toBe(false);
     expect(el.classList.contains('max-w-[calc(100%-2rem)]')).toBe(false);
+    expect(el.classList.contains('max-h-[calc(100%-2rem)]')).toBe(false);
     expect(el.classList.contains('sm:max-w-lg')).toBe(false);
     expect(el.classList.contains('rounded-lg')).toBe(false);
     expect(el.classList.contains('border')).toBe(false);
@@ -418,6 +419,7 @@ describe('h-dialog fullscreen', () => {
     expect(el.classList.contains('inset-0')).toBe(false);
     expect(el.classList.contains('position-center')).toBe(true);
     expect(el.classList.contains('max-w-[calc(100%-2rem)]')).toBe(true);
+    expect(el.classList.contains('max-h-[calc(100%-2rem)]')).toBe(true);
     expect(el.classList.contains('sm:max-w-lg')).toBe(true);
     expect(el.classList.contains('rounded-lg')).toBe(true);
     expect(el.classList.contains('border')).toBe(true);

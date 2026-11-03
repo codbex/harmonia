@@ -72,6 +72,26 @@
       </div>
     </div>
 
+    <div x-data="{ showTall: false }">
+      <button id="tall-opener" x-h-button @click="showTall = !showTall">Show tall</button>
+
+      <div id="tall-overlay" x-h-dialog-overlay :data-open="showTall">
+        <div x-h-dialog>
+          <div id="tall-header" x-h-dialog-header>
+            <h2 x-h-dialog-title>Tall form</h2>
+          </div>
+          <div id="tall-content" x-h-dialog-content class="grid gap-4">
+            <!-- Taller than any viewport the suite runs in, so the dialog has to cap itself. -->
+            <div style="height: 150rem">150rem of fields</div>
+          </div>
+          <div id="tall-footer" x-h-dialog-footer>
+            <button x-h-button data-variant="outline" @click="showTall = false">Cancel</button>
+            <button x-h-button data-variant="primary" @click="showTall = false">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

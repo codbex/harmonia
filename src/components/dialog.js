@@ -110,7 +110,7 @@ export default function (Alpine) {
     // 'inset-0' gives the fullscreen surface a definite height, which the
     // scrolling 'dialog-content' slot needs. 'position-center' is removed
     // rather than overridden, since it applies the centering transforms.
-    const getModeClasses = (fullscreen) => (fullscreen ? ['inset-0'] : ['position-center', 'max-w-[calc(100%-2rem)]', 'sm:max-w-lg', 'rounded-lg', 'border', 'shadow-xl']);
+    const getModeClasses = (fullscreen) => (fullscreen ? ['inset-0'] : ['position-center', 'max-w-[calc(100%-2rem)]', 'max-h-[calc(100%-2rem)]', 'sm:max-w-lg', 'rounded-lg', 'border', 'shadow-xl']);
 
     let lastFullscreen;
 
