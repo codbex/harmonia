@@ -93,6 +93,7 @@ export default function (Alpine) {
       }
       notificationTemplates[template.getAttribute('id')] = template;
     });
+    const toasts = new Map();
     el.classList.add('fixed', 'inset-0', 'z-60', 'pointer-events-none', 'grid', 'grid-rows-2', 'grid-cols-1', 'lg:grid-cols-2', 'xl:grid-cols-3');
     el.setAttribute('tabindex', '-1');
     el.setAttribute('aria-live', 'polite');
@@ -188,6 +189,7 @@ export default function (Alpine) {
           clone.classList.add(clone._h_animation_class);
           olBottomRight.appendChild(clone);
         }
+        toasts.set(item.id, clone);
         Alpine.initTree(clone);
         Alpine.nextTick(() => {
           // Reading 'offsetHeight' forces the browser to apply pending styles first.
@@ -219,8 +221,9 @@ export default function (Alpine) {
         }
       },
       removed(id) {
-        const element = el.querySelector(`#${id}`);
+        const element = toasts.get(id);
         if (element) {
+          toasts.delete(id);
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             Alpine.destroyTree(element);
             element.remove();
@@ -262,6 +265,7 @@ export default function (Alpine) {
           clone.remove();
         }
       });
+      toasts.clear();
     });
   });
 

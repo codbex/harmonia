@@ -268,19 +268,23 @@ describe('h-notification-overlay sound', () => {
 });
 
 describe('h-notification-overlay toast removal', () => {
-  function setupRemoval() {
+  function setupRemoval(templateId = 'basic') {
     const alpine = makeAlpineWithStore();
     notificationsPlugin(alpine);
     const el = document.createElement('section');
+    const tpl = document.createElement('template');
+    tpl.setAttribute('id', templateId);
+    tpl.content.appendChild(document.createElement('li'));
+    el.appendChild(tpl);
     document.body.appendChild(el);
     alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
     const store = alpine.store('_h_notifications');
-    const listener = store.listeners[store.listeners.length - 1];
-    const toast = document.createElement('li');
-    toast.id = 'toast-1';
-    toast._h_animation_class = 'translate-x-full';
-    el.querySelector('ol').appendChild(toast);
-    return { alpine, listener, toast };
+    function show(id, timeout = 0) {
+      store.push(id, templateId, 'top-right', timeout, {});
+      // An attribute selector takes any id, unlike `#id`.
+      return el.querySelector(`ol > [id="${id}"]`);
+    }
+    return { alpine, el, store, show };
   }
 
   afterEach(() => {
@@ -288,8 +292,9 @@ describe('h-notification-overlay toast removal', () => {
   });
 
   it('fades the toast out click-transparent and removes it on transitionend', () => {
-    const { alpine, listener, toast } = setupRemoval();
-    listener.removed('toast-1');
+    const { alpine, store, show } = setupRemoval();
+    const toast = show('toast-1');
+    store.remove('toast-1');
     expect(toast.classList.contains('opacity-0')).toBe(true);
     expect(toast.classList.contains('pointer-events-none')).toBe(true);
     expect(toast.isConnected).toBe(true);
@@ -300,12 +305,52 @@ describe('h-notification-overlay toast removal', () => {
 
   it('removes the toast via the fallback timer when transitionend never fires', () => {
     vi.useFakeTimers();
-    const { alpine, listener, toast } = setupRemoval();
-    listener.removed('toast-1');
+    const { alpine, store, show } = setupRemoval();
+    const toast = show('toast-1');
+    store.remove('toast-1');
     vi.advanceTimersByTime(250);
     expect(toast.isConnected).toBe(false);
     expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
     // The timer and the event are idempotent between each other.
+    toast.dispatchEvent(new Event('transitionend'));
+    expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
+  });
+
+  it('never removes a template, even when a toast repeats its id', () => {
+    const { el, store, show } = setupRemoval('saved');
+    const toast = show('saved');
+    store.remove('saved');
+    toast.dispatchEvent(new Event('transitionend'));
+    expect(toast.isConnected).toBe(false);
+    const template = el.querySelector('template');
+    expect(template.isConnected).toBe(true);
+    expect(template.classList.contains('opacity-0')).toBe(false);
+  });
+
+  it('removes a toast whose id is not a valid CSS identifier', () => {
+    const { store, show } = setupRemoval();
+    const toast = show('42');
+    expect(() => store.remove('42')).not.toThrow();
+    toast.dispatchEvent(new Event('transitionend'));
+    expect(toast.isConnected).toBe(false);
+  });
+
+  it('a timed toast with such an id leaves when its timeout elapses', () => {
+    vi.useFakeTimers();
+    const { store, show } = setupRemoval();
+    const toast = show('7', 500);
+    vi.advanceTimersByTime(500);
+    expect(toast.classList.contains('opacity-0')).toBe(true);
+    vi.advanceTimersByTime(250);
+    expect(toast.isConnected).toBe(false);
+    expect(store.items.length).toBe(0);
+  });
+
+  it('ignores a second remove during the fade', () => {
+    const { alpine, store, show } = setupRemoval();
+    const toast = show('toast-1');
+    store.remove('toast-1');
+    store.remove('toast-1');
     toast.dispatchEvent(new Event('transitionend'));
     expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
   });
