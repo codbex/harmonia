@@ -87,6 +87,28 @@ test("a sheet holding a sidebar starts on the sidebar's current item", async ({ 
   expect(await activeId(page)).toBe('nav-opener');
 });
 
+// A closed sheet waits off screen on its side, so a side changed while it is
+// closed has to move it, or the next open slides it along the old side.
+test('a side changed while the sheet is closed opens flush to the new edge', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  const viewport = page.viewportSize();
+  const sheet = page.locator('#aligned-sheet');
+  await page.locator('#aligned-opener').click();
+  await expect(sheet).toBeVisible();
+  await settle(page);
+  expect((await sheet.boundingBox()).x).toBe(0);
+
+  await page.locator('#aligned-close').click();
+  await expect(sheet).toBeHidden();
+  await page.locator('#align-right').click();
+  await page.locator('#aligned-opener').click();
+  await expect(sheet).toBeVisible();
+  await settle(page);
+  const box = await sheet.boundingBox();
+  expect(Math.round(box.x + box.width)).toBe(viewport.width);
+  expect(box.x).toBeGreaterThan(0);
+});
+
 test('the page behind an open sheet does not scroll', async ({ page }) => {
   await gotoFixture(page, 'sheet');
   // Or a scroll that stayed put would prove nothing.

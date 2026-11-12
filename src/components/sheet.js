@@ -152,6 +152,7 @@ export default function (Alpine) {
     const setSide = (side) => {
       el.classList.remove(...getSideClasses(lastSide));
       el.classList.add(...getSideClasses(side));
+      el.classList.replace(getTranslateClass(lastSide), getTranslateClass(side));
       lastSide = side;
     };
 

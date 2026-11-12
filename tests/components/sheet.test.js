@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sheetPlugin from '../../src/components/sheet.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
 describe('h-sheet-overlay', () => {
   it('initializes _h_sheet_overlay state', () => {
     const el = document.createElement('div');
@@ -124,6 +126,20 @@ describe('h-sheet', () => {
     expect(sheet.classList.contains('top-0')).toBe(true);
   });
 
+  // A closed sheet waits off screen on its side, so a side changed while it is
+  // closed has to move it, or the next open slides it along the old side.
+  it('moves a closed sheet off screen on its new side when data-align changes', async () => {
+    const { sheet } = createSheetSetup('left');
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.classList.contains('-translate-x-full')).toBe(true);
+    sheet.setAttribute('data-align', 'right');
+    await flush();
+    expect(sheet.classList.contains('right-0')).toBe(true);
+    expect(sheet.classList.contains('left-0')).toBe(false);
+    expect(sheet.classList.contains('translate-x-full')).toBe(true);
+    expect(sheet.classList.contains('-translate-x-full')).toBe(false);
+  });
+
   it('throws if not placed inside sheet overlay', () => {
     const el = document.createElement('div');
     expect(() => mountDirective(sheetPlugin, 'h-sheet', el, { original: 'x-h-sheet' })).toThrow();
@@ -227,6 +243,19 @@ describe('sheet open and close', () => {
     expect(sheet.classList.contains('hidden')).toBe(true);
   });
 
+  it('panel keeps no translate while open after a side change and slides out toward the new side', async () => {
+    const { overlay, sheet } = mountPanel();
+    overlay._h_sheet_overlay.state.open = true;
+    expect(sheet.classList.contains('translate-x-full')).toBe(false);
+    sheet.setAttribute('data-align', 'left');
+    await flush();
+    expect(sheet.classList.contains('left-0')).toBe(true);
+    expect(sheet.classList.contains('-translate-x-full')).toBe(false);
+    expect(sheet.classList.contains('translate-x-full')).toBe(false);
+    overlay._h_sheet_overlay.state.open = false;
+    expect(sheet.classList.contains('-translate-x-full')).toBe(true);
+  });
+
   it('panel hides via the fallback timer and ignores a late transitionend when reopened', () => {
     vi.useFakeTimers();
     const { overlay, sheet } = mountPanel();
@@ -250,7 +279,6 @@ describe('h-sheet-overlay focus containment', () => {
   let last;
   let mounted;
 
-  const flush = () => new Promise((r) => setTimeout(r, 0));
   const tab = (shiftKey = false) => {
     const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
     (document.activeElement ?? el).dispatchEvent(event);

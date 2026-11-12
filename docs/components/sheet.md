@@ -37,9 +37,9 @@ x-h-sheet-overlay
 
 #### x-h-sheet
 
-| Attribute  | Type                                      | Required | Description                                                  |
-| ---------- | ----------------------------------------- | -------- | ------------------------------------------------------------ |
-| data-align | `top`<br/>`right`<br/>`bottom`<br/>`left` | false    | Aligns the sheet to one side of the screen. Default is left. |
+| Attribute  | Type                                      | Required | Description                                                    |
+| ---------- | ----------------------------------------- | -------- | -------------------------------------------------------------- |
+| data-align | `top`<br/>`right`<br/>`bottom`<br/>`left` | false    | Aligns the sheet to one side of the screen. Default is bottom. |
 
 ### Data Slots
 

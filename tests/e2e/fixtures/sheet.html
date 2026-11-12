@@ -61,6 +61,18 @@
       </div>
     </div>
 
+    <div x-data="{ showAligned: false, side: 'left' }" @keydown.escape.window="showAligned = false">
+      <button id="aligned-opener" x-h-button @click="showAligned = true">Show aligned</button>
+      <button id="align-left" x-h-button data-variant="outline" @click="side = 'left'">Left</button>
+      <button id="align-right" x-h-button data-variant="outline" @click="side = 'right'">Right</button>
+
+      <div id="aligned-overlay" x-h-sheet-overlay="showAligned">
+        <div id="aligned-sheet" x-h-sheet :data-align="side" class="p-4" aria-label="Aligned">
+          <button id="aligned-close" x-h-button data-variant="outline" @click="showAligned = false">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>
