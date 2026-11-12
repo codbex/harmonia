@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>carousel fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="flex flex-col gap-8 bg-background p-4 text-foreground">
+    <div x-data="{ names: ['a', 'b', 'a'] }" class="flex flex-col gap-2" style="width: 24rem">
+      <button id="replace" type="button" @click="names = ['b', 'a']">Replace</button>
+      <div id="replaced" x-h-carousel class="rounded-lg border">
+        <div x-h-carousel-content>
+          <template x-for="(name, i) in names" :key="i + name">
+            <div x-h-carousel-item class="flex items-center justify-center" style="height: 8rem" x-text="name"></div>
+          </template>
+        </div>
+        <button x-h-carousel-control.previous></button>
+        <button x-h-carousel-control.next></button>
+        <div x-h-carousel-indicators></div>
+      </div>
+    </div>
+
+    <div x-data="{ names: ['A', 'B', 'C', 'D'], current: 0 }" class="flex flex-col gap-2" style="width: 24rem">
+      <div class="flex gap-2">
+        <button id="remove-first" type="button" @click="names.shift()">Remove first</button>
+        <button id="reverse" type="button" @click="names.reverse()">Reverse</button>
+        <button id="remove-shown" type="button" @click="names.splice(current, 1)">Remove shown</button>
+        <output id="current" x-text="current"></output>
+      </div>
+      <div id="keyed" x-h-carousel class="rounded-lg border" @change="current = $event.detail.value">
+        <div x-h-carousel-content>
+          <template x-for="name in names" :key="name">
+            <div x-h-carousel-item :id="`slide-${name}`" class="flex items-center justify-center" style="height: 8rem" x-text="name"></div>
+          </template>
+        </div>
+        <button x-h-carousel-control.previous></button>
+        <button x-h-carousel-control.next></button>
+        <div x-h-carousel-indicators></div>
+      </div>
+    </div>
+
+    <div x-data="{ index: 2, changes: 0 }" class="flex flex-col gap-2" style="width: 24rem">
+      <div class="flex gap-2">
+        <button id="model-first" type="button" @click="index = 0">First</button>
+        <output id="model-index" x-text="index"></output>
+        <output id="model-changes" x-text="changes"></output>
+      </div>
+      <div id="modeled" x-h-carousel x-model="index" @change="changes++" class="rounded-lg border">
+        <div x-h-carousel-content>
+          <template x-for="name in ['P0', 'P1', 'P2', 'P3']" :key="name">
+            <div x-h-carousel-item :id="`slide-${name}`" class="flex items-center justify-center" style="height: 8rem" x-text="name"></div>
+          </template>
+        </div>
+        <button x-h-carousel-control.previous></button>
+        <button x-h-carousel-control.next></button>
+        <div x-h-carousel-indicators></div>
+      </div>
+    </div>
+
+    <div x-data="{ open: false, index: 0 }" @keydown.escape.window="open = false">
+      <button id="open-viewer" type="button" @click="index = 3; open = true">Open the fourth photo</button>
+      <div x-h-dialog-overlay :data-open="open">
+        <div x-h-dialog aria-label="Viewer">
+          <div id="viewer" x-h-carousel x-model="index" class="rounded-lg border">
+            <div x-h-carousel-content>
+              <template x-for="name in ['V0', 'V1', 'V2', 'V3']" :key="name">
+                <div x-h-carousel-item :id="`slide-${name}`" class="flex items-center justify-center" style="height: 8rem" x-text="name"></div>
+              </template>
+            </div>
+            <button x-h-carousel-control.previous></button>
+            <button x-h-carousel-control.next></button>
+            <div x-h-carousel-indicators></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

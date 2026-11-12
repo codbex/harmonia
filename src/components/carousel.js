@@ -1,9 +1,11 @@
 import { findAncestorState } from '../common/ancestor';
+import { rejectModelEventModifiers } from '../common/model';
 import { disabledControlClasses } from '../common/shared-classes';
 import { ChevronLeft, ChevronRight, createSvg } from './../common/icons';
 
 export default function (Alpine) {
-  Alpine.directive('h-carousel', (el, _, { cleanup, effect, Alpine }) => {
+  Alpine.directive('h-carousel', (el, { original }, { cleanup, effect, Alpine }) => {
+    rejectModelEventModifiers(Alpine, el, original);
     el.classList.add('relative', 'overflow-hidden', 'outline-ring/50', 'focus-outline');
     el.setAttribute('data-slot', 'carousel');
     el.setAttribute('role', 'region');
@@ -16,13 +18,126 @@ export default function (Alpine) {
     const loop = el.getAttribute('data-loop') !== 'false';
     const autoplay = el.hasAttribute('data-autoplay');
     const interval = Number(el.getAttribute('data-interval')) || 5000;
-    const start = Number(el.getAttribute('data-start')) || 0;
+    // x-model is wired before this directive runs, so it is known here.
+    const model = Object.prototype.hasOwnProperty.call(el, '_x_model') ? el._x_model : null;
+    // Mirrors the model, so the carousel's own writes are not read back as requests.
+    let modelIndex = model?.get();
+    const start = Number.isInteger(modelIndex) ? modelIndex : Number(el.getAttribute('data-start')) || 0;
 
-    const state = Alpine.reactive({ active: start, count: 0 });
+    // `instant` is set when the shown slide only changed its index, so the track
+    // moves there without sliding past the other slides. It starts set, so a
+    // carousel that starts on a later slide does not slide to it on load.
+    const state = Alpine.reactive({ active: start, count: 0, slides: [], instant: true });
     el._h_carousel = state;
 
     let timer;
     let paused = false;
+
+    // Slides register themselves rather than being queried, so the set is never
+    // read mid-render. Registration is in mount order, which x-for and later
+    // insertions make differ from the order on the page, so it is sorted on publish.
+    const registered = [];
+    // Only plain arrays are read here, since a slide registers from inside the
+    // x-for effect, which would otherwise track the carousel's state.
+    let published = [];
+    // The slide on screen. The carousel stays on it when other slides come, go or move.
+    let current;
+    // An index the model asked for. It is applied with the slides, since a page
+    // may replace its list and set the index in the same tick.
+    let requested = null;
+    let reconcileQueued = false;
+
+    function orderedSlides() {
+      return [...registered].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    }
+
+    function publish() {
+      const ordered = orderedSlides();
+      if (ordered.length === published.length && ordered.every((slide, i) => slide === published[i])) return false;
+      published = ordered;
+      state.slides = ordered;
+      state.count = ordered.length;
+      return true;
+    }
+
+    function announce(target) {
+      if (model) {
+        modelIndex = target;
+        model.set(target);
+      }
+      el.dispatchEvent(new CustomEvent('change', { detail: { value: target } }));
+    }
+
+    function clamp(i) {
+      return Math.max(0, Math.min(i, published.length - 1));
+    }
+
+    // The model moves the carousel straight to its slide, without the slide
+    // animation and without a change event, as the page already knows the index.
+    function applyRequested() {
+      const asked = requested;
+      requested = null;
+      // Without slides it waits like data-start, and is clamped once they arrive.
+      if (!published.length) {
+        state.active = asked;
+        return;
+      }
+      const target = clamp(asked);
+      current = published[target];
+      if (target !== asked) {
+        modelIndex = target;
+        model.set(target);
+      }
+      if (target === state.active) return;
+      state.instant = true;
+      state.active = target;
+      restartAutoplay();
+    }
+
+    // An x-for pass removes and adds its slides one at a time, so the active
+    // slide is settled once, after the whole pass.
+    function reconcile() {
+      reconcileQueued = false;
+      // A pass can move slides after its last add or remove.
+      publish();
+      if (requested !== null) {
+        applyRequested();
+        return;
+      }
+      const shown = current;
+      const index = published.indexOf(shown);
+      const target = index !== -1 ? index : clamp(state.active);
+      current = published[target];
+      if (target === state.active) return;
+      // The track slides only away from a slide that was on screen.
+      state.instant = index !== -1 || shown === undefined;
+      state.active = target;
+      announce(target);
+    }
+
+    function queueReconcile() {
+      if (reconcileQueued) return;
+      reconcileQueued = true;
+      queueMicrotask(reconcile);
+    }
+
+    function syncSlides() {
+      if (publish()) queueReconcile();
+    }
+
+    state.register = (slide) => {
+      registered.push(slide);
+      syncSlides();
+    };
+    state.unregister = (slide) => {
+      const index = registered.indexOf(slide);
+      if (index !== -1) registered.splice(index, 1);
+      syncSlides();
+    };
+
+    // x-for moves a keyed slide without initializing it again, so a reordered list shows only in the DOM.
+    const observer = new MutationObserver(syncSlides);
+    observer.observe(el, { childList: true, subtree: true });
 
     function tick() {
       if (!loop && state.active >= state.count - 1) {
@@ -43,8 +158,10 @@ export default function (Alpine) {
       const n = state.count;
       if (n === 0) return;
       const target = loop ? ((i % n) + n) % n : Math.max(0, Math.min(i, n - 1));
+      state.instant = false;
       state.active = target;
-      el.dispatchEvent(new CustomEvent('change', { detail: { value: target } }));
+      current = published[target];
+      announce(target);
       restartAutoplay();
     };
     state.next = () => state.goTo(state.active + 1);
@@ -94,8 +211,21 @@ export default function (Alpine) {
       restartAutoplay();
     });
 
+    // Reads only the model. A value written from inside an effect would be lost,
+    // so the request is applied in the reconcile microtask.
+    if (model) {
+      effect(() => {
+        const value = model.get();
+        if (!Number.isInteger(value) || value === modelIndex) return;
+        modelIndex = value;
+        requested = value;
+        queueReconcile();
+      });
+    }
+
     cleanup(() => {
       clearInterval(timer);
+      observer.disconnect();
       el.removeEventListener('keydown', onKeydown);
       el.removeEventListener('mouseenter', onEnter);
       el.removeEventListener('mouseleave', onLeave);
@@ -112,16 +242,22 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'carousel-content');
 
     effect(() => {
-      el.style.transform = `translateX(-${root._h_carousel.active * 100}%)`;
+      const { active, instant } = root._h_carousel;
+      if (instant) el.style.transition = 'none';
+      el.style.transform = `translateX(-${active * 100}%)`;
+      if (instant) {
+        // Commits the move before the transition comes back.
+        el.offsetHeight;
+        el.style.transition = '';
+      }
     });
   });
 
-  Alpine.directive('h-carousel-item', (el, { original }, { effect, Alpine }) => {
+  Alpine.directive('h-carousel-item', (el, { original }, { effect, cleanup, Alpine }) => {
     const root = findAncestorState(Alpine, el, '_h_carousel');
     if (!root) throw new Error(`${original} must be inside a carousel`);
 
-    const index = root._h_carousel.count;
-    root._h_carousel.count = index + 1;
+    root._h_carousel.register(el);
 
     el.classList.add('relative', 'w-full', 'shrink-0', 'grow-0', 'basis-full', 'min-w-0');
     el.setAttribute('data-slot', 'carousel-item');
@@ -134,15 +270,17 @@ export default function (Alpine) {
     const itemLabel = root.getAttribute('data-item-label') || '{index} of {count}';
 
     effect(() => {
-      const active = root._h_carousel.active;
-      const count = root._h_carousel.count;
+      const { active, count, slides } = root._h_carousel;
+      const index = slides.indexOf(el);
       const isActive = active === index;
       el.setAttribute('aria-hidden', String(!isActive));
       el.setAttribute('data-active', String(isActive));
-      // The count grows as later slides register, so the label is rebuilt on
-      // every run rather than substituted once.
+      // The count and the order change as slides come, go and move, so the
+      // label is rebuilt on every run rather than substituted once.
       if (!hasLabel) el.setAttribute('aria-label', itemLabel.replace('{index}', String(index + 1)).replace('{count}', String(count)));
     });
+
+    cleanup(() => root._h_carousel.unregister(el));
   });
 
   Alpine.directive('h-carousel-control', (el, { modifiers, original }, { effect, cleanup, Alpine }) => {

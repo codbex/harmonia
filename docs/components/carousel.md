@@ -6,6 +6,10 @@ A slideshow that cycles through a set of slides one at a time, with previous/nex
 
 Use a carousel to present a small, ordered set of equally important items in a limited space, such as featured images or promotional highlights. Keep the number of slides low and give each slide meaningful content, since only one is visible at a time. Wrap the slides in `x-h-carousel-content` and mark each with `x-h-carousel-item`. Add `x-h-carousel-control.previous` / `x-h-carousel-control.next` buttons and an empty `x-h-carousel-indicators` container, which fills itself with one dot per slide. Avoid autoplay for essential content, since it can move on before a user has finished reading.
 
+## Behavior
+
+The slides can come from a list that changes, such as an `x-for` over a gallery. The count, the dots and each slide's "N of M" name follow the slides in their order on the page as slides are added, removed or moved. The carousel stays on the slide it shows. When that slide is removed, it shows the slide that took its place, or the new last slide when it was the last one.
+
 ## Keyboard Handling
 
 When the carousel region is focused, it behaves like a set of slides:
@@ -42,7 +46,7 @@ x-h-carousel-indicators
 | data-autoplay   | boolean | false    | Auto-advances the slides. Pauses on hover and focus.                                                                                                            |
 | data-interval   | number  | false    | Milliseconds between auto-advances (Defaults to `5000`). Only applies with `data-autoplay`.                                                                     |
 | data-loop       | boolean | false    | Wraps around at the ends. On by default. Set `data-loop="false"` to stop at the first/last slide.                                                               |
-| data-start      | number  | false    | Zero-based index of the slide shown first (Defaults to `0`).                                                                                                    |
+| data-start      | number  | false    | Zero-based index of the slide shown first (Defaults to `0`). Ignored when `x-model` holds an index.                                                             |
 | data-item-label | string  | false    | Template for each slide's accessible name. `{index}` and `{count}` are substituted. Defaults to `{index} of {count}`. An `aria-label` on the slide itself wins. |
 
 #### x-h-carousel-indicators
@@ -62,11 +66,15 @@ The `x-h-carousel-control` buttons take a default `aria-label` per direction. Ov
 | previous | boolean | false    | Makes the control go to the previous slide.       |
 | next     | boolean | false    | Makes the control go to the next slide (default). |
 
+### Model
+
+Bind a number with `x-model` to the zero-based index of the shown slide. The model follows every move, including a slide added or removed before the shown one. Writing to it shows that slide straight away, without the slide animation, so a carousel can open at the photo a user picked. It takes precedence over `data-start`. A value past the last slide shows the last slide and is written back, and a value that is not a whole number is ignored. `x-model`'s event modifiers (`.lazy`, `.change`, `.blur`, `.enter`) are not supported and log an error, the model always updates immediately.
+
 ### Events
 
-| Event  | Description                                                                               |
-| ------ | ----------------------------------------------------------------------------------------- |
-| change | Fired when the active slide changes. The new zero-based index is in `event.detail.value`. |
+| Event  | Description                                                                                                                                                                                                       |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| change | Fired when the index of the active slide changes, by navigation or because slides were added, removed or moved. Not fired when `x-model` moves the carousel. The new zero-based index is in `event.detail.value`. |
 
 ### Data Slots
 
@@ -184,6 +192,90 @@ The slides can hold any content, not just images.
   <button x-h-carousel-control.previous></button>
   <button x-h-carousel-control.next></button>
   <div x-h-carousel-indicators></div>
+</div>
+```
+
+</LiveExample>
+
+### Changing slides
+
+Slides rendered from a list follow it as it changes. Remove the photo on screen and the carousel shows the one that took its place.
+
+<LiveExample>
+
+```html
+<div
+  x-data="{
+    gallery: [
+      { src: '/harmonia/photos/ignartonosbg-mountains.jpg', alt: 'Mountains' },
+      { src: '/harmonia/photos/ignartonosbg-fences.jpg', alt: 'Fences' },
+      { src: '/harmonia/photos/ignartonosbg-foxtail-grass.jpg', alt: 'Foxtail grass' },
+      { src: '/harmonia/photos/ignartonosbg-mountain.jpg', alt: 'Mountain' },
+    ],
+    photos: [],
+    current: 0,
+    init() {
+      this.photos = [...this.gallery];
+    },
+  }"
+  class="flex flex-col gap-4"
+>
+  <div id="carousel-changing" x-h-carousel x-model="current" class="rounded-lg">
+    <div x-h-carousel-content>
+      <template x-for="photo in photos" :key="photo.src">
+        <div x-h-carousel-item>
+          <img :src="photo.src" :alt="photo.alt" class="size-full object-cover" />
+        </div>
+      </template>
+    </div>
+    <button x-h-carousel-control.previous></button>
+    <button x-h-carousel-control.next></button>
+    <div x-h-carousel-indicators></div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <button x-h-button data-variant="outline" :disabled="photos.length < 2" @click="photos.splice(current, 1)">Remove this photo</button>
+    <button x-h-button data-variant="outline" :disabled="photos.length === gallery.length" @click="photos = [...gallery]">Restore all</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Bound slide
+
+With `x-model`, the page picks the slide and follows the user's moves. The buttons jump to a photo, and the controls move the pressed button.
+
+<LiveExample>
+
+```html
+<div
+  x-data="{
+    index: 1,
+    photos: [
+      { src: '/harmonia/photos/ignartonosbg-mountains.jpg', alt: 'Mountains' },
+      { src: '/harmonia/photos/ignartonosbg-fences.jpg', alt: 'Fences' },
+      { src: '/harmonia/photos/ignartonosbg-foxtail-grass.jpg', alt: 'Foxtail grass' },
+    ],
+  }"
+  class="flex flex-col gap-4"
+>
+  <div class="flex flex-wrap gap-2">
+    <template x-for="(photo, i) in photos" :key="photo.src">
+      <button x-h-button data-variant="outline" :aria-pressed="index === i" @click="index = i" x-text="photo.alt"></button>
+    </template>
+  </div>
+  <div id="carousel-model" x-h-carousel x-model="index" class="rounded-lg">
+    <div x-h-carousel-content>
+      <template x-for="photo in photos" :key="photo.src">
+        <div x-h-carousel-item>
+          <img :src="photo.src" :alt="photo.alt" class="size-full object-cover" />
+        </div>
+      </template>
+    </div>
+    <button x-h-carousel-control.previous></button>
+    <button x-h-carousel-control.next></button>
+    <div x-h-carousel-indicators></div>
+  </div>
 </div>
 ```
 

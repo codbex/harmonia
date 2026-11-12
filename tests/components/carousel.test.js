@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import carouselPlugin from '../../src/components/carousel.js';
-import { mountDirective } from '../test-utils.js';
+import { createMockAlpine, mountDirective } from '../test-utils.js';
 
 function makeRoot(attrs = {}) {
   const root = document.createElement('div');
@@ -10,11 +10,44 @@ function makeRoot(attrs = {}) {
   return { root, ctx };
 }
 
-function addItem(root, parent = root) {
+// Stands in for x-model, which Alpine wires on the host before the carousel initializes.
+function makeModelRoot(value, attrs = {}) {
+  const model = createMockAlpine().reactive({ value });
+  const set = vi.fn((next) => {
+    model.value = next;
+  });
+  const root = document.createElement('div');
+  Object.entries(attrs).forEach(([k, v]) => root.setAttribute(k, v));
+  document.body.appendChild(root);
+  root._x_model = { get: () => model.value, set };
+  mountDirective(carouselPlugin, 'h-carousel', root, { original: 'x-h-carousel' });
+  return { root, model, set };
+}
+
+function mountPart(root, name) {
+  const el = document.createElement('div');
+  root.appendChild(el);
+  mountDirective(carouselPlugin, name, el, { original: `x-${name}` });
+  return el;
+}
+
+// The carousel settles its active slide in a microtask, once a whole x-for pass is over.
+const settled = () => Promise.resolve();
+
+const itemCleanups = new Map();
+
+function addItem(root, parent = root, before = null) {
   const item = document.createElement('div');
-  parent.appendChild(item);
-  mountDirective(carouselPlugin, 'h-carousel-item', item, { original: 'x-h-carousel-item' });
+  parent.insertBefore(item, before);
+  const { ctx } = mountDirective(carouselPlugin, 'h-carousel-item', item, { original: 'x-h-carousel-item' });
+  itemCleanups.set(item, ctx.cleanup.mock.calls.at(-1)?.[0]);
   return item;
+}
+
+// Destroys the slide the way x-for does: cleanup first, then out of the DOM.
+function removeItem(item) {
+  itemCleanups.get(item)();
+  item.remove();
 }
 
 describe('h-carousel', () => {
@@ -345,5 +378,246 @@ describe('h-carousel-indicators', () => {
     const orphan = document.createElement('div');
     document.body.appendChild(orphan);
     expect(() => mountDirective(carouselPlugin, 'h-carousel-indicators', orphan, { original: 'x-h-carousel-indicators' })).toThrow();
+  });
+});
+
+describe('h-carousel with slides that change', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const labels = (items) => items.map((item) => item.getAttribute('aria-label'));
+  // A moved slide is only seen by the mutation observer.
+  const observed = () => new Promise((resolve) => setTimeout(resolve));
+
+  it('drops a removed slide from the count, the numbering and the dots', () => {
+    const { root } = makeRoot();
+    const a = addItem(root);
+    const b = addItem(root);
+    const c = addItem(root);
+    const indicators = mountPart(root, 'h-carousel-indicators');
+
+    removeItem(b);
+    expect(root._h_carousel.count).toBe(2);
+    expect(labels([a, c])).toEqual(['1 of 2', '2 of 2']);
+    expect(indicators.querySelectorAll('button').length).toBe(2);
+  });
+
+  it('numbers the slides in their order on the page, not in the order they mounted', () => {
+    const { root } = makeRoot();
+    const a = addItem(root);
+    const c = addItem(root);
+    const b = addItem(root, root, c);
+    expect(labels([a, b, c])).toEqual(['1 of 3', '2 of 3', '3 of 3']);
+  });
+
+  it('stays on the shown slide when a slide before it is removed, and reports its new index', async () => {
+    const { root } = makeRoot();
+    const a = addItem(root);
+    const b = addItem(root);
+    const c = addItem(root);
+    const content = mountPart(root, 'h-carousel-content');
+    await settled();
+    root._h_carousel.goTo(2);
+    const onChange = vi.fn();
+    root.addEventListener('change', onChange);
+
+    removeItem(a);
+    await settled();
+    expect(root._h_carousel.active).toBe(1);
+    expect(c.getAttribute('data-active')).toBe('true');
+    expect(b.getAttribute('data-active')).toBe('false');
+    expect(c.getAttribute('aria-label')).toBe('2 of 2');
+    expect(content.style.transform).toBe('translateX(-100%)');
+    expect(content.style.transition).toBe('');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].detail.value).toBe(1);
+  });
+
+  it('shows the slide that took the place of a removed shown slide, or the new last one', async () => {
+    const { root } = makeRoot();
+    const a = addItem(root);
+    const b = addItem(root);
+    const c = addItem(root);
+    await settled();
+    root._h_carousel.goTo(1);
+    const onChange = vi.fn();
+    root.addEventListener('change', onChange);
+
+    removeItem(b);
+    await settled();
+    expect(root._h_carousel.active).toBe(1);
+    expect(c.getAttribute('data-active')).toBe('true');
+    expect(onChange).not.toHaveBeenCalled(); // the index did not change
+
+    removeItem(c);
+    await settled();
+    expect(root._h_carousel.active).toBe(0);
+    expect(a.getAttribute('data-active')).toBe('true');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].detail.value).toBe(0);
+  });
+
+  it('follows a slide that moves without mounting again', async () => {
+    const { root } = makeRoot();
+    const a = addItem(root);
+    const b = addItem(root);
+    const c = addItem(root);
+    await settled();
+
+    root.appendChild(a);
+    await observed();
+    expect(labels([b, c, a])).toEqual(['1 of 3', '2 of 3', '3 of 3']);
+    expect(root._h_carousel.active).toBe(2);
+    expect(a.getAttribute('data-active')).toBe('true');
+  });
+
+  it('clamps data-start to the last slide', async () => {
+    const { root } = makeRoot({ 'data-start': '5' });
+    addItem(root);
+    const last = addItem(root);
+    await settled();
+    expect(root._h_carousel.active).toBe(1);
+    expect(last.getAttribute('data-active')).toBe('true');
+    expect(root._h_carousel.instant).toBe(true); // nothing was on screen to slide from
+  });
+});
+
+describe('h-carousel with x-model', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('starts at the model index rather than data-start', async () => {
+    const { root } = makeModelRoot(2, { 'data-start': '1' });
+    addItem(root);
+    addItem(root);
+    const third = addItem(root);
+    await settled();
+    expect(root._h_carousel.active).toBe(2);
+    expect(third.getAttribute('data-active')).toBe('true');
+  });
+
+  it('writes every move to the model before change fires', async () => {
+    const { root, model } = makeModelRoot(0);
+    addItem(root);
+    addItem(root);
+    addItem(root);
+    await settled();
+    const seen = [];
+    root.addEventListener('change', () => seen.push(model.value));
+
+    root._h_carousel.next();
+    expect(model.value).toBe(1);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    expect(model.value).toBe(2);
+    root._h_carousel.goTo(0);
+    expect(model.value).toBe(0);
+    expect(seen).toEqual([1, 2, 0]);
+  });
+
+  it('jumps to the slide the model names, without a change event', async () => {
+    const { root, model } = makeModelRoot(0);
+    const items = [addItem(root), addItem(root), addItem(root)];
+    const content = mountPart(root, 'h-carousel-content');
+    await settled();
+    root._h_carousel.goTo(1);
+    expect(root._h_carousel.instant).toBe(false); // navigation slides
+    const onChange = vi.fn();
+    root.addEventListener('change', onChange);
+
+    model.value = 2;
+    await settled();
+    expect(root._h_carousel.active).toBe(2);
+    expect(root._h_carousel.instant).toBe(true);
+    expect(items[2].getAttribute('data-active')).toBe('true');
+    expect(content.style.transform).toBe('translateX(-200%)');
+    expect(content.style.transition).toBe('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('clamps a model value outside the slides and writes it back', async () => {
+    const { root, model } = makeModelRoot(0);
+    addItem(root);
+    addItem(root);
+    addItem(root);
+    await settled();
+
+    model.value = 7;
+    await settled();
+    expect(root._h_carousel.active).toBe(2);
+    expect(model.value).toBe(2);
+
+    model.value = -3;
+    await settled();
+    expect(root._h_carousel.active).toBe(0);
+    expect(model.value).toBe(0);
+  });
+
+  it('keeps a model value set before the slides arrive', async () => {
+    const { root, model, set } = makeModelRoot(0);
+    model.value = 2;
+    await settled();
+    expect(set).not.toHaveBeenCalled();
+
+    addItem(root);
+    addItem(root);
+    const third = addItem(root);
+    await settled();
+    expect(root._h_carousel.active).toBe(2);
+    expect(third.getAttribute('data-active')).toBe('true');
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('lands on the model index of a list replaced in the same tick', async () => {
+    const { root, model } = makeModelRoot(0);
+    const old = [addItem(root), addItem(root)];
+    await settled();
+
+    model.value = 2;
+    old.forEach(removeItem);
+    const fresh = [addItem(root), addItem(root), addItem(root)];
+    await settled();
+    expect(root._h_carousel.active).toBe(2);
+    expect(fresh[2].getAttribute('data-active')).toBe('true');
+    expect(model.value).toBe(2);
+  });
+
+  it('ignores a model value that is not a whole number', async () => {
+    const { root, model, set } = makeModelRoot(1);
+    addItem(root);
+    addItem(root);
+    addItem(root);
+    await settled();
+
+    for (const value of [null, '', '2', 1.5]) {
+      model.value = value;
+      await settled();
+      expect(root._h_carousel.active).toBe(1);
+    }
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('writes the new index when a slide before the shown one is removed', async () => {
+    const { root, model } = makeModelRoot(2);
+    const first = addItem(root);
+    addItem(root);
+    addItem(root);
+    await settled();
+
+    removeItem(first);
+    await settled();
+    expect(root._h_carousel.active).toBe(1);
+    expect(model.value).toBe(1);
+  });
+
+  it('rejects x-model event modifiers', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const root = document.createElement('div');
+    root.setAttribute('x-model.lazy', 'index');
+    document.body.appendChild(root);
+    mountDirective(carouselPlugin, 'h-carousel', root, { original: 'x-h-carousel' });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('x-model.lazy is not supported'), root);
   });
 });
