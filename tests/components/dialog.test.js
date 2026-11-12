@@ -206,6 +206,24 @@ describe('h-dialog-overlay open and close', () => {
     mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     expect(document.documentElement.style.overflow).toBe('');
   });
+
+  // Alpine applies a bound :data-open before the directive runs, so an overlay
+  // that is open when it initialises never sees the attribute change.
+  it('opens when data-open is already true when it initialises', async () => {
+    el.setAttribute('data-open', 'true');
+    mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    // Deferred until the children have initialised, since the open path focuses one of them.
+    expect(el.classList.contains('hidden')).toBe(true);
+    await flush();
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(el.classList.contains('opacity-0')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.setAttribute('data-open', 'false');
+    await flush();
+    el.dispatchEvent(new Event('transitionend'));
+    expect(el.classList.contains('hidden')).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
 });
 
 describe('h-dialog-overlay focus containment', () => {
@@ -446,6 +464,17 @@ describe('h-dialog-overlay focus containment', () => {
     ctx.cleanup.mock.calls.at(-1)[0]();
     last.focus();
     expect(tab().defaultPrevented).toBe(false);
+  });
+
+  it('focuses its first control when it initialises open and returns focus on close', async () => {
+    opener.focus();
+    el.setAttribute('data-open', 'true');
+    mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    await flush();
+    expect(document.activeElement).toBe(first);
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
   });
 });
 

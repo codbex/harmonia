@@ -17,10 +17,10 @@
   </head>
   <body class="hbox h-full" x-data="breakpointController" x-ref="bpCtrl">
     <div x-h-sheet-overlay="showSidebar">
-      <div x-h-sheet data-align="left" x-ref="sidebarSheet"></div>
+      <div x-h-sheet data-align="left" aria-label="Navigation" x-ref="sidebarSheet"></div>
     </div>
     <div x-h-sheet-overlay="showVars">
-      <div x-h-sheet data-align="right" x-ref="varsSheet"></div>
+      <div x-h-sheet data-align="right" aria-label="Theme variables" x-ref="varsSheet"></div>
     </div>
 
     <div x-data="mainController" class="hbox flex-1">

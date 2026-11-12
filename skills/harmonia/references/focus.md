@@ -47,7 +47,7 @@ Use the focus directive to move or trap focus in forms, dialogs, modals, or othe
 ```html
 <div x-data="{ sheetVisible: false }">
   <div x-h-sheet-overlay="sheetVisible">
-    <div x-h-sheet class="vbox gap-4 p-4" data-align="bottom">
+    <div x-h-sheet class="vbox gap-4 p-4" data-align="bottom" aria-label="Comment">
       <div x-h-field>
         <label x-h-label for="focusExample-2">Write comment</label>
         <textarea x-h-textarea id="focusExample-2" class="resize-none" placeholder="Comment..." x-h-focus="sheetVisible"></textarea>

@@ -1,4 +1,4 @@
-import { getFocusable } from './focusable';
+import { getFocusable, getFocusTargets } from './focusable';
 
 /**
  * The element that really has focus, looked up through shadow roots.
@@ -22,12 +22,12 @@ export function activeElement() {
  *
  * The page behind an open overlay is inert to the eye but not to the keyboard,
  * so Tab and Shift+Tab have to be cycled within the overlay instead. trap() is
- * called when it opens, release() when it closes and dispose() when the
- * directive is torn down.
+ * called when it opens, enter() once its content is visible, release() when it
+ * closes and dispose() when the directive is torn down.
  *
  * @param {Element} el element to contain focus within.
  * @param {() => Element} [fallback] resolves the element that takes focus when nothing inside is focusable, which is the element itself by default.
- * @returns {{trap: () => void, release: () => void, dispose: () => void}} the trap controls.
+ * @returns {{trap: () => void, enter: () => void, release: () => void, dispose: () => void}} the trap controls.
  */
 export function focusTrap(el, fallback = () => el) {
   // Whatever had focus when the element opened, so it can be handed back on
@@ -47,7 +47,11 @@ export function focusTrap(el, fallback = () => el) {
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     const focused = activeElement();
-    const active = el.contains(focused) ? focused : null;
+    // Focus on something the tab order skips, such as the panel itself after a
+    // click on its blank area, counts as coming from outside, so Shift+Tab goes
+    // to the last stop and Tab to the first rather than to the browser's own
+    // neighbour behind the scrim.
+    const active = focusable.includes(focused) ? focused : null;
     if (event.shiftKey && (active === first || active === null)) {
       event.preventDefault();
       last.focus();
@@ -63,6 +67,26 @@ export function focusTrap(el, fallback = () => el) {
       // On the document rather than the element, so Tab is caught even when
       // focus never entered it in the first place.
       document.addEventListener('keydown', onKeyDown);
+    },
+    // Moves focus into the element. Called once its content is visible.
+    // A hidden control is not focusable, so an earlier call would land on the fallback.
+    enter() {
+      const focusable = getFocusTargets(el);
+      // Buttons and links are a surface's actions, so its fields and widgets come first.
+      // A form starts on its first field, not on the close button in its header.
+      // A button with a widget role, such as a select's combobox trigger,
+      // counts as a field, and an element playing a button counts as a button.
+      const isAction = (control) => control.matches('button:not([role]), [role="button"], a[href], area[href]');
+      const target =
+        focusable.find((control) => control.hasAttribute('autofocus')) ??
+        focusable.find((control) => !isAction(control)) ??
+        focusable.find((control) => control.matches('button, [role="button"]')) ??
+        focusable[0] ??
+        // Nothing inside to land on, so the fallback takes focus. A screen reader
+        // announces its name, and focus left on the page would let Enter and Space
+        // reach the control that opened it behind the scrim.
+        fallback();
+      target.focus();
     },
     release() {
       document.removeEventListener('keydown', onKeyDown);

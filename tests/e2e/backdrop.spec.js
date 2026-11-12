@@ -28,3 +28,43 @@ test('the page behind an open backdrop does not scroll', async ({ page }) => {
   await settle(page);
   expect(await scrollY(page)).toBeGreaterThan(0);
 });
+
+const activeId = (page) => page.evaluate(() => document.activeElement.id);
+
+// Alpine applies a bound :data-open before the backdrop directive runs, so a
+// backdrop that mounts open never sees the attribute change.
+test('a backdrop that mounts open inside a template opens', async ({ page }) => {
+  await gotoFixture(page, 'backdrop-open-on-load');
+  await page.locator('#mount').click();
+  await expect(page.locator('#backdrop')).toBeVisible();
+  await settle(page);
+  expect(await rootOverflow(page)).toBe('hidden');
+
+  // Focus is pulled in on Tab, as for any open backdrop.
+  await page.keyboard.press('Tab');
+  expect(await activeId(page)).toBe('close');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#backdrop')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('mount');
+});
+
+// Left on the page, focus stayed on the opener, where Enter and Space ran its
+// action again behind the scrim.
+test('opening moves focus in, so Enter no longer reaches the opener', async ({ page }) => {
+  await gotoFixture(page, 'backdrop');
+  await page.locator('#opener').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#backdrop')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('close');
+  await expect(page.locator('#count')).toHaveText('1');
+
+  // Enter now presses the close button inside rather than the opener behind.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#backdrop')).toBeHidden();
+  await settle(page);
+  await expect(page.locator('#count')).toHaveText('1');
+  expect(await activeId(page)).toBe('opener');
+});

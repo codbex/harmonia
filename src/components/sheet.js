@@ -1,4 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
+import { focusTrap } from '../common/focus-trap';
+import { getFocusTargets } from '../common/focusable';
 import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 export default function (Alpine) {
@@ -13,6 +15,14 @@ export default function (Alpine) {
     el.classList.add('hidden', 'fixed', 'inset-0', 'z-50', 'bg-black/50', 'transition-opacity', 'motion-reduce:transition-none', 'duration-200', 'ease-out', 'opacity-0');
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'sheet-overlay');
+
+    // The panel inside, which takes focus when nothing in it is focusable. Looked
+    // up lazily, since the child directive initialises after the overlay.
+    const sheet = () => el.querySelector('[role="dialog"]') ?? el;
+
+    // Tab and Shift+Tab cycle within the sheet rather than walking out into the
+    // page behind it, which is inert to the eye but not to the keyboard.
+    const trap = focusTrap(el, sheet);
 
     const getIsOpen = evaluateLater(expression);
 
@@ -41,23 +51,45 @@ export default function (Alpine) {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         if (el._h_sheet_overlay.state.open) {
           closer.cancel();
+          trap.trap();
           scroll.hold();
           el.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         } else {
+          trap.release();
           el.classList.add('hidden', 'opacity-0');
           scroll.release();
         }
       } else if (el._h_sheet_overlay.state.open) {
         closer.cancel();
+        trap.trap();
         scroll.hold();
         el.classList.remove('hidden', 'pointer-events-none');
         el.offsetHeight;
         el.classList.remove('opacity-0');
       } else {
+        trap.release();
         // pointer-events-none from the first frame of the fade, so the
         // invisible overlay stops swallowing clicks aimed at the page.
         el.classList.add('opacity-0', 'pointer-events-none');
         closer.schedule();
+      }
+      if (el._h_sheet_overlay.state.open) {
+        // The panel shows itself from an effect of its own that runs after this
+        // one in the same flush, and a hidden control is not focusable, so focus
+        // moves in once the flush is over. Guarded on the live state, since a
+        // close can land in between.
+        queueMicrotask(() => {
+          if (!el._h_sheet_overlay.state.open) return;
+          // A sheet often holds a sidebar and nothing else, as a navigation
+          // drawer. Its items are what the user came for, so focus goes to the
+          // one marked current, or else to the first of them in document order,
+          // link or button alike, rather than to a button ranked above the links.
+          const sidebar = el.querySelector('[data-slot="sidebar"]');
+          const items = sidebar ? getFocusTargets(sidebar) : [];
+          const item = items.find((control) => control.matches('[aria-current]:not([aria-current="false"])')) ?? items[0];
+          if (item) item.focus();
+          else trap.enter();
+        });
       }
     });
 
@@ -70,6 +102,7 @@ export default function (Alpine) {
     el.addEventListener('click', onClick);
     cleanup(() => {
       el.removeEventListener('click', onClick);
+      trap.dispose();
       closer.dispose();
       scroll.release();
     });
@@ -80,7 +113,12 @@ export default function (Alpine) {
     if (!overlay) {
       throw new Error(`${original} must be placed inside a sheet overlay`);
     }
-    el.classList.add('hidden', 'bg-background', 'fixed', 'shadow-lg', 'transform', 'transition-all', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
+    el.classList.add('hidden', 'bg-background', 'fixed', 'shadow-lg', 'outline-none', 'transform', 'transition-all', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
+    el.setAttribute('role', 'dialog');
+    // Always modal. The overlay scrims the page, holds focus and holds the scroll, so assistive technology must treat the page behind as inert too.
+    el.setAttribute('aria-modal', 'true');
+    // So the sheet can take focus itself when it has nothing focusable inside.
+    el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'sheet');
 
     let lastSide;

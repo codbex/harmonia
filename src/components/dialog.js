@@ -1,5 +1,4 @@
 import { focusTrap } from '../common/focus-trap';
-import { getFocusable } from '../common/focusable';
 import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
@@ -19,17 +18,6 @@ export default function (Alpine) {
     // The page behind it must not scroll.
     const scroll = scrollLock();
 
-    // What the dialog may focus on open - everything the page puts in the tab
-    // order, minus the controls a component keeps behind its own UI. The OTP and
-    // the select keep such a field: aria-hidden and out of the tab order, so
-    // focus landing there would strand the user on a control they cannot see.
-    const candidates = () => getFocusable(el).filter((control) => control.getAttribute('aria-hidden') !== 'true' && !(control.getAttribute('tabindex') || '').startsWith('-'));
-
-    // Plain buttons and links are a dialog's actions, so its fields and widgets come first.
-    // A form starts on its first field, not on the close button in its header.
-    // A button with a widget role, such as a select's combobox trigger, counts as a field.
-    const isAction = (control) => control.matches('button:not([role]), a[href], area[href]');
-
     // Guarded on the live state, not a class snapshot, so a late transitionend
     // from an abandoned close cannot hide an overlay reopened mid-fade.
     const closer = transitionClose(el, () => {
@@ -42,7 +30,7 @@ export default function (Alpine) {
       }
     });
 
-    const observer = new MutationObserver(() => {
+    const update = () => {
       if (el.getAttribute('data-open') === 'true') {
         closer.cancel();
         // Before the autofocus cascade below, which would otherwise be recorded
@@ -60,16 +48,7 @@ export default function (Alpine) {
             el.classList.remove('*:scale-95', 'opacity-0');
           });
         }
-        const focusable = candidates();
-        const target =
-          focusable.find((control) => control.hasAttribute('autofocus')) ??
-          focusable.find((control) => !isAction(control)) ??
-          focusable.find((control) => control.matches('button')) ??
-          focusable[0] ??
-          // Nothing inside to land on, so the dialog itself takes focus.
-          // A screen reader announces its title, and focus left on the page would let Enter and Space reach the control that opened it behind the scrim.
-          dialog();
-        target.focus();
+        trap.enter();
       } else {
         trap.release();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -82,9 +61,15 @@ export default function (Alpine) {
           closer.schedule();
         }
       }
-    });
+    };
 
+    const observer = new MutationObserver(update);
     observer.observe(el, { attributes: true, attributeFilter: ['data-open'] });
+
+    // A bound data-open is applied before this directive runs, so one that is
+    // already true never changes afterwards. Deferred until the children have
+    // initialised, since the open path looks for the dialog and focuses a control.
+    if (el.getAttribute('data-open') === 'true') queueMicrotask(update);
 
     cleanup(() => {
       observer.disconnect();

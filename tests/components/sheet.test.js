@@ -72,6 +72,30 @@ describe('h-sheet', () => {
     expect(sheet.getAttribute('data-slot')).toBe('sheet');
   });
 
+  it('sets role="dialog"', () => {
+    const { sheet } = createSheetSetup();
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.getAttribute('role')).toBe('dialog');
+  });
+
+  it('sets aria-modal="true"', () => {
+    const { sheet } = createSheetSetup();
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
+  });
+
+  it('sets tabindex="-1"', () => {
+    const { sheet } = createSheetSetup();
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('hides its own focus outline', () => {
+    const { sheet } = createSheetSetup();
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.classList.contains('outline-none')).toBe(true);
+  });
+
   it('applies bottom side classes by default', () => {
     const { sheet } = createSheetSetup('bottom');
     mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
@@ -124,6 +148,7 @@ describe('sheet open and close', () => {
     // has to be torn down rather than just dropped, or it keeps holding into
     // the next test.
     mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.body.innerHTML = '';
     vi.useRealTimers();
     expect(document.documentElement.style.overflow).toBe('');
   });
@@ -214,5 +239,185 @@ describe('sheet open and close', () => {
     overlay._h_sheet_overlay.state.open = false;
     vi.advanceTimersByTime(250);
     expect(sheet.classList.contains('hidden')).toBe(true);
+  });
+});
+
+describe('h-sheet-overlay focus containment', () => {
+  let opener;
+  let el;
+  let panel;
+  let first;
+  let last;
+  let mounted;
+
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const tab = (shiftKey = false) => {
+    const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+    (document.activeElement ?? el).dispatchEvent(event);
+    return event;
+  };
+
+  beforeEach(() => {
+    mounted = null;
+    opener = document.createElement('button');
+    document.body.appendChild(opener);
+    el = document.createElement('div');
+    document.body.appendChild(el);
+    // The panel as h-sheet leaves it, since only the overlay directive runs here.
+    panel = document.createElement('div');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('tabindex', '-1');
+    el.appendChild(panel);
+    first = document.createElement('input');
+    last = document.createElement('button');
+    panel.append(first, last);
+  });
+
+  afterEach(() => {
+    // The trap listens on the document, so an open sheet has to be torn down
+    // rather than just dropped, or it keeps trapping into the next test.
+    mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+    // The scroll hold is shared by every overlay, so a test that left it held
+    // would hold the document into the next one.
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  // Focus moves in from a microtask, once the panel's own effect has shown it.
+  async function open() {
+    mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
+    opener.focus();
+    el._h_sheet_overlay.state.open = true;
+    await flush();
+    return mounted;
+  }
+
+  const sidebarWith = (...items) => {
+    const sidebar = document.createElement('div');
+    sidebar.setAttribute('data-slot', 'sidebar');
+    sidebar.append(...items);
+    return sidebar;
+  };
+
+  const navItem = (tag = 'button', current = false) => {
+    const item = document.createElement(tag);
+    if (tag === 'a') item.setAttribute('href', '#');
+    if (current) item.setAttribute('aria-current', 'page');
+    return item;
+  };
+
+  it('moves focus to the first field once the panel has shown', async () => {
+    await open();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('moves focus in under reduced motion too', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+    await open();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('wraps forward from the last focusable element to the first', async () => {
+    await open();
+    last.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('wraps backward from the first focusable element to the last', async () => {
+    await open();
+    first.focus();
+    expect(tab(true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('pulls focus in when it is somewhere outside the sheet', async () => {
+    await open();
+    opener.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('takes focus on the sheet itself when it has nothing focusable inside', async () => {
+    panel.replaceChildren();
+    await open();
+    expect(document.activeElement).toBe(panel);
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(panel);
+  });
+
+  // The overlay focuses a control of its own on open, so the opener has to be
+  // recorded before that happens, or the sheet would hand focus back to itself.
+  it('returns focus to the opener rather than the control it focused', async () => {
+    await open();
+    expect(document.activeElement).toBe(first);
+    el._h_sheet_overlay.state.open = false;
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('leaves focus alone when the opener is gone by the time it closes', async () => {
+    await open();
+    last.focus();
+    opener.remove();
+    el._h_sheet_overlay.state.open = false;
+    expect(document.activeElement).toBe(last);
+  });
+
+  // A close that lands before the deferred focus move must not pull focus into
+  // a sheet that is already on its way out.
+  it('leaves focus on the opener when the sheet closes again before the panel showed', async () => {
+    mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
+    opener.focus();
+    el._h_sheet_overlay.state.open = true;
+    el._h_sheet_overlay.state.open = false;
+    await flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('stops containing focus once it is closed', async () => {
+    await open();
+    el._h_sheet_overlay.state.open = false;
+    last.focus();
+    expect(tab().defaultPrevented).toBe(false);
+  });
+
+  it('removes the listener on cleanup', async () => {
+    const { ctx } = await open();
+    ctx.cleanup.mock.calls.at(-1)[0]();
+    last.focus();
+    expect(tab().defaultPrevented).toBe(false);
+  });
+
+  // A sheet often holds a sidebar and nothing else, as a navigation drawer, and
+  // its items are what the user came for.
+  it("starts on the sidebar's current item", async () => {
+    const home = navItem();
+    const docs = navItem('button', true);
+    panel.replaceChildren(sidebarWith(home, docs));
+    await open();
+    expect(document.activeElement).toBe(docs);
+  });
+
+  it("starts on the sidebar's first item when none is current, link or button alike", async () => {
+    const link = navItem('a');
+    const button = navItem();
+    panel.replaceChildren(sidebarWith(link, button));
+    await open();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('passes over a control placed before the sidebar', async () => {
+    const close = document.createElement('button');
+    const home = navItem();
+    panel.replaceChildren(close, sidebarWith(home));
+    await open();
+    expect(document.activeElement).toBe(home);
+  });
+
+  it('falls back to the general order when the sidebar holds nothing focusable', async () => {
+    panel.replaceChildren(sidebarWith(document.createElement('p')), first, last);
+    await open();
+    expect(document.activeElement).toBe(first);
   });
 });

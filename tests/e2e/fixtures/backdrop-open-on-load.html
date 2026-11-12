@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>backdrop open on load fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div x-data="{ mounted: false }">
+      <button id="mount" x-h-button @click="mounted = true">Mount</button>
+
+      <!-- Mounts open, as a backdrop inside a template that renders with its state already true. -->
+      <template x-if="mounted">
+        <div x-data="{ open: true }" @keydown.escape.window="open = false">
+          <div id="backdrop" x-h-backdrop :data-open="open" class="vbox items-center justify-center p-4">
+            <div x-h-backdrop-item class="rounded-lg bg-background p-4">
+              <p>Mounted open.</p>
+              <button id="close" x-h-button data-variant="outline" @click="open = false">Close</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- Makes the document scroll, so a hold on it is observable. -->
+    <div style="height: 200rem"></div>
+  </body>
+</html>

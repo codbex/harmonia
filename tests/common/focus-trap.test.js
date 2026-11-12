@@ -87,6 +87,44 @@ describe('focusTrap', () => {
     expect(document.activeElement).toBe(first);
   });
 
+  // A select or an OTP keeps a field out of the tab order with tabindex="-1".
+  // Counted as the first stop, it let Shift+Tab from the real first control
+  // out of the element and sent a forward wrap to the hidden field.
+  it('wraps around a control a component keeps out of the tab order', () => {
+    const hidden = document.createElement('input');
+    hidden.setAttribute('tabindex', '-1');
+    el.prepend(hidden);
+    trap.trap();
+    first.focus();
+    expect(tab(true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  // A click on the element's blank area focuses the element itself through its
+  // tabindex="-1". Inside the element but not a stop, it let the browser move
+  // Shift+Tab to the previous control on the page behind.
+  it('wraps from the element itself after a click on its blank area', () => {
+    trap.trap();
+    el.focus();
+    expect(tab(true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+    el.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('wraps from an inner element that is not a tab stop', () => {
+    const inner = document.createElement('div');
+    inner.setAttribute('tabindex', '-1');
+    el.append(inner);
+    trap.trap();
+    inner.focus();
+    expect(tab(true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+  });
+
   it('picks up content added after it started trapping', () => {
     trap.trap();
     const added = document.createElement('button');
@@ -201,5 +239,109 @@ describe('focusTrap inside a shadow root', () => {
     first.focus();
     trap.release();
     expect(root.activeElement).toBe(opener);
+  });
+});
+
+describe('focusTrap enter', () => {
+  let el;
+  let trap;
+
+  beforeEach(() => {
+    el = document.createElement('div');
+    el.setAttribute('tabindex', '-1');
+    document.body.appendChild(el);
+  });
+
+  afterEach(() => {
+    trap?.dispose();
+    trap = null;
+    document.body.innerHTML = '';
+  });
+
+  const make = (tag, attrs = {}) => {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    return node;
+  };
+
+  function enter(...children) {
+    el.replaceChildren(...children);
+    trap?.dispose();
+    trap = focusTrap(el);
+    trap.enter();
+  }
+
+  it('starts on the first field', () => {
+    const button = make('button');
+    const input = make('input');
+    enter(button, input);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('honours autofocus on a button', () => {
+    const input = make('input');
+    const button = make('button', { autofocus: '' });
+    enter(input, button);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('puts a widget before a plain button', () => {
+    const button = make('button');
+    const widget = make('div', { tabindex: '0' });
+    enter(button, widget);
+    expect(document.activeElement).toBe(widget);
+  });
+
+  it('puts a select trigger before a plain button', () => {
+    const button = make('button');
+    const trigger = make('button', { role: 'combobox' });
+    enter(button, trigger);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  // An element playing a button is one of the actions, not a widget: a sidebar
+  // menu action or a collapsible group label must not outrank a field.
+  it('ranks an element with role="button" as a button', () => {
+    const playing = make('div', { role: 'button', tabindex: '0' });
+    const input = make('input');
+    enter(playing, input);
+    expect(document.activeElement).toBe(input);
+    const link = make('a', { href: '#' });
+    enter(link, playing);
+    expect(document.activeElement).toBe(playing);
+  });
+
+  it('puts a button before a link', () => {
+    const link = make('a', { href: '#' });
+    const button = make('button');
+    enter(link, button);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('skips a control a component keeps behind its own UI', () => {
+    const hidden = make('input', { 'aria-hidden': 'true', tabindex: '-1' });
+    const input = make('input');
+    enter(hidden, input);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('skips a disabled button', () => {
+    const disabled = make('button', { disabled: '' });
+    const link = make('a', { href: '#' });
+    enter(disabled, link);
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('focuses the element itself when nothing inside is focusable', () => {
+    enter(make('p'));
+    expect(document.activeElement).toBe(el);
+  });
+
+  it('focuses the fallback instead when one is given', () => {
+    const inner = make('div', { tabindex: '-1' });
+    el.replaceChildren(inner);
+    trap = focusTrap(el, () => inner);
+    trap.enter();
+    expect(document.activeElement).toBe(inner);
   });
 });

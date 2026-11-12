@@ -124,6 +124,33 @@
       </div>
     </div>
 
+    <div x-data="{ showPick: false, fruit: '' }" @keydown.escape.window="showPick = false">
+      <button id="pick-opener" x-h-button @click="showPick = true">Pick a fruit</button>
+
+      <div id="pick-overlay" x-h-dialog-overlay :data-open="showPick">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Pick a fruit</h2>
+          </div>
+          <div x-h-dialog-content>
+            <div x-h-select>
+              <input x-h-select-input placeholder="Select" x-model="fruit" aria-label="Fruit" />
+              <div x-h-select-content>
+                <div x-h-select-list>
+                  <div x-h-select-option="'Apple'" data-value="apple"></div>
+                  <div x-h-select-option="'Banana'" data-value="banana"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="pick-cancel" x-h-button data-variant="outline" @click="showPick = false">Cancel</button>
+            <button id="pick-save" x-h-button data-variant="primary" @click="showPick = false">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

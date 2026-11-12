@@ -182,6 +182,24 @@ describe('h-backdrop open and close', () => {
     mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     expect(document.documentElement.style.overflow).toBe('');
   });
+
+  // Alpine applies a bound :data-open before the directive runs, so a backdrop
+  // that is open when it initialises never sees the attribute change.
+  it('opens when data-open is already true when it initialises', async () => {
+    el.setAttribute('data-open', 'true');
+    mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+    // Deferred until the children have initialised, as the dialog overlay does.
+    expect(el.classList.contains('hidden')).toBe(true);
+    await flush();
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(el.classList.contains('opacity-0')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.setAttribute('data-open', 'false');
+    await flush();
+    el.dispatchEvent(new Event('transitionend'));
+    expect(el.classList.contains('hidden')).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
 });
 
 describe('h-backdrop focus containment', () => {
@@ -267,6 +285,35 @@ describe('h-backdrop focus containment', () => {
     first.focus();
     expect(tab(true).defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(first);
+  });
+
+  // Left on the page, focus stayed on the opener, where Enter and Space ran
+  // its action again behind the scrim.
+  it('moves focus to its first control on open', async () => {
+    await open();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('starts on a field before a plain button', async () => {
+    el.replaceChildren(last, first);
+    await open();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('takes focus itself when it has nothing focusable inside', async () => {
+    el.replaceChildren();
+    await open();
+    expect(document.activeElement).toBe(el);
+  });
+
+  // The backdrop focuses a control of its own on open, so the opener has to be
+  // recorded before that.
+  it('returns focus to the opener rather than the control it focused', async () => {
+    await open();
+    expect(document.activeElement).toBe(first);
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('returns focus to whatever opened it', async () => {

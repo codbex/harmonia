@@ -9,8 +9,9 @@
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
   <body x-data class="bg-background p-4 text-foreground">
-    <div x-data="{ open: false }" @keydown.escape.window="open = false">
-      <button id="opener" x-h-button @click="open = true">Show</button>
+    <div x-data="{ open: false, count: 0 }" @keydown.escape.window="open = false">
+      <button id="opener" x-h-button @click="count++; open = true">Show</button>
+      <span id="count" x-text="count"></span>
 
       <div id="backdrop" x-h-backdrop :data-open="open" class="vbox items-center justify-center p-4">
         <div x-h-backdrop-item class="rounded-lg bg-background p-4">

@@ -27,7 +27,7 @@ export default function (Alpine) {
       }
     });
 
-    const observer = new MutationObserver(() => {
+    const update = () => {
       if (el.getAttribute('data-open') === 'true') {
         closer.cancel();
         trap.trap();
@@ -43,6 +43,8 @@ export default function (Alpine) {
             el.classList.remove('*:scale-95', 'opacity-0');
           });
         }
+        // Focus moves in, so no key press reaches the control that opened it.
+        trap.enter();
       } else {
         trap.release();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -55,9 +57,15 @@ export default function (Alpine) {
           closer.schedule();
         }
       }
-    });
+    };
 
+    const observer = new MutationObserver(update);
     observer.observe(el, { attributes: true, attributeFilter: ['data-open'] });
+
+    // A bound data-open is applied before this directive runs, so one that is
+    // already true never changes afterwards. Deferred until the children have
+    // initialised, as the dialog overlay does, so a backdrop behaves the same.
+    if (el.getAttribute('data-open') === 'true') queueMicrotask(update);
 
     cleanup(() => {
       observer.disconnect();

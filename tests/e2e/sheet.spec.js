@@ -1,8 +1,91 @@
 import { expect, test } from '@playwright/test';
 import { gotoFixture, settle } from './helpers.js';
 
+const activeId = (page) => page.evaluate(() => document.activeElement.id);
 const scrollY = (page) => page.evaluate(() => window.scrollY);
 const rootOverflow = (page) => page.evaluate(() => getComputedStyle(document.documentElement).overflow);
+
+async function openSheet(page) {
+  await page.locator('#opener').click();
+  await expect(page.locator('#overlay')).toBeVisible();
+  await settle(page);
+}
+
+test('opening moves focus into the sheet through the real slide', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await openSheet(page);
+  expect(await activeId(page)).toBe('search');
+  // The focus move did not drag the panel: it sits inside the viewport once
+  // the slide is over.
+  const viewport = page.viewportSize();
+  const box = await page.locator('#sheet').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+});
+
+test('Tab cycles inside the sheet and never reaches the page behind', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await openSheet(page);
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    seen.push(await activeId(page));
+  }
+  // 2 focusables (the input and the close button): the third Tab has wrapped once.
+  expect(seen).toEqual(['close', 'search', 'close']);
+  await page.keyboard.press('Shift+Tab');
+  expect(await activeId(page)).toBe('search');
+});
+
+// A click on the sheet's own surface focuses the sheet through its
+// tabindex="-1", which is inside the trap but not a stop.
+test('Shift+Tab after a click on the sheet surface stays inside', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await openSheet(page);
+  await page.locator('#sheet p').click();
+  expect(await activeId(page)).toBe('sheet');
+  await page.keyboard.press('Shift+Tab');
+  expect(await activeId(page)).toBe('close');
+});
+
+test('closing returns focus to the opener', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await openSheet(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('opener');
+});
+
+test('a sheet with nothing focusable takes focus itself', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#note-opener').click();
+  await expect(page.locator('#note-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('note-sheet');
+
+  // Tab has nowhere to go inside, so it stays on the sheet rather than the page.
+  await page.keyboard.press('Tab');
+  expect(await activeId(page)).toBe('note-sheet');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#note-overlay')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('note-opener');
+});
+
+test("a sheet holding a sidebar starts on the sidebar's current item", async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#nav-opener').click();
+  await expect(page.locator('#nav-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('nav-docs');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#nav-overlay')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('nav-opener');
+});
 
 test('the page behind an open sheet does not scroll', async ({ page }) => {
   await gotoFixture(page, 'sheet');

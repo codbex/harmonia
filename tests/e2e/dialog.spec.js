@@ -33,6 +33,17 @@ test('Tab cycles forward inside the dialog and never escapes it', async ({ page 
   expect(insideOverlay).toBe(true);
 });
 
+// A click on the dialog's own surface focuses the dialog through its
+// tabindex="-1", which is inside the trap but not a stop.
+test('Shift+Tab after a click on the dialog surface stays inside', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await openDialog(page);
+  await page.locator('#overlay [data-slot=dialog-title]').click();
+  expect(await page.evaluate(() => document.activeElement.getAttribute('data-slot'))).toBe('dialog');
+  await page.keyboard.press('Shift+Tab');
+  expect(await activeId(page)).toBe('save');
+});
+
 test('Shift+Tab from the first control wraps to the last', async ({ page }) => {
   await gotoFixture(page, 'dialog');
   await openDialog(page);
@@ -223,4 +234,44 @@ test('opening keeps the page scroll position', async ({ page }) => {
   await expect(page.locator('#overlay')).toBeVisible();
   await settle(page);
   expect(await scrollY(page)).toBe(300);
+});
+
+// Alpine applies a bound :data-open before the overlay directive runs, so a
+// dialog that is open from the start never sees the attribute change.
+test('a dialog that is open when the page loads opens, and opens again later', async ({ page }) => {
+  await gotoFixture(page, 'dialog-open-on-load');
+  await expect(page.locator('#overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('name');
+  expect(await rootOverflow(page)).toBe('hidden');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await settle(page);
+  expect(await rootOverflow(page)).toBe('visible');
+
+  // The attribute change path still works after the init path.
+  await page.locator('#opener').click();
+  await expect(page.locator('#overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('name');
+});
+
+// The select keeps its host input out of the tab order, so the trap must not
+// count it as a stop: only a real browser runs the select and the key moves.
+test('Tab wraps around the hidden field of a select instead of leaving through it', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#pick-opener').click();
+  await expect(page.locator('#pick-overlay')).toBeVisible();
+  await settle(page);
+  const active = () => page.evaluate(() => ({ id: document.activeElement.id, role: document.activeElement.getAttribute('role'), hidden: document.activeElement.getAttribute('aria-hidden') }));
+  expect(await active()).toMatchObject({ role: 'combobox' });
+
+  // Before the fix this left the dialog for the opener behind the scrim.
+  await page.keyboard.press('Shift+Tab');
+  expect(await active()).toMatchObject({ id: 'pick-save' });
+
+  // And this landed on the hidden host input.
+  await page.keyboard.press('Tab');
+  expect(await active()).toMatchObject({ role: 'combobox', hidden: null });
 });

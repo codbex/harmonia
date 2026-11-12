@@ -9,13 +9,54 @@
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
   <body x-data class="bg-background p-4 text-foreground">
-    <div x-data="{ open: false }">
+    <div x-data="{ open: false }" @keydown.escape.window="open = false">
       <button id="opener" x-h-button @click="open = true">Show</button>
+      <button id="behind" x-h-button data-variant="outline">Behind</button>
 
       <div id="overlay" x-h-sheet-overlay="open">
-        <div x-h-sheet data-align="right" class="p-4">
+        <div id="sheet" x-h-sheet data-align="right" class="vbox gap-4 p-4" aria-label="Filters">
           <p>Sheet content.</p>
+          <input id="search" x-h-input aria-label="Search" />
           <button id="close" x-h-button data-variant="outline" @click="open = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showNote: false }" @keydown.escape.window="showNote = false">
+      <button id="note-opener" x-h-button @click="showNote = true">Show note</button>
+
+      <div id="note-overlay" x-h-sheet-overlay="showNote">
+        <div id="note-sheet" x-h-sheet data-align="bottom" class="p-4" aria-label="Note">
+          <p>Nothing to press here.</p>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showNav: false }" @keydown.escape.window="showNav = false">
+      <button id="nav-opener" x-h-button @click="showNav = true">Show navigation</button>
+
+      <div id="nav-overlay" x-h-sheet-overlay="showNav">
+        <div x-h-sheet data-align="left" aria-label="Navigation">
+          <div x-h-sidebar>
+            <div x-h-sidebar-content>
+              <div x-h-sidebar-group>
+                <div x-h-sidebar-group-label>Application</div>
+                <div x-h-sidebar-group-content>
+                  <ul x-h-sidebar-menu>
+                    <li x-h-sidebar-menu-item>
+                      <button id="nav-home" x-h-sidebar-menu-nav>Home</button>
+                    </li>
+                    <li x-h-sidebar-menu-item>
+                      <button id="nav-docs" x-h-sidebar-menu-nav data-active="true">Documents</button>
+                    </li>
+                    <li x-h-sidebar-menu-item>
+                      <button id="nav-extensions" x-h-sidebar-menu-nav>Extensions</button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

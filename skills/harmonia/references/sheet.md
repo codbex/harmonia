@@ -42,6 +42,14 @@ While a sheet is open the page behind it does not scroll. A wheel or touch gestu
 | `sheet`         | `x-h-sheet`         |
 | `sheet-overlay` | `x-h-sheet-overlay` |
 
+## Accessibility
+
+The sheet is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. Give it a name with `aria-label`, or with `aria-labelledby` pointing at a heading inside it. When a sheet opens, focus moves to a control inside it. A sheet that holds a Sidebar, as a navigation drawer does, starts on the sidebar's current navigation item, an `x-h-sidebar-menu-nav` marked `data-active="true"`, or on its first item when none is current. Any other sheet starts on the control marked with `autofocus` if there is one, otherwise on the first field or widget in the tab order, then on the first button, then on the first link. Fields that a component keeps behind its own interface are passed over. A sheet with nothing focusable inside takes focus itself, so a screen reader announces its name and no key press reaches the page behind.
+
+While it is open the sheet keeps focus inside itself. `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought back in. Closing hands focus back to whatever had it when the sheet opened, so a keyboard user returns to the button they came from.
+
+A click on the overlay closes the sheet. Because the surrounding component owns the open state, closing on `Esc` is the page's job, for example with `@keydown.escape.window`.
+
 ## Examples
 
 ### Sheet with Sidebar
@@ -49,7 +57,7 @@ While a sheet is open the page behind it does not scroll. A wheel or touch gestu
 ```html
 <div x-data="SheetController">
   <div x-h-sheet-overlay="isOpen">
-    <div x-h-sheet :data-align="side">
+    <div x-h-sheet :data-align="side" aria-label="Navigation">
       <div x-h-sidebar>
         <div x-h-sidebar-content>
           <div x-h-sidebar-group>
@@ -102,7 +110,7 @@ While a sheet is open the page behind it does not scroll. A wheel or touch gestu
 ```html
 <div x-data="{ isOpen: false, side: 'left' }">
   <div x-h-sheet-overlay="isOpen">
-    <div x-h-sheet :data-align="side">
+    <div x-h-sheet :data-align="side" aria-label="Alignment">
       <div class="flex flex-col gap-2 p-2">
         <button x-h-button @click="side = 'top'">Top</button>
         <button x-h-button @click="side = 'right'">Right</button>
