@@ -162,6 +162,7 @@ A selected sub-slot tile uses a composite key of the form `'YYYY-MM-DDTHH:MM#ind
 | Slot                      | Element                                                     |
 | ------------------------- | ----------------------------------------------------------- |
 | `slot-picker`             | `x-h-slot-picker`                                           |
+| `slot-picker-day-grid`    | Scrolling day grid created by `x-h-slot-picker`             |
 | `slot-picker-header`      | Day header created by `x-h-slot-picker`                     |
 | `slot-picker-cell`        | Selectable slot created by `x-h-slot-picker`                |
 | `slot-picker-slot`        | Slot with sub-slot tiles, created by `x-h-slot-picker`      |
@@ -177,15 +178,16 @@ A selected sub-slot tile uses a composite key of the form `'YYYY-MM-DDTHH:MM#ind
 
 ## Keyboard Handling
 
-- `Tab` / `Shift+Tab` - Move between the slots (available ones and unavailable ones marked `clickable`), the toolbar controls and, with `clickableHeaders`, the day headers.
+- `Tab` / `Shift+Tab` - Move between the day grid (while it scrolls), the slots (available ones and unavailable ones marked `clickable`), the toolbar controls and, with `clickableHeaders`, the day headers.
 - `Enter` / `Space` - Activate the focused slot (select it or fire `slot-click`) or day header (`day-click`).
 - `ContextMenu` / `Shift+F10` - Fire `slot-contextmenu` for the focused slot, positioned at its bottom-left corner.
+- `Up` / `Down` / `Left` / `Right`, `PageUp` / `PageDown`, `Home` / `End` - Scroll the focused day grid.
 
 Drag and drop has no keyboard equivalent, so offer the same moves through `slot-contextmenu` actions or controls of your own. The keys of the date dialog are those of the Inline Calendar.
 
 ## Accessibility
 
-The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day is announced for the slots inside it. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. Selecting a slot updates the cell in place rather than re-rendering, so keyboard focus stays on the chosen slot. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
+The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day is announced for the slots inside it. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. Selecting a slot updates the cell in place rather than re-rendering, so keyboard focus stays on the chosen slot. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
 
 ## Binding
 
@@ -210,7 +212,6 @@ It also sets the height of the slot picker, in order to show how the overflow is
     }
   }"
   x-model="selected"
-  class="rounded-md"
   style="height: 28rem"
 >
   <div x-h-toolbar data-variant="transparent">
@@ -245,7 +246,6 @@ It also sets the height of the slot picker, in order to show how the overflow is
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -301,7 +301,6 @@ It also sets the height of the slot picker, in order to show how the overflow is
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -352,7 +351,6 @@ Provide `start`, `end`, and `step` for the default daily schedule, list `slots` 
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -403,7 +401,6 @@ Use `disabledDays` to block recurring days (e.g. weekends) and `disabledDates` f
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -451,7 +448,6 @@ Set `minDate` to a start day and/or `maxDate` to an end day to stop the user pag
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -498,7 +494,6 @@ Give a slot a `color` to signal its status, using the same palette as the Calend
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -542,7 +537,6 @@ Add a `description` and a `note` to explain what a slot is. Both render under th
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -568,7 +562,7 @@ Add a `description` and a `note` to explain what a slot is. Both render under th
 Set `days` to show up to seven day columns at once. The previous/next buttons then move by that many days. This example shows a full week by default and drops to three days below 640px, driven by the `getBreakpointListener` utility, so `days` follows the viewport width.
 
 ```html
-<div x-h-slot-picker="config" x-data="WeekViewController" x-model="selected" class="rounded-md">
+<div x-h-slot-picker="config" x-data="WeekViewController" x-model="selected">
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
       <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
@@ -619,7 +613,6 @@ Add the `responsive` modifier to stack the day columns into a single column on n
     }
   }"
   x-model="selected"
-  class="rounded-md"
   style="height: 24rem"
 >
   <div x-h-toolbar data-variant="transparent">
@@ -667,7 +660,7 @@ Handle `range-change` to load the slots for the days in view. The event reports 
     }
   }"
 >
-  <div x-h-slot-picker="config" x-model="selected" class="rounded-md" @range-change="loadSlots($event.detail)">
+  <div x-h-slot-picker="config" x-model="selected" @range-change="loadSlots($event.detail)">
     <div x-h-toolbar data-variant="transparent">
       <div x-h-button-group>
         <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
@@ -728,7 +721,6 @@ Give a slot an array of `tiles` to offer several options at the same time (for e
     }
   }"
   x-model="selected"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -764,7 +756,7 @@ Selection is enabled by binding `x-model`. Leave it off to use the picker purely
     }
   }"
 >
-  <div x-h-slot-picker="config" class="rounded-md" @slot-click="last = $event.detail.slot.date + ' ' + $event.detail.slot.start">
+  <div x-h-slot-picker="config" @slot-click="last = $event.detail.slot.date + ' ' + $event.detail.slot.start">
     <div x-h-toolbar data-variant="transparent">
       <div x-h-button-group>
         <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
@@ -833,7 +825,6 @@ Enable `draggable: true` and handle `slot-drop` to let users rearrange the sched
     }
   }"
   x-model="selected"
-  class="rounded-md"
   @slot-drop="onDrop($event.detail)"
 >
   <div x-h-toolbar data-variant="transparent">
@@ -886,7 +877,7 @@ The `slot-contextmenu` event can be used to open a Menu. The browser's own conte
     }
   }"
 >
-  <div x-h-slot-picker="config" class="rounded-md" @slot-contextmenu.prevent="openMenu($event.detail)" @slot-click="last = 'Opened: ' + $event.detail.slot.date + ' ' + $event.detail.slot.start">
+  <div x-h-slot-picker="config" @slot-contextmenu.prevent="openMenu($event.detail)" @slot-click="last = 'Opened: ' + $event.detail.slot.date + ' ' + $event.detail.slot.start">
     <div x-h-toolbar data-variant="transparent">
       <div x-h-button-group>
         <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
@@ -966,7 +957,6 @@ Set `dropMode: 'slot'` and mark the free slots `droppable: true`. The bookings a
       });
     }
   }"
-  class="rounded-md"
   @slot-drop="onDrop($event.detail)"
 >
   <div x-h-toolbar data-variant="transparent">
@@ -1019,7 +1009,7 @@ Set `clickableHeaders: true` to make each day header a button that dispatches `d
     }
   }"
 >
-  <div x-h-slot-picker="config" class="rounded-md" @day-click="last = $event.detail.date">
+  <div x-h-slot-picker="config" @day-click="last = $event.detail.date">
     <div x-h-toolbar data-variant="transparent">
       <div x-h-button-group>
         <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
@@ -1053,7 +1043,6 @@ With `days: 7` and `firstDay: 1` the visible window is the Monday to Sunday week
       this.config = { date: new Date().toISOString().slice(0, 10), days: 7, firstDay: 1, start: '09:00', end: '12:00', step: 60 };
     }
   }"
-  class="rounded-md"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>

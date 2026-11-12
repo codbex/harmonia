@@ -92,3 +92,23 @@ test('Tab and Shift+Tab cycle within the open all-day overflow popover', async (
   expect(backward[0].label).toBe(forward[4].label);
   expect(backward[1].label).toBe(forward[3].label);
 });
+
+// The grid holds 24 hours at 60px each in a 600px host, so it scrolls and is a
+// tab stop of its own after the toolbar. Grown past its content, it leaves the
+// tab order again.
+test('the time grid is a tab stop that scrolls with the keyboard while it overflows', async ({ page }) => {
+  const grid = page.locator('#visible [data-slot="calendar-time-grid"]');
+  await expect(grid).toHaveAttribute('tabindex', '0');
+  await expect(grid).toHaveAttribute('role', 'group');
+  await expect(grid).toHaveAccessibleName(await page.locator('#visible h2').innerText());
+  await page.locator('#visible').getByRole('button', { name: 'Week' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(grid).toBeFocused();
+  // The ring is drawn around the calendar, above the grid's sticky header.
+  await expect(page.locator('#visible')).toHaveCSS('outline-width', '3px');
+  const before = await grid.evaluate((el) => el.scrollTop);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+  await page.locator('#visible').evaluate((el) => (el.style.height = '1700px'));
+  await expect(grid).not.toHaveAttribute('tabindex');
+});

@@ -130,3 +130,47 @@ test('slots assigned in a range-change handler render when the date changes in t
   await page.locator('#range-go').click();
   await expect(desc).toHaveText('Loaded 2025-06-22');
 });
+
+// Seven days in 22rem overflow sideways, so the grid is a tab stop of its own
+// ahead of its slots. Given room for every column and slot, it leaves the tab
+// order again.
+test('the day grid is a tab stop that scrolls with the keyboard while it overflows', async ({ page }) => {
+  const grid = page.locator('#week [data-slot="slot-picker-day-grid"]');
+  await expect(grid).toHaveAttribute('tabindex', '0');
+  await expect(grid).toHaveAttribute('role', 'group');
+  await weekCell(page, '2025-06-16T09:00').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(grid).toBeFocused();
+  // The ring is drawn around the picker, above the grid's sticky day headers.
+  await expect(page.locator('#week')).toHaveCSS('outline-width', '3px');
+  const before = await grid.evaluate((el) => el.scrollLeft);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => grid.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
+  await page.locator('#week').evaluate((el) => {
+    el.style.width = '80rem';
+    el.style.height = '60rem';
+  });
+  await expect(grid).not.toHaveAttribute('tabindex');
+});
+
+test('the day grid is named by the visible range', async ({ page }) => {
+  const grid = page.locator('#picker [data-slot="slot-picker-day-grid"]');
+  const title = page.locator('#picker [data-slot="slot-picker-title"]');
+  const first = await title.innerText();
+  await expect(grid).toHaveAccessibleName(first);
+  await page.locator('#next').click();
+  await expect(title).not.toHaveText(first);
+  await expect(grid).toHaveAccessibleName(await title.innerText());
+});
+
+test('a rounded picker clips its day grid to the corners it reaches', async ({ page }) => {
+  for (const id of ['#week', '#picker']) await page.locator(id).evaluate((el) => (el.style.borderRadius = '0.5rem'));
+  // Nothing sits above #week's grid, so all four of its corners follow the picker.
+  const week = page.locator('#week [data-slot="slot-picker-day-grid"]');
+  await expect(week).toHaveCSS('border-top-left-radius', '8px');
+  await expect(week).toHaveCSS('border-bottom-right-radius', '8px');
+  // #picker's toolbar holds the top corners, so only the grid's bottom ones round.
+  const picker = page.locator('#picker [data-slot="slot-picker-day-grid"]');
+  await expect(picker).toHaveCSS('border-top-left-radius', '0px');
+  await expect(picker).toHaveCSS('border-bottom-left-radius', '8px');
+});

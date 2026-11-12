@@ -88,10 +88,11 @@ Each item in the `events` array supports the following fields:
 
 ### Data Slots
 
-| Slot                | Element                                                           |
-| ------------------- | ----------------------------------------------------------------- |
-| `calendar`          | `x-h-calendar`                                                    |
-| `overflow-more-btn` | Button created by `x-h-calendar` for events that do not fit a day |
+| Slot                 | Element                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `calendar`           | `x-h-calendar`                                                           |
+| `calendar-time-grid` | Scrolling time grid of the week and day views, created by `x-h-calendar` |
+| `overflow-more-btn`  | Button created by `x-h-calendar` for events that do not fit a day        |
 
 ## Keyboard Handling
 
@@ -103,11 +104,13 @@ In the month view (and within each year-view mini-month) the day cells form an A
 - `PageUp` / `PageDown` - Move focus to the previous/next month.
 - `Enter` / `Space` - Fire `date-click` for the focused day (year view - open that day in day view).
 
+In the week and day views the time grid is a tab stop of its own whenever it shows more hours than fit, so `Tab` reaches it from the toolbar, and `Up` / `Down`, `PageUp` / `PageDown` and `Home` / `End` scroll it. A grid that fits its height leaves the tab order.
+
 Events are buttons in the tab order. Activate them to fire `event-click`. The "+N more" overflow in the month view and in the week and day all-day strip opens a dialog that moves focus to its event list. While it is open, `Tab` and `Shift+Tab` cycle through its own events instead of switching to the calendar behind it. Hitting `Escape` or a second click on the button, closes it and returns focus to the button.
 
 ## Accessibility
 
-The calendar is a labeled `group` (default name "Calendar", overridable with an `aria-label` attribute). The toolbar period heading is an `aria-live` region. The month grid uses `role="grid"`/`row`/`gridcell` with `aria-current="date"` on today and full keyboard navigation. Events are `button`s whose accessible label includes the title, time (or "all day"), and status (e.g. "unconfirmed"). The week/day time grid's empty-slot "click to pick a time" is a pointer-only convenience. Drag-and-drop rescheduling is a pointer-only convenience as well, and every event stays reachable through its button and `event-click`.
+The calendar is a labeled `group` (default name "Calendar", overridable with an `aria-label` attribute). The toolbar period heading is an `aria-live` region. The month grid uses `role="grid"`/`row`/`gridcell` with `aria-current="date"` on today and full keyboard navigation. The week and day time grid is a `group` named by the period heading, and a tab stop while it scrolls. Events are `button`s whose accessible label includes the title, time (or "all day"), and status (e.g. "unconfirmed"). The week/day time grid's empty-slot "click to pick a time" is a pointer-only convenience. Drag-and-drop rescheduling is a pointer-only convenience as well, and every event stays reachable through its button and `event-click`.
 
 ## Examples
 

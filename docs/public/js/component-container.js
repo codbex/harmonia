@@ -42,7 +42,7 @@ class ComponentContainer extends HTMLElement {
     });
     this.shadowRoot.appendChild(style);
     this.container = document.createElement('div');
-    this.container.classList.add('bg-background', 'text-foreground', 'border', 'rounded-md');
+    this.container.classList.add('bg-background', 'text-foreground', 'border');
     this.shadowRoot.appendChild(this.container);
     this.observer = new MutationObserver(() => {
       this.classToggle();
@@ -94,7 +94,7 @@ class ComponentContainer extends HTMLElement {
 
     const customClass = this.getAttribute('data-class');
     if (!customClass || (!customClass.startsWith('p-') && !customClass.includes(' p-'))) {
-      this.container.classList.add('p-6');
+      this.container.classList.add('p-6', 'rounded-md');
     }
     if (customClass) {
       if (customClass.includes('p-0')) this.container.classList.add('overflow-hidden');

@@ -7,6 +7,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, createSvg } from '../common/ico
 import { createDateTimeFormatCache } from '../common/intl';
 import { findModelAttribute, rejectModelEventModifiers } from '../common/model';
 import { eventInsidePicker } from '../common/picker-popover';
+import { syncScrollTabStop } from '../common/scroll-tab-stop';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
@@ -68,6 +69,9 @@ export default function (Alpine) {
     // Keeps the time grid's scroll padding level with its sticky header, so a
     // focused event is never scrolled underneath it.
     let currentStickyPad = null;
+    // Keeps the time grid a tab stop while it can scroll, so the keyboard reaches
+    // it in every browser, and out of the tab order once it fits.
+    let currentTabStop = null;
     // The time grid's initial scroll, saved until the grid has a scroll box that could use it.
     let pendingScroll = null;
     let draggable = false;
@@ -78,7 +82,9 @@ export default function (Alpine) {
     let appliedView = null;
     let appliedDate = null;
 
-    el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden');
+    // The ring for a focused time grid is drawn around the calendar.
+    // The grid's sticky header paints above any outline on the grid itself.
+    el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden', 'outline-ring/50', '[&:has([data-slot=calendar-time-grid]:focus-visible)]:outline-[--spacing(0.75)]');
     el.setAttribute('data-slot', 'calendar');
     el.setAttribute('role', 'group');
     if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Calendar');
@@ -263,6 +269,7 @@ export default function (Alpine) {
     const resizeObserver = new ResizeObserver(() => {
       currentTrimAll?.();
       currentStickyPad?.();
+      currentTabStop?.();
       applyPendingScroll();
     });
     resizeObserver.observe(el);
@@ -646,6 +653,7 @@ export default function (Alpine) {
       pendingScroll = null;
       currentTrimAll = null;
       currentStickyPad = null;
+      currentTabStop = null;
       if (view === 'month') renderMonth();
       else if (view === 'week') renderWeek();
       else if (view === 'day') renderDay();
@@ -799,7 +807,12 @@ export default function (Alpine) {
       const nowMins = now.getHours() * 60 + now.getMinutes();
 
       const scrollArea = document.createElement('div');
-      scrollArea.classList.add('flex-1', 'min-h-0', 'overflow-y-auto');
+      // A tab stop of its own while it can scroll, named by the period heading like
+      // the month grid. The calendar draws the focus ring, so the grid has none.
+      scrollArea.classList.add('flex-1', 'min-h-0', 'overflow-y-auto', 'outline-none');
+      scrollArea.setAttribute('data-slot', 'calendar-time-grid');
+      scrollArea.setAttribute('role', 'group');
+      scrollArea.setAttribute('aria-labelledby', periodLabel.getAttribute('id'));
       const stickyHead = document.createElement('div');
       // Above the timed events' `z-10` and the `z-20` a dragged event takes.
       stickyHead.classList.add('sticky', 'top-0', 'z-30', 'bg-background');
@@ -1052,8 +1065,10 @@ export default function (Alpine) {
         const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         scrollArea.style.scrollPaddingTop = `${stickyHead.offsetHeight / base}rem`;
       };
+      currentTabStop = () => syncScrollTabStop(scrollArea);
       requestAnimationFrame(() => {
         currentStickyPad?.();
+        currentTabStop?.();
         applyPendingScroll();
       });
     }

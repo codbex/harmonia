@@ -581,6 +581,83 @@ describe('h-slot-picker', () => {
     });
   });
 
+  describe('day grid tab stop', () => {
+    // happy-dom has no layout, so the scroll box is stubbed and the observer
+    // captured so a resize can be fired by hand.
+    let observers;
+    let OriginalResizeObserver;
+
+    beforeEach(() => {
+      observers = [];
+      OriginalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(cb) {
+          this.cb = cb;
+          this.observe = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+      };
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = OriginalResizeObserver;
+    });
+
+    const grid = () => el.querySelector('[data-slot="slot-picker-day-grid"]');
+
+    function stubScrollBox(area, metrics) {
+      for (const [key, value] of Object.entries(metrics)) Object.defineProperty(area, key, { get: () => value, configurable: true });
+    }
+
+    it('exposes the grid as a group named by the visible range', () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      expect(grid().getAttribute('role')).toBe('group');
+      expect(grid().getAttribute('aria-label')).toBe(el._h_slot_picker.title);
+      expect(grid().hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('takes the picker radius at the corners it reaches', () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      expect(grid().classList.contains('first-rendered:rounded-t-[inherit]')).toBe(true);
+      expect(grid().classList.contains('rounded-b-[inherit]')).toBe(true);
+    });
+
+    it('renames the grid when the visible range moves', () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      const before = grid().getAttribute('aria-label');
+      el._h_slot_picker.next();
+      expect(grid().getAttribute('aria-label')).toBe(el._h_slot_picker.title);
+      expect(grid().getAttribute('aria-label')).not.toBe(before);
+    });
+
+    it('watches both the scroll body and the grid of days', () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      expect(observers[0].observe).toHaveBeenCalledWith(grid());
+      expect(observers[0].observe).toHaveBeenCalledWith(grid().firstElementChild);
+    });
+
+    it('is a tab stop while the grid can scroll in either direction', () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      const area = grid();
+      stubScrollBox(area, { scrollHeight: 900, clientHeight: 300, scrollWidth: 400, clientWidth: 400 });
+      observers[0].cb();
+      expect(area.getAttribute('tabindex')).toBe('0');
+      stubScrollBox(area, { scrollHeight: 300 });
+      observers[0].cb();
+      expect(area.hasAttribute('tabindex')).toBe(false);
+      stubScrollBox(area, { scrollWidth: 800 });
+      observers[0].cb();
+      expect(area.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('stops watching on cleanup', () => {
+      const { ctx } = mount('config', withConfig({ date: FIXED_DATE }));
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(observers[0].disconnect).toHaveBeenCalled();
+    });
+  });
+
   describe('in-place selection', () => {
     it('updates the clicked cell in place instead of rebuilding it', () => {
       withModel();

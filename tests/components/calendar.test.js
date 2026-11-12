@@ -420,8 +420,8 @@ describe('h-calendar', () => {
         },
         configurable: true,
       });
-      return () => {
-        height = 600;
+      return (box = 600) => {
+        height = box;
       };
     }
 
@@ -472,6 +472,26 @@ describe('h-calendar', () => {
       resize();
       expect(area.isConnected).toBe(false);
       expect(area.scrollTop).toBe(0);
+    });
+
+    it('makes the time grid a tab stop while it can scroll', () => {
+      const { area, reveal, flush } = mountHidden({ view: 'week', date: '2020-06-18' });
+      let content = 0;
+      Object.defineProperty(area, 'scrollHeight', { get: () => content, configurable: true });
+      flush();
+      expect(area.getAttribute('data-slot')).toBe('calendar-time-grid');
+      expect(area.getAttribute('role')).toBe('group');
+      expect(area.getAttribute('aria-labelledby')).toBe(el.querySelector('h2').id);
+      expect(area.hasAttribute('tabindex')).toBe(false);
+      // 24 hours at 60px each, plus the sticky header.
+      content = 1500;
+      reveal();
+      resize();
+      expect(area.getAttribute('tabindex')).toBe('0');
+      // A box taller than its content takes the grid out of the tab order again.
+      reveal(2000);
+      resize();
+      expect(area.hasAttribute('tabindex')).toBe(false);
     });
 
     it('stops trimming month cells after leaving the month view', () => {

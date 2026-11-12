@@ -4,6 +4,7 @@ import { capturePointer, DRAG_THRESHOLD, releasePointer } from '../common/drag';
 import { colorClasses, EVENT_COLORS, ringClass } from '../common/event-colors';
 import { createDateTimeFormatCache } from '../common/intl';
 import { eventInsidePicker, setupPopover } from '../common/picker-popover';
+import { syncScrollTabStop } from '../common/scroll-tab-stop';
 import { minsToTime, timeToMins } from '../common/time';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import { resolveLocale } from '../utils/language';
@@ -11,7 +12,9 @@ import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
   Alpine.directive('h-slot-picker', (el, { expression, modifiers }, { effect, evaluateLater, cleanup, Alpine }) => {
-    el.classList.add('relative', 'flex', 'flex-col', 'bg-background', 'text-foreground');
+    // The ring for a focused day grid is drawn around the picker.
+    // The grid's sticky day headers paint above any outline on the grid itself.
+    el.classList.add('relative', 'flex', 'flex-col', 'bg-background', 'text-foreground', 'outline-ring/50', '[&:has([data-slot=slot-picker-day-grid]:focus-visible)]:outline-[--spacing(0.75)]');
     el.setAttribute('data-slot', 'slot-picker');
     // Expose the picker as a labeled group. Respect an author-provided aria-label.
     el.setAttribute('role', 'group');
@@ -85,13 +88,26 @@ export default function (Alpine) {
     };
     el._h_slot_picker = state;
 
-    // Scrollable content
+    // Scrollable content. A tab stop of its own while it can scroll, so a week of
+    // taken slots can still be scrolled from the keyboard. Its name is the visible
+    // range, set on every render. The picker draws the focus ring, so the body has none.
+    // The picker cannot clip its content, since the date dialog lives inside it, so the
+    // body takes the picker's radius at the corners it reaches - the top ones when nothing
+    // sits above it, the bottom ones always (the date dialog follows it in the DOM).
     const scrollBody = document.createElement('div');
-    scrollBody.classList.add('flex-1', 'overflow-auto', 'min-h-0');
+    scrollBody.classList.add('flex-1', 'overflow-auto', 'min-h-0', 'outline-none', 'first-rendered:rounded-t-[inherit]', 'rounded-b-[inherit]');
+    scrollBody.setAttribute('data-slot', 'slot-picker-day-grid');
+    scrollBody.setAttribute('role', 'group');
     el.appendChild(scrollBody);
 
     const dayGrid = document.createElement('div');
     scrollBody.appendChild(dayGrid);
+
+    // The body's box follows the host and the grid's size follows the slots and
+    // the responsive collapse, so both are watched.
+    const resizeObserver = new ResizeObserver(() => syncScrollTabStop(scrollBody));
+    resizeObserver.observe(scrollBody);
+    resizeObserver.observe(dayGrid);
 
     // Helpers
 
@@ -965,6 +981,7 @@ export default function (Alpine) {
       const shortFmt = dtf(locale, { day: 'numeric', month: 'short' });
       const longFmt = dtf(locale, { day: 'numeric', month: 'short', year: 'numeric' });
       state.title = days.length === 1 ? longFmt.format(days[0]) : `${shortFmt.format(days[0])} - ${longFmt.format(days[days.length - 1])}`;
+      scrollBody.setAttribute('aria-label', state.title);
 
       dayGrid.className = '';
       if (responsive) {
@@ -1320,6 +1337,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       abortDrag?.();
+      resizeObserver.disconnect();
       cancelLongPress();
       el.removeEventListener('contextmenu', onContextMenu);
       el.removeEventListener('keydown', onKeyDown);
