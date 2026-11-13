@@ -76,6 +76,10 @@ Place it on a `<button>` inside `x-h-select-content`, after `x-h-select-list`. I
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See Table. |
 
+### Model
+
+Bind the selected value with `x-model` on the `x-h-select-input` input. The model holds the `data-value` of the chosen option, a string, or an array of them for a multiple select, which the select switches to when the model holds an array. A value is matched to an option by its string form, so a model holding a number, such as a record id from a JSON API, finds the option whose `data-value` is that number. A pick writes the option's `data-value` back as a string, like a native `<select>`. Add `x-model.number` to write it back as a number instead, with the same conversion as Alpine's own modifier - a `data-value` that reads as a number is written as that number, any other stays a string, and a cleared selection is written as `null`.
+
 ### Validation timing
 
 By default this control shows native-constraint errors (for example `required`) only after the user interacts with it or attempts to submit, not on page load. For a select, interacting means opening its list and closing it again. To validate on load instead, set `data-validate="immediate"` on a wrapping `x-h-fieldset`, `x-h-field`, or any ancestor element. Setting `aria-invalid="true"` yourself always shows the error immediately. See Fieldset for details.
@@ -293,6 +297,29 @@ The input automatically switches modes based on the model. If you want to select
     },
   }));
 </script>
+```
+
+### Number bind
+
+If your model is numeric, you can use the native `x-model.number` modifier, so the select can write the pick back as a number, instead of a string which is the default.
+
+```html
+<div x-data="{ locationId: 2, locations: [{ id: 1, name: 'North clinic' }, { id: 2, name: 'South clinic' }] }" class="flex flex-col gap-2">
+  <div x-h-field>
+    <label x-h-label for="location-trigger">Location</label>
+    <div x-h-select>
+      <input x-h-select-input data-id="location-trigger" placeholder="Select a location" x-model.number="locationId" />
+      <div x-h-select-content>
+        <div x-h-select-list>
+          <template x-for="location in locations" :key="location.id">
+            <div x-h-select-option="location.name" :data-value="location.id"></div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p>Model: <span x-text="locationId"></span></p>
+</div>
 ```
 
 ### No model

@@ -20,6 +20,25 @@ test('picking an option updates the bound x-model value and closes the list', as
   await expect(trigger(page)).toHaveText('Banana');
 });
 
+// data-value is always a string. A model holding a number has to find its
+// option by the string form, and x-model.number has to write the pick back as
+// a number, which only real Alpine's x-model and a bound :data-value show.
+test('a select bound to a number shows its selection and x-model.number writes a number back', async ({ page }) => {
+  await gotoFixture(page, 'select');
+  await expect(trigger(page, '#number-select')).toHaveText('South clinic');
+  await expect(page.locator('#number-select [role=option][aria-selected=true]')).toHaveAttribute('data-value', '2');
+  await expect(page.locator('#number-model')).toHaveText('2');
+
+  await trigger(page, '#number-select').click();
+  await expect(page.locator('#number-content')).toBeVisible();
+  await settle(page);
+  await page.locator('#number-select [role=option]', { hasText: 'North clinic' }).click();
+
+  await expect(page.locator('#number-content')).toBeHidden();
+  await expect(trigger(page, '#number-select')).toHaveText('North clinic');
+  await expect(page.locator('#number-model')).toHaveText('1');
+});
+
 test('a select near the bottom edge opens its list upward, inside the viewport', async ({ page }) => {
   await gotoFixture(page, 'select');
   await trigger(page, '#pinned-select').click();

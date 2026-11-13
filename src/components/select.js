@@ -1,6 +1,7 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
+import { findModelAttribute } from '../common/model';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
@@ -117,22 +118,33 @@ export default function (Alpine) {
     if (!select) {
       throw new Error(`${original} must be inside a select element`);
     } else if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+      // Alpine applies x-model.number to the events it listens for, never to a
+      // value written through _x_model.set, so the select applies it itself,
+      // with Alpine's own conversion - a value that reads as a number becomes
+      // that number, an empty one null, anything else stays a string.
+      const number = findModelAttribute(Alpine, el)?.name.split('.').includes('number');
+      const parse = (value) => {
+        if (!number) return value;
+        const parsed = value ? parseFloat(value) : null;
+        return Number.isNaN(parsed) ? value : parsed;
+      };
+      // data-value is always a string, so a model holding a number is matched by its string form, just like a native select.
       select._h_model.set = (value) => {
         if (select._h_select.multiple) {
-          const vIndex = el._x_model.get().indexOf(value);
+          const vIndex = el._x_model.get().findIndex((item) => String(item) === value);
           if (vIndex > -1) {
             const newArr = el._x_model.get();
             newArr.splice(vIndex, 1);
             el._x_model.set(newArr);
           } else {
             const arr = el._x_model.get();
-            arr.push(value);
+            arr.push(parse(value));
             el._x_model.set(arr);
           }
-        } else if (el._x_model.get() !== value) {
-          el._x_model.set(value);
+        } else if (String(el._x_model.get()) !== value) {
+          el._x_model.set(parse(value));
         } else {
-          el._x_model.set('');
+          el._x_model.set(parse(''));
         }
         el.dispatchEvent(new Event('change', { bubbles: true }));
       };
@@ -903,10 +915,13 @@ export default function (Alpine) {
 
     const getLabel = evaluateLater(expression);
 
+    // data-value is always a string, so a model holding a number is matched by its string form, like a native select.
+    const matches = (item) => String(item) === getValue();
+
     // The value's own type decides the comparison, since an option can run
     // against a model the mode flag has not caught up with yet.
     const onModelChange = (value) => {
-      return setSelectedState(Array.isArray(value) ? value.includes(getValue()) : value === getValue());
+      return setSelectedState(Array.isArray(value) ? value.some(matches) : matches(value));
     };
 
     // Registered before the label effect below, so the label refresh it
@@ -966,7 +981,7 @@ export default function (Alpine) {
           event.stopPropagation();
           // The model setter is itself the toggle for the multiple case.
           select._h_model.set(getValue());
-        } else if (select._h_model.get() !== getValue()) {
+        } else if (!matches(select._h_model.get())) {
           select._h_model.set(getValue());
         } else if (select.getAttribute('data-clearable') === 'true') {
           select._h_model.set('');

@@ -465,7 +465,7 @@ describe('h-select-input model binding', () => {
     document.body.innerHTML = '';
   });
 
-  function createModelSelect(initialValue, { labels = { apple: 'Apple', banana: 'Banana' }, model = true } = {}) {
+  function createModelSelect(initialValue, { labels = { apple: 'Apple', banana: 'Banana' }, model = true, number = false } = {}) {
     const store = createMockAlpine().reactive({ value: initialValue });
     const root = document.createElement('div');
     document.body.appendChild(root);
@@ -481,6 +481,8 @@ describe('h-select-input model binding', () => {
     // x-model writes the value to the input as well.
     if (model) {
       input._x_model = { get: () => store.value, set: (value) => (store.value = value) };
+      // The modifier lives in the attribute name, which is where the directive reads it.
+      if (number) input.setAttribute('x-model.number', 'value');
       input.value = initialValue ?? '';
     } else input.value = initialValue;
     root.appendChild(input);
@@ -603,6 +605,92 @@ describe('h-select-input model binding', () => {
     input.setAttribute('placeholder', 'Pick');
     await flushMicrotasks();
     expect(display(root).innerText).toBe('Banana');
+  });
+
+  // data-value is an attribute, so it is always a string, while an id from a
+  // JSON API is a number. The option has to be found by the string form.
+  it('selects the option whose data-value is the string form of a number model', async () => {
+    const { root, store, options, state } = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' } });
+    await flushMicrotasks();
+    expect(state.label).toEqual(['Two']);
+    expect(isSelected(options[2])).toBe(true);
+    expect(isSelected(options[1])).toBe(false);
+    expect(display(root).innerText).toBe('Two');
+    store.value = 1;
+    expect(state.label).toEqual(['One']);
+    expect(isSelected(options[1])).toBe(true);
+    expect(isSelected(options[2])).toBe(false);
+  });
+
+  it('selects the options of an array of numbers', async () => {
+    const { store, options, state } = createModelSelect([1, 2], { labels: { 1: 'One', 2: 'Two' } });
+    await flushMicrotasks();
+    expect(state.multiple).toBe(true);
+    expect(state.label).toEqual(['One', 'Two']);
+    store.value = [2];
+    expect(state.label).toEqual(['Two']);
+    expect(isSelected(options[1])).toBe(false);
+    expect(isSelected(options[2])).toBe(true);
+  });
+
+  // Without x-model.number a pick is a string, like on a native select, and a
+  // string pick still removes the number item it names.
+  it('writes a pick back as a string without x-model.number', () => {
+    const single = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' } });
+    single.root._h_model.set('1');
+    expect(single.store.value).toBe('1');
+    const multiple = createModelSelect([1], { labels: { 1: 'One', 2: 'Two' } });
+    multiple.root._h_model.set('2');
+    expect(multiple.store.value).toEqual([1, '2']);
+    multiple.root._h_model.set('1');
+    expect(multiple.store.value).toEqual(['2']);
+  });
+
+  it('writes a pick back as a number with x-model.number', () => {
+    const { root, store, state } = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' }, number: true });
+    root._h_model.set('1');
+    expect(store.value).toBe(1);
+    expect(state.label).toEqual(['One']);
+  });
+
+  it('pushes and removes numbers in an array model with x-model.number', () => {
+    const { root, store } = createModelSelect([], { labels: { 1: 'One', 2: 'Two' }, number: true });
+    root._h_model.set('2');
+    expect(store.value).toEqual([2]);
+    root._h_model.set('1');
+    expect(store.value).toEqual([2, 1]);
+    root._h_model.set('2');
+    expect(store.value).toEqual([1]);
+  });
+
+  it('keeps a data-value that does not read as a number a string under x-model.number', () => {
+    const { root, store } = createModelSelect('', { labels: { apple: 'Apple' }, number: true });
+    root._h_model.set('apple');
+    expect(store.value).toBe('apple');
+  });
+
+  // A re-click of the selected option clears only a clearable select, and a
+  // cleared number model is null, the value Alpine's own .number writes for
+  // an empty one. A string model still clears to ''.
+  it('clears a number model to null on a clearable re-click and leaves it alone otherwise', async () => {
+    const kept = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' }, number: true });
+    await flushMicrotasks();
+    kept.options[2].click();
+    expect(kept.store.value).toBe(2);
+    expect(kept.state.label).toEqual(['Two']);
+
+    const cleared = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' }, number: true });
+    cleared.root.setAttribute('data-clearable', 'true');
+    await flushMicrotasks();
+    cleared.options[2].click();
+    expect(cleared.store.value).toBe(null);
+    expect(cleared.state.label).toEqual([]);
+
+    const string = createModelSelect('banana');
+    string.root.setAttribute('data-clearable', 'true');
+    await flushMicrotasks();
+    string.options.banana.click();
+    expect(string.store.value).toBe('');
   });
 });
 
@@ -1026,6 +1114,24 @@ describe('h-select-option', () => {
     expect(model).toEqual([]);
     option.click();
     expect(model).toEqual(['apple']);
+  });
+
+  // data-value is always a string, so the listener matches a model value by
+  // its string form, and a re-click of the current number never rewrites it.
+  it('matches a number model by the string form of data-value', () => {
+    const { host, option, state } = mountOption({ expression: "'Two'" }, { value: '2' });
+    expect(state.listeners[0](2)).toBe('Two');
+    expect(option.getAttribute('aria-selected')).toBe('true');
+    expect(state.listeners[0]([2])).toBe('Two');
+    expect(state.listeners[0](3)).toBe('');
+    expect(option.getAttribute('aria-selected')).toBe('false');
+    const set = vi.fn();
+    host._h_model = { get: () => 2, set };
+    option.click();
+    expect(set).not.toHaveBeenCalled();
+    host.setAttribute('data-clearable', 'true');
+    option.click();
+    expect(set).toHaveBeenCalledWith('');
   });
 
   it('reads data-include-desc on the search element into reactive state', () => {

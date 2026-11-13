@@ -39,6 +39,20 @@
       <button id="required-submit" type="submit">Submit</button>
     </form>
 
+    <div x-data="{ locationId: 2, locations: [{ id: 1, name: 'North clinic' }, { id: 2, name: 'South clinic' }] }" class="mt-4 flex max-w-3xs flex-col gap-2">
+      <div id="number-select" x-h-select>
+        <input x-h-select-input placeholder="Select a location" x-model.number="locationId" aria-label="Location" />
+        <div id="number-content" x-h-select-content>
+          <div x-h-select-list>
+            <template x-for="location in locations" :key="location.id">
+              <div x-h-select-option="location.name" :data-value="location.id"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+      <span id="number-model" x-text="JSON.stringify(locationId)"></span>
+    </div>
+
     <div style="position: fixed; right: 0.5rem; bottom: 0.5rem" class="w-3xs">
       <div id="pinned-select" x-h-select>
         <input id="pinned-input" x-h-select-input placeholder="Pinned" aria-label="Number" />
