@@ -487,3 +487,105 @@ describe('h-notification-close', () => {
     expect(el.getAttribute('data-slot')).toBe('button');
   });
 });
+
+describe('h-notification-overlay breakpoints', () => {
+  // The overlay reads --breakpoint-lg and --breakpoint-xl from its computed
+  // style, so the two are set inline and happy-dom evaluates the listeners'
+  // range queries against the viewport width.
+  function setupBreakpoints(width, pushBeforeMount) {
+    window.happyDOM.setViewport({ width });
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    const store = alpine.store('_h_notifications');
+    if (pushBeforeMount) pushBeforeMount(store);
+    const el = document.createElement('section');
+    el.style.setProperty('--breakpoint-lg', '64rem');
+    el.style.setProperty('--breakpoint-xl', '80rem');
+    const tpl = document.createElement('template');
+    tpl.setAttribute('id', 'basic');
+    tpl.content.appendChild(document.createElement('li'));
+    el.appendChild(tpl);
+    document.body.appendChild(el);
+    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
+    // 0 top-left, 1 top-center, 2 top-right, 3 bottom-left, 4 bottom-center, 5 bottom-right.
+    const lists = el.querySelectorAll('ol');
+    function show(id, position) {
+      store.push(id, 'basic', position, 0, {});
+      return el.querySelector(`ol > [id="${id}"]`);
+    }
+    function resize(width) {
+      window.happyDOM.setViewport({ width });
+    }
+    return { el, store, lists, show, resize };
+  }
+
+  afterEach(() => {
+    window.happyDOM.setViewport({ width: 1024 });
+  });
+
+  it('gives every position its own list at xl', () => {
+    const { store, lists, show } = setupBreakpoints(1400);
+    expect(show('tl', 'top-left').parentElement).toBe(lists[0]);
+    expect(show('tc', 'top-center').parentElement).toBe(lists[1]);
+    expect(show('tr', 'top-right').parentElement).toBe(lists[2]);
+    expect(show('bl', 'bottom-left').parentElement).toBe(lists[3]);
+    expect(show('bc', 'bottom-center').parentElement).toBe(lists[4]);
+    expect(show('br', 'bottom-right').parentElement).toBe(lists[5]);
+    expect(store.items[1].position).toBe('top-center');
+  });
+
+  it('shows a center notification at the right between lg and xl', () => {
+    const { store, lists, show } = setupBreakpoints(1100);
+    expect(show('tc', 'top-center').parentElement).toBe(lists[2]);
+    expect(show('bc', 'bottom-center').parentElement).toBe(lists[5]);
+    expect(store.items[0].position).toBe('top-center');
+  });
+
+  it('shows every notification at the center below lg', () => {
+    const { lists, show } = setupBreakpoints(900);
+    expect(show('tr', 'top-right').parentElement).toBe(lists[1]);
+    expect(show('bl', 'bottom-left').parentElement).toBe(lists[4]);
+  });
+
+  it('moves a shown notification to the center list when the window narrows below lg', () => {
+    const { store, lists, show, resize } = setupBreakpoints(1400);
+    const toast = show('tr', 'top-right');
+    resize(900);
+    expect(toast.parentElement).toBe(lists[1]);
+    expect(store.items[0].position).toBe('top-right');
+    store.remove('tr');
+    // It leaves the way a center notification does.
+    expect(toast.classList.contains('-translate-y-full')).toBe(true);
+    expect(toast.classList.contains('translate-x-full')).toBe(false);
+  });
+
+  it('moves it back to its own list when the window widens', () => {
+    const { lists, show, resize } = setupBreakpoints(1400);
+    const toast = show('tr', 'top-right');
+    resize(900);
+    resize(1400);
+    expect(toast.parentElement).toBe(lists[2]);
+  });
+
+  it('a center notification shown between lg and xl follows the window both ways', () => {
+    // happy-dom reports a change only against a state that starts false, so
+    // the xl query is first flipped to true by a resize from 1400.
+    const { lists, show, resize } = setupBreakpoints(1400);
+    resize(1100);
+    const toast = show('tc', 'top-center');
+    expect(toast.parentElement).toBe(lists[2]);
+    resize(1400);
+    expect(toast.parentElement).toBe(lists[1]);
+    resize(900);
+    expect(toast.parentElement).toBe(lists[1]);
+    resize(1100);
+    expect(toast.parentElement).toBe(lists[2]);
+  });
+
+  it('replays a notification from the position it was asked for', () => {
+    const { el, store, lists } = setupBreakpoints(1100, (store) => store.push('tc', 'basic', 'top-center', 0, {}));
+    const toast = el.querySelector('ol > [id="tc"]');
+    expect(toast.parentElement).toBe(lists[2]);
+    expect(store.items[0].position).toBe('top-center');
+  });
+});

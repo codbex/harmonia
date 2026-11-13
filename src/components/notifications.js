@@ -137,12 +137,42 @@ export default function (Alpine) {
     let isLarge = true;
     let isExtraLarge = true;
 
+    // The list and the exit direction a position gets at the current width.
+    function placementFor(position) {
+      if (!isExtraLarge && !isLarge) {
+        position = position.startsWith('top-') ? 'top-center' : 'bottom-center';
+      } else if (!isExtraLarge) {
+        if (position === 'top-center') position = 'top-right';
+        else if (position === 'bottom-center') position = 'bottom-right';
+      }
+      if (position === 'top-left') return [olTopLeft, '-translate-x-full'];
+      if (position === 'top-center') return [olTopCenter, '-translate-y-full'];
+      if (position === 'top-right') return [olTopRight, 'translate-x-full'];
+      if (position === 'bottom-left') return [olBottomLeft, '-translate-x-full'];
+      if (position === 'bottom-center') return [olBottomCenter, 'translate-y-full'];
+      return [olBottomRight, 'translate-x-full'];
+    }
+
+    // Shown toasts follow the width. Alpine takes a node removed and added in
+    // one batch as a move, so a moved toast keeps its state.
+    function placeToasts() {
+      Alpine.store('_h_notifications').items.forEach((item) => {
+        const element = toasts.get(item.id);
+        if (!element) return;
+        const [list, animationClass] = placementFor(item.position);
+        element._h_animation_class = animationClass;
+        if (element.parentElement !== list) list.appendChild(element);
+      });
+    }
+
     const lgBreakpointListener = getBreakpointListener((matches) => {
       isLarge = !matches;
+      placeToasts();
     }, getComputedStyle(el).getPropertyValue('--breakpoint-lg').trim());
 
     const xlBreakpointListener = getBreakpointListener((matches) => {
       isExtraLarge = !matches;
+      placeToasts();
     }, getComputedStyle(el).getPropertyValue('--breakpoint-xl').trim());
 
     const listener = {
@@ -151,44 +181,10 @@ export default function (Alpine) {
         clone.classList.add('transform', 'transition-all', 'motion-reduce:transition-none', 'duration-300', 'ease-out', 'opacity-0');
         clone.setAttribute('id', item.id);
         Alpine.addScopeToNode(clone, item.data);
-        if (!isExtraLarge && !isLarge) {
-          if (item.position.startsWith('top-')) {
-            item.position = 'top-center';
-          } else {
-            item.position = 'bottom-center';
-          }
-        } else if (!isExtraLarge) {
-          if (item.position === 'top-center') {
-            item.position = 'top-right';
-          } else if (item.position === 'bottom-center') {
-            item.position = 'bottom-right';
-          }
-        }
-        if (item.position === 'top-left') {
-          clone._h_animation_class = '-translate-x-full';
-          clone.classList.add(clone._h_animation_class);
-          olTopLeft.appendChild(clone);
-        } else if (item.position === 'top-center') {
-          clone._h_animation_class = '-translate-y-full';
-          clone.classList.add(clone._h_animation_class);
-          olTopCenter.appendChild(clone);
-        } else if (item.position === 'top-right') {
-          clone._h_animation_class = 'translate-x-full';
-          clone.classList.add(clone._h_animation_class);
-          olTopRight.appendChild(clone);
-        } else if (item.position === 'bottom-left') {
-          clone._h_animation_class = '-translate-x-full';
-          clone.classList.add(clone._h_animation_class);
-          olBottomLeft.appendChild(clone);
-        } else if (item.position === 'bottom-center') {
-          clone._h_animation_class = 'translate-y-full';
-          clone.classList.add(clone._h_animation_class);
-          olBottomCenter.appendChild(clone);
-        } else {
-          clone._h_animation_class = 'translate-x-full';
-          clone.classList.add(clone._h_animation_class);
-          olBottomRight.appendChild(clone);
-        }
+        const [list, animationClass] = placementFor(item.position);
+        clone._h_animation_class = animationClass;
+        clone.classList.add(animationClass);
+        list.appendChild(clone);
         toasts.set(item.id, clone);
         Alpine.initTree(clone);
         Alpine.nextTick(() => {
