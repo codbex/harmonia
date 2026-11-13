@@ -23,17 +23,19 @@ Use alerts to surface timely or important information that impacts the user’s 
 
 #### x-h-alert
 
-| Attribute    | Type                                                         | Required | Description          |
-| ------------ | ------------------------------------------------------------ | -------- | -------------------- |
-| data-variant | `positive`<br />`negative`<br />`warning`<br />`information` | false    | Semantic color state |
+| Attribute    | Type                                                                           | Required | Description                                              |
+| ------------ | ------------------------------------------------------------------------------ | -------- | -------------------------------------------------------- |
+| data-variant | `positive`<br />`negative`<br />`warning`<br />`information`                   | false    | Semantic color state                                     |
+| data-border  | `left`<br />`right`<br />`top`<br />`bottom`<br />`vertical`<br />`horizontal` | false    | Edges that get a border, only with the `inline` modifier |
 
 ### Modifiers
 
 #### x-h-alert
 
-| Modifier        | Description                                            |
-| --------------- | ------------------------------------------------------ |
-| <s>floating</s> | Deprecated. Will be removed in the next major version. |
+| Modifier        | Description                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| inline          | Shows the alert as a flat, full-width banner with a tinted background and a border on the edges chosen with `data-border`. |
+| <s>floating</s> | Deprecated. Will be removed in the next major version.                                                                     |
 
 ### Data Slots
 
@@ -107,6 +109,25 @@ Use alerts to surface timely or important information that impacts the user’s 
   <svg x-h-lucide role="presentation" data-lucide="circle-check"></svg>
   <div x-h-alert-title>Positive</div>
   <div x-h-alert-description>Positive variant description</div>
+</div>
+```
+
+### Inline alert
+
+An inline alert can be used as a banner that sits on top of the page or inside a section. Set `role="note"` for a message that does not need to interrupt the user.
+
+```html
+<div class="vbox gap-4">
+  <div x-h-alert.inline data-variant="warning" data-border="bottom" role="note">
+    <svg x-h-lucide role="presentation" data-lucide="triangle-alert"></svg>
+    <div x-h-alert-title>Test environment</div>
+    <div x-h-alert-description>Submitted requests are not processed.</div>
+  </div>
+  <div x-h-alert.inline data-variant="information" data-border="left">
+    <svg x-h-lucide role="presentation" data-lucide="info"></svg>
+    <div x-h-alert-title>Heads up</div>
+    <div x-h-alert-description>The border is on the left edge.</div>
+  </div>
 </div>
 ```
 

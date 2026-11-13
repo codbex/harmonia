@@ -76,6 +76,50 @@ describe('h-alert', () => {
     expect(el.classList.contains('shadow-lg')).toBe(false);
   });
 
+  it('keeps an authored role', () => {
+    el.setAttribute('role', 'note');
+    mountDirective(alertPlugin, 'h-alert', el);
+    expect(el.getAttribute('role')).toBe('note');
+  });
+
+  it('inline drops the card look and keeps role="alert"', () => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+    for (const c of ['rounded-lg', 'bg-card', 'border']) expect(el.classList.contains(c)).toBe(false);
+    expect(el.getAttribute('role')).toBe('alert');
+    expect(el.getAttribute('data-slot')).toBe('alert');
+  });
+
+  const tints = ['positive', 'negative', 'warning', 'information'].flatMap((v) => [`data-[variant="${v}"]:bg-${v}/10`, `data-[variant="${v}"]:border-${v}`]);
+
+  it('inline tints the background and border per variant', () => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+    for (const c of tints) expect(el.classList.contains(c)).toBe(true);
+  });
+
+  it('does not tint the background without inline', () => {
+    mountDirective(alertPlugin, 'h-alert', el);
+    for (const c of tints) expect(el.classList.contains(c)).toBe(false);
+  });
+
+  const edges = [
+    ['left', 'border-l'],
+    ['right', 'border-r'],
+    ['top', 'border-t'],
+    ['bottom', 'border-b'],
+    ['vertical', 'border-y'],
+    ['horizontal', 'border-x'],
+  ];
+
+  it.each(edges)('inline data-border="%s" draws %s', (value, cls) => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+    expect(el.classList.contains(`data-[border=${value}]:${cls}`)).toBe(true);
+  });
+
+  it('data-border is ignored without inline', () => {
+    mountDirective(alertPlugin, 'h-alert', el);
+    for (const [value, cls] of edges) expect(el.classList.contains(`data-[border=${value}]:${cls}`)).toBe(false);
+  });
+
   it('calls cleanup', () => {
     const { ctx } = mountDirective(alertPlugin, 'h-alert', el);
     expect(ctx.cleanup).toHaveBeenCalled();

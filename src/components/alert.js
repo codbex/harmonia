@@ -1,11 +1,9 @@
 export default function (Alpine) {
   Alpine.directive('h-alert', (el, { modifiers }, { cleanup }) => {
+    const inline = modifiers.includes('inline');
     el.classList.add(
       'relative',
       'w-full',
-      'rounded-lg',
-      'bg-card',
-      'border',
       'px-3',
       'py-2',
       'text-sm',
@@ -18,11 +16,31 @@ export default function (Alpine) {
       '[&>svg]:size-4',
       '[&>svg]:text-current'
     );
+    if (inline) {
+      el.classList.add(
+        'data-[variant="positive"]:bg-positive/10',
+        'data-[variant="positive"]:border-positive',
+        'data-[variant="negative"]:bg-negative/10',
+        'data-[variant="negative"]:border-negative',
+        'data-[variant="warning"]:bg-warning/10',
+        'data-[variant="warning"]:border-warning',
+        'data-[variant="information"]:bg-information/10',
+        'data-[variant="information"]:border-information',
+        'data-[border=left]:border-l',
+        'data-[border=right]:border-r',
+        'data-[border=top]:border-t',
+        'data-[border=bottom]:border-b',
+        'data-[border=vertical]:border-y',
+        'data-[border=horizontal]:border-x'
+      );
+    } else {
+      el.classList.add('rounded-lg', 'bg-card', 'border');
+    }
     if (modifiers.includes('floating')) {
       el.classList.add('shadow-lg');
     }
     el.setAttribute('data-slot', 'alert');
-    el.setAttribute('role', 'alert');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'alert');
 
     const variants = {
       default: ['text-foreground'],
