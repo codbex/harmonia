@@ -14,6 +14,13 @@ outline: deep
       <p class="text">Collapsible content container that organizes related information into expandable panels.</p>
     </div>
   </a>
+  <a href="./components/activity" class="card">
+    <svg-icon class="card-media" src="./images/activity.svg"></svg-icon>
+    <div class="card-content">
+      <h3>Activity</h3>
+      <p class="text">List of the steps something took, one line each, with a status, expandable detail and nested steps.</p>
+    </div>
+  </a>
   <a href="./components/alert" class="card">
     <svg-icon class="card-media" src="./images/alert.svg"></svg-icon>
     <div class="card-content">

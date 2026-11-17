@@ -21,10 +21,10 @@ x-h-alert-actions
 
 #### x-h-alert
 
-| Attribute    | Type                                                                           | Required | Description                                              |
-| ------------ | ------------------------------------------------------------------------------ | -------- | -------------------------------------------------------- |
-| data-variant | `positive`<br />`negative`<br />`warning`<br />`information`                   | false    | Semantic color state                                     |
-| data-border  | `left`<br />`right`<br />`top`<br />`bottom`<br />`vertical`<br />`horizontal` | false    | Edges that get a border, only with the `inline` modifier |
+| Attribute    | Type                                                                           | Required | Description                                             |
+| ------------ | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------- |
+| data-variant | `positive`<br />`negative`<br />`warning`<br />`information`                   | false    | Semantic color state                                    |
+| data-border  | `left`<br />`right`<br />`top`<br />`bottom`<br />`vertical`<br />`horizontal` | false    | Edges that get a border, only with the `strip` modifier |
 
 ### Modifiers
 
@@ -32,7 +32,9 @@ x-h-alert-actions
 
 | Modifier        | Description                                                                                                                |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| inline          | Shows the alert as a flat, full-width banner with a tinted background and a border on the edges chosen with `data-border`. |
+| pronounced      | Tints the background and the border in the variant color and keeps the rounded corners of the regular alert.               |
+| strip           | Shows the alert as a flat, full-width banner with a tinted background and a border on the edges chosen with `data-border`. |
+| inline          | Drops the border, the rounded corners, the padding and the background, so the alert sits inside a card or beside a form.   |
 | <s>floating</s> | Deprecated. Will be removed in the next major version.                                                                     |
 
 ### Data Slots
@@ -134,23 +136,72 @@ x-h-alert-actions
 
 </LiveExample>
 
-### Inline alert
+### Pronounced alert
 
-An inline alert can be used as a banner that sits on top of the page or inside a section. Set `role="note"` for a message that does not need to interrupt the user.
+A pronounced alert keeps the shape of the regular alert and fills it with the variant color, for a message that must stand out from the content around it.
 
 <LiveExample>
 
 ```html
 <div class="vbox gap-4">
-  <div x-h-alert.inline data-variant="warning" data-border="bottom" role="note">
+  <div x-h-alert.pronounced data-variant="positive">
+    <svg x-h-lucide role="presentation" data-lucide="circle-check"></svg>
+    <div x-h-alert-title>Payment received</div>
+    <div x-h-alert-description>Your order is on its way.</div>
+  </div>
+  <div x-h-alert.pronounced data-variant="negative">
+    <svg x-h-lucide role="presentation" data-lucide="circle-x"></svg>
+    <div x-h-alert-title>Payment declined</div>
+    <div x-h-alert-description>Check the card details and try again.</div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Strip alert
+
+A strip alert can be used as a banner that sits on top of the page or inside a section. Set `role="note"` for a message that does not need to interrupt the user.
+
+<LiveExample>
+
+```html
+<div class="vbox gap-4">
+  <div x-h-alert.strip data-variant="warning" data-border="bottom" role="note">
     <svg x-h-lucide role="presentation" data-lucide="triangle-alert"></svg>
     <div x-h-alert-title>Test environment</div>
     <div x-h-alert-description>Submitted requests are not processed.</div>
   </div>
-  <div x-h-alert.inline data-variant="information" data-border="left">
+  <div x-h-alert.strip data-variant="information" data-border="left">
     <svg x-h-lucide role="presentation" data-lucide="info"></svg>
     <div x-h-alert-title>Heads up</div>
     <div x-h-alert-description>The border is on the left edge.</div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Inline alert
+
+An inline alert has no box of its own, so it sits inside a card or beside a form without competing with them.
+
+<LiveExample>
+
+```html
+<div x-h-card>
+  <div x-h-card-header>
+    <div x-h-card-title>Billing address</div>
+  </div>
+  <div x-h-card-content class="vbox gap-4">
+    <div x-h-field>
+      <label x-h-label for="alert-inline-postcode">Postcode</label>
+      <input x-h-input id="alert-inline-postcode" value="1000" />
+    </div>
+    <div x-h-alert.inline data-variant="information">
+      <svg x-h-lucide role="presentation" data-lucide="info"></svg>
+      <div x-h-alert-title>Deliveries outside the city take two more days</div>
+    </div>
   </div>
 </div>
 ```

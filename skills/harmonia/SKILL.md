@@ -59,6 +59,7 @@ Import the CSS (`@codbex/harmonia/dist/harmonia.css`) too. For selective registr
 | Name | Description | Reference |
 | ---- | ----------- | --------- |
 | Accordion | Organizes related content into expandable and collapsible sections, allowing users to reveal or hide information as needed while keeping the interface clean and compact. | [accordion](references/accordion.md) |
+| Activity | A vertical list of what something did, step by step. | [activity](references/activity.md) |
 | Alert | Communicates important information to the user about a situation or task that requires attention. | [alert](references/alert.md) |
 | Audio Player | An accessible player for a single audio source with a play/pause button, a seek slider and an elapsed/total time readout. | [audio-player](references/audio-player.md) |
 | Avatar | Represents a person, entity, or object using an image, icon, or text, such as a user photo, initials, or symbolic graphic. | [avatar](references/avatar.md) |

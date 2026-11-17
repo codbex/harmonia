@@ -24,6 +24,8 @@ describe('h-alert', () => {
     expect(el.classList.contains('w-full')).toBe(true);
     expect(el.classList.contains('rounded-lg')).toBe(true);
     expect(el.classList.contains('border')).toBe(true);
+    expect(el.classList.contains('px-3')).toBe(true);
+    expect(el.classList.contains('py-2')).toBe(true);
   });
 
   it('sets role="alert"', () => {
@@ -82,22 +84,42 @@ describe('h-alert', () => {
     expect(el.getAttribute('role')).toBe('note');
   });
 
-  it('inline drops the card look and keeps role="alert"', () => {
-    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+  it('pronounced keeps the card look and the padding', () => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['pronounced'] });
+    for (const c of ['rounded-lg', 'bg-card', 'border', 'px-3', 'py-2']) expect(el.classList.contains(c)).toBe(true);
+    expect(el.getAttribute('role')).toBe('alert');
+    expect(el.getAttribute('data-slot')).toBe('alert');
+  });
+
+  it('strip drops the card look and keeps the padding', () => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['strip'] });
     for (const c of ['rounded-lg', 'bg-card', 'border']) expect(el.classList.contains(c)).toBe(false);
+    for (const c of ['px-3', 'py-2']) expect(el.classList.contains(c)).toBe(true);
+    expect(el.getAttribute('role')).toBe('alert');
+    expect(el.getAttribute('data-slot')).toBe('alert');
+  });
+
+  it('inline drops the card look and the padding', () => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+    for (const c of ['rounded-lg', 'bg-card', 'border', 'px-3', 'py-2']) expect(el.classList.contains(c)).toBe(false);
     expect(el.getAttribute('role')).toBe('alert');
     expect(el.getAttribute('data-slot')).toBe('alert');
   });
 
   const tints = ['positive', 'negative', 'warning', 'information'].flatMap((v) => [`data-[variant="${v}"]:bg-${v}/10`, `data-[variant="${v}"]:border-${v}`]);
 
-  it('inline tints the background and border per variant', () => {
-    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+  it.each(['pronounced', 'strip'])('%s tints the background and border per variant', (modifier) => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: [modifier] });
     for (const c of tints) expect(el.classList.contains(c)).toBe(true);
   });
 
-  it('does not tint the background without inline', () => {
+  it('does not tint the background without a modifier', () => {
     mountDirective(alertPlugin, 'h-alert', el);
+    for (const c of tints) expect(el.classList.contains(c)).toBe(false);
+  });
+
+  it('inline does not tint the background', () => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
     for (const c of tints) expect(el.classList.contains(c)).toBe(false);
   });
 
@@ -110,13 +132,13 @@ describe('h-alert', () => {
     ['horizontal', 'border-x'],
   ];
 
-  it.each(edges)('inline data-border="%s" draws %s', (value, cls) => {
-    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+  it.each(edges)('strip data-border="%s" draws %s', (value, cls) => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['strip'] });
     expect(el.classList.contains(`data-[border=${value}]:${cls}`)).toBe(true);
   });
 
-  it('data-border is ignored without inline', () => {
-    mountDirective(alertPlugin, 'h-alert', el);
+  it.each([{ modifiers: [] }, { modifiers: ['pronounced'] }, { modifiers: ['inline'] }])('data-border is ignored with modifiers $modifiers', ({ modifiers }) => {
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers });
     for (const [value, cls] of edges) expect(el.classList.contains(`data-[border=${value}]:${cls}`)).toBe(false);
   });
 

@@ -1,4 +1,5 @@
 import accordion from './components/accordion';
+import activity from './components/activity';
 import alert from './components/alert';
 import audioPlayer from './components/audio-player';
 import avatar from './components/avatar';
@@ -105,6 +106,7 @@ window.Harmonia = {
 
 function registerPlugins() {
   window.Alpine.plugin(accordion);
+  window.Alpine.plugin(activity);
   window.Alpine.plugin(alert);
   window.Alpine.plugin(audioPlayer);
   window.Alpine.plugin(avatar);

@@ -44,6 +44,7 @@ export default defineConfig({
         link: '/components',
         items: [
           { text: 'Accordion', link: '/components/accordion' },
+          { text: 'Activity', link: '/components/activity' },
           { text: 'Alert', link: '/components/alert' },
           { text: 'Audio Player', link: '/components/audio-player' },
           { text: 'Avatar', link: '/components/avatar' },

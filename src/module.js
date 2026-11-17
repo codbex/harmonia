@@ -1,4 +1,5 @@
 import accordion from './components/accordion';
+import activity from './components/activity';
 import alert from './components/alert';
 import audioPlayer from './components/audio-player';
 import avatar from './components/avatar';
@@ -80,6 +81,7 @@ import template from './utils/template';
 
 export {
   accordion as Accordion,
+  activity as Activity,
   alert as Alert,
   audioPlayer as AudioPlayer,
   avatar as Avatar,
@@ -153,6 +155,7 @@ export {
 
 export const registerComponents = (registerPlugin) => {
   registerPlugin(accordion);
+  registerPlugin(activity);
   registerPlugin(alert);
   registerPlugin(audioPlayer);
   registerPlugin(avatar);
