@@ -10,7 +10,7 @@ Use breadcrumbs on pages that are deeply nested within a site hierarchy. Avoid t
 
 ## Directives
 
-`x-h-breadcrumb` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-breadcrumb`
 - `x-h-breadcrumb-list`

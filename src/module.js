@@ -15,6 +15,7 @@ import carousel from './components/carousel';
 import chart from './components/chart';
 import checkbox from './components/checkbox';
 import chip from './components/chip';
+import codeBlock from './components/code-block';
 import combobox from './components/combobox';
 import datepicker from './components/date-picker';
 import datetimePicker from './components/datetime-picker';
@@ -97,6 +98,7 @@ export {
   chart as Chart,
   checkbox as Checkbox,
   chip as Chip,
+  codeBlock as CodeBlock,
   combobox as Combobox,
   dateFormat as DateFormat,
   datepicker as DatePicker,
@@ -171,6 +173,7 @@ export const registerComponents = (registerPlugin) => {
   registerPlugin(chart);
   registerPlugin(checkbox);
   registerPlugin(chip);
+  registerPlugin(codeBlock);
   registerPlugin(combobox);
   registerPlugin(dateFormat);
   registerPlugin(datepicker);

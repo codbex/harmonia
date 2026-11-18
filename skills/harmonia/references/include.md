@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for example reusable headers, footers, or partial views loaded on demand. Point it at a relative path to the fragment. By default any script in the fragment is ignored, so set `data-js` only when you trust the source and need its scripts to run.
+Use it to compose a page from smaller same-origin HTML fragments, for example reusable headers, footers, or partial views loaded on demand.
 
 > **Warning:**
 >
@@ -15,8 +15,9 @@ Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for
 > - Executing untrusted JavaScript code poses significant security risks and should be strictly avoided.
 >
 
-> **Note:**
-> The directive executes before any binding.
+## Behavior
+
+The directive executes before any binding. Scripts in the fragment are ignored unless `data-js` is set.
 
 ## Directive
 

@@ -107,7 +107,7 @@ This approach keeps theming lightweight, flexible, and easy to maintain.
 | --sidebar-secondary-foreground | Foreground color for secondary sidebar elements.                                            |
 | --sidebar-border               | Border color used within the sidebar.                                                       |
 | --sidebar-ring                 | Color used for focus outlines within the sidebar.                                           |
-| --object-header                | Background color for object headers, toolbars, and tab bars.                                |
+| --object-header                | Background color for object headers, toolbars, tab bars and code block headers and footers. |
 | --object-header-foreground     | Foreground color used within object headers.                                                |
 | --table-header                 | Background color for table headers.                                                         |
 | --table-header-foreground      | Foreground color for table header content.                                                  |
@@ -115,6 +115,12 @@ This approach keeps theming lightweight, flexible, and easy to maintain.
 | --table-hover-foreground       | Foreground color applied to hovered table elements.                                         |
 | --table-active                 | Background color applied to active or selected table elements.                              |
 | --table-active-foreground      | Foreground color applied to active or selected table elements.                              |
+| --code-block-background        | Background color for code block content. Defaults to the background.                        |
+| --code-block-foreground        | Text color for code block content. Defaults to the foreground.                              |
+| --code-block-line-number       | Color of code block line numbers and plus markers. Defaults to the muted foreground.        |
+| --code-block-highlight         | Background for highlighted lines in code blocks. Defaults to the muted color.               |
+| --code-block-added             | Background for added lines in code blocks. Defaults to a tint of the positive color.        |
+| --code-block-removed           | Background for removed lines in code blocks. Defaults to a tint of the negative color.      |
 | --chart-color-1                | First chart color. Defaults to the standard blue.                                           |
 | --chart-color-2                | Second chart color. Defaults to the standard red.                                           |
 | --chart-color-3                | Third chart color. Defaults to the standard green.                                          |

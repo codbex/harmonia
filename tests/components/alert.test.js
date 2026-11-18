@@ -106,20 +106,39 @@ describe('h-alert', () => {
     expect(el.getAttribute('data-slot')).toBe('alert');
   });
 
-  const tints = ['positive', 'negative', 'warning', 'information'].flatMap((v) => [`data-[variant="${v}"]:bg-${v}/10`, `data-[variant="${v}"]:border-${v}`]);
+  const variants = ['positive', 'negative', 'warning', 'information'];
+  const tint = (variant) => [`bg-${variant}/5`, `border-${variant}`];
+  const tints = variants.flatMap(tint);
+  // The variant is followed by a mutation observer, whose callback is a microtask.
+  const observed = () => new Promise((resolve) => setTimeout(resolve));
 
-  it.each(['pronounced', 'strip'])('%s tints the background and border per variant', (modifier) => {
-    mountDirective(alertPlugin, 'h-alert', el, { modifiers: [modifier] });
-    for (const c of tints) expect(el.classList.contains(c)).toBe(true);
+  describe.each(['pronounced', 'strip'])('%s', (modifier) => {
+    it.each(variants)('tints the background and the border of the %s variant only', (variant) => {
+      el.setAttribute('data-variant', variant);
+      mountDirective(alertPlugin, 'h-alert', el, { modifiers: [modifier] });
+      for (const c of tints) expect(el.classList.contains(c)).toBe(tint(variant).includes(c));
+    });
+
+    it('carries no tint without a variant', () => {
+      mountDirective(alertPlugin, 'h-alert', el, { modifiers: [modifier] });
+      for (const c of tints) expect(el.classList.contains(c)).toBe(false);
+    });
+
+    it('swaps the tint when data-variant changes and drops it when the variant goes', async () => {
+      el.setAttribute('data-variant', 'positive');
+      mountDirective(alertPlugin, 'h-alert', el, { modifiers: [modifier] });
+      el.setAttribute('data-variant', 'warning');
+      await observed();
+      for (const c of tints) expect(el.classList.contains(c)).toBe(tint('warning').includes(c));
+      el.removeAttribute('data-variant');
+      await observed();
+      for (const c of tints) expect(el.classList.contains(c)).toBe(false);
+    });
   });
 
-  it('does not tint the background without a modifier', () => {
-    mountDirective(alertPlugin, 'h-alert', el);
-    for (const c of tints) expect(el.classList.contains(c)).toBe(false);
-  });
-
-  it('inline does not tint the background', () => {
-    mountDirective(alertPlugin, 'h-alert', el, { modifiers: ['inline'] });
+  it.each([{ modifiers: [] }, { modifiers: ['inline'] }])('a variant does not tint the background with modifiers $modifiers', ({ modifiers }) => {
+    el.setAttribute('data-variant', 'negative');
+    mountDirective(alertPlugin, 'h-alert', el, { modifiers });
     for (const c of tints) expect(el.classList.contains(c)).toBe(false);
   });
 
@@ -178,6 +197,11 @@ describe('h-alert-description', () => {
     mountDirective(alertPlugin, 'h-alert-description', el);
     expect(el.classList.contains('text-muted-foreground')).toBe(true);
     expect(el.classList.contains('col-start-2')).toBe(true);
+  });
+
+  it('takes the foreground color inside an alert that has a variant', () => {
+    mountDirective(alertPlugin, 'h-alert-description', el);
+    expect(el.classList.contains('[[data-variant]>&]:text-foreground')).toBe(true);
   });
 
   it('sets data-slot="alert-description"', () => {

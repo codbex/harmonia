@@ -8,11 +8,11 @@ Use tabs to group related content or functionality, allowing users to switch bet
 
 ## Behavior
 
-Every tab lives in its own `x-h-tab-item` wrapper, which draws the tab's surface. Actions, such as a close button, are `<button x-h-tab-action>` elements placed beside the tab button inside its item, and a tab can carry several. In a list built with `x-for`, per-tab actions are added conditionally with `<template x-if>`.
+Every tab lives in its own `x-h-tab-item` wrapper, which draws the tab's surface.
 
 When the tabs outgrow their list, the list scrolls in place with no visible scrollbar, and the edge that hides more tabs fades out to show where the overflow is. The selected tab is brought into view automatically, both when it first renders and when the selection changes.
 
-A tab bar is either docked or floating. The default docked bar, runs along the edge of the content it sits on, such as the top of a card, a panel or the page. It draws a line along that edge and marks the selected tab with an underline. A floating bar touches no other element. It has its own border, rounded corners and shadow, and the selected tab is raised on its own surface. Set it to floating whenever the bar needs to stands on its own.
+A tab bar runs along the edge of the content it sits on, such as the top of a card, a panel or the page. It draws a line along that edge and marks the selected tab with an underline.
 
 ## Keyboard Handling
 
@@ -350,6 +350,8 @@ The action buttons keep their place in the bar while the list scrolls independen
 
 ### Horizontal tabs with icon and close button
 
+An action, such as a close button, is a `<button x-h-tab-action>` beside the tab button inside its item.
+
 <LiveExample data-class="p-0">
 
 ```html
@@ -450,6 +452,8 @@ The action buttons keep their place in the bar while the list scrolls independen
 </LiveExample>
 
 ### Horizontal float tabs
+
+A floating bar stands on its own and touches no other element. It has its own border, rounded corners and shadow, and the selected tab is raised on its own surface.
 
 <LiveExample data-exclude="generator">
 

@@ -10,7 +10,7 @@ Use the Week Picker when a field represents a whole week (a timesheet week, a pl
 
 ## Directives
 
-`x-h-week-picker` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-week-picker`
 - `x-h-week-picker-trigger`
@@ -87,10 +87,6 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `PageUp` / `PageDown` - Moves focus to the same week of the previous/next month.
 - `Tab` / `Shift+Tab` - Moves between the month buttons and the weeks. Focus stays inside the open popup.
 - `Esc` - Closes the popup and returns focus to the control that opened it.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

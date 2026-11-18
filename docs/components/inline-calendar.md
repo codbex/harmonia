@@ -15,8 +15,7 @@ The month and the year in the header are buttons. Pressing the month shows a gri
 - While the month grid is shown, the back/forward buttons step the month.
 - While the year list is shown, they are replaced by back/forward year buttons.
 - Picking a month or a year shows its days. It changes only the displayed month, never the selected date.
-- The years run from the `min` year to the `max` year when those are set, otherwise 100 years either side of the current one.
-- The back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
+- The year list runs 100 years either side of the current year.
 - With no value, the calendar opens on the current month, or on the nearest month inside `min` and `max`.
 
 ## Keyboard Handling
@@ -139,6 +138,20 @@ Example:
 }"
 >
   <div x-h-calendar-inline="{ locale: 'en-US', firstDay: 1 }" x-model="caldate"></div>
+</div>
+```
+
+</LiveExample>
+
+### With min and max dates
+
+Days before `min` and after `max` cannot be selected. The year list runs from the `min` year to the `max` year, the back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
+
+<LiveExample data-class="p-0" data-exclude="generator">
+
+```html
+<div x-data="{ date: '2026-07-14' }">
+  <div x-h-calendar-inline="{ min: '2026-07-06', max: '2027-02-19' }" x-model="date"></div>
 </div>
 ```
 

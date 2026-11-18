@@ -6,10 +6,6 @@ Represents a person, entity, or object using an image, icon, or text, such as a 
 
 Use avatars to visually identify users or related entities in lists, profiles, or collaborative features. Choose the appropriate variant based on available data - images for personal recognition, initials or icons as fallbacks.
 
-## Behavior
-
-An avatar is a control only when it is written as a `button` or an `a` element, so the element itself carries the role, the tab stop and the keyboard behavior. On any other tag it stays a plain avatar and is never given a role or a `tabindex` it cannot honor.
-
 ## API Reference
 
 ### Component attribute(s)
@@ -182,7 +178,7 @@ Use `data-color` to fill the avatar with one of Harmonia's standard palette colo
 
 ### Interactive
 
-To make an avatar interactive, write it as a `button` or an `a` element instead of a `div`. Use a `button` when the avatar acts on the page, and an `a` with an `href` when it leads somewhere.
+To make an avatar interactive, write it as a `button` or an `a` element instead of a `div`. Use a `button` when the avatar acts on the page, and an `a` with an `href` when it leads somewhere. The element itself then carries the role, the tab stop and the keyboard behavior. On any other tag the avatar is never given a role or a `tabindex`.
 
 <LiveExample data-class="flex items-center justify-center gap-4">
 

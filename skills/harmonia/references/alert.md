@@ -10,7 +10,7 @@ Use alerts to surface timely or important information that impacts the user’s 
 
 ## Directives
 
-`x-h-alert` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-alert`
 - `x-h-alert-title`

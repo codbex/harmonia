@@ -4,7 +4,7 @@ Allows users to choose one or more items from a predefined list of options. This
 
 ## Usage
 
-Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature. When the options come from a paged API, add an `x-h-select-action` button below the list to load the next page. The action can also be used as a refresh or add option button.
+Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature.
 
 ## Keyboard Handling
 

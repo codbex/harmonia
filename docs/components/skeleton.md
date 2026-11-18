@@ -6,8 +6,6 @@ A placeholder component used to indicate that content is loading. Skeletons prov
 
 Use skeletons to temporarily fill the space of content that is being fetched or rendered. Make sure the placeholder visually resembles the final content layout to maintain context. Avoid overusing skeletons for static or instant-loading content, as this can create unnecessary visual noise.
 
-A skeleton is only a background, a pulse and a radius, so it can also be written with plain utility classes when the runtime has not loaded yet. See [Without the runtime](#without-the-runtime).
-
 ## API Reference
 
 ### Component attribute(s)

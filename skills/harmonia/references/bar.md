@@ -6,7 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide one or more `series`, each a list of numeric `data` points, and a matching `labels` array naming the categories. Use multiple series to compare values side by side (grouped) or as parts of a total (`stacked`). Use a bar chart to compare discrete categories. For trends over an ordered sequence use a Line Chart, and for parts of a whole use a Pie Chart.
+Use a bar chart to compare discrete categories, with multiple series side by side (grouped) or as parts of a total (`stacked`). For trends over an ordered sequence use a Line Chart, and for parts of a whole use a Pie Chart.
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## Directive
 

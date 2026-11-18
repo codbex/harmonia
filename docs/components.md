@@ -119,6 +119,13 @@ outline: deep
       <p class="text">Compact, interactive element representing a filter or selection, with an optional dismiss button.</p>
     </div>
   </a>
+  <a href="./components/code-block" class="card">
+    <svg-icon class="card-media" src="./images/code-block.svg"></svg-icon>
+    <div class="card-content">
+      <h3>Code Block</h3>
+      <p class="text">Bordered surface for code, terminal output, logs and diffs, with a title, a copy action, line numbers and marked lines.</p>
+    </div>
+  </a>
   <a href="./components/combobox" class="card">
     <svg-icon class="card-media" src="./images/combobox.svg"></svg-icon>
     <div class="card-content">

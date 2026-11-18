@@ -6,17 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use these functions to notify the user outside the page, for example when a long-running task finishes while they are on another tab or in another application. First check availability with `isNativeNotificationSupported`, then ask for permission with `requestNativeNotificationPermission`, and show notifications with `showNativeNotification` once the permission is `granted`.
+Use these functions to notify the user outside the page, for example when a long-running task finishes while they are on another tab or in another application. For a message inside the page, use the Notifications component.
 
-These helpers are fully independent from the Notifications component, so you decide when a message should appear inside the page and when it should go to the operating system. They are also available inside Alpine markup through the `$notifications.native` magic object.
+## Behavior
 
-`showNativeNotification` returns the created `Notification` instance, so you can attach an `onclick` handler or call `close()` on it. When the API is unavailable or permission has not been granted, it returns `null` and shows nothing.
-
-> **Note:** User gesture
-> Call `requestNativeNotificationPermission` from a user gesture such as a button click. Most browsers ignore permission requests that are not triggered by one.
-
-> **Note:** Permission persistence
-> The browser remembers the user's decision, so the permission prompt only appears while the permission is in its `default` state. Once denied, notifications can only be re-enabled from the browser's site settings.
+Most browsers ignore a permission request that is not triggered by a user gesture such as a button click. The browser remembers the user's decision, so the permission prompt only appears while the permission is in its `default` state. Once denied, notifications can only be re-enabled from the browser's site settings.
 
 ## API
 
@@ -35,6 +29,8 @@ These helpers are fully independent from the Notifications component, so you dec
 ## Examples
 
 ### In plain JS
+
+Check that the browser supports notifications, ask for permission while it is still `default`, then show the notification. The returned `Notification` takes an `onclick` handler or a `close()` call.
 
 ```js
 async function notifyExportFinished() {
@@ -72,6 +68,17 @@ async function notifyExportFinished() {
     notification.onclick = () => window.focus();
   }
 }
+```
+
+### In Alpine markup
+
+Inside Alpine markup the same functions are the `isSupported`, `getPermission`, `requestPermission` and `show` methods of the `$notifications.native` magic. Each button here is enabled only while its step can run.
+
+```html
+<div x-data="{ permission: $notifications.native.getPermission() }" class="hbox gap-4">
+  <button x-h-button :disabled="permission !== 'default'" @click="permission = await $notifications.native.requestPermission()">Allow notifications</button>
+  <button x-h-button data-variant="outline" :disabled="permission !== 'granted'" @click="$notifications.native.show('Export finished', { body: 'Your report is ready to download.' })">Notify me</button>
+</div>
 ```
 
 Full docs: https://www.codbex.com/harmonia/utilities/native-notifications.html

@@ -77,5 +77,33 @@
         </div>
       </div>
     </div>
+
+    <div x-data="{ shown: true, index: 2 }" class="flex flex-col gap-2" style="width: 24rem">
+      <div class="flex gap-2">
+        <button id="unmount" type="button" @click="shown = false">Unmount</button>
+        <output id="unmounted-index" x-text="JSON.stringify(index)"></output>
+      </div>
+      <template x-if="shown">
+        <div id="unmounted" x-h-carousel x-model="index" class="rounded-lg border">
+          <div x-h-carousel-content>
+            <template x-for="name in ['U0', 'U1', 'U2']" :key="name">
+              <div x-h-carousel-item class="flex items-center justify-center" style="height: 8rem" x-text="name"></div>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div x-data="{ step: 1 }" class="flex flex-col gap-2" style="width: 24rem">
+      <output id="form-step" x-text="JSON.stringify(step)"></output>
+      <div id="form" x-h-carousel x-model="step" class="rounded-lg border">
+        <div x-h-carousel-content>
+          <div x-h-carousel-item class="flex items-center justify-center" style="height: 8rem">Start</div>
+          <div x-h-carousel-item class="flex items-center justify-center" style="height: 8rem">
+            <input id="form-name" x-h-input aria-label="Name" />
+          </div>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

@@ -10,11 +10,11 @@ Use popovers to show contextual help, tips, or additional options related to a s
 
 ## Behavior
 
-A popover scrolls when its content is taller than the space available to it, and with the `no-scroll` modifier it takes its full height and clips anything that reaches past its edge. An `overflow-` class on the popover replaces that default. A date picker, a time picker or a select inside a popover opens its popup past the popover's edge, so give such a popover `overflow-visible`.
+A popover scrolls when its content is taller than the space available to it. An `overflow-` class on the popover replaces that default.
 
 ## Directives
 
-`x-h-popover` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-popover`
 - `x-h-popover-trigger`
@@ -47,9 +47,9 @@ A popover scrolls when its content is taller than the space available to it, and
 
 #### x-h-popover
 
-| Modifier  | Description                                 |
-| --------- | ------------------------------------------- |
-| no-scroll | Used when the popover body must not scroll. |
+| Modifier  | Description                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| no-scroll | The popover takes its full height instead of scrolling, and clips anything that reaches past its edge. |
 
 ### Data Slots
 
@@ -57,10 +57,6 @@ A popover scrolls when its content is taller than the space available to it, and
 | ----------------- | ------------------------------------------------------------------------------------- |
 | `popover`         | `x-h-popover`                                                                         |
 | `popover-trigger` | `x-h-popover-trigger`, unless another component on the same element sets its own slot |
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 
@@ -120,7 +116,7 @@ The popover sizes to its content, up to a maximum width. That maximum defaults t
 
 ### Popover with a date picker
 
-The calendar of a date picker opens past the popover's edge, so the popover needs `overflow-visible` to show it in full, `no-scroll` so its height is not capped to the space around the trigger, and `data-innerclicks` so choosing a date does not close it.
+The calendar of a date picker opens past the popover's edge, so the popover needs `overflow-visible` to show it in full, `no-scroll` so its height is not capped to the space around the trigger, and `data-innerclicks` so choosing a date does not close it. A time picker or a select inside a popover needs `overflow-visible` the same way.
 
 ```html
 <button x-h-button x-h-popover-trigger>Filter</button>

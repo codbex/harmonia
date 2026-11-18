@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>code block fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <button id="before" x-h-button>Before</button>
+
+    <div id="short" x-h-code-block style="width: 24rem">
+      <pre id="short-content" x-h-code-block-content><code>echo ok</code></pre>
+    </div>
+
+    <div id="floating" x-h-code-block style="width: 24rem">
+      <pre id="floating-content" x-h-code-block-content><code>curl --fail --silent --show-error --max-time 5 "https://api.example.test/health?verbose=true&amp;format=json"</code></pre>
+      <div id="floating-actions" x-h-code-block-actions>
+        <button id="floating-copy" x-h-button x-h-code-block-copy data-variant="outline" data-size="icon-sm" aria-label="Copy"><svg x-h-icon data-icon="check" role="presentation"></svg></button>
+      </div>
+    </div>
+
+    <div id="numbered" x-h-code-block style="width: 24rem">
+      <pre id="numbered-content" x-h-code-block-content data-line-numbers="true" data-start-line="42"><code>function total(lines) {
+  return lines.reduce((sum, line) => sum + line.amount, 0);
+}</code></pre>
+    </div>
+
+    <div id="unnumbered" x-h-code-block style="width: 24rem">
+      <pre id="unnumbered-content" x-h-code-block-content><code><span id="unnumbered-line" x-h-code-block-line>plain</span></code></pre>
+    </div>
+
+    <div id="diff" x-h-code-block style="width: 24rem">
+      <pre id="diff-content" x-h-code-block-content data-line-numbers="true"><code>
+        <span id="context" x-h-code-block-line data-variant="highlighted">steps:</span>
+        <del id="removed" x-h-code-block-line data-variant="removed">  node: 18</del>
+        <ins id="added" x-h-code-block-line data-variant="added">  node: 22</ins>
+      </code></pre>
+    </div>
+
+    <div id="wrap" x-h-code-block style="width: 24rem" x-data="{ wrap: false }">
+      <div x-h-code-block-header>
+        <span x-h-code-block-title>worker.log</span>
+        <div x-h-code-block-actions>
+          <button id="wrap-toggle" x-h-button data-variant="transparent" data-size="sm" :aria-pressed="wrap" @click="wrap = !wrap">Wrap</button>
+        </div>
+      </div>
+      <pre id="wrap-content" x-h-code-block-content :data-wrap="wrap"><code>2026-11-17T10:42:13Z WARN worker-3 retrying job 8c1f after 3 attempts, last error: connection reset by peer while talking to queue.internal:5672</code></pre>
+    </div>
+
+    <div id="copy" x-h-code-block style="width: 24rem" x-data="{ copied: false }">
+      <div x-h-code-block-header>
+        <span x-h-code-block-title>deploy.env</span>
+        <div x-h-code-block-actions>
+          <button id="copy-button" x-h-button x-h-code-block-copy="copied" data-variant="transparent" data-size="icon-sm" aria-label="Copy"><svg x-h-icon data-icon="check" role="presentation"></svg></button>
+        </div>
+      </div>
+      <pre id="copy-content" x-h-code-block-content data-line-numbers="true"><code>REGION=eu-central
+
+REPLICAS=3</code></pre>
+      <div x-h-code-block-footer><span id="copied-state" x-text="copied"></span></div>
+    </div>
+
+    <div id="small" x-h-code-block data-size="sm" style="width: 24rem">
+      <pre x-h-code-block-content><code>3 passed, 0 failed</code></pre>
+    </div>
+
+    <div id="negative" x-h-code-block data-variant="negative" style="width: 24rem">
+      <div id="negative-header" x-h-code-block-header><span id="negative-title" x-h-code-block-title>Build failed</span></div>
+      <pre id="negative-content" x-h-code-block-content><code>error: build failed</code></pre>
+      <div id="negative-footer" x-h-code-block-footer>exit code 1</div>
+    </div>
+
+    <div id="dark-area" class="dark">
+      <div id="nested-dark" x-h-code-block style="width: 24rem">
+        <pre id="nested-dark-content" x-h-code-block-content><code><span id="nested-added" x-h-code-block-line data-variant="added">echo dark</span></code></pre>
+      </div>
+    </div>
+
+    <div id="capped" x-h-code-block style="width: 24rem" x-data="{ expanded: false }">
+      <pre id="capped-content" x-h-code-block-content data-line-numbers="true" data-start-line="98" :style="expanded ? '' : 'max-height: 4rem'"><code>a
+b
+c
+d
+e</code></pre>
+      <div x-h-code-block-footer>
+        <button id="capped-toggle" x-h-button data-variant="transparent" data-size="sm" @click="expanded = !expanded">Show more</button>
+      </div>
+    </div>
+
+    <div id="bound" x-h-code-block style="width: 24rem" x-data="{ lines: ['first', '', 'third'] }">
+      <pre id="bound-content" x-h-code-block-content data-line-numbers="true"><code>
+        <template x-for="(line, i) in lines" :key="i">
+          <span x-h-code-block-line><span x-text="line"></span></span>
+        </template>
+      </code></pre>
+      <div x-h-code-block-footer>
+        <button id="bound-change" x-h-button data-variant="transparent" data-size="sm" @click="lines[0] = 'changed'; lines.push('fourth')">Change</button>
+      </div>
+    </div>
+
+    <div id="picker" x-h-code-block style="width: 24rem">
+      <div x-h-code-block-header>
+        <span x-h-code-block-title>request</span>
+        <div x-h-code-block-actions style="width: 9rem">
+          <div id="picker-select" x-h-select>
+            <input x-h-select-input aria-label="Language" placeholder="Language" />
+            <div id="picker-list" x-h-select-content>
+              <div x-h-select-list>
+                <div x-h-select-option="'curl'" data-value="curl"></div>
+                <div x-h-select-option="'Node'" data-value="node"></div>
+                <div x-h-select-option="'Python'" data-value="python"></div>
+                <div x-h-select-option="'Go'" data-value="go"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <pre id="picker-content" x-h-code-block-content><code>echo ok</code></pre>
+      <div x-h-code-block-footer>footer</div>
+    </div>
+  </body>
+</html>

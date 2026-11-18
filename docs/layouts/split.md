@@ -29,18 +29,13 @@ The split component provides a flexible layout for dividing content into resizab
 
 Use Split when you need a side-by-side layout for content, such as editors, dashboards, or comparison panels. Avoid using Split for layouts where resizable content is unnecessary, as it will only add complexity.
 
+## Behavior
+
 ::: info Element hierarchy
 The panel elements MUST be direct children of the split element. Otherwise, there will be some collisions with the styles.
 :::
 
-## Behavior
-
-- Panels take their `data-size` on first layout and panels without one divide the remaining space evenly. A `data-size` percentage is measured once, against the full size of the split.
-- A split that starts out hidden, behind `x-show`, in an inactive tab or in a closed dialog, is laid out when it is first shown, so `data-size` and the sizes stored under `data-key` are applied to its real size.
-- `data-min` and `data-max` are resolved again whenever the split changes size, so a percentage bound follows the container instead of pinning the panel at the width it had when it was created. A percentage here is measured against the space left once the gutters are subtracted. A panel is never made smaller than its own border and padding.
-- Adding or removing a panel re-applies every panel's declared size, so sizes the user dragged are not carried across a structural change.
-- Hiding a panel hands its space to the panels that stay visible. Showing it again restores the share it had before it was hidden.
-- With `data-key` the sizes are written to `localStorage` shortly after each change, and restored on the next load when the same number of panels is visible.
+A split that starts out hidden, behind `x-show`, in an inactive tab or in a closed dialog, is laid out when it is first shown, so its declared and stored sizes are applied to its real size. A panel is never made smaller than its own border and padding.
 
 ## Keyboard Handling
 
@@ -156,7 +151,7 @@ This is useful for split-window layouts. The gutter is visually thin but provide
 
 ### Switch the gutter style dynamically
 
-<LiveExample data-class="p-0" data-style="height: 16rem">
+<LiveExample data-class="p-0" data-style="height: 16rem" data-exclude="generator">
 
 ```html
 <div x-data="{ variant: 'handle' }" class="vbox size-full">
@@ -178,9 +173,9 @@ This is useful for split-window layouts. The gutter is visually thin but provide
 
 ### Panel sizes and constraints
 
-Sizes are set as pixels or as a percentage of the split. A panel without `data-size` takes an equal share of what is left. Dragging a gutter stops at each panel's minimum and maximum.
+Sizes are set as pixels or as a percentage of the split. A panel without `data-size` takes an equal share of what is left. A `data-size` percentage is measured once, against the full size of the split. A `data-min` or `data-max` percentage is measured against the space left once the gutters are subtracted, and follows the container as it resizes. Dragging a gutter stops at each panel's minimum and maximum.
 
-<LiveExample data-style="height: 12rem">
+<LiveExample data-style="height: 12rem" data-exclude="generator">
 
 ```html
 <div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle">
@@ -202,7 +197,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 `data-gutterless` removes a panel's own resize handle. The first panel here has no handle after it, so it keeps the 200 pixels it was given while the other two share what is left.
 
-<LiveExample data-style="height: 12rem">
+<LiveExample data-style="height: 12rem" data-exclude="generator">
 
 ```html
 <div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle">
@@ -224,7 +219,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 `data-collapse` snaps the panel to its `data-min` and remembers the size it had, so clearing the attribute restores it. The gutter can still drag the panel open, which leaves the attribute as it is.
 
-<LiveExample data-class="p-0" data-style="height: 16rem">
+<LiveExample data-class="p-0" data-style="height: 16rem" data-exclude="generator">
 
 ```html
 <div x-data="{ collapsed: true }" class="vbox size-full">
@@ -248,7 +243,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 `data-locked` on the split disables every gutter. When placed on a single panel, it disables only the gutter after that panel. The layout below starts locked and unlocking it leaves the first panel's own lock in place, so only the boundary between the second and third panel moves.
 
-<LiveExample data-class="p-0" data-style="height: 16rem">
+<LiveExample data-class="p-0" data-style="height: 16rem" data-exclude="generator">
 
 ```html
 <div x-data="{ locked: true }" class="vbox size-full">
@@ -271,9 +266,28 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 </LiveExample>
 
+### Remember the layout
+
+With `data-key`, the sizes are written to `localStorage` shortly after each change and restored on the next load, as long as the same number of panels is visible. Drag the gutter and reload the page to see the sizes come back.
+
+<LiveExample data-style="height: 12rem" data-exclude="generator">
+
+```html
+<div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle" data-key="docs-split-remember">
+  <div class="rounded-md border shadow-md" x-h-split-panel data-size="30%">
+    <div class="flex size-full items-center justify-center overflow-hidden">Navigation</div>
+  </div>
+  <div class="rounded-md border shadow-md" x-h-split-panel>
+    <div class="flex size-full items-center justify-center overflow-hidden">Editor</div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
 ### Nested splits
 
-<LiveExample data-class="p-0" data-style="height: 16rem">
+<LiveExample data-class="p-0" data-style="height: 16rem" data-exclude="generator">
 
 ```html
 <div class="size-full" x-h-split data-orientation="horizontal" data-variant="border">
@@ -297,7 +311,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 ### Hide panels based on screen size
 
-You can use the [Breakpoint Listener](/utilities/breakpoint-listener) in order to hide a panel (or panels) based on screen size.
+You can use the [Breakpoint Listener](/utilities/breakpoint-listener) in order to hide a panel (or panels) based on screen size. A hidden panel hands its space to the panels that stay visible, and gets its share back when it is shown again.
 In the following example, the left and right panels will hide if the screen is less than 1024 pixels wide.
 
 <LiveExample data-class="p-0" data-style="height: 16rem" data-exclude="generator">
@@ -337,7 +351,7 @@ In the following example, the left and right panels will hide if the screen is l
 
 ### Dynamically add/remove panels
 
-You can use the `x-for` directive to add or remove panels dynamically.
+You can use the `x-for` directive to add or remove panels dynamically. Adding or removing a panel re-applies every panel's declared size, so sizes the user dragged are not carried across the change.
 
 <LiveExample data-class="p-0" data-style="height: 36rem" data-exclude="generator">
 

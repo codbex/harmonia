@@ -8,7 +8,9 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use range sliders for selecting numeric values within a defined range, such as volume, price, or time intervals. Avoid using sliders for exact numeric input as precision can be difficult with dragging alone. For precise values, pair the slider with a visible readout or an Input.
 
-The element must contain a native `<input>` as a direct child. The slider hides it and keeps its value in sync (`low,high` in dual mode), while the input carries everything form-related: the submitted `name`, the `disabled` state, constraints, custom validity, and `aria-invalid`. A form reset restores the slider to its initial values.
+## Behavior
+
+The element must contain a native `<input>` as a direct child. The slider hides it and keeps its value in sync, while the input carries the submitted `name`, the `disabled` state, constraints, custom validity and `aria-invalid`. A form reset restores the slider to its initial values.
 
 ## Directive
 
@@ -78,10 +80,6 @@ In dual mode the two handles cannot cross, so `Home` on the upper handle stops a
 
 Every handle exposes `role="slider"` with `aria-valuemin` / `aria-valuemax` / `aria-valuenow` and `aria-orientation`. When `data-unit` is set, a matching `aria-valuetext` (e.g. "42%") is announced as well. In dual mode the element itself becomes a `role="group"` named "Range" by default, which you can override with your own `aria-label` or `aria-labelledby`, and the handles receive the `data-min-label` / `data-max-label` names. While the inner input is invalid (or carries `aria-invalid`), the handles are marked `aria-invalid` so the state is announced. Pointer dragging, track clicks, and full keyboard operation are all supported, and pressing the track moves the nearest handle.
 
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
-
 ## Examples
 
 ### Default
@@ -96,6 +94,8 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 ```
 
 ### Dual handles
+
+The inner input holds both values as `low,high`.
 
 ```html
 <div x-data="{ price: [20, 80] }" class="flex items-center gap-4">

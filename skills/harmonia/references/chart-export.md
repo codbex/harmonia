@@ -6,7 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Pass the element carrying the `x-h-chart-*` directive to `chartToSvg` to get standalone SVG markup with all theme colors baked in, or to `chartToImage` to get a PNG (or JPEG/WebP) data URL. The export captures the chart exactly as currently rendered, including the active light or dark theme colors.
+Use these functions to let users download a chart, or to put a chart into a document or an email.
+
+## Behavior
+
+Both functions take the element that carries the `x-h-chart-*` directive. The export captures the chart exactly as currently rendered, with the active light or dark theme colors baked in.
 
 > **Note:** Fonts
 > Exported text renders with the fonts available on the viewing machine. Font files are not embedded, so when the page uses a web font, a viewer without that font sees the closest fallback from the font stack.

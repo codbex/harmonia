@@ -6,11 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature. When the options come from a paged API, add an `x-h-select-action` button below the list to load the next page. The action can also be used as a refresh or add option button.
+Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature.
 
 ## Directives
 
-`x-h-select` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-select`
 - `x-h-select-input`
@@ -131,10 +131,6 @@ The search is its own `combobox`, named "Search" by default. Set an `aria-label`
 An option disabled with `aria-disabled="true"` keeps its place in the arrow order so screen readers announce it as unavailable, but it cannot be selected by keyboard or by mouse.
 
 A custom action is a `<button>` placed outside the listbox, so it is announced as a button when the arrow keys reach it. Set `aria-busy="true"` on it while it loads.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

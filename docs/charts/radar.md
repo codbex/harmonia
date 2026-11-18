@@ -4,7 +4,11 @@
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide one or more `series`, each a list of numeric `data` points, and a matching `labels` array naming the axes. Use a radar chart to compare several quantitative dimensions at once, for example skill profiles or feature scores. To show a trend across an ordered sequence use a [Line Chart](/charts/line), and to compare discrete categories use a [Bar Chart](/charts/bar).
+Use a radar chart to compare several quantitative dimensions at once, for example skill profiles or feature scores. To show a trend across an ordered sequence use a [Line Chart](/charts/line), and to compare discrete categories use a [Bar Chart](/charts/bar).
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## API Reference
 

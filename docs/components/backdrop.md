@@ -4,11 +4,11 @@ A full-screen overlay that dims the page and animates its content in and out. Us
 
 ## Usage
 
-Wrap the surface you want to overlay in a backdrop and bind its `data-open` attribute to a boolean in your state. When the value becomes true the backdrop fades in and scales its content up. When it becomes false it animates back out and hides itself. The backdrop only provides the dimmed layer and the show and hide animation, so you remain in control of what it contains and of when it opens and closes.
-
-Mark each direct child that should animate with `x-h-backdrop-item`. The backdrop scales its direct children as it opens and closes, and `x-h-backdrop-item` gives those children the matching transition timing so their scale and fade stay in step with the scrim. A child without it still moves, but the change is abrupt rather than smooth.
+Use a backdrop behind a surface you build yourself, such as a command palette. For a modal dialog use a [Dialog](/components/dialog), and for a side panel a [Sheet](/components/sheet), since both bring their own overlay.
 
 ## Behavior
+
+The backdrop shows while its `data-open` attribute is `true`. It fades in and scales its direct children up, and animates back out and hides when the value turns false. A child marked with `x-h-backdrop-item` moves in step with the scrim, while any other child changes abruptly.
 
 While a backdrop is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the backdrop's own scrolling content leaves the page where it was, and scrolling returns once the backdrop has closed.
 

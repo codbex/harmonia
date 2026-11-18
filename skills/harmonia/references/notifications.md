@@ -17,7 +17,7 @@ Use Notifications to inform users about the result of an action, system state ch
 
 ## Directives
 
-`x-h-notification-overlay` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-notification-overlay`
 - `x-h-notification-list`
@@ -53,7 +53,7 @@ It is used to add, update and remove notifications from the global state.
 
 | Argument | Type                                                                                                      | Required | Description                                                                                                                                                                                                                                                                                                  |
 | -------- | --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| id       | string                                                                                                    | false    | Unique notification ID. It is set as the `id` of the rendered notification element, so it must be unique in the whole document, template IDs included.                                                                                                                                                       |
+| id       | string                                                                                                    | false    | Unique notification ID. It is set as the `id` of the rendered notification element, so it must be unique in the whole document, template IDs included. A number is taken as its string form. Adding a notification with the ID of one that is shown replaces it.                                             |
 | template | string                                                                                                    | true     | Template ID.                                                                                                                                                                                                                                                                                                 |
 | position | `top-left`<br />`top-center`<br />`top-right`<br />`bottom-left`<br />`bottom-center`<br />`bottom-right` | false    | Notification position. On medium-size screens, center notifications will be reassigned to the right top/bottom position. On mobile screens, they will be reassigned to the top and bottom center position. A notification that is already shown moves with the window when it is resized across these sizes. |
 | timeout  | number                                                                                                    | false    | Miliseconds before removing the notification. If the notification should not be removed, use a value of `0`.                                                                                                                                                                                                 |

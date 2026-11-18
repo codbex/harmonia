@@ -6,7 +6,9 @@ Lets users select a numeric value, or a range between two values, by dragging a 
 
 Use range sliders for selecting numeric values within a defined range, such as volume, price, or time intervals. Avoid using sliders for exact numeric input as precision can be difficult with dragging alone. For precise values, pair the slider with a visible readout or an [Input](/components/input).
 
-The element must contain a native `<input>` as a direct child. The slider hides it and keeps its value in sync (`low,high` in dual mode), while the input carries everything form-related: the submitted `name`, the `disabled` state, constraints, custom validity, and `aria-invalid`. A form reset restores the slider to its initial values.
+## Behavior
+
+The element must contain a native `<input>` as a direct child. The slider hides it and keeps its value in sync, while the input carries the submitted `name`, the `disabled` state, constraints, custom validity and `aria-invalid`. A form reset restores the slider to its initial values.
 
 ## Keyboard Handling
 
@@ -96,6 +98,8 @@ By default this control shows native-constraint errors only after the user attem
 </LiveExample>
 
 ### Dual handles
+
+The inner input holds both values as `low,high`.
 
 <LiveExample>
 

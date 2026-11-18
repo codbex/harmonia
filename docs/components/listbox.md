@@ -6,11 +6,9 @@ A single-selection list component with support for grouped options, functionally
 
 Use listboxes when users need to select a single option from a clearly defined set of choices. Options should be grouped logically if applicable, and provide descriptive labels to support accessibility. For a non-interactive, display-only collection, use the [List](/components/list) component instead.
 
-The listbox is a single stop in the page's tab order. `Tab` moves into it and then straight past it, while the arrow keys move between the options inside.
-
 ## Keyboard Handling
 
-The user can use the following keyboard shortcuts in order to navigate through the listbox:
+The listbox is a single stop in the page's tab order. `Tab` moves into it and then straight past it, while these keys move between the options inside:
 
 - `Up` / `Down` - Moves focus to the previous or next option, crossing group boundaries and stopping at the ends.
 - `Home` / `PageUp` - Moves focus to the first option.

@@ -96,7 +96,7 @@ test('a data-sticky=end cell sits at the left edge of a right-to-left table', as
   expect(Math.abs(pinned.x - container.x)).toBeLessThan(24);
 });
 
-test('a pinned cell takes its row hover and selected colours', async ({ page }) => {
+test('a pinned cell takes its row hover and selected colors', async ({ page }) => {
   await gotoFixture(page, 'table');
   const hoverable = page.locator('#pinned tbody tr').first();
   const selected = page.locator('#pinned tbody tr').nth(1);
@@ -105,9 +105,9 @@ test('a pinned cell takes its row hover and selected colours', async ({ page }) 
 
   await hoverable.locator('td').first().hover();
   await settle(page);
-  const rowColour = await background(hoverable);
-  expect(rowColour).not.toBe(await background(page.locator('body')));
-  expect(await background(hoverable.locator('td[data-sticky]'))).toBe(rowColour);
+  const rowColor = await background(hoverable);
+  expect(rowColor).not.toBe(await background(page.locator('body')));
+  expect(await background(hoverable.locator('td[data-sticky]'))).toBe(rowColor);
 });
 
 test('a pinned cell inside a card is painted with the card surface', async ({ page, context }) => {

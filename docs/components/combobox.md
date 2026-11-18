@@ -4,13 +4,11 @@ A list of options that belongs to a text field, filtered as the user types. Focu
 
 ## Usage
 
-Use a combobox when the set of choices is too long to browse and the user is expected to narrow it down by typing, as in a search field, an autocomplete, or a command palette. The defining feature is that the user types into a text field, so reach for a combobox only when that is what you want. For a command palette, pair it with a [Backdrop](/components/backdrop).
+Use a combobox when the choices are too many to browse and the user narrows them down by typing into a text field, as in a search field, an autocomplete, or a command palette paired with a [Backdrop](/components/backdrop). For a dropdown opened from a button, use [Menu](/components/menu). For a fixed set of choices to read through, use [Listbox](/components/listbox), and for a form control that behaves like a native `<select>`, use [Select](/components/select).
 
-For anything opened from a button rather than typed into, use [Menu](/components/menu) instead, which is the better fit for a dropdown and handles the trigger, the popover and the keyboard for you. When the user should read through a fixed set of choices, use [Listbox](/components/listbox), and for a form control that behaves like a native `<select>`, use [Select](/components/select).
+## Behavior
 
-Give the directive the text field that drives it, and fill the popup with an [x-h-list](/components/list) of options exactly as a listbox does. The component handles moving through the options and activating one, while filtering, showing and hiding the popup stay yours.
-
-Activating an option clicks it, so the `@click` you already write for the mouse serves the keyboard too.
+The options are a [List](/components/list), exactly as in a listbox. The component moves through them and activates one, while filtering, showing and hiding the popup stay yours. Activating an option clicks it, so the `@click` you write for the mouse serves the keyboard too.
 
 ## Keyboard Handling
 

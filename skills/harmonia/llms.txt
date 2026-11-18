@@ -2,6 +2,16 @@
 
 > A UI component library for Alpine.js (@codbex/harmonia). Components are `x-h-*` directives added to plain HTML. Full usage per component is in the linked reference files; start from SKILL.md. Docs site: https://www.codbex.com/harmonia/
 
+Documents version 3.8.0 (Alpine.js ^3.17.5).
+
+## Guides
+
+- [Installation](references/installation.md): Script tag, ES module and WebJar setup, CDN links and font configuration.
+- [Dark Mode](references/dark-mode.md): The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page.
+- [Theme Customization](references/custom-themes.md): Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).
+- [Testing](references/testing.md): Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets.
+- [Extend Utility Classes](references/extend-utility-classes.md): Compiling Tailwind classes Harmonia does not ship with `harmonia-extend.css` in your own Tailwind CSS v4 build.
+
 ## Components
 
 - [Accordion](references/accordion.md): Organizes related content into expandable and collapsible sections, allowing users to reveal or hide information as needed while keeping the interface clean and compact.
@@ -21,6 +31,7 @@
 - [Carousel](references/carousel.md): A slideshow that cycles through a set of slides one at a time, with previous/next controls, indicator dots, keyboard navigation, wraparound looping, and optional autoplay.
 - [Checkbox](references/checkbox.md): Allows users to select or deselect an option, representing a binary choice (true/false).
 - [Chip](references/chip.md): A compact element used to represent an applied filter, a selected item, or a categorization.
+- [Code Block](references/code-block.md): A bordered surface for code, terminal output, logs and diffs.
 - [Combobox](references/combobox.md): A list of options that belongs to a text field, filtered as the user types.
 - [Date Picker](references/date-picker.md): Allows users to enter a date either by typing it directly or by selecting it from a calendar popover.
 - [Date Time Picker](references/datetime-picker.md): Lets users pick a date and a time together.

@@ -4,18 +4,6 @@ export default function (Alpine) {
     el.classList.add('relative', 'w-full', 'text-sm', 'grid', 'has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]', 'grid-cols-[0_1fr_auto]', 'has-[>svg]:gap-x-2', 'gap-y-0.5', 'items-center', '[&>svg]:size-4', '[&>svg]:text-current');
     if (look !== 'inline') el.classList.add('px-3', 'py-2');
     if (look === 'default' || look === 'pronounced') el.classList.add('rounded-lg', 'bg-card', 'border');
-    if (look === 'pronounced' || look === 'strip') {
-      el.classList.add(
-        'data-[variant="positive"]:bg-positive/5',
-        'data-[variant="positive"]:border-positive',
-        'data-[variant="negative"]:bg-negative/5',
-        'data-[variant="negative"]:border-negative',
-        'data-[variant="warning"]:bg-warning/5',
-        'data-[variant="warning"]:border-warning',
-        'data-[variant="information"]:bg-information/5',
-        'data-[variant="information"]:border-information'
-      );
-    }
     if (look === 'strip') {
       el.classList.add('data-[border=left]:border-l', 'data-[border=right]:border-r', 'data-[border=top]:border-t', 'data-[border=bottom]:border-b', 'data-[border=vertical]:border-y', 'data-[border=horizontal]:border-x');
     }
@@ -25,7 +13,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'alert');
     if (!el.hasAttribute('role')) el.setAttribute('role', 'alert');
 
-    const variants = {
+    const textVariants = {
       default: ['text-foreground'],
       positive: ['text-positive'],
       negative: ['text-negative'],
@@ -33,11 +21,26 @@ export default function (Alpine) {
       information: ['text-information'],
     };
 
+    const bgBorderVariants = {
+      positive: ['bg-positive/5', 'border-positive'],
+      negative: ['bg-negative/5', 'border-negative'],
+      warning: ['bg-warning/5', 'border-warning'],
+      information: ['bg-information/5', 'border-information'],
+    };
+
     function setVariant(variant) {
-      for (const [_, value] of Object.entries(variants)) {
+      for (const [_, value] of Object.entries(textVariants)) {
         el.classList.remove(...value);
       }
-      if (Object.prototype.hasOwnProperty.call(variants, variant)) el.classList.add(...variants[variant]);
+      for (const [_, value] of Object.entries(bgBorderVariants)) {
+        el.classList.remove(...value);
+      }
+      if (Object.prototype.hasOwnProperty.call(textVariants, variant)) {
+        el.classList.add(...textVariants[variant]);
+        if (variant !== 'default' && (look === 'pronounced' || look === 'strip')) {
+          el.classList.add(...bgBorderVariants[variant]);
+        }
+      }
     }
 
     setVariant(el.getAttribute('data-variant') ?? 'default');
@@ -59,7 +62,7 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-alert-description', (el) => {
-    el.classList.add('text-muted-foreground', 'col-start-2', 'vbox', 'gap-1', 'text-sm', '[&_p]:leading-relaxed');
+    el.classList.add('[[data-variant]>&]:text-foreground', 'text-muted-foreground', 'col-start-2', 'vbox', 'gap-1', 'text-sm', '[&_p]:leading-relaxed');
     el.setAttribute('data-slot', 'alert-description');
   });
 

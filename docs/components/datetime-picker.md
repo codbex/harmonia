@@ -6,7 +6,9 @@ Lets users pick a date and a time together. The date is chosen from a calendar a
 
 Use the Date Time Picker when a single value needs both a calendar date and a time of day (e.g. scheduling an appointment). For a date only, use the [Date Picker](/components/date-picker). For a time only, use the [Time Picker](/components/time-picker).
 
-The date is selected in the calendar. The time is set by focusing a segment (hour, minute, optional second, optional AM/PM) and pressing the arrow keys, like a native time field. The popover stays open while you adjust both date and time, and closes on Escape or an outside click.
+## Behavior
+
+The popover stays open while both the date and the time are adjusted, and closes on `Esc` or a click outside.
 
 ## Keyboard Handling
 

@@ -6,11 +6,9 @@ A vertical list of what something did, step by step. Each step is a line with an
 
 Use when you need to show the tool calls of an AI agent, the jobs of a pipeline, the entries of an audit log, etc.
 
-The icon before the title names the action, an icon at the end of the line works as an indicator, such as the arrow on a link that opens a new tab or the chevron on a row that opens a dialog. The title is cut to one line with an ellipsis, while the description is never cut.
+## Behavior
 
-A line gets its behavior from the element around it. For a step with detail, put an `x-h-activity-item` in the list, with an `x-h-activity-trigger` button around the line and an `x-h-activity-content` after it. The trigger adds a chevron and opens the content, and the content takes any markup, including another list, so a summary opens into its steps and a step into its output. For a step that leads somewhere, wrap the line in a link. For a step whose content cannot or shouldn't fit inline, wrap it in a button that opens a dialog or a sheet.
-
-Set `data-status` on a line to `running` while its work is in progress or `pending` when it has not started. Leave it out for work that is done.
+The title is cut to one line with an ellipsis, while the description is never cut.
 
 ## Keyboard Handling
 
@@ -41,7 +39,7 @@ x-h-activity-content
 
 | Attribute    | Type                                                         | Required | Description                                                                                                   |
 | ------------ | ------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------- |
-| data-variant | `positive`<br />`negative`<br />`warning`<br />`information` | false    | Semantic color state. Can be bound with `:data-status` to follow a value.                                     |
+| data-variant | `positive`<br />`negative`<br />`warning`<br />`information` | false    | Semantic color state. Can be bound with `:data-variant` to follow a value.                                    |
 | data-status  | `running`<br />`pending`                                     | false    | The state of the work the line reports. Leave it out for work that is done. Can be bound with `:data-status`. |
 
 #### x-h-activity-item
@@ -68,7 +66,9 @@ x-h-activity-content
 
 ### Lines
 
-<LiveExample>
+The icon before the title names the action.
+
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-h-activity class="max-w-sm">
@@ -144,7 +144,9 @@ x-h-activity-content
 
 ### Collapsible
 
-<LiveExample>
+For a step with detail, put an `x-h-activity-item` in the list, with an `x-h-activity-trigger` button around the line and an `x-h-activity-content` after it. The trigger adds a chevron and opens the content.
+
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-h-activity class="max-w-sm">
@@ -171,7 +173,7 @@ Filesystem  Size  Used  Avail  Use%
 
 The first row starts open because its item is set to `true`. The second is bound to a property, the button flips the property and the row follows. A click on the trigger writes the new state back, which is why the button's label stays right.
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ open: false }" class="flex max-w-sm flex-col items-start gap-4">
@@ -203,7 +205,9 @@ The first row starts open because its item is set to `true`. The second is bound
 
 ### Link
 
-<LiveExample>
+For a step that leads somewhere, wrap the line in a link. An icon at the end of the line works as an indicator, here the arrow of a link that opens a new tab.
+
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-h-activity class="max-w-sm">
@@ -228,9 +232,9 @@ The first row starts open because its item is set to `true`. The second is bound
 
 ### Dialog
 
-A plain button around a line is styled as a row, and what it opens is up to the page. Here it opens a dialog. The page owns the open state, so the Close button and `Escape` both clear it, and when the dialog closes it hands focus back to where it was, which puts a keyboard user back on the row again.
+For a step whose content does not fit inline, a plain button around the line is styled as a row, and what it opens is up to the page. Here it opens a dialog, which the chevron at the end of the line hints at. The page owns the open state, so the Close button and `Escape` both clear it, and when the dialog closes it hands focus back to where it was, which puts a keyboard user back on the row again.
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ showDialog: false }">
@@ -270,7 +274,7 @@ A plain button around a line is styled as a row, and what it opens is up to the 
 
 The content of an item can be a list of its own. The outer line sums up the steps inside, so give it the status and the wording of the whole thing.
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-h-activity class="max-w-sm">
@@ -320,7 +324,7 @@ The content of an item can be a list of its own. The outer line sums up the step
 
 </LiveExample>
 
-### Three levels
+### Step levels
 
 Lists nest as deep as the work goes. Here a job opens into its steps, and the step that failed opens into the archives it handled, down to the error of the one that did not get through.
 

@@ -118,6 +118,22 @@ describe('h-notification-overlay', () => {
     expect(lists.length).toBe(6);
   });
 
+  // A side list hidden while it still holds a toast would drop the focus of a
+  // control inside it before the breakpoint listener moves the toast.
+  it('hides the side lists below lg only while they are empty', () => {
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    const el = createOverlayEl();
+    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
+    const lists = [...el.querySelectorAll('ol')];
+    const sides = [lists[0], lists[2], lists[3], lists[5]];
+    for (const list of sides) {
+      expect(list.classList.contains('max-lg:empty:hidden')).toBe(true);
+      expect(list.classList.contains('max-lg:hidden')).toBe(false);
+    }
+    for (const list of [lists[1], lists[4]]) expect([...list.classList].some((name) => name.endsWith('hidden'))).toBe(false);
+  });
+
   it('top lists have common list classes and top mask', () => {
     const alpine = makeAlpineWithStore();
     notificationsPlugin(alpine);
@@ -354,6 +370,60 @@ describe('h-notification-overlay toast removal', () => {
     toast.dispatchEvent(new Event('transitionend'));
     expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
   });
+
+  // The close button reads the id back from the element, where it is a string,
+  // so a notification added under a number has to be found by that string.
+  it('removes a toast added under a number id by the string its element carries', () => {
+    const { store, show } = setupRemoval();
+    const toast = show(42);
+    expect(store.items[0].id).toBe('42');
+    store.remove(toast.id);
+    toast.dispatchEvent(new Event('transitionend'));
+    expect(toast.isConnected).toBe(false);
+    expect(store.items.length).toBe(0);
+  });
+
+  it('updates and removes a toast by the number it was added under, 0 included', () => {
+    const { store, show } = setupRemoval();
+    const toast = show(0);
+    store.update(0, { title: 'Zero' });
+    expect(store.items[0].data.title).toBe('Zero');
+    store.remove(0);
+    toast.dispatchEvent(new Event('transitionend'));
+    expect(toast.isConnected).toBe(false);
+    expect(store.items.length).toBe(0);
+  });
+
+  it('still refuses an empty id', () => {
+    const { store } = setupRemoval();
+    expect(() => store.remove('')).toThrow('Cannot remove a notification if an ID is not provided');
+    expect(() => store.update(undefined, {})).toThrow('Cannot update a notification if an ID is not provided');
+  });
+
+  it('replaces a shown toast when its id is added again, each on its own timer', () => {
+    vi.useFakeTimers();
+    const { el, store, show } = setupRemoval();
+    const first = show('saved', 500);
+    vi.advanceTimersByTime(300);
+    const second = show('saved', 500);
+    expect(second).not.toBe(first);
+    // The first one leaves at once and gives up its id, so only one element carries it.
+    expect(first.classList.contains('opacity-0')).toBe(true);
+    expect(first.hasAttribute('id')).toBe(false);
+    expect(el.querySelectorAll('[id="saved"]').length).toBe(1);
+    expect(store.items.length).toBe(1);
+
+    // The first toast's timeout elapses during its fade and must not take the second one.
+    vi.advanceTimersByTime(250);
+    expect(first.isConnected).toBe(false);
+    expect(second.classList.contains('opacity-0')).toBe(false);
+    expect(store.items.length).toBe(1);
+
+    // The second one leaves on its own timeout.
+    vi.advanceTimersByTime(250);
+    expect(second.classList.contains('opacity-0')).toBe(true);
+    expect(store.items.length).toBe(0);
+  });
 });
 
 describe('h-notification-list', () => {
@@ -587,5 +657,25 @@ describe('h-notification-overlay breakpoints', () => {
     const toast = el.querySelector('ol > [id="tc"]');
     expect(toast.parentElement).toBe(lists[2]);
     expect(store.items[0].position).toBe('top-center');
+  });
+
+  // A moved node loses focus in a browser, so the overlay hands it back.
+  it('focuses a control inside a moved notification again, without scrolling', () => {
+    const { lists, show, resize } = setupBreakpoints(1400);
+    const toast = show('tr', 'top-right');
+    const other = show('tl', 'top-left');
+    const button = document.createElement('button');
+    toast.appendChild(button);
+    const idle = document.createElement('button');
+    other.appendChild(idle);
+    button.focus();
+    const focus = vi.spyOn(button, 'focus');
+    const idleFocus = vi.spyOn(idle, 'focus');
+
+    resize(900);
+    expect(toast.parentElement).toBe(lists[1]);
+    expect(other.parentElement).toBe(lists[1]);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(idleFocus).not.toHaveBeenCalled();
   });
 });

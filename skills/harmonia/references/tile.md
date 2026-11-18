@@ -10,7 +10,7 @@ Use tiles to create visually engaging entry points to content, functionality, or
 
 ## Directives
 
-`x-h-tile-group` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-tile-group`
 - `x-h-tile`
@@ -277,7 +277,7 @@ For a single choice, give the group `role="radiogroup"` and every radio the same
 
 #### Radio group invalid
 
-Shows an invalid state. Applies both to radio and checkbox groups.s
+Shows an invalid state. Applies both to radio and checkbox groups.
 
 ```html
 <div x-h-tile-group role="radiogroup" aria-label="Plan" class="flex flex-col gap-2">

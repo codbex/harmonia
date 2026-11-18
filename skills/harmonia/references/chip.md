@@ -10,15 +10,11 @@ Use chips to display user-generated input or active selections that can be revie
 
 ## Behavior
 
-A chip is a container that holds its own controls, so it goes on an element that is not itself interactive, such as a `<div>`, a `<span>` or an `<li>`. A chip whose body is clickable puts `x-h-chip-button` on a `<button>` inside it, and a chip that can be dismissed adds `x-h-chip-close` on a `<button>` of its own. A chip needs neither, in which case it is a plain label.
-
-Everything about the interaction (`@click`, `aria-pressed` and `disabled`) belongs on the buttons.
-
-A label longer than the space available needs a `truncate` class of its own, since only the element holding the text can end it with an ellipsis.
+A chip is a container that holds its own controls, so it goes on an element that is not itself interactive, such as a `<div>`, a `<span>` or an `<li>`. Without controls it is a plain label. Everything about the interaction (`@click`, `aria-pressed` and `disabled`) belongs on its buttons.
 
 ## Directives
 
-`x-h-chip` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-chip`
 - `x-h-chip-button`
@@ -77,7 +73,7 @@ A chip that toggles something carries `aria-pressed` on its button, which is ann
 
 ### Truncate Text
 
-Give the element holding the label a `truncate` class.
+Give the element holding the label a `truncate` class, since only that element can end the text with an ellipsis.
 
 ```html
 <div x-h-chip style="max-width:4rem">
@@ -107,6 +103,8 @@ Put `x-h-chip-button` on a `<button>` inside the chip. A chip that toggles somet
 ```
 
 ### Icon, Text & Close Button
+
+A chip that can be dismissed adds `x-h-chip-close` on a `<button>` of its own.
 
 ```html
 <div x-h-chip>

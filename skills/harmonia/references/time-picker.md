@@ -10,7 +10,7 @@ Use the Time Picker when users need to input or select a time value, such as set
 
 ## Directives
 
-`x-h-time-picker` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-time-picker`
 - `x-h-time-picker-input`
@@ -113,10 +113,6 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `PageUp` / `Home` - Selects the first item in the column.
 - `PageDown` / `End` - Selects the last item in the column.
 - `Esc` - Closes the time picker popover and returns focus to the input.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

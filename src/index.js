@@ -15,6 +15,7 @@ import carousel from './components/carousel';
 import chart from './components/chart';
 import checkbox from './components/checkbox';
 import chip from './components/chip';
+import codeBlock from './components/code-block';
 import combobox from './components/combobox';
 import datepicker from './components/date-picker';
 import datetimePicker from './components/datetime-picker';
@@ -122,6 +123,7 @@ function registerPlugins() {
   window.Alpine.plugin(chart);
   window.Alpine.plugin(checkbox);
   window.Alpine.plugin(chip);
+  window.Alpine.plugin(codeBlock);
   window.Alpine.plugin(combobox);
   window.Alpine.plugin(datepicker);
   window.Alpine.plugin(datetimePicker);

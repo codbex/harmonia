@@ -8,13 +8,11 @@ Use dialogs to capture critical decisions, confirmations, or inputs that demand 
 
 ## Behavior
 
-By default a dialog is a centered window that never grows past the viewport, in width or in height. In fullscreen mode it fills the whole viewport instead, without rounded corners, border or shadow, which suits long forms and multi-step tasks, especially on small screens.
+A dialog is a centered window that never grows past the viewport, in width or in height.
 
-Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. A body taller than the screen scrolls the same way, as the dialog is capped to the viewport rather than growing with its content. Without `x-h-dialog-content` the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen. In a fullscreen dialog this keeps the title and the actions visible at all times.
+Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. A body taller than the screen scrolls the same way, as the dialog is capped to the viewport rather than growing with its content. Without `x-h-dialog-content` the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen.
 
 While a dialog is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the dialog's own scrolling content leaves the page where it was, and scrolling returns once the dialog has closed.
-
-A border can be added on the header and footer by using the `border-t` and a `border-b` classes respectively. Used when the dialog body is expected to scroll. Both header and footer automatically set their own padding when the border class is set.
 
 ## Accessibility
 
@@ -107,6 +105,8 @@ x-h-dialog-footer
 
 ### Separated header and footer
 
+A `border-b` on the header and a `border-t` on the footer draw a line between them and a body that is expected to scroll. Both adjust their own padding to the line.
+
 <LiveExample data-class="flex flex-col items-center">
 
 ```html
@@ -143,6 +143,8 @@ x-h-dialog-footer
 </LiveExample>
 
 ### Fullscreen dialog
+
+A fullscreen dialog fills the whole viewport, without rounded corners, border or shadow, which suits long forms and multi-step tasks, especially on small screens. Its `x-h-dialog-content` keeps the title and the actions visible at all times.
 
 <LiveExample data-class="flex flex-col items-center" data-exclude="generator">
 

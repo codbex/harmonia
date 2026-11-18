@@ -4,7 +4,7 @@ The include directive makes it easy to fetch and insert an external HTML fragmen
 
 ## Usage
 
-Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for example reusable headers, footers, or partial views loaded on demand. Point it at a relative path to the fragment. By default any script in the fragment is ignored, so set `data-js` only when you trust the source and need its scripts to run.
+Use it to compose a page from smaller same-origin HTML fragments, for example reusable headers, footers, or partial views loaded on demand.
 
 ::: warning
 
@@ -14,9 +14,9 @@ Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for
 
 :::
 
-::: info
-The directive executes before any binding.
-:::
+## Behavior
+
+The directive executes before any binding. Scripts in the fragment are ignored unless `data-js` is set.
 
 ## API Reference
 

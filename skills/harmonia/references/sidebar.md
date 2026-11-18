@@ -10,7 +10,7 @@ Use sidebars for main application navigation or other persistent content that be
 
 ## Directives
 
-`x-h-sidebar` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-sidebar`
 - `x-h-sidebar-header`
@@ -152,7 +152,7 @@ Use sidebars for main application navigation or other persistent content that be
 
 ## Accessibility
 
-A `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only coloured. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
+A `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only colored. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
 
 A `x-h-sidebar-group-label` inside a `x-h-sidebar-group.collapsed` is the control that collapses the group, so it is given the `button` role and a tab stop, and it answers `Enter` and `Space` the way a button does. Write it as a `<button>` instead and it is left alone, since it already is one. A label in a group that does not collapse stays plain text with no role and no tab stop.
 

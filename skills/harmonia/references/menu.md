@@ -10,7 +10,7 @@ Use menus to present a set of related actions or navigation links. Menu items sh
 
 ## Directives
 
-`x-h-menu` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-menu`
 - `x-h-menu-trigger`
@@ -118,10 +118,6 @@ The user can use the following keyboard shortcuts in order to navigate through t
 ## Accessibility
 
 A dropdown menu takes its accessible name from its trigger. A context menu and a menu opened at a point have no trigger to borrow a name from, so give them an `aria-label` or `aria-labelledby` attribute. A menu opened at a point remembers the element that had focus when it opened and hands focus back to it when it closes.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

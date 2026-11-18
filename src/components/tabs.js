@@ -71,7 +71,7 @@ const tabItemStateClasses = {
   ],
 };
 
-// Colours, the focus ring and disabled dimming live on the item so they cover
+// Colors, the focus ring and disabled dimming live on the item so they cover
 // the tab and its actions alike. Hovering an action still lightens the label,
 // and focusing the tab rings the whole visual tab. The cursor-default pair
 // exists because the disabled tab's pointer-events-none hands the cursor to

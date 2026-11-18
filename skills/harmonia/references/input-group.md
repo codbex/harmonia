@@ -10,7 +10,7 @@ Use Input Groups when you want to attach supplementary actions or indicators to 
 
 ## Directives
 
-`x-h-input-group` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-input-group`
 - `x-h-input-group-addon`

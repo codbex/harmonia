@@ -6,19 +6,15 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use fieldsets to logically group related inputs, such as multiple options within a survey or sections of a settings form. Each fieldset should include a descriptive legend or label to maintain accessibility and provide context for users navigating the form.
+Use fieldsets to logically group related inputs, such as multiple options within a survey or sections of a settings form. Each fieldset should include a descriptive legend or label to maintain accessibility and provide context for users navigating the form. For a choice where the whole box is the control, use a selectable Tile instead of a field.
 
 ## Behavior
 
-A field stacks its label above its control. With `data-orientation="horizontal"` the label and the control sit side by side, and `responsive` switches from stacked to side by side once the field group is wide enough.
-
-`x-h-field-content` groups a label and a description in a column beside a checkbox, radio or switch in a horizontal field. Put the control before it for a consent line, or after it for a settings row where the switch sits at the end. A horizontal field with field content aligns the control with the first line of the label instead of centering it on the whole block.
-
-A choice where the whole box is the control is a selectable tile, a `<label x-h-tile>` wrapping one checkbox or radio, not a field.
+A field stacks its label above its control.
 
 ## Directives
 
-`x-h-fieldset` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-fieldset`
 - `x-h-legend`
@@ -260,7 +256,7 @@ When you type something in the input below, the error message will dissapear and
 
 ### Responsive field
 
-_You may need to resize the window to see it switching between horizintal and vertical._
+`data-orientation="responsive"` switches the field from stacked to side by side once the field group is wide enough. _You may need to resize the window to see it switching between horizintal and vertical._
 
 ```html
 <form>
@@ -276,6 +272,8 @@ _You may need to resize the window to see it switching between horizintal and ve
 ```
 
 ### Horizontal field
+
+With `data-orientation="horizontal"` the label and the control sit side by side.
 
 ```html
 <form>
@@ -402,6 +400,8 @@ Set `data-type` on a field group that contains only checkboxes or only radios to
 
 ### Checkbox with a description
 
+In a horizontal field, `x-h-field-content` groups a label and a description in a column beside a checkbox, radio or switch, and the control aligns with the first line of the label. With the control before it, the field reads as a consent line.
+
 ```html
 <form>
   <fieldset x-h-fieldset>
@@ -421,6 +421,8 @@ Set `data-type` on a field group that contains only checkboxes or only radios to
 ```
 
 ### Switch with a description
+
+With the switch after `x-h-field-content`, the field is a settings row with the switch at the end.
 
 ```html
 <form>

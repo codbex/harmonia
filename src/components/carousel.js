@@ -46,6 +46,9 @@ export default function (Alpine) {
     // may replace its list and set the index in the same tick.
     let requested = null;
     let reconcileQueued = false;
+    // The slides unregister as the carousel is torn down, and the reconcile
+    // they queue must not move a carousel that is gone or write to its model.
+    let destroyed = false;
 
     function orderedSlides() {
       return [...registered].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
@@ -98,6 +101,7 @@ export default function (Alpine) {
     // slide is settled once, after the whole pass.
     function reconcile() {
       reconcileQueued = false;
+      if (destroyed) return;
       // A pass can move slides after its last add or remove.
       publish();
       if (requested !== null) {
@@ -211,8 +215,16 @@ export default function (Alpine) {
       restartAutoplay();
     });
 
+    // Alpine's own x-model listener takes an input event that bubbles up from a
+    // field inside a slide for a new value and writes the field's text over the
+    // index. It was added first, so this one runs after it and puts the value back.
+    const onInput = (event) => {
+      if (event.target !== el) model.set(modelIndex);
+    };
+
     // Reads only the model. A value written from inside an effect would be lost,
-    // so the request is applied in the reconcile microtask.
+    // so the request is applied in the reconcile microtask. The mirror keeps the
+    // last whole number, which is what the input listener above puts back.
     if (model) {
       effect(() => {
         const value = model.get();
@@ -221,11 +233,14 @@ export default function (Alpine) {
         requested = value;
         queueReconcile();
       });
+      el.addEventListener('input', onInput);
     }
 
     cleanup(() => {
+      destroyed = true;
       clearInterval(timer);
       observer.disconnect();
+      el.removeEventListener('input', onInput);
       el.removeEventListener('keydown', onKeydown);
       el.removeEventListener('mouseenter', onEnter);
       el.removeEventListener('mouseleave', onLeave);

@@ -4,11 +4,7 @@ A slideshow that cycles through a set of slides one at a time, with previous/nex
 
 ## Usage
 
-Use a carousel to present a small, ordered set of equally important items in a limited space, such as featured images or promotional highlights. Keep the number of slides low and give each slide meaningful content, since only one is visible at a time. Wrap the slides in `x-h-carousel-content` and mark each with `x-h-carousel-item`. Add `x-h-carousel-control.previous` / `x-h-carousel-control.next` buttons and an empty `x-h-carousel-indicators` container, which fills itself with one dot per slide. Avoid autoplay for essential content, since it can move on before a user has finished reading.
-
-## Behavior
-
-The slides can come from a list that changes, such as an `x-for` over a gallery. The count, the dots and each slide's "N of M" name follow the slides in their order on the page as slides are added, removed or moved. The carousel stays on the slide it shows. When that slide is removed, it shows the slide that took its place, or the new last slide when it was the last one.
+Use a carousel to present a small, ordered set of equally important items in a limited space, such as featured images or promotional highlights. Keep the number of slides low and give each slide meaningful content, since only one is visible at a time. Avoid autoplay for essential content, since it can move on before a user has finished reading.
 
 ## Keyboard Handling
 
@@ -89,6 +85,8 @@ Bind a number with `x-model` to the zero-based index of the shown slide. The mod
 ## Examples
 
 ### Basic
+
+The empty `x-h-carousel-indicators` container fills itself with one dot per slide.
 
 <LiveExample>
 
@@ -199,7 +197,7 @@ The slides can hold any content, not just images.
 
 ### Changing slides
 
-Slides rendered from a list follow it as it changes. Remove the photo on screen and the carousel shows the one that took its place.
+Slides can come from a list that changes, such as an `x-for` over a gallery. The count, the dots and each slide's "N of M" name follow the slides as they are added, removed or moved, and the carousel stays on the slide it shows. Remove the photo on screen and the carousel shows the one that took its place, or the new last one when it was the last.
 
 <LiveExample>
 

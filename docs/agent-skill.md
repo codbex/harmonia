@@ -17,6 +17,8 @@ Install the plugin so the skill is discovered automatically:
 /plugin install harmonia@codbex
 ```
 
+The plugin installs the skill from the Harmonia repository, so it describes the latest version of the library. If your project uses an older version, use the manual setup below instead, which always matches the version you have installed.
+
 ### Manual (any agent that reads `.claude/skills`, `.hermes/skills`, etc.)
 
 Add Harmonia to your project, which ships the skill inside the package at `node_modules/@codbex/harmonia/skills/harmonia/`:
@@ -32,10 +34,12 @@ For Claude:
 ::: code-group
 
 ```sh [Linux / macOS]
-ln -s node_modules/@codbex/harmonia/skills/harmonia .claude/skills/harmonia
+mkdir -p .claude/skills
+ln -s ../../node_modules/@codbex/harmonia/skills/harmonia .claude/skills/harmonia
 ```
 
 ```powershell [Windows]
+New-Item -ItemType Directory -Force .claude\skills
 Copy-Item -Recurse node_modules\@codbex\harmonia\skills\harmonia .claude\skills\harmonia
 ```
 
@@ -46,14 +50,18 @@ For Hermes:
 ::: code-group
 
 ```sh [Linux / macOS]
-ln -s node_modules/@codbex/harmonia/skills/harmonia .hermes/skills/harmonia
+mkdir -p .hermes/skills
+ln -s ../../node_modules/@codbex/harmonia/skills/harmonia .hermes/skills/harmonia
 ```
 
 ```powershell [Windows]
+New-Item -ItemType Directory -Force .hermes\skills
 Copy-Item -Recurse node_modules\@codbex\harmonia\skills\harmonia .hermes\skills\harmonia
 ```
 
 :::
+
+The link follows the package, so it stays current when you upgrade Harmonia. A copy does not, so copy the folder again after each upgrade.
 
 Either way, point your agent at `skills/harmonia/SKILL.md` to start.
 
@@ -61,7 +69,8 @@ Either way, point your agent at `skills/harmonia/SKILL.md` to start.
 
 - **`SKILL.md`** - the router. It describes the library, the conventions that apply to every component (including `data-slot` as the stable way to select elements), and an index that links to each reference.
 - **`references/<name>.md`** - one focused reference per component, chart, layout, utility and plugin. Each lists the directive set, its attributes, whether it binds with `x-model`, its `data-slot` values, and working examples to adapt.
-- **`references/utility-classes.md`** - the curated list of utility classes Harmonia actually ships, so an agent does not assume a Tailwind class that is not bundled.
+- **Guides** - installation, dark mode, theme customization, testing and extending the utility classes, as references of their own.
+- **`references/utility-classes.md`** - the curated list of utility classes Harmonia actually ships, so an agent does not assume a Tailwind class that is not bundled. It links one reference per class family that explains what the classes do.
 - **`llms.txt`** - a compact index of the whole skill.
 
 ## How it works
@@ -74,3 +83,4 @@ Harmonia components are Alpine directives: you add `x-h-*` attributes to plain H
 
 - Browse the full documentation at [codbex.com/harmonia](https://www.codbex.com/harmonia/).
 - The skill and plugin live in the [Harmonia repository](https://github.com/codbex/harmonia) and are regenerated from the docs on every release.
+- Full example applications live in the [templates](https://github.com/codbex/harmonia/tree/main/docs/public/templates) folder in the Harmonia repository.

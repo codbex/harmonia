@@ -4,7 +4,11 @@
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide the `slices` to draw, each with a `label` and a `value`. A doughnut reads the same as a [Pie Chart](/charts/pie). Use it when you prefer the lighter ring style or want to leave the center open. To compare discrete categories use a [Bar Chart](/charts/bar), and for trends over an ordered sequence use a [Line Chart](/charts/line).
+A doughnut reads the same as a [Pie Chart](/charts/pie). Use it when you prefer the lighter ring style or want to leave the center open. To compare discrete categories use a [Bar Chart](/charts/bar), and for trends over an ordered sequence use a [Line Chart](/charts/line).
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## API Reference
 

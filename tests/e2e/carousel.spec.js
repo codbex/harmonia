@@ -124,3 +124,24 @@ test('a dialog opened with the model set shows that slide without sliding to it'
   await settle(page);
   expect(await activeIsOnScreen(page, 'viewer')).toBe(true);
 });
+
+// Every slide unregisters as the carousel is torn down, which must not read
+// as the slides being removed and clamp the page's index to 0.
+test('removing the whole carousel leaves its model alone', async ({ page }) => {
+  await gotoFixture(page, 'carousel');
+  await expect(page.locator('#unmounted [data-slot=carousel-item]').nth(2)).toHaveAttribute('data-active', 'true');
+  await page.locator('#unmount').click();
+  await expect(page.locator('#unmounted')).toHaveCount(0);
+  await settle(page);
+  await expect(page.locator('#unmounted-index')).toHaveText('2');
+});
+
+// Alpine's x-model listener on the host takes the input event of a field in a
+// slide for a new value, unless the carousel puts its index back.
+test('typing in a field inside a slide keeps the bound index', async ({ page }) => {
+  await gotoFixture(page, 'carousel');
+  await page.locator('#form-name').fill('Ada');
+  await expect(page.locator('#form-name')).toHaveValue('Ada');
+  await expect(page.locator('#form-step')).toHaveText('1');
+  await expect(page.locator('#form [data-slot=carousel-item]').nth(1)).toHaveAttribute('data-active', 'true');
+});

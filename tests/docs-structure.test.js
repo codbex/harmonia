@@ -38,6 +38,7 @@ const NO_DATA_SLOT = new Set([
   // component's slot.
   'x-h-backdrop-item',
   'x-h-button-group-radio',
+  'x-h-code-block-copy',
   'x-h-file-upload',
   'x-h-menu-trigger',
   'x-h-slot-picker-calendar',
@@ -95,10 +96,23 @@ describe('documentation page structure', () => {
       expect(api, 'API Reference must come before Examples').toBeLessThan(examples);
     });
 
-    it('places Behavior, Keyboard Handling and Accessibility between Usage and API Reference', () => {
+    it('places Installation directly after Usage', () => {
+      const installation = h2Index(headings, 'Installation');
+      if (installation === -1) return;
+      expect(installation, 'Installation must directly follow Usage').toBe(h2Index(headings, 'Usage') + 1);
+    });
+
+    it('keeps Usage to when to use the component, without markup or code', () => {
+      const usage = parsed.usage || '';
+      expect(usage, 'move code out of "## Usage"').not.toContain('```');
+      const mention = /(^|[^\w-])(x-h-[a-z]|data-[a-z])/.exec(usage);
+      expect(mention && usage.slice(Math.max(0, mention.index - 40), mention.index + 40), 'move directives and attributes out of "## Usage"').toBeNull();
+    });
+
+    it('places Installation, Behavior, Keyboard Handling and Accessibility between Usage and API Reference', () => {
       const usage = h2Index(headings, 'Usage');
       const api = h2Index(headings, 'API Reference');
-      for (const optional of ['Behavior', 'Keyboard Handling', 'Accessibility']) {
+      for (const optional of ['Installation', 'Behavior', 'Keyboard Handling', 'Accessibility']) {
         const idx = h2Index(headings, optional);
         if (idx === -1) continue;
         expect(idx, `${optional} must come after Usage`).toBeGreaterThan(usage);

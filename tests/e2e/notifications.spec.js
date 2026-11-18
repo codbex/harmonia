@@ -55,3 +55,32 @@ test('a moved notification keeps its binding and its close button', async ({ pag
   await settle(page);
   await expect(toast(page)).toHaveCount(0);
 });
+
+// Moving a node in the DOM drops its focus, so the overlay puts it back.
+test('a control focused inside a notification keeps focus when the window narrows below lg', async ({ page }) => {
+  await page.locator('#add-right').click();
+  await settle(page, 400);
+  const dismiss = toast(page).getByRole('button', { name: 'Dismiss' });
+  await dismiss.focus();
+  await resize(page, 900);
+  await expect(dismiss).toBeFocused();
+});
+
+test('adding a notification again under a shown id replaces it, and the old timeout leaves the new one', async ({ page }) => {
+  await page.locator('#add-saved').click();
+  await settle(page, 300);
+  await page.locator('#add-saved-again').click();
+  // The first one's 600ms timeout passes during this wait.
+  await settle(page, 800);
+  await expect(toast(page)).toHaveCount(1);
+  await expect(toast(page).locator('[data-slot=notification-title]')).toHaveText('Saved again');
+  await expect(page.locator('[id="saved"]')).toHaveCount(1);
+});
+
+test('a notification added under a number id leaves through its close button', async ({ page }) => {
+  await page.locator('#add-number').click();
+  await settle(page, 400);
+  await toast(page).getByRole('button', { name: 'Dismiss' }).click();
+  await settle(page);
+  await expect(toast(page)).toHaveCount(0);
+});

@@ -63,10 +63,10 @@ x-h-tree-indicator
 
 #### x-h-tree-indicator
 
-| Attribute      | Type                                                         | Required | Description                                                             |
-| -------------- | ------------------------------------------------------------ | -------- | ----------------------------------------------------------------------- |
-| data-indicator | `positive`<br />`negative`<br />`warning`<br />`information` | false    | The colour of the indicator.                                            |
-| data-dot       | boolean                                                      | false    | Renders a plain colour dot instead of a badge. Leave the element empty. |
+| Attribute      | Type                                                         | Required | Description                                                            |
+| -------------- | ------------------------------------------------------------ | -------- | ---------------------------------------------------------------------- |
+| data-indicator | `positive`<br />`negative`<br />`warning`<br />`information` | false    | The color of the indicator.                                            |
+| data-dot       | boolean                                                      | false    | Renders a plain color dot instead of a badge. Leave the element empty. |
 
 ### Modifiers
 
@@ -244,7 +244,7 @@ An indicator marks a row's status at its right edge. Leave the element empty and
 
 Put `x-h-tree-action` buttons in an actions group at the end of the row. Clicks inside it never reach the row, so an action never expands or collapses the item. Add the `autohide` modifier to reveal them only on hover, focus or selection.
 
-An action takes its colour from the row it sits on rather than setting its own, so it stays legible on a plain row and on a selected one alike.
+An action takes its color from the row it sits on rather than setting its own, so it stays legible on a plain row and on a selected one alike.
 
 <LiveExample data-exclude="generator">
 

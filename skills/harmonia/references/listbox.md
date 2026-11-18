@@ -8,8 +8,6 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use listboxes when users need to select a single option from a clearly defined set of choices. Options should be grouped logically if applicable, and provide descriptive labels to support accessibility. For a non-interactive, display-only collection, use the List component instead.
 
-The listbox is a single stop in the page's tab order. `Tab` moves into it and then straight past it, while the arrow keys move between the options inside.
-
 ## Directive
 
 - `x-h-listbox`
@@ -37,7 +35,7 @@ By default this control shows native-constraint errors (for example `required`) 
 
 ## Keyboard Handling
 
-The user can use the following keyboard shortcuts in order to navigate through the listbox:
+The listbox is a single stop in the page's tab order. `Tab` moves into it and then straight past it, while these keys move between the options inside:
 
 - `Up` / `Down` - Moves focus to the previous or next option, crossing group boundaries and stopping at the ends.
 - `Home` / `PageUp` - Moves focus to the first option.

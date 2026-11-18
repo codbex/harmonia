@@ -4,11 +4,11 @@
 
 ## Usage
 
-Wrap a native `<input>` in an element carrying `x-h-otp`, then add an `x-h-otp-group` for each run of cells. Every group declares its own `data-length`, and the full code is the groups read left to right. Put an `x-h-otp-separator` between two groups to show a visual break, with whatever text you want as its content.
+Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For any other short text, use an [Input](/components/input).
 
-The input stays in the markup but is visually hidden. It holds the joined value, the `name` submitted with the form, and constraints such as `required`. Bind `x-model` to it to read the code. The control matches the height of a standard [Input](/components/input) and takes the same `data-size` on the root, which applies to every group.
+## Behavior
 
-Typing fills the cells left to right and advances automatically, including across group boundaries, and pasting a full code distributes it across all of them.
+The native input inside stays in the markup, visually hidden, and holds the joined code, the `name` submitted with the form and constraints such as `required`. The control matches the height of a standard [Input](/components/input).
 
 ## Keyboard Handling
 
@@ -99,6 +99,8 @@ By default this control shows native-constraint errors only after the user attem
 </LiveExample>
 
 ### Grouped
+
+Each group declares its own `data-length`, and the full code is the groups read left to right. An `x-h-otp-separator` between two groups shows a visual break with whatever text it holds.
 
 <LiveExample>
 

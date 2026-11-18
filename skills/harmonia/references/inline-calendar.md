@@ -15,8 +15,7 @@ The month and the year in the header are buttons. Pressing the month shows a gri
 - While the month grid is shown, the back/forward buttons step the month.
 - While the year list is shown, they are replaced by back/forward year buttons.
 - Picking a month or a year shows its days. It changes only the displayed month, never the selected date.
-- The years run from the `min` year to the `max` year when those are set, otherwise 100 years either side of the current one.
-- The back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
+- The year list runs 100 years either side of the current year.
 - With no value, the calendar opens on the current month, or on the nearest month inside `min` and `max`.
 
 ## Directive
@@ -108,10 +107,6 @@ In the month and year grids:
 
 The calendar is exposed as an ARIA date grid. A visually hidden month/year heading names the grid (announced via `aria-live` as it changes), weekday columns are column headers, and each day is a grid cell with roving focus and `aria-selected` / `aria-disabled` / `aria-current="date"` (today) state. The month and year in the header are toggle buttons (`aria-pressed`) named by their text followed by their purpose, for example "September, choose month". The month and year grids are ARIA grids named by their purpose, with the displayed month or year marked `aria-selected` and the current one `aria-current="date"`. Navigation buttons are labeled (override the defaults with the `data-aria-*` attributes below).
 
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
-
 ## Examples
 
 ### Change event
@@ -135,6 +130,16 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 }"
 >
   <div x-h-calendar-inline="{ locale: 'en-US', firstDay: 1 }" x-model="caldate"></div>
+</div>
+```
+
+### With min and max dates
+
+Days before `min` and after `max` cannot be selected. The year list runs from the `min` year to the `max` year, the back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
+
+```html
+<div x-data="{ date: '2026-07-14' }">
+  <div x-h-calendar-inline="{ min: '2026-07-06', max: '2027-02-19' }" x-model="date"></div>
 </div>
 ```
 

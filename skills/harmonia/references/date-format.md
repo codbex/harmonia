@@ -6,11 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Bind a date value through the directive expression, or place the directive on an element that already contains an ISO date and it will reformat that text in place. Formatting is controlled with `data-*` attributes, and the output updates reactively when the bound value or any formatting attribute changes. On a `<time>` element a machine-readable `datetime` attribute is also kept in sync.
+Use the directive to show a date in the reader's locale as an element's whole text content, and the `$dateFormat` magic for a formatted date inside an expression, such as `:title`. For a date the user enters, use a Date Picker.
 
-Use the `$dateFormat` magic when you want a formatted date inline in an expression (for example `x-text` or `:title`) rather than as an element's whole text content.
+## Behavior
 
-When no locale is set explicitly, the directive and the magic inherit it from the page's `<html lang>` attribute (then the browser locale), so declaring the page language once formats every date accordingly.
+The output follows the bound value and every formatting attribute. On a `<time>` element, a machine-readable `datetime` attribute is kept in sync. When no locale is set, the directive and the magic take it from the page's `<html lang>` attribute, then from the browser, so declaring the page language once formats every date.
 
 ## Directive
 
@@ -57,10 +57,6 @@ The formatting engine is also exported as a plain function, so it can be used ou
 | createDateFormatter | config    | object  | Returns a reusable formatter exposing `format`, `parse`, `formatRange`, `parseRange` and `placeholder`. Import it from the package or read it off the global `Harmonia` object. |
 
 The `config` argument accepts the same keys described above (`locale`, `order`, `delimiter`, `options` and `rangeSeparator`). Unlike the directive and magic, this plain function does not read the page's `<html lang>`. When `locale` is omitted it defers directly to the JavaScript engine's default locale.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

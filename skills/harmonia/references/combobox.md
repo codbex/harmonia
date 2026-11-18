@@ -6,13 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use a combobox when the set of choices is too long to browse and the user is expected to narrow it down by typing, as in a search field, an autocomplete, or a command palette. The defining feature is that the user types into a text field, so reach for a combobox only when that is what you want. For a command palette, pair it with a Backdrop.
+Use a combobox when the choices are too many to browse and the user narrows them down by typing into a text field, as in a search field, an autocomplete, or a command palette paired with a Backdrop. For a dropdown opened from a button, use Menu. For a fixed set of choices to read through, use Listbox, and for a form control that behaves like a native `<select>`, use Select.
 
-For anything opened from a button rather than typed into, use Menu instead, which is the better fit for a dropdown and handles the trigger, the popover and the keyboard for you. When the user should read through a fixed set of choices, use Listbox, and for a form control that behaves like a native `<select>`, use Select.
+## Behavior
 
-Give the directive the text field that drives it, and fill the popup with an x-h-list of options exactly as a listbox does. The component handles moving through the options and activating one, while filtering, showing and hiding the popup stay yours.
-
-Activating an option clicks it, so the `@click` you already write for the mouse serves the keyboard too.
+The options are a List, exactly as in a listbox. The component moves through them and activates one, while filtering, showing and hiding the popup stay yours. Activating an option clicks it, so the `@click` you write for the mouse serves the keyboard too.
 
 ## Directive
 
@@ -53,10 +51,6 @@ The component gives the text field the `combobox` role, points its `aria-control
 Two things remain yours, because only you know them: bind `aria-expanded` on the field to whether the popup is showing, and give the field an accessible name with `aria-label` or a matching `<label>`.
 
 The component never writes `aria-selected`. When a persistent selection is meaningful, bind it yourself and `x-h-list-item` will style the selected option.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

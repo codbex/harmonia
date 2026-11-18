@@ -6,18 +6,9 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use `x-h-calendar` when users need to view and navigate a schedule - appointments, team calendars, project timelines, and so on.
+Use the calendar when users need to view and navigate a schedule - appointments, team calendars, project timelines, and so on.
 
 ## Behavior
-
-Set `draggable: true` in the configuration to let users reschedule events by dragging them:
-
-- **Week and day views** - dragging a timed event vertically moves its start time in steps of `dragStep` minutes (`15` by default), and dragging it onto another day column (week view) moves it to that day. The duration is kept. Events that continue from an earlier day can only be moved between days.
-- **Week view all-day strip** - all-day pills can be dragged onto another day column.
-- **Month view** - dragging an event pill onto another day cell changes only its day and keeps its time. The hovered target cell is highlighted while dragging.
-- **Year view** - no drag and drop.
-
-Dropping never changes the calendar's data directly. The event snaps back and an `event-drop` event is dispatched with the proposed new `start` and `end` values. Apply them to your event object to accept the move, or ignore the event to reject it. Individual events can opt out with `draggable: false`. Dragging is a mouse or pen interaction, and a plain click still fires `event-click`.
 
 The all-day header of the week and day views shows up to three events per day. If there are more, it shows the first two and puts the rest behind a "+N more" button that opens a popover, listing all events that day, the same way an overflowing month cell does. Both popovers list the day in full.
 
@@ -110,7 +101,7 @@ Events are buttons in the tab order. Activate them to fire `event-click`. The "+
 
 ## Accessibility
 
-The calendar is a labeled `group` (default name "Calendar", overridable with an `aria-label` attribute). The toolbar period heading is an `aria-live` region. The month grid uses `role="grid"`/`row`/`gridcell` with `aria-current="date"` on today and full keyboard navigation. The week and day time grid is a `group` named by the period heading, and a tab stop while it scrolls. Events are `button`s whose accessible label includes the title, time (or "all day"), and status (e.g. "unconfirmed"). The week/day time grid's empty-slot "click to pick a time" is a pointer-only convenience. Drag-and-drop rescheduling is a pointer-only convenience as well, and every event stays reachable through its button and `event-click`.
+The calendar is a labeled `group` (default name "Calendar", overridable with an `aria-label` attribute). The toolbar period heading is an `aria-live` region. The month grid uses `role="grid"`/`row`/`gridcell` with `aria-current="date"` on today and full keyboard navigation. The week and day time grid is a `group` named by the period heading, and a tab stop while it scrolls. Its focus ring is drawn around the calendar, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. Events are `button`s whose accessible label includes the title, time (or "all day"), and status (e.g. "unconfirmed"). The week/day time grid's empty-slot "click to pick a time" is a pointer-only convenience. Drag-and-drop rescheduling is a pointer-only convenience as well, and every event stays reachable through its button and `event-click`.
 
 ## Examples
 
@@ -254,7 +245,13 @@ In this example, Monday has five events. The header can show up to 3 events, so 
 
 ### Drag and drop
 
-Enable rescheduling with `draggable: true` and apply the change in an `@event-drop` handler. The "Public Holiday" event opts out with `draggable: false`.
+Enable rescheduling with `draggable: true` and apply the change in an `@event-drop` handler. Dropping never changes the data directly. The event snaps back, and the handler accepts the proposed `start` and `end` or ignores them. What a drag moves depends on the view:
+
+- **Week and day views** - dragging a timed event vertically moves its start in steps of `dragStep` minutes, and dragging it onto another day column of the week view moves it to that day. The duration is kept. An event that continues from an earlier day only moves between days.
+- **Week view all-day strip** and **month view** - an event moves to another day and keeps its time. The month view highlights the target cell.
+- **Year view** - no drag and drop.
+
+Dragging is a mouse or pen interaction, and a plain click still fires `event-click`. The "Public Holiday" event opts out with `draggable: false`.
 
 ```html
 <div

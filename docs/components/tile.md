@@ -309,7 +309,7 @@ For a single choice, give the group `role="radiogroup"` and every radio the same
 
 #### Radio group invalid
 
-Shows an invalid state. Applies both to radio and checkbox groups.s
+Shows an invalid state. Applies both to radio and checkbox groups.
 
 <LiveExample>
 

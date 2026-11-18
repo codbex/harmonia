@@ -1,8 +1,41 @@
 # Utility classes
 
-Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name.
+Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name. A project with its own Tailwind CSS v4 build can compile the missing classes with `harmonia-extend.css` instead (see [Extend Utility Classes](extend-utility-classes.md)).
 
 This list is generated from `src/styles/harmonia.css` (the Tailwind safelist), so it is exhaustive and authoritative.
+
+## What each class does
+
+Each class family has its own reference with the class names, what they do, and examples:
+
+- [Align Content](utility-classes-align-content.md): Aligns rows inside grids or wrapping flex layouts.
+- [Align Items](utility-classes-align-items.md): Aligns items along the cross axis of a flex or grid container.
+- [Align Self](utility-classes-align-self.md): Overrides the container's `items-*` alignment for an individual flex or grid item.
+- [Animations](utility-classes-animations.md): Classes for animating elements.
+- [Backdrop Blur](utility-classes-backdrop-blur.md): Apply a backdrop-blur filter to an element.
+- [Background](utility-classes-background.md): CSS utility classes for controlling the size and repeat behavior of background images.
+- [Border](utility-classes-border.md): Classes for adding a border or border radius to an element.
+- [Color](utility-classes-color.md): CSS utility classes to apply colors to border, elements, svgs and text.
+- [Cursor](utility-classes-cursor.md): CSS utility classes to change the mouse cursor when hovering over an element.
+- [Display](utility-classes-display.md): Utilities for controlling the display box type of an element.
+- [Flex Layout](utility-classes-flex.md)
+- [Focus Indicator](utility-classes-focus-indicator.md): Utility classes for the standard Harmonia focus indicator.
+- [Gap](utility-classes-gap.md): Adds a gap to flex and grid layout items.
+- [Grid Layout](utility-classes-grid.md)
+- [Images](utility-classes-images.md): CSS utility classes for adjusting images.
+- [Justify Content](utility-classes-justify.md): Distributes space between and around items along the main axis of a flex container and the inline axis of a grid container.
+- [Margins & Paddings](utility-classes-margins-paddings.md)
+- [Masks](utility-classes-masks.md): Fade out the edges of an element with a mask, typically to hint that there is more content to scroll to.
+- [Opacity](utility-classes-opacity.md): Utilities for controlling the opacity of an element.
+- [Overflow](utility-classes-overflow.md): CSS utility classes set overflow behaviour.
+- [Place Content](utility-classes-place-content.md): Justifies and aligns content at the same time.
+- [Position](utility-classes-position.md): Element positioning.
+- [Rotate](utility-classes-rotate.md): CSS utility classes to rotate elements.
+- [Shadow](utility-classes-shadow.md): Add a shadow to an element.
+- [Text](utility-classes-text.md): CSS utility classes to style text.
+- [Tile](utility-classes-tile.md)
+- [Width & Height](utility-classes-width-height.md)
+- [Z-Index](utility-classes-z-index.md): Utilities for controlling the stacking order of positioned elements.
 
 ## Modifiers
 

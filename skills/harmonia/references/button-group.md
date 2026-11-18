@@ -10,15 +10,9 @@ Use button groups to organize actions that share a common context or hierarchy. 
 
 A group can also hold a single choice, where the buttons are options and only one of them can be selected. Use it for a small, fixed set of options that fit side by side, such as a view mode or a color scheme. For longer lists, or options that need a description, use a Select or radio Tiles instead.
 
-## Behavior
-
-Use `data-borderless` when the group sits inside a card or another bordered container. It removes the border around the group and squares its corners, so the container's own border and radius are the only ones on show. The dividers between the buttons stay.
-
-An `x-model` on the group turns it into a single choice. Each option carries its own value with `x-h-button-group-radio`. Clicking an option selects it, updates the bound value and dispatches a `change` event. The selected option uses its variant's pressed style, so the group looks like a segmented control with no extra styling.
-
 ## Directives
 
-`x-h-button-group` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-button-group`
 - `x-h-button-group-radio`
@@ -81,10 +75,6 @@ With an `x-model` the group becomes a `radiogroup` and every option a `radio` wi
 
 The arrow keys select as they move, which is how a radio group works. Disabled options are skipped. Only the selected option is in the tab order, so Tab reaches the group once instead of once per option, and the focus outline is drawn on top of the neighboring buttons instead of being cut off by them.
 
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
-
 ## Examples
 
 ### Horizontal
@@ -125,7 +115,7 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ### Borderless
 
-Filling a card, so the card's own border and corners are the only ones visible.
+Inside a card or another bordered container, `data-borderless` removes the group's border and squares its corners, so the container's own border and corners are the only ones visible. The dividers between the buttons stay.
 
 ```html
 <div x-data="{ density: 'cosy' }" class="w-full" style="max-width: 26rem">
@@ -141,7 +131,7 @@ Filling a card, so the card's own border and corners are the only ones visible.
 
 ### Single choice
 
-Only one option can be selected at a time. The bound value is the value of the selected option.
+An `x-model` on the group turns it into a single choice, and each option carries its own value with `x-h-button-group-radio`. Only one option can be selected at a time, and the bound value is the value of the selected option. The selected option uses its variant's pressed style, so the group looks like a segmented control with no extra styling.
 
 ```html
 <div x-data="{ view: 'list' }">

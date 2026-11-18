@@ -14,7 +14,7 @@ A cell or header cell keeps its text on one line, so a long value widens its col
 
 ## Directives
 
-`x-h-table-container` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-table-container`
 - `x-h-table`
@@ -113,10 +113,6 @@ A cell or header cell keeps its text on one line, so a long value widens its col
 | `table-row`          | `x-h-table-row`          |
 | `table-caption`      | `x-h-table-caption`      |
 | `table-footer`       | `x-h-table-footer`       |
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

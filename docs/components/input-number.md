@@ -4,7 +4,7 @@ Allows users to enter numeric values with built-in validation and step controls.
 
 ## Usage
 
-Use the number input when users need to enter a bounded numeric value, such as a quantity, age, or step-based setting. Set `min`, `max`, and `step` on the native `<input type="number">` to constrain the value and drive the increment/decrement controls. Always pair it with a label so the expected value is clear.
+Use the number input when users need to enter a bounded numeric value, such as a quantity, age, or step-based setting. Always pair it with a label so the expected value is clear.
 
 ## Behavior
 
@@ -51,6 +51,8 @@ Bind a number with `x-model.number` on the inner native input. While an in-progr
 ## Examples
 
 ### Number Input
+
+`min`, `max` and `step` on the native input constrain the value and drive the increment and decrement controls.
 
 <LiveExample>
 

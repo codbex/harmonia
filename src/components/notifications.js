@@ -1,4 +1,5 @@
 import { classListStartsWith } from '../common/class-list';
+import { activeElement } from '../common/focus-trap';
 import { playNotificationSound } from '../common/notification-sound';
 import { transitionClose } from '../common/transition-close';
 import { getBreakpointListener } from '../utils/breakpoint-listener';
@@ -13,6 +14,10 @@ export default function (Alpine) {
       if (!template) {
         throw new Error('Notification must have a template ID');
       }
+      // Ids are kept as strings, since the close button reads its id back from the element.
+      id = String(id);
+      // A notification added under the id of a shown one replaces it, so two elements never share an id.
+      if (this.items.some((shown) => shown.id === id)) this.remove(id);
       const item = {
         id,
         template,
@@ -28,9 +33,10 @@ export default function (Alpine) {
     },
 
     update(id, data) {
-      if (!id) {
+      if (id == null || id === '') {
         throw new Error('Cannot update a notification if an ID is not provided');
       }
+      id = String(id);
       const index = this.items.findIndex((item) => item.id === id);
       if (index > -1) {
         for (const [key, value] of Object.entries(data)) {
@@ -45,9 +51,10 @@ export default function (Alpine) {
     },
 
     remove(id) {
-      if (!id) {
+      if (id == null || id === '') {
         throw new Error('Cannot remove a notification if an ID is not provided');
       }
+      id = String(id);
       this.listeners.forEach((listener) => {
         if (Object.prototype.hasOwnProperty.call(listener, 'removed')) listener.removed(id);
       });
@@ -104,8 +111,11 @@ export default function (Alpine) {
     const commonTopClasses = ['mask-[linear-gradient(to_bottom,black_85%,transparent)]', 'row-1'];
     const commonBottomClasses = ['mask-[linear-gradient(to_top,black_85%,transparent)]', 'row-2'];
 
+    // Below lg the side lists hide once empty.
+    // The toasts in them move to a center list when the breakpoint listener runs, and a browser can apply the narrower width a frame earlier.
+    // Hidden at once, a list would drop the focus of a control inside its toast before the move could keep it.
     const olTopLeft = document.createElement('ol');
-    olTopLeft.classList.add(...commonListClasses, ...commonTopClasses, 'max-lg:hidden', 'items-start');
+    olTopLeft.classList.add(...commonListClasses, ...commonTopClasses, 'max-lg:empty:hidden', 'items-start');
     olTopLeft.setAttribute('tabindex', '-1');
     el.appendChild(olTopLeft);
 
@@ -115,12 +125,12 @@ export default function (Alpine) {
     el.appendChild(olTopCenter);
 
     const olTopRight = document.createElement('ol');
-    olTopRight.classList.add(...commonListClasses, ...commonTopClasses, 'max-lg:hidden', 'lg:col-2', 'xl:col-3', 'items-end');
+    olTopRight.classList.add(...commonListClasses, ...commonTopClasses, 'max-lg:empty:hidden', 'lg:col-2', 'xl:col-3', 'items-end');
     olTopRight.setAttribute('tabindex', '-1');
     el.appendChild(olTopRight);
 
     const olBottomLeft = document.createElement('ol');
-    olBottomLeft.classList.add(...commonListClasses, ...commonBottomClasses, 'max-lg:hidden', 'items-start', 'justify-end');
+    olBottomLeft.classList.add(...commonListClasses, ...commonBottomClasses, 'max-lg:empty:hidden', 'items-start', 'justify-end');
     olBottomLeft.setAttribute('tabindex', '-1');
     el.appendChild(olBottomLeft);
 
@@ -130,7 +140,7 @@ export default function (Alpine) {
     el.appendChild(olBottomCenter);
 
     const olBottomRight = document.createElement('ol');
-    olBottomRight.classList.add(...commonListClasses, ...commonBottomClasses, 'max-lg:hidden', 'lg:col-2', 'xl:col-3', 'items-end', 'justify-end');
+    olBottomRight.classList.add(...commonListClasses, ...commonBottomClasses, 'max-lg:empty:hidden', 'lg:col-2', 'xl:col-3', 'items-end', 'justify-end');
     olBottomRight.setAttribute('tabindex', '-1');
     el.appendChild(olBottomRight);
 
@@ -161,7 +171,12 @@ export default function (Alpine) {
         if (!element) return;
         const [list, animationClass] = placementFor(item.position);
         element._h_animation_class = animationClass;
-        if (element.parentElement !== list) list.appendChild(element);
+        if (element.parentElement !== list) {
+          // A moved node loses focus, so a control focused inside the toast gets it back.
+          const focused = activeElement();
+          list.appendChild(element);
+          if (element.contains(focused)) focused.focus({ preventScroll: true });
+        }
       });
     }
 
@@ -195,7 +210,8 @@ export default function (Alpine) {
         });
         if (item.timeout > 0) {
           setTimeout(() => {
-            Alpine.store('_h_notifications').remove(item.id);
+            // A notification added again under this id replaced the toast and runs a timer of its own.
+            if (toasts.get(item.id) === clone) Alpine.store('_h_notifications').remove(item.id);
           }, item.timeout);
         }
         if (!replay) {
@@ -220,6 +236,8 @@ export default function (Alpine) {
         const element = toasts.get(id);
         if (element) {
           toasts.delete(id);
+          // A leaving toast gives up its id, so one added again under it is the only element that carries it.
+          element.removeAttribute('id');
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             Alpine.destroyTree(element);
             element.remove();

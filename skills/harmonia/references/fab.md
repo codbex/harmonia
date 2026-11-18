@@ -8,12 +8,6 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use one floating action button per screen, for the action people reach for most, like composing a message, creating a record or adding a new item. Because it is always visible and always in the same place, it earns that prominence only when the action behind it is genuinely primary. For anything less, use a regular Button.
 
-The non-extended FABs carry only an icon, so the icon has to be unambiguous. When the action needs words to be clear, use the `extended` size, which pairs the icon with a visible label. Keep that label to one or two words.
-
-Positioning is opt-in. By default the button sits in normal flow, so you can place it with your own layout, for example absolutely inside a scrollable panel or a card. Set `data-position` to pin it to the bottom left or bottom right of the viewport, 1rem from each edge.
-
-On a long page the button can get out of the way while people read. Set `data-hide-on-scroll="true"` and it slides out of view on the way down and comes back on the first scroll up. Point it at the element that scrolls with a template ref (`x-h-fab="$refs.panel"`) or leave the expression out to follow the page.
-
 ## Directive
 
 - `x-h-fab`
@@ -113,7 +107,7 @@ When the `data-hide-on-scroll` attribute is set to `true` and the button is scro
 
 ### Extended
 
-The extended size pairs the icon with a visible label, so it needs no `aria-label`.
+The other sizes carry only an icon, which has to be unambiguous. When the action needs words to be clear, the extended size pairs the icon with a visible label of one or two words, so it needs no `aria-label`.
 
 ```html
 <button x-h-fab data-variant="primary" data-size="extended">

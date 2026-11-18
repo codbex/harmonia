@@ -392,7 +392,7 @@ export default function (Alpine) {
       }
 
       // 'data-active' is the styling flag, so on its own the current destination is
-      // marked by colour alone. On the nav variant 'aria-current' is what says so
+      // marked by color alone. On the nav variant 'aria-current' is what says so
       // out loud, matching the menu, the navigation menu and the bottom navigation.
       // The plain menu button never touches 'aria-current', since an active button
       // that is not navigation (a trigger, a filter) is not a current page.

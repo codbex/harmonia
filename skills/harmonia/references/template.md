@@ -8,6 +8,8 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use the template directive to reuse HTML snippets and generate repeated or nested content efficiently. The template should be clearly structured and maintainable. Avoid overcomplicating recursive structures, as deeply nested templates can impact performance and readability.
 
+## Behavior
+
 > **Note:**
 > Similar to Alpine's `x-for` directive, the referenced `<template>` element MUST contain only one root element.
 

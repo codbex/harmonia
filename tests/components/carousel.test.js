@@ -20,8 +20,8 @@ function makeModelRoot(value, attrs = {}) {
   Object.entries(attrs).forEach(([k, v]) => root.setAttribute(k, v));
   document.body.appendChild(root);
   root._x_model = { get: () => model.value, set };
-  mountDirective(carouselPlugin, 'h-carousel', root, { original: 'x-h-carousel' });
-  return { root, model, set };
+  const { ctx } = mountDirective(carouselPlugin, 'h-carousel', root, { original: 'x-h-carousel' });
+  return { root, model, set, ctx };
 }
 
 function mountPart(root, name) {
@@ -610,6 +610,44 @@ describe('h-carousel with x-model', () => {
     await settled();
     expect(root._h_carousel.active).toBe(1);
     expect(model.value).toBe(1);
+  });
+
+  // Alpine tears a carousel down root first, then its slides, and every slide
+  // unregisters on the way out. That must not read as the slides being removed.
+  it('leaves the model alone when the whole carousel is destroyed', async () => {
+    const { root, model, set, ctx } = makeModelRoot(2);
+    const items = [addItem(root), addItem(root), addItem(root)];
+    await settled();
+    const onChange = vi.fn();
+    root.addEventListener('change', onChange);
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    items.forEach(removeItem);
+    await settled();
+    expect(model.value).toBe(2);
+    expect(set).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(root._h_carousel.active).toBe(2);
+  });
+
+  // Alpine's x-model listener on the host writes the text of a field in a slide
+  // over the model, so the carousel writes the last whole index back after it.
+  it('puts the index back after an input event from a field inside a slide', async () => {
+    const { root, model, set } = makeModelRoot(1);
+    addItem(root);
+    const second = addItem(root);
+    await settled();
+    const field = document.createElement('input');
+    second.appendChild(field);
+
+    model.value = 'typed';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(set).toHaveBeenLastCalledWith(1);
+    expect(model.value).toBe(1);
+
+    set.mockClear();
+    root.dispatchEvent(new Event('input'));
+    expect(set).not.toHaveBeenCalled();
   });
 
   it('rejects x-model event modifiers', () => {

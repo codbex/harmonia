@@ -418,6 +418,12 @@
             "--table-hover-foreground",
             "--table-active",
             "--table-active-foreground",
+            "--code-block-background",
+            "--code-block-foreground",
+            "--code-block-line-number",
+            "--code-block-highlight",
+            "--code-block-added",
+            "--code-block-removed",
             "--chart-color-1",
             "--chart-color-2",
             "--chart-color-3",
@@ -443,15 +449,25 @@
               });
           },
           getHexColor(color) {
+            // Read first, so every picker is resolved again when the mode switches.
+            const mode = this.mode === "dark" ? "dark" : "light";
             if (color.startsWith("var(")) {
               // A value referencing another variable, like the chart colors' default
               // `var(--color-blue-500)`, should be resolved from this mode's list, or from the computed root style.
               const ref = color.slice(4, -1).trim();
-              const known = this.colors[this.mode === "dark" ? "dark" : "light"].find((c) => c.varId === ref);
+              const known = this.colors[mode].find((c) => c.varId === ref);
               const value = known ? known.value : getComputedStyle(document.documentElement).getPropertyValue(ref).trim();
               return value ? ColorConvert.formatHex(value) : undefined;
             }
-            return ColorConvert.formatHex(color);
+            const hex = ColorConvert.formatHex(color);
+            if (hex || !CSS.supports("color", color)) return hex;
+            // A value culori cannot read, like a `color-mix()` default, is resolved by the browser in the current mode.
+            const probe = document.createElement("span");
+            probe.style.color = color;
+            document.body.appendChild(probe);
+            const resolved = getComputedStyle(probe).color;
+            probe.remove();
+            return ColorConvert.formatHex(resolved);
           },
           applyColSelect(event, varId) {
             event.target.nextElementSibling.value = event.target.value;
@@ -559,67 +575,28 @@
               }
             }
 
-            for (const rule of styleSheet.cssRules) {
-              if (rule.selectorText === ":root, :host, .light") {
-                for (const name of rule.style) {
-                  if (name.startsWith("--")) {
-                    if (this.colorVars.includes(name)) {
-                      this.colors.light.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    } else if (this.shadowVars.includes(name)) {
-                      this.shadows.light.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    } else if (this.fontVars.includes(name)) {
-                      this.fonts.light.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    } else {
-                      this.others.light.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    }
-                  }
+            // Tailwind writes a `color-mix()` value as a fallback followed by an `@supports` rule that holds the value itself,
+            // so the rules inside a supported `@supports` are read too, and a later declaration of a variable replaces an earlier one.
+            const declarations = { light: new Map(), dark: new Map() };
+            const read = (rules) => {
+              for (const rule of rules) {
+                if (rule instanceof CSSSupportsRule) {
+                  if (CSS.supports(rule.conditionText)) read(rule.cssRules);
+                  continue;
                 }
-              } else if (rule.selectorText === ".dark") {
+                const mode = rule.selectorText === ":root, :host, .light" ? "light" : rule.selectorText === ".dark" ? "dark" : null;
+                if (!mode) continue;
                 for (const name of rule.style) {
-                  if (name.startsWith("--")) {
-                    if (this.colorVars.includes(name)) {
-                      this.colors.dark.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    } else if (this.shadowVars.includes(name)) {
-                      this.shadows.dark.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    } else if (this.fontVars.includes(name)) {
-                      this.fonts.dark.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    } else {
-                      this.others.dark.push({
-                        varId: name,
-                        name: this.getVarLabel(name),
-                        value: rule.style.getPropertyValue(name).trim(),
-                      });
-                    }
-                  }
+                  if (name.startsWith("--")) declarations[mode].set(name, rule.style.getPropertyValue(name).trim());
                 }
+              }
+            };
+            read(styleSheet.cssRules);
+
+            for (const mode of ["light", "dark"]) {
+              for (const [name, value] of declarations[mode]) {
+                const group = this.colorVars.includes(name) ? this.colors : this.shadowVars.includes(name) ? this.shadows : this.fontVars.includes(name) ? this.fonts : this.others;
+                group[mode].push({ varId: name, name: this.getVarLabel(name), value });
               }
             }
           },

@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use the File Upload when a form needs the user to attach files, such as a document, an avatar image, or supporting evidence. Constrain the selection to what you actually accept: set `accept` to limit file types and add `multiple` only when several files are genuinely allowed. Pair it with a clear label describing what to upload and any size or format requirements, and prefer it over a bare native file input when you want the selection to stay visible and on-brand. For a single short text value, use a plain Input instead.
+Use the File Upload when a form needs the user to attach files, such as a document, an avatar image, or supporting evidence, and the selection should stay visible. For a single short text value, use a plain Input instead.
 
 ## Behavior
 
@@ -56,6 +56,8 @@ There is no `x-model`. The native `<input type="file">` is the source of truth: 
 ```
 
 ### Multiple files with a custom placeholder
+
+Limit the file types with `accept`, and add `multiple` only when several files are genuinely allowed.
 
 ```html
 <div x-h-input-group x-h-file-upload data-placeholder="Select images...">

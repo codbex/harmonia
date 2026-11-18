@@ -4,7 +4,11 @@
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide the `slices` to draw, each with a `label` and a `value`. Use a pie chart to show how parts make up a whole. To compare discrete categories use a [Bar Chart](/charts/bar), and for trends over an ordered sequence use a [Line Chart](/charts/line).
+Use a pie chart to show how parts make up a whole. To compare discrete categories use a [Bar Chart](/charts/bar), and for trends over an ordered sequence use a [Line Chart](/charts/line).
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## API Reference
 

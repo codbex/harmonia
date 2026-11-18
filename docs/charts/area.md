@@ -4,7 +4,11 @@
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide one or more `series`, each a list of numeric `data` points, and a matching `labels` array naming the points along the axis. Use an area chart to show a trend across an ordered sequence while emphasizing the magnitude beneath it. The value axis always includes zero so the filled region reads as the area under the curve. For the trend alone without the fill use a [Line Chart](/charts/line), and to compare discrete categories use a [Bar Chart](/charts/bar).
+Use an area chart to show a trend across an ordered sequence while emphasizing the magnitude beneath it. For the trend alone without the fill use a [Line Chart](/charts/line), and to compare discrete categories use a [Bar Chart](/charts/bar).
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height. The value axis always includes zero, so the filled region reads as the area under the curve.
 
 ## API Reference
 

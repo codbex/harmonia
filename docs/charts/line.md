@@ -4,7 +4,11 @@
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide one or more `series`, each a list of numeric `data` points, and a matching `labels` array naming the points along the axis. Use a line chart to show a trend across an ordered sequence. To compare discrete categories use a [Bar Chart](/charts/bar), and for parts of a whole use a [Pie Chart](/charts/pie).
+Use a line chart to show a trend across an ordered sequence. To compare discrete categories use a [Bar Chart](/charts/bar), and for parts of a whole use a [Pie Chart](/charts/pie).
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## API Reference
 

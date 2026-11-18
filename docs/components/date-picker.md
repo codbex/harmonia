@@ -13,8 +13,7 @@ The month and the year in the calendar header are buttons. Pressing the month sh
 - While the month grid is shown, the back/forward buttons step the month.
 - While the year list is shown, they are replaced by back/forward year buttons.
 - Picking a month or a year shows its days and keeps the calendar open. It changes only the displayed month, never the selected date.
-- The years run from the `min` year to the `max` year when those are set, otherwise 100 years either side of the current one.
-- The back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
+- The year list runs 100 years either side of the current year.
 - The calendar always opens on the days. With no value, it shows the current month, or the nearest month inside `min` and `max`.
 
 ## Keyboard Handling
@@ -299,7 +298,7 @@ Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels alo
 
 ### With min and max dates
 
-Days before `min` and after `max` cannot be selected. The month grid disables the months outside the range, and the year list holds only the years inside it.
+Days before `min` and after `max` cannot be selected. The month grid disables the months outside the range, the year list holds only the years inside it, and the back/forward buttons are disabled at the `min` and `max` months. The keys keep focus between the `min` and `max` days.
 
 <LiveExample data-exclude="generator">
 

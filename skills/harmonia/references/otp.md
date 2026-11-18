@@ -6,15 +6,15 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Wrap a native `<input>` in an element carrying `x-h-otp`, then add an `x-h-otp-group` for each run of cells. Every group declares its own `data-length`, and the full code is the groups read left to right. Put an `x-h-otp-separator` between two groups to show a visual break, with whatever text you want as its content.
+Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For any other short text, use an Input.
 
-The input stays in the markup but is visually hidden. It holds the joined value, the `name` submitted with the form, and constraints such as `required`. Bind `x-model` to it to read the code. The control matches the height of a standard Input and takes the same `data-size` on the root, which applies to every group.
+## Behavior
 
-Typing fills the cells left to right and advances automatically, including across group boundaries, and pasting a full code distributes it across all of them.
+The native input inside stays in the markup, visually hidden, and holds the joined code, the `name` submitted with the form and constraints such as `required`. The control matches the height of a standard Input.
 
 ## Directives
 
-`x-h-otp` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-otp`
 - `x-h-otp-group`
@@ -85,10 +85,6 @@ The cells are grouped in a `role="group"` labelled "One-time password" by defaul
 
 The inner input's `disabled`, `readonly`, `required`, and `aria-invalid` states are mirrored onto every cell, so the control announces and styles correctly without duplicating those attributes on the groups.
 
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
-
 ## Examples
 
 ### Basic
@@ -101,6 +97,8 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 ```
 
 ### Grouped
+
+Each group declares its own `data-length`, and the full code is the groups read left to right. An `x-h-otp-separator` between two groups shows a visual break with whatever text it holds.
 
 ```html
 <div x-h-otp>

@@ -10,12 +10,6 @@ Use cards to group related information or actions in a visually distinct contain
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
 
-A `border-b` on the header or a `border-t` on the footer draws a line and tightens that slot's own existing padding against it and adds a bottom padding to the header and top padding on the footer. Setting a custom padding is not needed. Neither border is required and neither depends on what the content is. Use one where the card looks better with a separating line.
-
-When there is a table, list, calendar, an iframe, etc., it is recommended to set the card type to "object" (see card attributes). With that option, the header and footer sit closer to it, since the object brings its own edge. This is independent of the borders above and can combines with them.
-
-Flush content reaches the card's corners, so it rounds its own top corners when it is the first slot in the card and its bottom corners when it is the last, matching the card's radius. Add the `overflow-hidden` class, so the content inside the content body gets its corners clipped. Otherwise, they might overflow outside the card corners.
-
 ## API Reference
 
 ### Component attribute(s)

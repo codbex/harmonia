@@ -95,7 +95,7 @@ describe('h-chip', () => {
   it('applies primary variant classes', () => {
     el.setAttribute('data-variant', 'primary');
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
-    expect(el.classList.contains('bg-primary/10')).toBe(true);
+    expect(el.classList.contains('bg-primary/5')).toBe(true);
     expect(el.classList.contains('border-primary/50')).toBe(true);
     expect(el.classList.contains('[&>svg]:text-primary')).toBe(true);
     expect(el._h_chip.variant).toBe('primary');
@@ -104,28 +104,28 @@ describe('h-chip', () => {
   it('applies positive variant classes', () => {
     el.setAttribute('data-variant', 'positive');
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
-    expect(el.classList.contains('bg-positive/10')).toBe(true);
+    expect(el.classList.contains('bg-positive/5')).toBe(true);
     expect(el.classList.contains('border-positive/50')).toBe(true);
   });
 
   it('applies negative variant classes', () => {
     el.setAttribute('data-variant', 'negative');
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
-    expect(el.classList.contains('bg-negative/10')).toBe(true);
+    expect(el.classList.contains('bg-negative/5')).toBe(true);
     expect(el.classList.contains('border-negative/50')).toBe(true);
   });
 
   it('applies warning variant classes', () => {
     el.setAttribute('data-variant', 'warning');
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
-    expect(el.classList.contains('bg-warning/10')).toBe(true);
+    expect(el.classList.contains('bg-warning/5')).toBe(true);
     expect(el.classList.contains('border-warning/50')).toBe(true);
   });
 
   it('applies information variant classes', () => {
     el.setAttribute('data-variant', 'information');
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
-    expect(el.classList.contains('bg-information/10')).toBe(true);
+    expect(el.classList.contains('bg-information/5')).toBe(true);
     expect(el.classList.contains('border-information/50')).toBe(true);
   });
 
@@ -139,7 +139,7 @@ describe('h-chip', () => {
     el.setAttribute('data-variant', 'primary');
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
     expect(el.classList.contains('bg-secondary')).toBe(false);
-    expect(el.classList.contains('bg-negative/10')).toBe(false);
+    expect(el.classList.contains('bg-negative/5')).toBe(false);
     expect(el.classList.contains('bg-background')).toBe(false);
   });
 
@@ -153,7 +153,7 @@ describe('h-chip', () => {
     mountDirective(chipPlugin, 'h-chip', el, { original: 'h-chip' });
     el.setAttribute('data-variant', 'warning');
     await flush();
-    expect(el.classList.contains('bg-warning/10')).toBe(true);
+    expect(el.classList.contains('bg-warning/5')).toBe(true);
     expect(el.classList.contains('bg-secondary')).toBe(false);
     expect(el._h_chip.variant).toBe('warning');
   });

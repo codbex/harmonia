@@ -8,11 +8,13 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use the Date Time Picker when a single value needs both a calendar date and a time of day (e.g. scheduling an appointment). For a date only, use the Date Picker. For a time only, use the Time Picker.
 
-The date is selected in the calendar. The time is set by focusing a segment (hour, minute, optional second, optional AM/PM) and pressing the arrow keys, like a native time field. The popover stays open while you adjust both date and time, and closes on Escape or an outside click.
+## Behavior
+
+The popover stays open while both the date and the time are adjusted, and closes on `Esc` or a click outside.
 
 ## Directives
 
-`x-h-datetime-picker` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-datetime-picker`
 - `x-h-datetime-picker-trigger`
@@ -126,10 +128,6 @@ In the time editor:
 ## Accessibility
 
 The calendar is exposed as an ARIA date grid (see the Inline Calendar accessibility notes). Its month and year are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. Each time segment is a `spinbutton` with its own label and `aria-valuemin` / `aria-valuemax` / `aria-valuenow` / `aria-valuetext`, so assistive technology announces it and its current value. The trigger advertises `aria-haspopup="dialog"` and its expanded state.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

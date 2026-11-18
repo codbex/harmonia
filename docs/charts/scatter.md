@@ -4,7 +4,11 @@
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide one or more `series`, each a list of numeric `data` points, and a matching `labels` array naming the points along the axis. Use a scatter chart to show individual data points without implying a connection between them. When a trend across an ordered sequence matters, use a [Line Chart](/charts/line).
+Use a scatter chart to show individual data points without implying a connection between them. When a trend across an ordered sequence matters, use a [Line Chart](/charts/line).
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## API Reference
 
