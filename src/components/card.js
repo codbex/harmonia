@@ -5,19 +5,7 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-card-header', (el) => {
-    el.classList.add(
-      '@container/card-header',
-      'grid',
-      'auto-rows-min',
-      'items-start',
-      'gap-2',
-      'px-6',
-      'pt-6',
-      'last-rendered:pb-6',
-      'has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]',
-      '[.border-b]:pb-4',
-      '[[data-slot=card][data-type=object]_&]:pb-4'
-    );
+    el.classList.add('@container/card-header', 'grid', 'auto-rows-min', 'items-start', 'gap-2', 'px-6', 'pt-6', 'last-rendered:pb-6', 'grid-cols-[minmax(0,1fr)]', '[.border-b]:pb-4', '[[data-slot=card][data-type=object]_&]:pb-4');
     el.setAttribute('data-slot', 'card-header');
   });
 

@@ -86,13 +86,24 @@ describe('h-card-header', () => {
     expect(el.classList.contains('grid-rows-[auto_auto]')).toBe(false);
   });
 
-  it('uses a shrinkable minmax(0,1fr) track for the action grid', () => {
+  it('uses a shrinkable minmax(0,1fr) track for the title column', () => {
     // A plain 1fr track is minmax(auto,1fr), whose min-content floor stops the
     // title column from shrinking and pushes the card-action out of bounds on a
     // narrow card. minmax(0,1fr) lets it shrink so the action stays inside.
     mountDirective(cardPlugin, 'h-card-header', el);
-    expect(el.classList.contains('has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]')).toBe(true);
-    expect(el.classList.contains('has-data-[slot=card-action]:grid-cols-[1fr_auto]')).toBe(false);
+    expect(el.classList.contains('grid-cols-[minmax(0,1fr)]')).toBe(true);
+    expect(el.classList.contains('grid-cols-[1fr]')).toBe(false);
+  });
+
+  it('leaves the second column to the action, so it asks nothing about the action itself', () => {
+    // The action sits in col-start-2, and the grid adds that column only while
+    // the action is rendered. A selector on the header would also match an
+    // action hidden with x-show.
+    mountDirective(cardPlugin, 'h-card-header', el);
+    expect([...el.classList].some((name) => name.includes('card-action'))).toBe(false);
+    const action = document.createElement('div');
+    mountDirective(cardPlugin, 'h-card-action', action);
+    expect(action.classList.contains('col-start-2')).toBe(true);
   });
 });
 

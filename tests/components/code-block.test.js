@@ -117,9 +117,14 @@ describe('h-code-block-header', () => {
     expect(el.classList.contains('[--badge-ring:var(--object-header)]')).toBe(true);
     expect(el.classList.contains('rounded-t-[inherit]')).toBe(true);
     expect([...el.classList].some((name) => name.includes('shadow'))).toBe(false);
-    expect(el.classList.contains('px-4')).toBe(true);
-    expect(el.classList.contains('py-3')).toBe(true);
-    expect(el.classList.contains('[[data-size=sm]>&]:py-2')).toBe(true);
+    // A bar as tall as the buttons it holds, with the title inset further than the actions.
+    expect(el.classList.contains('pl-4')).toBe(true);
+    expect(el.classList.contains('pr-2')).toBe(true);
+    expect(el.classList.contains('py-1')).toBe(true);
+    expect(el.classList.contains('min-h-8.5')).toBe(true);
+    expect(el.classList.contains('[[data-size=sm]>&]:pl-3')).toBe(true);
+    // An icon anywhere in the header takes the default icon size, not only one inside the title.
+    expect(el.classList.contains('svg-defaults')).toBe(true);
   });
 });
 
@@ -131,7 +136,9 @@ describe('h-code-block-title', () => {
     expect(el.classList.contains('truncate')).toBe(true);
     // It takes the header's color, like a toolbar title.
     expect(el.classList.contains('text-foreground')).toBe(false);
-    expect(el.classList.contains('svg-defaults')).toBe(true);
+    // The header sizes the icons, so the title carries no icon classes of its own.
+    expect(el.classList.contains('svg-defaults')).toBe(false);
+    expect([...el.classList].some((name) => name.includes('svg'))).toBe(false);
   });
 });
 
@@ -140,7 +147,9 @@ describe('h-code-block-actions', () => {
     const el = document.createElement('div');
     mountDirective(codeBlockPlugin, 'h-code-block-actions', el);
     expect(el.getAttribute('data-slot')).toBe('code-block-actions');
-    expect(el.classList.contains('ms-auto')).toBe(true);
+    // In a header the actions take the rest of the row and sit at its end.
+    expect(el.classList.contains('flex-1')).toBe(true);
+    expect(el.classList.contains('justify-end')).toBe(true);
     expect(el.classList.contains('[[data-slot=code-block]>&]:absolute')).toBe(true);
     expect(el.classList.contains('[[data-slot=code-block]:focus-within>&]:opacity-100')).toBe(true);
   });
@@ -158,8 +167,11 @@ describe('h-code-block-footer', () => {
     expect(el.classList.contains('[--badge-ring:var(--object-header)]')).toBe(true);
     expect(el.classList.contains('rounded-b-[inherit]')).toBe(true);
     expect([...el.classList].some((name) => name.includes('shadow'))).toBe(false);
-    expect(el.classList.contains('py-2')).toBe(true);
-    expect(el.classList.contains('[[data-size=sm]>&]:py-1')).toBe(true);
+    // The same bar height as the header.
+    expect(el.classList.contains('px-2')).toBe(true);
+    expect(el.classList.contains('py-1')).toBe(true);
+    expect(el.classList.contains('min-h-8.5')).toBe(true);
+    expect(el.classList.contains('[[data-size=sm]>&]:px-2')).toBe(true);
   });
 });
 

@@ -13,10 +13,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Alpine leaves the x-if / x-for <template> in place and inserts the rendered branch after
-   it, so a template is an element sibling that renders nothing. These two stand in for
-   :last-child / :first-child wherever such a template must not count. */
-@custom-variant last-rendered (&:not(:has(~ *:not(template))));
-@custom-variant first-rendered (&:not(:not(template) ~ *));
+   it, so a template is an element sibling that renders nothing. So is a sibling hidden with
+   x-show, which writes an inline 'display: none', or with the hidden attribute. These two
+   stand in for :last-child / :first-child wherever such a sibling must not count. The
+   :where() keeps the specificity of a rule what it was with the template alone. */
+@custom-variant last-rendered (&:not(:has(~ *:not(template, :where([hidden], [style*="display: none"])))));
+@custom-variant first-rendered (&:not(:not(template, :where([hidden], [style*="display: none"])) ~ *));
 
 :root,
 :host,

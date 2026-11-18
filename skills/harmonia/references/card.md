@@ -12,6 +12,8 @@ Use cards to group related information or actions in a visually distinct contain
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
 
+Add and remove an optional part with `x-if`. A part hidden with `x-show` or the `hidden` attribute can still affect the spacing of the parts around it.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

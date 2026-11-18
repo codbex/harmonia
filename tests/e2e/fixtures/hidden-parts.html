@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>hidden parts fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- Every block holds one element that is measured (-target) and one optional
+       part (-part) that x-show hides once 'show' turns false. The spec compares
+       the measured style with the part hidden against the part removed. -->
+  <body x-data="{ show: true }" class="flex flex-col gap-6 bg-background p-4 text-foreground">
+    <!-- Card -->
+    <div x-h-card class="w-sm">
+      <div id="card-header-padding-target" x-h-card-header>
+        <div x-h-card-title>Last import</div>
+      </div>
+      <div id="card-header-padding-part" x-h-card-content x-show="show">Imported 120 rows.</div>
+    </div>
+
+    <div x-h-card class="w-sm">
+      <div id="card-content-top-part" x-h-card-header x-show="show">
+        <div x-h-card-title>Team</div>
+      </div>
+      <div id="card-content-top-target" x-h-card-content>Three members.</div>
+    </div>
+
+    <div x-h-card class="w-sm">
+      <div id="card-content-bottom-target" x-h-card-content>4 GB of 10 GB used.</div>
+      <div id="card-content-bottom-part" x-h-card-footer x-show="show">
+        <button x-h-button data-variant="primary">Upgrade</button>
+      </div>
+    </div>
+
+    <div x-h-card class="w-sm">
+      <div id="card-flush-corner-part" x-h-card-header x-show="show">
+        <div x-h-card-title>Members</div>
+      </div>
+      <div id="card-flush-corner-target" x-h-card-content.flush>Mila Petrova</div>
+    </div>
+
+    <div x-h-card class="w-sm">
+      <div x-h-card-header>
+        <div id="card-title-width-target" x-h-card-title>Invoices</div>
+        <div x-h-card-description>The invoices of the current month, newest first</div>
+        <div id="card-title-width-part" x-h-card-action x-show="show">
+          <button x-h-button data-size="sm">Export</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dialog. Kept closed: the header is measured through the hidden overlay. -->
+    <div x-h-dialog-overlay :data-open="false">
+      <div x-h-dialog>
+        <div id="dialog-header-padding-target" x-h-dialog-header>
+          <h2 x-h-dialog-title>Rename the file</h2>
+        </div>
+        <div id="dialog-header-padding-part" x-h-dialog-content x-show="show">Pick a new name.</div>
+      </div>
+    </div>
+
+    <!-- List -->
+    <ul x-h-list class="w-sm">
+      <li x-h-list-item>Invoices</li>
+      <li id="list-divider-target" x-h-list-item>Receipts</li>
+      <li id="list-divider-part" x-h-list-item x-show="show">Archive</li>
+    </ul>
+  </body>
+</html>

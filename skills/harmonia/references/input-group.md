@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use Input Groups when you want to attach supplementary actions or indicators to a form field, such as a submit button, a search icon, or a unit label. Make sure the grouping is intuitive and does not compromise accessibility or clarity of the main input.
 
+## Behavior
+
+Add and remove an optional addon with `x-if`. An addon hidden with `x-show` or the `hidden` attribute still shapes the group as if it were shown.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:
