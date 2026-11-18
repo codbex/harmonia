@@ -111,37 +111,38 @@ export default function (Alpine) {
       'min-w-0',
       'shrink-0',
       'items-center',
-      'gap-2',
+      'gap-1.5',
       'border-b',
+      'svg-defaults',
       '[[data-slot=code-block][data-variant=negative]>&]:border-negative',
       // The default toolbar's colors. The block does not clip, so the header rounds its own corners.
       'bg-object-header',
       '[--badge-ring:var(--object-header)]',
       'text-object-header-foreground',
       'rounded-t-[inherit]',
-      'px-4',
-      'py-3',
-      '[[data-size=sm]>&]:px-3',
-      '[[data-size=sm]>&]:py-2',
+      'pl-4',
+      'pr-2',
+      'py-1',
+      'min-h-8.5',
+      '[[data-size=sm]>&]:pl-3',
       '*:has-[>[data-slot=code-block-title]]:min-w-0'
     );
     el.setAttribute('data-slot', 'code-block-header');
   });
 
   Alpine.directive('h-code-block-title', (el) => {
-    el.classList.add('min-w-0', 'truncate', 'font-sans', 'text-sm', 'font-medium', 'svg-defaults', '[&_svg]:inline-block', '[&_svg]:align-middle', '[&_svg]:me-1.5', '[[data-slot=code-block][data-size=sm]_&]:text-xs');
+    el.classList.add('min-w-0', 'truncate', 'font-sans', 'text-sm', 'font-medium', '[[data-slot=code-block][data-size=sm]_&]:text-xs');
     el.setAttribute('data-slot', 'code-block-title');
   });
 
   Alpine.directive('h-code-block-actions', (el) => {
     el.classList.add(
-      'ms-auto',
       'flex',
+      'flex-1',
+      'justify-end',
       'shrink-0',
       'items-center',
       'gap-1',
-      '-my-1',
-      '-me-1.5',
       // Without a header the actions float over the top end corner and show on hover, on focus and on touch screens.
       // Opacity keeps the buttons in the tab order and in the accessibility tree.
       '[[data-slot=code-block]>&]:absolute',
@@ -167,7 +168,7 @@ export default function (Alpine) {
       'min-w-0',
       'shrink-0',
       'items-center',
-      'gap-2',
+      'gap-1.5',
       'border-t',
       '[[data-slot=code-block][data-variant=negative]>&]:border-negative',
       // The default toolbar's colors. The block does not clip, so the footer rounds its own corners.
@@ -176,9 +177,9 @@ export default function (Alpine) {
       'text-object-header-foreground',
       'rounded-b-[inherit]',
       'px-2',
-      'py-2',
-      '[[data-size=sm]>&]:px-2',
-      '[[data-size=sm]>&]:py-1'
+      'py-1',
+      'min-h-8.5',
+      '[[data-size=sm]>&]:px-2'
     );
     el.setAttribute('data-slot', 'code-block-footer');
   });

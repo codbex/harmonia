@@ -107,7 +107,8 @@ The copy button is an ordinary icon button. It copies the text without the line 
 ```html
 <div x-h-code-block x-data="{ copied: false }">
   <div x-h-code-block-header>
-    <span x-h-code-block-title><svg x-h-lucide role="presentation" data-lucide="terminal"></svg>backup.sh</span>
+    <svg x-h-lucide role="presentation" data-lucide="terminal"></svg>
+    <span x-h-code-block-title>backup.sh</span>
     <div x-h-code-block-actions>
       <button x-h-button x-h-code-block-copy="copied" x-h-tooltip-trigger data-variant="transparent" data-size="icon-sm" aria-label="Copy">
         <svg x-h-lucide role="presentation" data-lucide="copy" x-show="!copied"></svg>
@@ -268,6 +269,9 @@ A bound `max-height` caps the content and a footer button lifts it.
 
 ```html
 <div x-h-code-block data-size="sm">
+  <div x-h-code-block-header>
+    <span x-h-code-block-title>Tests</span>
+  </div>
   <pre x-h-code-block-content><code>Test Files  3 passed (3)
      Tests  41 passed (41)
   Duration  612ms</code></pre>
@@ -283,10 +287,8 @@ A bound `max-height` caps the content and a footer button lifts it.
 ```html
 <div x-h-code-block data-variant="negative">
   <div x-h-code-block-header>
-    <span x-h-code-block-title>
-      <svg x-h-lucide class="text-negative" role="presentation" data-lucide="circle-x"></svg>
-      <span>Build failed</span>
-    </span>
+    <svg x-h-lucide class="text-negative" role="presentation" data-lucide="circle-x"></svg>
+    <span x-h-code-block-title>Build failed</span>
   </div>
   <pre x-h-code-block-content><code>src/invoice/totals.js:43:52 - error TS2532: Object is possibly 'undefined'.
 
