@@ -11,7 +11,7 @@
   <body x-data="{ show: false, dialogOpen: false }" class="flex flex-col gap-8 bg-background p-4 text-foreground">
     <button id="toggle" x-h-button @click="show = !show">Toggle the conditional slots</button>
 
-    <div id="header-only" x-h-card class="w-96">
+    <div id="header-only" x-h-card>
       <div id="header-only-header" x-h-card-header>
         <div x-h-card-title>Conditional content</div>
       </div>
@@ -20,7 +20,7 @@
       </template>
     </div>
 
-    <div id="with-footer" x-h-card class="w-96">
+    <div id="with-footer" x-h-card>
       <div id="with-footer-header" x-h-card-header>
         <div x-h-card-title>Conditional content, fixed footer</div>
       </div>
@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <div id="conditional-header" x-h-card class="w-96">
+    <div id="conditional-header" x-h-card>
       <template x-if="show">
         <div x-h-card-header>
           <div x-h-card-title>Header behind an x-if</div>

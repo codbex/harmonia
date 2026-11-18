@@ -7,8 +7,9 @@
 }
 /* Only a row with something after the control needs an inset at the end. A row
    whose control is on its own would otherwise carry a strip that lights up but
-   cannot be clicked. */
-[data-slot="list-item"]:has(> [data-slot="list-item-button"] ~ *) {
+   cannot be clicked. The template Alpine leaves behind for an x-if or an x-for
+   draws nothing, so it is not something after the control. */
+[data-slot="list-item"]:has(> [data-slot="list-item-button"] ~ :not(template)) {
   @apply pe-2;
 }
 [data-slot="list-item"]:has(> [data-slot="list-item-button"]:hover),
