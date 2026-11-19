@@ -42,7 +42,7 @@ In the time editor:
 
 ## Accessibility
 
-The calendar is exposed as an ARIA date grid (see the [Inline Calendar](/components/calendar) accessibility notes). Its month and year are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. Each time segment is a `spinbutton` with its own label and `aria-valuemin` / `aria-valuemax` / `aria-valuenow` / `aria-valuetext`, so assistive technology announces it and its current value. The trigger advertises `aria-haspopup="dialog"` and its expanded state.
+The calendar is exposed as an ARIA date grid (see the [Inline Calendar](/components/calendar) accessibility notes). Its month and year are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. Each time segment is a `spinbutton` with its own label and `aria-valuemin` / `aria-valuemax` / `aria-valuenow` / `aria-valuetext`, so assistive technology announces it and its current value. The trigger advertises `aria-haspopup="dialog"` and its expanded state. The popup is a modal `dialog` that takes its accessible name from the trigger, so the trigger's label is what a screen reader announces when it opens. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
 
 ## API Reference
 

@@ -59,6 +59,7 @@ export default function (Alpine) {
       id: undefined,
       controls: `hmpc${uuidv4()}`,
       input: undefined,
+      trigger: undefined,
       state,
       inTable: modifiers.includes('table'),
     };
@@ -105,6 +106,7 @@ export default function (Alpine) {
     const { input } = picker._h_monthpicker;
     const dtf = createDateTimeFormatCache();
 
+    el.setAttribute('id', picker._h_monthpicker.controls);
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

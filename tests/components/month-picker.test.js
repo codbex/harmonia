@@ -168,6 +168,31 @@ describe('h-month-picker-popup', () => {
     expect(popup.classList.contains('hidden')).toBe(true);
   });
 
+  it('carries the id the trigger names in aria-controls', () => {
+    const el = createWrapper();
+    mountDirective(monthPickerPlugin, 'h-month-picker', el, { original: 'h-month-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose month');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-trigger', trigger, { original: 'h-month-picker-trigger' });
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  it('is named after its trigger while it is open', () => {
+    const el = createWrapper();
+    mountDirective(monthPickerPlugin, 'h-month-picker', el, { original: 'h-month-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose month');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-trigger', trigger, { original: 'h-month-picker-trigger' });
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    el._h_monthpicker.state.expanded = true;
+    expect(document.getElementById(popup.getAttribute('aria-labelledby'))).toBe(trigger);
+  });
+
   it('warns and returns early when not inside a month picker', () => {
     const orphan = document.createElement('div');
     document.body.appendChild(orphan);

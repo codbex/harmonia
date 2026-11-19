@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>picker dialog name fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ openerId: null, openerLabel: 'Choose date', popupLabel: null }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col gap-2">
+      <!-- One of each picker, its trigger named with aria-label. -->
+      <div id="date" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-date-picker-trigger aria-label="Choose date"></button>
+        <div x-h-date-picker-popup x-model="v"></div>
+      </div>
+
+      <div id="datetime" x-h-datetime-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-datetime-picker-trigger aria-label="Choose date and time"></button>
+        <div x-h-datetime-picker-popup x-model="v"></div>
+      </div>
+
+      <div id="month" x-h-month-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-month-picker-trigger aria-label="Choose month"></button>
+        <div x-h-month-picker-popup x-model="v"></div>
+      </div>
+
+      <div id="week" x-h-week-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-week-picker-trigger aria-label="Choose week"></button>
+        <div x-h-week-picker-popup x-model="v"></div>
+      </div>
+
+      <!-- A trigger named by another element. -->
+      <span id="delivery-label">Delivery date</span>
+      <div id="labelled" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-date-picker-trigger aria-labelledby="delivery-label"></button>
+        <div x-h-date-picker-popup x-model="v"></div>
+      </div>
+
+      <!-- A trigger whose id arrives and whose label changes after load. -->
+      <button id="rename-opener" @click="openerId = 'late-opener'; openerLabel = 'Pick a day'">Rename the opener</button>
+      <div id="bound" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-date-picker-trigger :id="openerId" :aria-label="openerLabel"></button>
+        <div x-h-date-picker-popup x-model="v"></div>
+      </div>
+
+      <!-- A popup the author named, and one whose name arrives after load. -->
+      <div id="own" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-date-picker-trigger aria-label="Choose date"></button>
+        <div x-h-date-picker-popup x-model="v" aria-label="Departure calendar"></div>
+      </div>
+
+      <button id="name-popup" @click="popupLabel = 'Trip dates'">Name the popup</button>
+      <div id="own-late" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" />
+        <button x-h-date-picker-trigger aria-label="Choose date"></button>
+        <div x-h-date-picker-popup x-model="v" :aria-label="popupLabel"></div>
+      </div>
+    </div>
+  </body>
+</html>

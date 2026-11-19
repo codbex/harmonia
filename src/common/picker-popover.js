@@ -1,13 +1,14 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
+import uuidv4 from '../utils/uuid';
 import { activeElement, focusTrap } from './focus-trap';
 import { Calendar, createSvg } from './icons';
 import { transitionClose } from './transition-close';
 
 // Shared trigger + popover mechanics for the date / date-time pickers. Each
 // picker keeps its own `_h_*` state object; these helpers are passed that object
-// (`pickerState`, with `state.expanded`, `controls`, `inTable`) and the wrapper
-// element (`anchor`) so they stay name-agnostic.
+// (`pickerState`, with `state.expanded`, `controls`, `inTable`, `trigger`) and
+// the wrapper element (`anchor`) so they stay name-agnostic.
 
 const triggerBaseClasses = [
   'cursor-pointer',
@@ -95,6 +96,10 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
   el.setAttribute('type', 'button');
   el.setAttribute('data-slot', slot);
 
+  // The popup names itself after the trigger, which it reaches through this registration and refers to by id.
+  if (!el.hasAttribute('id')) el.setAttribute('id', `hpt${uuidv4()}`);
+  pickerState.trigger = el;
+
   el.appendChild(
     createSvg({
       icon: icon || Calendar,
@@ -155,6 +160,7 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
     if (lockedObserver) lockedObserver.disconnect();
     el.removeEventListener('click', handler);
     removeDismiss(el, 'click', close);
+    if (pickerState.trigger === el) pickerState.trigger = undefined;
   });
 }
 
@@ -171,15 +177,21 @@ export function releasePickerTrap(el, trap) {
 /**
  * Wire up the popover container: shared classes, the show/hide + floating-ui
  * positioning effect (driven by `pickerState.state.expanded`), the focus trap
- * of the modal dialog it is, and the transition-end hide. `onOpen` runs after
- * the popover is shown (e.g. to move focus). The caller still sets role / aria
- * / data-slot and the content.
+ * of the modal dialog it is, and the transition-end hide. While it is open the
+ * dialog is named after `pickerState.trigger`, unless the author named the
+ * popup. `onOpen` runs after the popover is shown (e.g. to move focus). The
+ * caller still sets role / aria / data-slot and the content.
  */
 export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup, onOpen }) {
   el.classList.add(...popoverClasses);
 
   let autoUpdateCleanup;
   const trap = focusTrap(el);
+
+  // True while the popup carries a name written here.
+  // The name is taken back on close, so a closed popup holds only what the author
+  // wrote and every open can tell the two apart by a plain look at the attributes.
+  let named = false;
 
   function updatePosition() {
     computePosition(anchor, el, {
@@ -206,6 +218,15 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
       el.classList.remove('hidden', 'pointer-events-none');
       if (autoUpdateCleanup) autoUpdateCleanup();
       autoUpdateCleanup = autoUpdate(anchor, el, updatePosition);
+      // Read on every open, so an id or a label bound on the trigger or on the
+      // popup is followed. A reference is not followed through a second one,
+      // so a trigger named with aria-labelledby hands over its own reference.
+      const { trigger } = pickerState;
+      const ref = trigger && (trigger.getAttribute('aria-labelledby') || trigger.id);
+      if (ref && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) {
+        el.setAttribute('aria-labelledby', ref);
+        named = true;
+      }
       // Before onOpen moves focus in, so the trap remembers the opener.
       trap.trap();
       Alpine.nextTick(() => {
@@ -213,6 +234,10 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
       });
     } else {
       releasePickerTrap(el, trap);
+      if (named) {
+        el.removeAttribute('aria-labelledby');
+        named = false;
+      }
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.classList.add('hidden', 'scale-95', 'opacity-0');
         Object.assign(el.style, { left: '0px', top: '0px' });

@@ -74,6 +74,7 @@ export default function (Alpine) {
       id: undefined,
       controls: `hwpc${uuidv4()}`,
       input: undefined,
+      trigger: undefined,
       state,
       inTable: modifiers.includes('table'),
     };
@@ -123,6 +124,7 @@ export default function (Alpine) {
     const weekColumnLabel = el.getAttribute('data-week-column-label') || 'Week number';
     const displayRe = new RegExp(`^${escapeRegExp(weekLabel)}\\s+(\\d{1,2}),\\s*(\\d{4})$`, 'i');
 
+    el.setAttribute('id', picker._h_weekpicker.controls);
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

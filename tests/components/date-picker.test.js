@@ -202,6 +202,24 @@ describe('h-date-picker-trigger', () => {
     expect(triggerEl.getAttribute('aria-controls')).toBe('cal-1');
   });
 
+  it('is given an id, which the popup names itself by', () => {
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
+    expect(triggerEl.getAttribute('id')).toMatch(/^hpt/);
+  });
+
+  it('keeps an id of its own', () => {
+    triggerEl.setAttribute('id', 'open-calendar');
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
+    expect(triggerEl.getAttribute('id')).toBe('open-calendar');
+  });
+
+  it('registers on the picker and takes the registration back on cleanup', () => {
+    const { ctx } = mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
+    expect(wrapperEl._h_datepicker.trigger).toBe(triggerEl);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(wrapperEl._h_datepicker.trigger).toBeUndefined();
+  });
+
   it('sets aria-haspopup="dialog"', () => {
     mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
     expect(triggerEl.getAttribute('aria-haspopup')).toBe('dialog');
@@ -374,6 +392,99 @@ describe('h-date-picker-popup', () => {
     mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });
     expect(calEl.getAttribute('role')).toBe('dialog');
     expect(calEl.getAttribute('data-slot')).toBe('date-picker-calendar');
+  });
+
+  it('carries the id the trigger names in aria-controls', () => {
+    const el = createDatePickerEl();
+    mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', trigger, { original: 'h-date-picker-trigger' });
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', popup, { original: 'h-date-picker-popup', expression: '' });
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  it('replaces an id written on the popup, so the trigger still names it', () => {
+    const { wrapper, calEl } = createPopupSetup();
+    calEl.setAttribute('id', 'own');
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });
+    expect(calEl.getAttribute('id')).toBe(wrapper._h_datepicker.controls);
+  });
+
+  // The dialog's name comes from the shared picker popover helper
+  // (src/common/picker-popover.js), exercised here through its consumer with
+  // the real root, trigger and popup mounted together.
+  describe('dialog name', () => {
+    function mountPicker({ trigger: triggerAttrs = { 'aria-label': 'Choose date' }, popup: popupAttrs = {} } = {}) {
+      const el = createDatePickerEl();
+      mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+      const trigger = document.createElement('button');
+      for (const [name, value] of Object.entries(triggerAttrs)) trigger.setAttribute(name, value);
+      const popup = document.createElement('div');
+      for (const [name, value] of Object.entries(popupAttrs)) popup.setAttribute(name, value);
+      el.append(trigger, popup);
+      mountDirective(datepickerPlugin, 'h-date-picker-trigger', trigger, { original: 'h-date-picker-trigger' });
+      mountDirective(datepickerPlugin, 'h-date-picker-popup', popup, { original: 'h-date-picker-popup', expression: '' });
+      return { state: el._h_datepicker.state, trigger, popup };
+    }
+
+    it('is named after its trigger while it is open', () => {
+      const { state, trigger, popup } = mountPicker();
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = true;
+      expect(document.getElementById(popup.getAttribute('aria-labelledby'))).toBe(trigger);
+      state.expanded = false;
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('takes the reference of a trigger named with aria-labelledby, which is not followed through the trigger', () => {
+      const { state, popup } = mountPicker({ trigger: { 'aria-labelledby': 'delivery-label' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('delivery-label');
+    });
+
+    it('reads the trigger again on every open', () => {
+      const { state, trigger, popup } = mountPicker();
+      state.expanded = true;
+      state.expanded = false;
+      trigger.setAttribute('id', 'late-id');
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('late-id');
+    });
+
+    it('keeps an aria-label written on the popup', () => {
+      const { state, popup } = mountPicker({ popup: { 'aria-label': 'Departure calendar' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Departure calendar');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('keeps an aria-labelledby written on the popup, open and closed', () => {
+      const { state, popup } = mountPicker({ popup: { 'aria-labelledby': 'own-title' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('own-title');
+      state.expanded = false;
+      expect(popup.getAttribute('aria-labelledby')).toBe('own-title');
+    });
+
+    it('gives way to a label that reaches the popup after it was open once', () => {
+      const { state, popup } = mountPicker();
+      state.expanded = true;
+      state.expanded = false;
+      popup.setAttribute('aria-label', 'Trip dates');
+      state.expanded = true;
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('writes nothing when no trigger is registered', () => {
+      const { wrapper, calEl } = createPopupSetup();
+      wrapper._h_datepicker.state = createMockAlpine().reactive({ expanded: false });
+      mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });
+      wrapper._h_datepicker.state.expanded = true;
+      expect(calEl.hasAttribute('aria-labelledby')).toBe(false);
+    });
   });
 
   it('does not add shadow-input class', () => {

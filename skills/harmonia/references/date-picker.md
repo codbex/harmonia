@@ -157,7 +157,7 @@ In the month and year grids:
 
 ## Accessibility
 
-The calendar popup is a modal `dialog` holding the same ARIA date grid as the Inline Calendar, including its month and year toggle buttons and grids.
+The calendar popup is a modal `dialog` holding the same ARIA date grid as the Inline Calendar, including its month and year toggle buttons and grids. It takes its accessible name from the trigger, so the trigger's label is what a screen reader announces when the calendar opens. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
 
 ## Examples
 

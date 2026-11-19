@@ -59,6 +59,7 @@ export default function (Alpine) {
       id: undefined,
       controls: `hdtpc${uuidv4()}`,
       input: undefined,
+      trigger: undefined,
       state,
       inTable: modifiers.includes('table'),
     };
@@ -150,6 +151,7 @@ export default function (Alpine) {
     const { input } = picker._h_datetimepicker;
     const model = Object.prototype.hasOwnProperty.call(el, '_x_model') ? el._x_model : null;
 
+    el.setAttribute('id', picker._h_datetimepicker.controls);
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

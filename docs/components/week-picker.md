@@ -17,6 +17,10 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `Tab` / `Shift+Tab` - Moves between the month buttons and the weeks. Focus stays inside the open popup.
 - `Esc` - Closes the popup and returns focus to the control that opened it.
 
+## Accessibility
+
+The popup is a modal `dialog` that takes its accessible name from the trigger, so the trigger's label is what a screen reader announces when it opens. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+
 ## API Reference
 
 ### Component attribute(s)
