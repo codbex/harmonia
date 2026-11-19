@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import avatarPlugin from '../../src/components/avatar.js';
 import { mountDirective } from '../test-utils.js';
 
@@ -181,6 +181,94 @@ describe('h-avatar-image', () => {
     const orphan = document.createElement('img');
     document.body.appendChild(orphan);
     expect(() => mountDirective(avatarPlugin, 'h-avatar-image', orphan, { original: 'h-avatar-image' })).toThrow();
+  });
+
+  describe('loading', () => {
+    // happy-dom fetches no images and reports every image as complete, so the
+    // load state is driven by hand.
+    let complete, naturalHeight;
+
+    beforeEach(() => {
+      complete = false;
+      naturalHeight = 0;
+      Object.defineProperty(imgEl, 'complete', { configurable: true, get: () => complete });
+      Object.defineProperty(imgEl, 'naturalHeight', { configurable: true, get: () => naturalHeight });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function mount() {
+      return mountDirective(avatarPlugin, 'h-avatar-image', imgEl, { original: 'h-avatar-image' });
+    }
+
+    it('shows the fallback for an image that failed before the directive ran', () => {
+      complete = true;
+      mount();
+      expect(parentEl._h_avatar.fallback).toBe(true);
+      expect(imgEl.classList.contains('hidden')).toBe(true);
+    });
+
+    it('shows an image that loaded before the directive ran', () => {
+      complete = true;
+      naturalHeight = 16;
+      mount();
+      expect(parentEl._h_avatar.fallback).toBe(false);
+      expect(imgEl.classList.contains('hidden')).toBe(false);
+    });
+
+    // #183: each src change started a 10 ms poll without stopping the last one.
+    it('starts no timer while the src changes before the image settles', async () => {
+      vi.useFakeTimers();
+      mount();
+      imgEl.setAttribute('src', 'photo-a.png');
+      await Promise.resolve();
+      imgEl.setAttribute('src', 'photo-b.png');
+      await Promise.resolve();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('shows the image once it loads', () => {
+      parentEl._h_avatar.fallback = true;
+      mount();
+      complete = true;
+      naturalHeight = 16;
+      imgEl.dispatchEvent(new Event('load'));
+      expect(parentEl._h_avatar.fallback).toBe(false);
+      expect(imgEl.classList.contains('hidden')).toBe(false);
+    });
+
+    it('shows the fallback when the image fails', () => {
+      mount();
+      complete = true;
+      imgEl.dispatchEvent(new Event('error'));
+      expect(parentEl._h_avatar.fallback).toBe(true);
+      expect(imgEl.classList.contains('hidden')).toBe(true);
+    });
+
+    // An image without a src fires neither load nor error.
+    it('shows the fallback when the src is removed', async () => {
+      imgEl.setAttribute('src', 'photo.png');
+      complete = true;
+      naturalHeight = 16;
+      mount();
+      imgEl.removeAttribute('src');
+      await Promise.resolve();
+      expect(parentEl._h_avatar.fallback).toBe(true);
+      expect(imgEl.classList.contains('hidden')).toBe(true);
+    });
+
+    it('stops following the image on cleanup', async () => {
+      const { ctx } = mount();
+      ctx.cleanup.mock.calls[0][0]();
+      complete = true;
+      naturalHeight = 16;
+      imgEl.dispatchEvent(new Event('load'));
+      imgEl.removeAttribute('src');
+      await Promise.resolve();
+      expect(parentEl._h_avatar.fallback).toBe(false);
+    });
   });
 });
 
