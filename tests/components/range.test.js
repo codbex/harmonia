@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fieldsetPlugin from '../../src/components/fieldset.js';
+import labelPlugin from '../../src/components/label.js';
 import rangePlugin from '../../src/components/range.js';
 import { mountDirective } from '../test-utils.js';
 
@@ -510,6 +512,44 @@ describe('h-range', () => {
       key(handles[0], 'ArrowRight');
       expect(handles[0].getAttribute('aria-invalid')).toBe('false');
     });
+
+    it('takes back on a form reset the invalid mark a submit attempt left', async () => {
+      const form = document.createElement('form');
+      document.body.appendChild(form);
+      const { input, handles } = createRange({ 'data-value': '50' }, [], (el) => form.appendChild(el));
+      input.setCustomValidity('too high');
+      input.dispatchEvent(new Event('invalid'));
+      expect(handles[0].getAttribute('aria-invalid')).toBe('true');
+
+      // The values did not change, so the mark is all the reset has to restore.
+      form.dispatchEvent(new Event('reset'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(handles[0].hasAttribute('aria-invalid')).toBe(false);
+
+      // With a value to restore as well.
+      input.dispatchEvent(new Event('invalid'));
+      key(handles[0], 'ArrowRight');
+      expect(handles[0].getAttribute('aria-invalid')).toBe('true');
+      form.dispatchEvent(new Event('reset'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(handles[0].getAttribute('aria-valuenow')).toBe('50');
+      expect(handles[0].hasAttribute('aria-invalid')).toBe(false);
+      form.remove();
+    });
+
+    it('keeps a failing constraint marked through a form reset inside data-validate=immediate', async () => {
+      const form = document.createElement('form');
+      form.setAttribute('data-validate', 'immediate');
+      document.body.appendChild(form);
+      const { input, handles } = createRange({ 'data-value': '50' }, [], (el) => form.appendChild(el));
+      input.setCustomValidity('too high');
+      input.dispatchEvent(new Event('invalid'));
+
+      form.dispatchEvent(new Event('reset'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(handles[0].getAttribute('aria-invalid')).toBe('true');
+      form.remove();
+    });
   });
 
   describe('tooltips', () => {
@@ -531,6 +571,117 @@ describe('h-range', () => {
       expect(tooltip.classList.contains('hidden')).toBe(false);
       handles[0].dispatchEvent(new Event('blur'));
       expect(tooltip.classList.contains('hidden')).toBe(true);
+    });
+  });
+
+  describe('in a field', () => {
+    // A real field with its label, for the slider to join.
+    function field({ label = true } = {}) {
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      mountDirective(fieldsetPlugin, 'h-field', el);
+      let labelEl;
+      if (label) {
+        labelEl = document.createElement('label');
+        el.appendChild(labelEl);
+        mountDirective(labelPlugin, 'h-label', labelEl);
+      }
+      return { el, label: labelEl };
+    }
+    const inside = (parent) => (el) => parent.appendChild(el);
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('names the handle with the label of its field in place of the default', () => {
+      const { el: parent, label } = field();
+      const { handles } = createRange({}, [], inside(parent));
+      expect(label.id).toMatch(/^hfl/);
+      expect(handles[0].getAttribute('aria-labelledby')).toBe(label.id);
+      expect(handles[0].hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('keeps the name data-label gives the handle', () => {
+      const { el: parent } = field();
+      const { handles } = createRange({ 'data-label': 'Volume' }, [], inside(parent));
+      expect(handles[0].getAttribute('aria-label')).toBe('Volume');
+      expect(handles[0].hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('names the group of a dual slider and leaves the handles their own names', () => {
+      const { el: parent, label } = field();
+      const { el, handles } = createRange({}, ['dual'], inside(parent));
+      expect(el.getAttribute('aria-labelledby')).toBe(label.id);
+      expect(el.hasAttribute('aria-label')).toBe(false);
+      expect(handles.map((handle) => handle.getAttribute('aria-label'))).toEqual(['Minimum', 'Maximum']);
+      expect(handles.some((handle) => handle.hasAttribute('aria-labelledby'))).toBe(false);
+    });
+
+    it('keeps a name the author set on a dual slider', () => {
+      const { el: parent } = field();
+      const { el: labelled } = createRange({ 'aria-label': 'Price range' }, ['dual'], inside(parent));
+      expect(labelled.getAttribute('aria-label')).toBe('Price range');
+      expect(labelled.hasAttribute('aria-labelledby')).toBe(false);
+
+      const { el: referenced } = createRange({ 'aria-labelledby': 'heading-id' }, ['dual'], inside(parent));
+      expect(referenced.getAttribute('aria-labelledby')).toBe('heading-id');
+    });
+
+    it('takes a label that mounts later, and goes back to the default when it leaves', () => {
+      const { el: parent } = field({ label: false });
+      const { handles } = createRange({}, [], inside(parent));
+      expect(handles[0].getAttribute('aria-label')).toBe('Value');
+
+      const label = document.createElement('label');
+      parent.appendChild(label);
+      const { ctx } = mountDirective(labelPlugin, 'h-label', label);
+      expect(handles[0].getAttribute('aria-labelledby')).toBe(label.id);
+
+      ctx.cleanup.mock.calls[0][0]();
+      expect(handles[0].hasAttribute('aria-labelledby')).toBe(false);
+      expect(handles[0].getAttribute('aria-label')).toBe('Value');
+    });
+
+    it('names its handles as the elements a field describes', () => {
+      const { el: parent } = field();
+      const register = vi.spyOn(parent._h_field, 'register');
+      const { handles } = createRange({}, ['dual'], inside(parent));
+      const [, control] = register.mock.calls.find(([name]) => name === 'control');
+      expect(control.targets()).toEqual(handles);
+    });
+
+    it('leaves its field on cleanup', () => {
+      const { el: parent } = field();
+      const unregister = vi.spyOn(parent._h_field, 'unregister');
+      const { ctx } = createRange({}, [], inside(parent));
+      ctx.cleanup.mock.calls[0][0]();
+      expect(unregister.mock.calls.map(([name]) => name)).toEqual(['control']);
+    });
+  });
+
+  // The browser focuses the native input on a failed submit, and a label pointing at it does too.
+  describe('focus on the native input', () => {
+    const microtask = () => new Promise((resolve) => queueMicrotask(resolve));
+    const attached = (el) => document.body.appendChild(el);
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('moves to the first handle', async () => {
+      const { input, handles } = createRange({}, ['dual'], attached);
+      input.focus();
+      await microtask();
+      expect(document.activeElement).toBe(handles[0]);
+    });
+
+    it('stays put once the directive is cleaned up', async () => {
+      const { input, ctx } = createRange({}, [], attached);
+      ctx.cleanup.mock.calls[0][0]();
+      input.focus();
+      await microtask();
+      expect(document.activeElement).toBe(input);
     });
   });
 

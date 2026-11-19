@@ -243,14 +243,18 @@ test('a wheel that runs past the end of the dialog content leaves the page where
   await expect(page.locator('#long-overlay')).toBeVisible();
   await settle(page);
 
+  // Set rather than wheeled there: Firefox moves a scroller one page per wheel
+  // event at most, and keeps the wheels that follow on it for a while, so they
+  // would never reach the page whether it is held or not.
   const content = page.locator('#long-content');
-  await content.hover();
-  await page.mouse.wheel(0, 20000);
-  await settle(page);
-  const atBottom = await content.evaluate((el) => Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight);
+  const atBottom = await content.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop > 0 && Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight;
+  });
   expect(atBottom).toBe(true);
 
-  // A further gesture with the content at its end would otherwise go to the page.
+  // A gesture with the content at its end would otherwise go to the page.
+  await content.hover();
   await page.mouse.wheel(0, 600);
   await settle(page);
   expect(await scrollY(page)).toBe(0);

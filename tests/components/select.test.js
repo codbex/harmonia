@@ -13,6 +13,8 @@ vi.mock('../../src/common/input-size.js', () => ({
   sizeObserver: vi.fn().mockReturnValue({ disconnect: vi.fn() }),
 }));
 
+import fieldsetPlugin from '../../src/components/fieldset.js';
+import labelPlugin from '../../src/components/label.js';
 import selectPlugin from '../../src/components/select.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -52,7 +54,7 @@ describe('h-select', () => {
 });
 
 describe('h-select-input', () => {
-  function createSelectInputSetup({ field = false } = {}) {
+  function createSelectInputSetup({ field = false, label = field } = {}) {
     const container = document.createElement('div');
     const selectEl = document.createElement('div');
     selectEl._h_select = {
@@ -74,12 +76,13 @@ describe('h-select-input', () => {
     const input = document.createElement('input');
     input.type = 'text';
     selectEl.appendChild(input);
+    // The real field and label, so the select joins its field as it does in a page.
+    if (field) mountDirective(fieldsetPlugin, 'h-field', container);
     let fieldLabel;
-    if (field) {
-      container.setAttribute('data-slot', 'field');
+    if (label) {
       fieldLabel = document.createElement('label');
-      fieldLabel.setAttribute('data-slot', 'field-label');
       container.appendChild(fieldLabel);
+      mountDirective(labelPlugin, 'h-label', fieldLabel);
     }
     container.appendChild(selectEl);
     document.body.appendChild(container);
@@ -348,7 +351,7 @@ describe('h-select-input', () => {
       original: 'x-h-select-input',
       expression: '',
     });
-    expect(fieldLabel.getAttribute('id')).toMatch(/^hsil/);
+    expect(fieldLabel.getAttribute('id')).toMatch(/^hfl/);
     expect(selectEl._h_select.trigger.getAttribute('aria-labelledby')).toBe(fieldLabel.getAttribute('id'));
   });
 
@@ -360,6 +363,71 @@ describe('h-select-input', () => {
       expression: '',
     });
     expect(selectEl._h_select.trigger.getAttribute('aria-labelledby')).toBe('my-label');
+  });
+
+  it('takes a field label that mounts after it, and gives it up when the label leaves', () => {
+    const { container, input, selectEl } = createSelectInputSetup({ field: true, label: false });
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    const trigger = selectEl._h_select.trigger;
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+
+    const late = document.createElement('label');
+    container.appendChild(late);
+    const { ctx } = mountDirective(labelPlugin, 'h-label', late);
+    expect(trigger.getAttribute('aria-labelledby')).toBe(late.id);
+
+    ctx.cleanup.mock.calls[0][0]();
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it('takes no label and joins nothing outside a field', () => {
+    const { input, selectEl, fieldLabel } = createSelectInputSetup({ label: true });
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    expect(selectEl._h_select.trigger.hasAttribute('aria-labelledby')).toBe(false);
+    expect(fieldLabel.hasAttribute('id')).toBe(false);
+  });
+
+  it('names its trigger as the element a field describes', () => {
+    const { container, input, selectEl } = createSelectInputSetup({ field: true });
+    const register = vi.spyOn(container._h_field, 'register');
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    const [, control] = register.mock.calls.find(([name]) => name === 'control');
+    expect(control.targets()).toEqual([selectEl._h_select.trigger]);
+  });
+
+  // The browser focuses the input on a failed submit, and a label pointing at it does too.
+  it('hands focus that lands on the input over to the trigger', async () => {
+    const { input, selectEl } = createSelectInputSetup();
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    input.focus();
+    await flushMicrotasks();
+    expect(document.activeElement).toBe(selectEl._h_select.trigger);
+  });
+
+  it('leaves its field and stops handing focus over on cleanup', async () => {
+    const { container, input } = createSelectInputSetup({ field: true });
+    const unregister = vi.spyOn(container._h_field, 'unregister');
+    const { ctx } = mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    ctx.cleanup.mock.calls[0][0]();
+    expect(unregister.mock.calls.map(([name]) => name)).toEqual(['control']);
+    input.focus();
+    await flushMicrotasks();
+    expect(document.activeElement).toBe(input);
   });
 
   it('sets the trigger id from data-id and leaves the input id alone', () => {

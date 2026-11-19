@@ -26,6 +26,8 @@ In dual mode the two handles cannot cross, so `Home` on the upper handle stops a
 
 Every handle exposes `role="slider"` with `aria-valuemin` / `aria-valuemax` / `aria-valuenow` and `aria-orientation`. When `data-unit` is set, a matching `aria-valuetext` (e.g. "42%") is announced as well. In dual mode the element itself becomes a `role="group"` named "Range" by default, which you can override with your own `aria-label` or `aria-labelledby`, and the handles receive the `data-min-label` / `data-max-label` names. While the inner input is invalid (or carries `aria-invalid`), the handles are marked `aria-invalid` so the state is announced. Pointer dragging, track clicks, and full keyboard operation are all supported, and pressing the track moves the nearest handle.
 
+In an `x-h-field`, the field's `x-h-label` names the handle unless `data-label` is set, and in dual mode the group unless it carries an `aria-label` or `aria-labelledby`. The field's description and error are linked to every handle. A failed submit, and a click on a `<label for="...">` pointing at the `id` of the inner input, move focus to the first handle.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -84,7 +86,7 @@ By default this control shows native-constraint errors only after the user attem
 
 ### Default
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ volume: 40 }" class="flex items-center gap-4">
@@ -101,7 +103,7 @@ By default this control shows native-constraint errors only after the user attem
 
 The inner input holds both values as `low,high`.
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ price: [20, 80] }" class="flex items-center gap-4">
@@ -116,7 +118,7 @@ The inner input holds both values as `low,high`.
 
 ### Vertical
 
-<LiveExample data-class="flex items-start gap-8">
+<LiveExample data-class="flex items-start gap-8" data-exclude="generator">
 
 ```html
 <div x-h-range.vertical data-value="30" data-label="Balance" style="height: 10rem">
@@ -148,7 +150,7 @@ Set `data-tooltips="true"` for always-visible value tooltips, or `data-tooltips=
 
 ### Steps and bounds
 
-<LiveExample data-class="flex flex-col gap-4">
+<LiveExample data-class="flex flex-col gap-4" data-exclude="generator">
 
 ```html
 <div x-data="{ rating: 6 }" class="flex items-center gap-4">
@@ -196,6 +198,24 @@ Set the native `disabled` attribute on the inner input to disable the slider.
 ```html
 <div x-h-range data-value="40" data-label="Volume">
   <input type="text" name="volume" disabled />
+</div>
+```
+
+</LiveExample>
+
+### In a field
+
+The field's label names the handle, so `data-label` is not needed, and its description is read with it. The label's `for` points at the inner input, so a click on the label moves focus to the handle.
+
+<LiveExample data-exclude="generator">
+
+```html
+<div x-h-field>
+  <label x-h-label for="alert-volume">Alert volume</label>
+  <div x-h-range data-value="60">
+    <input type="text" id="alert-volume" name="alert-volume" />
+  </div>
+  <p x-h-field-description>Applies to every sound the app plays.</p>
 </div>
 ```
 

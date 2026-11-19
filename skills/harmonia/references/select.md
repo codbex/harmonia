@@ -124,6 +124,8 @@ The select follows the WAI-ARIA listbox pattern. The trigger is a button exposed
 
 The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see and everything you set on the input for naming and state is applied to the trigger for you. Give the select a name with `aria-label` or `aria-labelledby` on the `x-h-select-input` input, or place it in an `x-h-field` next to an `x-h-label`, which is picked up automatically. An explicit `aria-labelledby` wins over the field label. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger as well, so the select is announced as disabled, required or invalid.
 
+In an `x-h-field`, the field's description and error are linked to the trigger too. A failed submit, and a click on a `<label for="...">` pointing at the `id` of the native input, move focus to the trigger.
+
 Use `data-id` when you want to reference the trigger itself, for example from a `<label for="...">`, which additionally lets a click on the label open the list. Prefer `aria-labelledby` for the name, since it is honoured more consistently than a `<label>` pointing at a button.
 
 The search is its own `combobox`, named "Search" by default. Set an `aria-label` on the `x-h-select-search` element to name it something else.

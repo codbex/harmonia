@@ -10,7 +10,11 @@ Use fieldsets to logically group related inputs, such as multiple options within
 
 ## Behavior
 
-A field stacks its label above its control.
+A field holds at most one label, one description and one error. By default a field stacks its label above its control.
+
+A field can work on its own, with no fieldset, field group or form around it. Only the responsive orientation needs a field group, whose width it follows.
+
+A field error is shown only inside a field, and only while a control in that field is invalid (marked with `aria-invalid="true"`, or failing a native constraint at the moment the validation timing below sets). Anywhere else it stays hidden whatever it holds, so an error that belongs to no single control goes in a fieldset error.
 
 ## Directives
 
@@ -24,6 +28,7 @@ These directives make up one component. Arrange them as the Examples show:
 - `x-h-field-title`
 - `x-h-field-description`
 - `x-h-field-error`
+- `x-h-fieldset-error`
 
 ## API
 
@@ -90,6 +95,13 @@ This affects only native constraint validation (`:invalid`). Setting `aria-inval
 | `field-title`       | `x-h-field-title` (deprecated) |
 | `field-description` | `x-h-field-description`        |
 | `field-error`       | `x-h-field-error`              |
+| `fieldset-error`    | `x-h-fieldset-error`           |
+
+## Accessibility
+
+A field links its shown description and error to its control through `aria-describedby`, so screen readers read them with the label, and keeps any other ids the attribute holds. A description hidden while the error shows drops out of it. The control is the one the field's label points to with `for`. A Select, a One-Time Password Input and a Range need no `for`: the field links them on its own, and its label names them unless they carry a name of their own.
+
+A field error is not announced when it appears. When a submit attempt fails a native constraint, the browser moves focus to the first invalid control and its error is read with it. A fieldset error takes `role="alert"` unless it has a role of its own, so screen readers announce it when it appears.
 
 ## Examples
 
@@ -237,7 +249,7 @@ When you type something in the input below, it will no longer be invalid and the
 
 ### Field with description and error message
 
-When you type something in the input below, the error message will dissapear and the description will be shown.
+When you type something in the input below, the error message will disappear and the description will be shown.
 
 ```html
 <form>
@@ -247,8 +259,43 @@ When you type something in the input below, the error message will dissapear and
         <label x-h-label for="descError">Word</label>
         <input x-h-input id="descError" placeholder="Something" required />
         <p x-h-field-error>Must not be empty!</p>
-        <p x-h-field-description data-hide-on-error="true">This filed holds random text.</p>
+        <p x-h-field-description data-hide-on-error="true">This field holds random text.</p>
       </div>
+    </div>
+  </fieldset>
+</form>
+```
+
+### Error about several fields
+
+A fieldset error carries a message about several fields or the whole form, such as a check across two fields or an answer from the server. It is always shown, so add and remove it with `x-if`. Point the controls it is about at it with `aria-describedby`, so screen readers read it with each of them. Lower the minimum below the maximum and the error disappears.
+
+```html
+<form
+  x-data="{
+    min: 80,
+    max: 40,
+    get reversed() {
+      return typeof this.min === 'number' && typeof this.max === 'number' && this.min > this.max;
+    },
+  }"
+>
+  <fieldset x-h-fieldset>
+    <legend x-h-legend>Price range</legend>
+    <div x-h-field-group>
+      <div class="grid grid-cols-2 gap-4">
+        <div x-h-field>
+          <label x-h-label for="priceMin">Minimum</label>
+          <input x-h-input type="number" id="priceMin" x-model.number="min" :aria-invalid="reversed" aria-describedby="priceRangeError" />
+        </div>
+        <div x-h-field>
+          <label x-h-label for="priceMax">Maximum</label>
+          <input x-h-input type="number" id="priceMax" x-model.number="max" :aria-invalid="reversed" aria-describedby="priceRangeError" />
+        </div>
+      </div>
+      <template x-if="reversed">
+        <p x-h-fieldset-error id="priceRangeError">The minimum price must not be higher than the maximum.</p>
+      </template>
     </div>
   </fieldset>
 </form>
@@ -256,7 +303,7 @@ When you type something in the input below, the error message will dissapear and
 
 ### Responsive field
 
-`data-orientation="responsive"` switches the field from stacked to side by side once the field group is wide enough. _You may need to resize the window to see it switching between horizintal and vertical._
+`data-orientation="responsive"` switches the field from stacked to side by side once the field group is wide enough. _You may need to resize the window to see it switching between horizontal and vertical._
 
 ```html
 <form>

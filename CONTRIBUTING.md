@@ -346,6 +346,8 @@ Write an end-to-end test only for what a unit test cannot see - real Alpine init
 
 Locate Harmonia elements by their `data-slot`, scoped to an id in the fixture, rather than by class names or DOM position.
 
+To test what happens at the end of a scrolling area, set its `scrollTop` and then send one wheel. Firefox scrolls at most one page per wheel event and keeps the wheels that follow on the same area, so one large wheel does not reach the end and a second wheel does not move on to the page.
+
 Locally the suite runs on Chromium. CI adds Firefox and WebKit. You can try all three locally with `CI=1 npx playwright test`, but the results are only really dependable inside the CI containers. WebKit in particular usually fails on an up-to-date machine, because Playwright's bundled WebKit build is not compatible with the newer system libraries shipped with most Linux distributions. A WebKit failure on your own machine is therefore not, by itself, evidence of a bug.
 
 ## Legal

@@ -1,5 +1,7 @@
 import { findAncestorState } from '../common/ancestor';
+import { activeElement } from '../common/focus-trap';
 import { disabledControlClasses, disabledInputClasses, invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
+import { handFocus, joinField, nameByLabel } from '../common/stand-in';
 import { isPrintableCharacter } from '../common/typeahead';
 
 const CHARSETS = {
@@ -52,12 +54,36 @@ export default function (Alpine) {
       return cells.map((cell) => normalizeChar(cell.value));
     }
 
+    // One tab stop for the whole code. While focus is inside, the stop is the
+    // focused cell, so Tab and Shift+Tab leave the control. Otherwise it is the
+    // cell where typing continues, the first empty one, or the last when the
+    // code is complete.
+    let inside = false;
+    // The cell that took focus when focus last came into the code from outside.
+    // Moving between cells does not change it.
+    let entered;
+    function entryIndex() {
+      const next = readChars().indexOf('');
+      return next === -1 ? cells.length - 1 : next;
+    }
+    function moveStop(target) {
+      for (const cell of cells) cell.setAttribute('tabindex', cell === target ? '0' : '-1');
+    }
+
     function writeChars(chars) {
+      // The cells show the value the input carries and nothing else, so the
+      // characters after a removed one move up and no gap is left.
+      const shown = chars.filter(Boolean);
       cells.forEach((cell, index) => {
-        const char = chars[index] || '';
+        const char = shown[index] || '';
         cell.value = char;
         cell.setAttribute('data-filled', char ? 'true' : 'false');
       });
+      // Focus stays within reach when the code shrinks under it, and on a
+      // selected character, since one may just have moved into its cell.
+      const focused = inside ? cells.indexOf(activeElement()) : -1;
+      if (focused === -1) moveStop(cells[entryIndex()]);
+      else focusCell(focused);
     }
 
     function charsFromString(raw) {
@@ -76,9 +102,13 @@ export default function (Alpine) {
     el.classList.add('relative', 'flex', 'items-center', 'gap-2', ...disabledInputClasses);
     el.setAttribute('data-slot', 'otp');
     el.setAttribute('role', 'group');
-    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
-      el.setAttribute('aria-label', 'One-time password');
+    // A name the author set stays. Otherwise the label of the field around the
+    // control names the group, and without one a default does.
+    const authorNamed = el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby');
+    function applyName(labelId) {
+      if (!authorNamed) nameByLabel(el, labelId, 'One-time password');
     }
+    applyName();
 
     // The input stays validatable but invisible. "display:none" would stop the
     // browser from focusing it on a failed submit.
@@ -97,9 +127,12 @@ export default function (Alpine) {
     // focusable cells carry it. An explicit aria-invalid on the input is owned
     // by the consumer and wins over tracked native validity.
     let nativeInvalid = false;
+    // What the cells last showed, which decides how many of them a field describes.
+    let shownInvalid = false;
     function renderInvalid() {
       const explicit = input.getAttribute('aria-invalid');
       const invalid = explicit != null ? explicit : nativeInvalid ? 'true' : null;
+      shownInvalid = invalid === 'true';
       for (const cell of cells) {
         if (invalid == null) cell.removeAttribute('aria-invalid');
         else cell.setAttribute('aria-invalid', invalid);
@@ -119,9 +152,10 @@ export default function (Alpine) {
     };
     input.addEventListener('invalid', onInvalid);
 
+    // Focus never passes the first empty cell, so a code is filled in order.
     function focusCell(index) {
       if (!cells.length) return;
-      const clamped = Math.min(cells.length - 1, Math.max(0, index));
+      const clamped = Math.min(entryIndex(), Math.max(0, index));
       const cell = cells[clamped];
       cell.focus({ preventScroll: true });
       // Select so the next character overwrites rather than appends.
@@ -171,8 +205,7 @@ export default function (Alpine) {
       if (index === start) return;
       if (commit(chars)) dispatch('change');
       // Land on the first still-empty cell, or the last cell when full.
-      const next = chars.indexOf('');
-      focusCell(next === -1 ? cells.length - 1 : next);
+      focusCell(entryIndex());
       maybeComplete(chars);
     }
 
@@ -210,6 +243,7 @@ export default function (Alpine) {
         cell.setAttribute('autocomplete', index === 0 ? 'one-time-code' : 'off');
         cell.setAttribute('aria-label', cellLabelTemplate.replace('{index}', String(index + 1)).replace('{length}', String(cells.length)));
       });
+      if (!inside) moveStop(cells[entryIndex()]);
     }
 
     el._h_otp = {
@@ -236,9 +270,54 @@ export default function (Alpine) {
       unregister(cell) {
         const index = cells.indexOf(cell);
         if (index !== -1) cells.splice(index, 1);
+        // The tab stop left with its cell, and so did focus if it was there.
+        if (cell.getAttribute('tabindex') === '0') {
+          inside = false;
+          moveStop(cells[entryIndex()]);
+        }
+      },
+      // Focus arrived on a cell. One past the first empty cell hands it back,
+      // whatever brought it there (a click, a tap, a script, assistive technology).
+      enter(cell) {
+        if (cells.indexOf(cell) > entryIndex()) {
+          focusCell(entryIndex());
+          return false;
+        }
+        if (!inside) entered = cell;
+        inside = true;
+        moveStop(cell);
+        return true;
       },
       applyState,
     };
+
+    const onFocusOut = (event) => {
+      if (el.contains(event.relatedTarget)) return;
+      inside = false;
+      moveStop(cells[entryIndex()]);
+    };
+    el.addEventListener('focusout', onFocusOut);
+
+    // Tells a field which cells to link its description and error to.
+    //
+    // A screen reader reads a linked description when focus lands on the cell.
+    // Linked to every cell, it would be read again after each typed character,
+    // so only one cell is linked, the first one focus lands on:
+    // - Focus is inside the code (the `entered` cell).
+    // - Focus is outside, or the `entered` cell was removed (the cell where
+    //   typing continues, which is where Tab lands). A click on another cell
+    //   makes that cell `entered`, and the field links it as focus arrives.
+    //
+    // While the code is invalid, every cell is linked, so the error is read on whichever cell has focus.
+    const leaveField = joinField(Alpine, el, {
+      targets: () => {
+        if (shownInvalid) return [...cells];
+        const cell = inside && cells.indexOf(entered) !== -1 ? entered : cells[entryIndex()];
+        return cell ? [cell] : [];
+      },
+      named: applyName,
+    });
+    const releaseFocus = handFocus(input, () => cells[entryIndex()]);
 
     // Groups have not initialised yet, so the initial value can only be spread
     // across the cells once they have registered.
@@ -289,10 +368,18 @@ export default function (Alpine) {
       clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         const chars = charsFromString(input.defaultValue);
-        if (chars.join('') === readChars().join('')) return;
-        commit(chars);
-        dispatch('change');
+        if (chars.join('') === readChars().join('')) {
+          // The browser empties the cells itself, since they are fields of the
+          // form too. Their state, the tab stop and focus still have to follow.
+          writeChars(chars);
+        } else {
+          commit(chars);
+          dispatch('change');
+        }
         maybeComplete(chars);
+        // A reset takes back what a submit attempt marked, as it does for a native control.
+        nativeInvalid = false;
+        syncValidity();
       });
     };
     if (formEl) formEl.addEventListener('reset', onFormReset);
@@ -304,6 +391,9 @@ export default function (Alpine) {
       clearTimeout(resetTimer);
       if (formEl) formEl.removeEventListener('reset', onFormReset);
       input.removeEventListener('invalid', onInvalid);
+      el.removeEventListener('focusout', onFocusOut);
+      leaveField();
+      releaseFocus();
     });
   });
 
@@ -347,6 +437,8 @@ export default function (Alpine) {
       cell.setAttribute('autocapitalize', 'off');
       cell.setAttribute('spellcheck', 'false');
       cell.setAttribute('data-filled', 'false');
+      // The root moves the one tab stop of the code between the cells.
+      cell.setAttribute('tabindex', '-1');
       cell.classList.add(
         'h-full',
         'rounded-none',
@@ -419,12 +511,16 @@ export default function (Alpine) {
     const listeners = [];
     owned.forEach((cell) => {
       const onKeyDown = (event) => {
-        if (otp.isDisabled() || otp.isReadonly()) return;
+        if (otp.isDisabled()) return;
+        // A read-only code is still walked with the keyboard, since its cells share one tab stop.
+        // Only the keys that edit it are refused.
+        const readonly = otp.isReadonly();
         const index = indexOf(cell);
         const rtl = getComputedStyle(el).direction === 'rtl';
 
         switch (event.key) {
           case 'Backspace':
+            if (readonly) return;
             event.preventDefault();
             if (otp.readChars()[index]) {
               otp.setCharAt(index, '');
@@ -434,6 +530,7 @@ export default function (Alpine) {
             }
             return;
           case 'Delete':
+            if (readonly) return;
             event.preventDefault();
             if (otp.readChars()[index]) otp.setCharAt(index, '');
             return;
@@ -463,6 +560,7 @@ export default function (Alpine) {
             break;
         }
 
+        if (readonly) return;
         // Let shortcuts (paste, select all), Tab, Enter and IME keys through.
         if (event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.isComposing || composing) return;
@@ -491,7 +589,7 @@ export default function (Alpine) {
       };
 
       const onFocus = () => {
-        cell.select();
+        if (otp.enter(cell)) cell.select();
       };
 
       const onCompositionStart = () => {

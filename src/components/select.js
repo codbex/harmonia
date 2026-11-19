@@ -3,6 +3,7 @@ import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
 import { findModelAttribute } from '../common/model';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
+import { handFocus, joinField } from '../common/stand-in';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -107,13 +108,6 @@ export default function (Alpine) {
     }
 
     const select = findAncestorState(Alpine, el, '_h_select');
-    const label = (() => {
-      const field = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'field');
-      if (field) {
-        return field.querySelector('[data-slot=field-label]');
-      }
-      return;
-    })();
 
     if (!select) {
       throw new Error(`${original} must be inside a select element`);
@@ -259,25 +253,19 @@ export default function (Alpine) {
       renderInvalid();
     }
 
-    let labelObserver;
-
-    if (label) {
-      if (!label.hasAttribute('id')) {
-        label.setAttribute('id', `hsil${uuidv4()}`);
-      }
-      select._h_select.fieldLabelId = label.getAttribute('id');
-
-      labelObserver = new MutationObserver(() => {
-        select._h_select.fieldLabelId = label.getAttribute('id');
-        applyLabel();
-      });
-
-      labelObserver.observe(label, { attributes: true, attributeFilter: ['id'] });
-    }
-
     applyLabel();
     applyId();
     applyState();
+
+    // In a field, the field's label names the trigger and its description and error are linked to it.
+    const leaveField = joinField(Alpine, el, {
+      targets: () => [fakeTrigger],
+      named(id) {
+        select._h_select.fieldLabelId = id;
+        applyLabel();
+      },
+    });
+    const releaseFocus = handFocus(el, () => fakeTrigger);
 
     function getPlaceholder() {
       if (!select._h_select.label.length) {
@@ -537,9 +525,8 @@ export default function (Alpine) {
       el.removeEventListener('invalid', onInvalid);
       form?.removeEventListener('reset', onReset);
       observer.disconnect();
-      if (labelObserver) {
-        labelObserver.disconnect();
-      }
+      leaveField();
+      releaseFocus();
     });
   });
 
