@@ -73,5 +73,8 @@
       <div id="range" x-h-slot-picker="range" style="height: 12rem" @range-change="range.slots = [{ date: $event.detail.from, start: '09:00', end: '09:30', description: 'Loaded ' + $event.detail.from }]"></div>
       <button id="range-go" x-h-button @click="range.date = '2025-06-22'">Go to 22 June</button>
     </div>
+    <div x-data="{ stacked: { date: '2025-06-15', days: 3, slots: [{ date: '2025-06-15', start: '09:00', end: '09:30' }, { date: '2025-06-16', start: '10:00', end: '10:30' }] } }">
+      <div id="stacked" x-h-slot-picker.responsive="stacked" style="height: 30rem"></div>
+    </div>
   </body>
 </html>

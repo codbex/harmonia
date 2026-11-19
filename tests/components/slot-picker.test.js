@@ -991,6 +991,8 @@ describe('h-slot-picker', () => {
       expect(grid.style.gridTemplateColumns).toBe('repeat(5,minmax(min-content,1fr))');
       expect(grid.classList.contains('min-w-min')).toBe(true);
       expect(grid.classList.contains('divide-x')).toBe(true);
+      // The grid is at least as tall as the scroll area, so the columns reach the bottom of a tall picker.
+      expect(grid.classList.contains('min-h-full')).toBe(true);
       expect(el.querySelector('[data-slot="slot-picker-header"]').classList.contains('whitespace-nowrap')).toBe(true);
       expect(grid.firstElementChild.children[1].classList.contains('contain-inline-size')).toBe(true);
       // No single-column collapse, no md: breakpoint switches.
@@ -1008,6 +1010,9 @@ describe('h-slot-picker', () => {
       expect(grid.classList.contains('divide-y')).toBe(true);
       expect(grid.classList.contains('md:divide-y-0')).toBe(true);
       expect(grid.classList.contains('md:divide-x')).toBe(true);
+      // Full height only side by side. Stacked days keep their own height.
+      expect(grid.classList.contains('md:min-h-full')).toBe(true);
+      expect(grid.classList.contains('min-h-full')).toBe(false);
       // The default layout's content-sized columns stay out of it.
       expect(grid.style.gridTemplateColumns).toBe('');
       expect(grid.classList.contains('min-w-min')).toBe(false);

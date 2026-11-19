@@ -987,13 +987,15 @@ export default function (Alpine) {
       if (responsive) {
         // Opt-in: collapse to a single stacked column below md, then dayCount
         // columns at md and up (md: switches the dividers from horizontal to vertical).
-        dayGrid.classList.add('grid', 'grid-cols-1', `md:grid-cols-${dayCount}`, 'divide-y', 'md:divide-y-0', 'md:divide-x');
+        // Only the side-by-side columns fill the scroll area, stretched stacked days would each end in blank space.
+        dayGrid.classList.add('grid', 'grid-cols-1', `md:grid-cols-${dayCount}`, 'divide-y', 'md:divide-y-0', 'md:divide-x', 'md:min-h-full');
       } else {
         // Default: never collapse. Always dayCount columns with vertical dividers.
         // In a narrow container the columns shrink to their day header's width,
         // then the scroll body scrolls sideways. `min-w-min` grows the grid's box
         // with its columns, so resolveDayColumn's clamp still reaches every day.
-        dayGrid.classList.add('grid', 'divide-x', 'min-w-min');
+        // `min-h-full` stretches the columns and their dividers to the bottom of a picker taller than its slots.
+        dayGrid.classList.add('grid', 'divide-x', 'min-w-min', 'min-h-full');
         dayGrid.style.gridTemplateColumns = `repeat(${dayCount},minmax(min-content,1fr))`;
       }
 

@@ -153,6 +153,46 @@ test('the day grid is a tab stop that scrolls with the keyboard while it overflo
   await expect(grid).not.toHaveAttribute('tabindex');
 });
 
+// The scroll area's height against the bottom of its grid and of every day column.
+const gridLayout = (page, id) =>
+  page.locator(`${id} [data-slot="slot-picker-day-grid"]`).evaluate((area) => {
+    const bottom = (el) => el.getBoundingClientRect().bottom;
+    return {
+      areaBottom: bottom(area),
+      gridBottom: bottom(area.firstElementChild),
+      columnBottoms: [...area.firstElementChild.children].map(bottom),
+      overflow: area.scrollHeight - area.clientHeight,
+      tabindex: area.getAttribute('tabindex'),
+    };
+  });
+
+test('the day columns reach the bottom of a picker taller than its slots and scroll when it is shorter', async ({ page }) => {
+  const tall = await gridLayout(page, '#picker');
+  expect(tall.columnBottoms).toHaveLength(3);
+  for (const columnBottom of tall.columnBottoms) expect(Math.abs(columnBottom - tall.areaBottom)).toBeLessThan(0.5);
+  expect(tall.overflow).toBe(0);
+  expect(tall.tabindex).toBeNull();
+  await page.locator('#picker').evaluate((el) => (el.style.height = '8rem'));
+  await expect(page.locator('#picker [data-slot="slot-picker-day-grid"]')).toHaveAttribute('tabindex', '0');
+  const short = await gridLayout(page, '#picker');
+  expect(short.overflow).toBeGreaterThan(0);
+  for (const columnBottom of short.columnBottoms) expect(columnBottom).toBeGreaterThan(short.areaBottom);
+});
+
+test('a responsive picker fills its height side by side and keeps stacked days at their own height', async ({ page }) => {
+  const wide = await gridLayout(page, '#stacked');
+  for (const columnBottom of wide.columnBottoms) expect(Math.abs(columnBottom - wide.areaBottom)).toBeLessThan(0.5);
+  // Below md the three days stack and end well above the bottom of the 30rem picker.
+  await page.setViewportSize({ width: 600, height: 720 });
+  await expect
+    .poll(async () => {
+      const stacked = await gridLayout(page, '#stacked');
+      return stacked.areaBottom - stacked.gridBottom;
+    })
+    .toBeGreaterThan(50);
+  expect((await gridLayout(page, '#stacked')).overflow).toBe(0);
+});
+
 test('the day grid is named by the visible range', async ({ page }) => {
   const grid = page.locator('#picker [data-slot="slot-picker-day-grid"]');
   const title = page.locator('#picker [data-slot="slot-picker-title"]');
