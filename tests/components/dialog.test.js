@@ -838,6 +838,14 @@ describe('h-dialog-footer', () => {
     expect(el.classList.contains('[[data-slot=dialog-header]~&:not([data-slot=dialog-content]~*)]:pt-4')).toBe(false);
   });
 
+  // Only the row wraps: the stacked column below sm has nothing to wrap into.
+  it('wraps its actions where it is a row', () => {
+    mountDirective(dialogPlugin, 'h-dialog-footer', el);
+    expect(el.classList.contains('sm:flex-row')).toBe(true);
+    expect(el.classList.contains('sm:flex-wrap')).toBe(true);
+    expect(el.classList.contains('flex-wrap')).toBe(false);
+  });
+
   it('sets data-slot="dialog-footer"', () => {
     mountDirective(dialogPlugin, 'h-dialog-footer', el);
     expect(el.getAttribute('data-slot')).toBe('dialog-footer');

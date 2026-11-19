@@ -178,6 +178,36 @@ test('a bordered footer keeps its own padding in a dialog with no content slot',
   expect(await style(page, 'plain-footer', 'paddingTop')).toBe('16px');
 });
 
+// The row and its wrapping are plain CSS, resolved against real button widths.
+test('footer actions that do not fit in one row wrap inside the dialog', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#wide-opener').click();
+  await expect(page.locator('#wide-overlay')).toBeVisible();
+  await settle(page);
+
+  const footer = await page.locator('#wide-footer').boundingBox();
+  const buttons = await page.locator('#wide-footer > button').evaluateAll((els) =>
+    els.map((el) => {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top };
+    })
+  );
+  const [first, second, last] = buttons;
+
+  // Or a row that fits would prove nothing.
+  expect(last.top).toBeGreaterThan(first.top);
+  expect(second.top).toBe(first.top);
+
+  // Before the fix the first button started past the dialog's start edge.
+  for (const button of buttons) {
+    expect(button.left).toBeGreaterThanOrEqual(footer.x);
+    expect(button.right).toBeLessThanOrEqual(footer.x + footer.width);
+  }
+
+  // Each row keeps the end alignment of the single row.
+  expect(last.right).toBeCloseTo(second.right, 1);
+});
+
 test('the page behind an open dialog does not scroll', async ({ page }) => {
   await gotoFixture(page, 'dialog');
   // Or a scroll that stayed put would prove nothing.

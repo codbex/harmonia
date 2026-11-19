@@ -176,7 +176,19 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-dialog-footer', (el) => {
-    el.classList.add('flex', 'flex-col-reverse', 'gap-2', 'px-4', 'pb-4', '[[data-slot=dialog-header]~&:not([data-slot=dialog-content]~*,.border-t)]:pt-4', '[.border-t]:pt-2', '[.border-t]:pb-2', 'sm:flex-row', 'sm:justify-end');
+    el.classList.add(
+      'flex',
+      'flex-col-reverse',
+      'gap-2',
+      'px-4',
+      'pb-4',
+      '[[data-slot=dialog-header]~&:not([data-slot=dialog-content]~*,.border-t)]:pt-4',
+      '[.border-t]:pt-2',
+      '[.border-t]:pb-2',
+      'sm:flex-row',
+      'sm:flex-wrap',
+      'sm:justify-end'
+    );
     el.setAttribute('data-slot', 'dialog-footer');
   });
 }

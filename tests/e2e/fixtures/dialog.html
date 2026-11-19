@@ -151,6 +151,27 @@
       </div>
     </div>
 
+    <div x-data="{ showWide: false }" @keydown.escape.window="showWide = false">
+      <button id="wide-opener" x-h-button @click="showWide = !showWide">Show wide</button>
+
+      <div id="wide-overlay" x-h-dialog-overlay :data-open="showWide">
+        <div x-h-dialog>
+          <div x-h-dialog-header class="border-b">
+            <h2 x-h-dialog-title>New support request</h2>
+          </div>
+          <div x-h-dialog-content>
+            <p>The customer asks about a delayed delivery.</p>
+          </div>
+          <!-- Three actions wider than the dialog together, so they cannot share a row. -->
+          <div id="wide-footer" x-h-dialog-footer class="border-t">
+            <button x-h-button data-variant="outline" @click="showWide = false">Decline the request</button>
+            <button x-h-button data-variant="outline" @click="showWide = false">Ask for more details</button>
+            <button x-h-button data-variant="primary" @click="showWide = false">Accept and start the chat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

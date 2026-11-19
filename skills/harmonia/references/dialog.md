@@ -14,6 +14,8 @@ A dialog is a centered window that never grows past the viewport, in width or in
 
 Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. A body taller than the screen scrolls the same way, as the dialog is capped to the viewport rather than growing with its content. Without `x-h-dialog-content` the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen.
 
+The footer stacks its actions on a narrow screen and lines them up in a row at its end on a wider one, where actions that do not fit in one row wrap onto the next.
+
 While a dialog is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the dialog's own scrolling content leaves the page where it was, and scrolling returns once the dialog has closed.
 
 ## Directives
