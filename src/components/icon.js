@@ -28,30 +28,36 @@ export default function (Alpine) {
       requestId++;
       if (el.hasAttribute('data-link')) {
         const id = requestId;
-        fetch(el.getAttribute('data-link'))
+        const url = el.getAttribute('data-link');
+        fetch(url)
           .then((response) => {
             if (response.status === 200) return response.text();
-            throw response;
+            console.error(`${original}: could not load "${url}" (HTTP ${response.status})`);
           })
-          .then((content) => {
-            if (id !== requestId) return;
-            const parser = new DOMParser();
-            const svg = parser.parseFromString(content, 'image/svg+xml');
-            clearContent();
-            for (let a = 0; a < svg.firstElementChild.attributes.length; a++) {
-              const { name, value } = svg.firstElementChild.attributes[a];
-              if (name === 'class') {
-                const added = value.split(/\s+/).filter((token) => token !== '' && !el.classList.contains(token));
-                el.classList.add(...added);
-                linkClasses = added;
-              } else {
-                el.setAttribute(name, value);
+          .then(
+            (content) => {
+              if (content === undefined || id !== requestId) return;
+              const parser = new DOMParser();
+              const svg = parser.parseFromString(content, 'image/svg+xml');
+              clearContent();
+              for (let a = 0; a < svg.firstElementChild.attributes.length; a++) {
+                const { name, value } = svg.firstElementChild.attributes[a];
+                if (name === 'class') {
+                  const added = value.split(/\s+/).filter((token) => token !== '' && !el.classList.contains(token));
+                  el.classList.add(...added);
+                  linkClasses = added;
+                } else {
+                  el.setAttribute(name, value);
+                }
               }
-            }
-            el.append(...svg.firstElementChild.children);
-          })
-          .catch((response) => {
-            console.error(response);
+              el.append(...svg.firstElementChild.children);
+            },
+            // Leaving, reloading or stopping the page cuts a pending load short with the same error
+            // as a network failure, so neither is reported. The browser shows the failed request itself.
+            () => {}
+          )
+          .catch((error) => {
+            console.error(error);
           });
       } else if (el.hasAttribute('data-icon')) {
         clearContent();

@@ -45,10 +45,10 @@ The directive executes before any binding. Scripts in the fragment are ignored u
 
 ### Events
 
-| Event             | Bubbles | Detail                   | Description                                                                                                                                                                                                                                           |
-| ----------------- | ------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fragment:loaded` | No      | `{ url }`                | Dispatched on the element after the fragment is inserted into the DOM and Alpine has initialized the new tree.                                                                                                                                        |
-| `fragment:error`  | No      | `{ url, status, error }` | Dispatched on the element when the response has a non-200 HTTP status code, when the script inside the fragment fails to execute or when the script link inisde the fragment does not resolve. `status` is can be `undefined` for the last two cases. |
+| Event             | Bubbles | Detail                   | Description                                                                                                                                                                                                                                                                                                              |
+| ----------------- | ------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fragment:loaded` | No      | `{ url }`                | Dispatched on the element after the fragment is inserted into the DOM and Alpine has initialized the new tree.                                                                                                                                                                                                           |
+| `fragment:error`  | No      | `{ url, status, error }` | Dispatched on the element when the request fails, when the response has an HTTP status other than 200, or when an external script in the fragment fails to load. `status` holds the HTTP status, and is `undefined` in the other cases. A load cut short by leaving, reloading or stopping the page can dispatch it too. |
 
 ## Examples
 

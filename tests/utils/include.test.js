@@ -156,7 +156,7 @@ describe('h-include directive', () => {
     expect(event.bubbles).toBe(false);
     expect(event.detail).toEqual({ url: '/missing.html', status: 404, error: response });
     expect(onLoaded).not.toHaveBeenCalled();
-    expect(console.error).toHaveBeenCalledWith(response);
+    expect(console.error).toHaveBeenCalledWith('h-include: could not load "/missing.html" (HTTP 404)');
   });
 
   it('dispatches fragment:error without a status when fetch rejects', async () => {
@@ -171,5 +171,21 @@ describe('h-include directive', () => {
     expect(detail.url).toBe('/bad.html');
     expect(detail.status).toBeUndefined();
     expect(detail.error).toBe(error);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs and dispatches an error thrown while inserting the fragment', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('init failed');
+    alpine.initTree.mockImplementation(() => {
+      throw error;
+    });
+    global.fetch = vi.fn().mockResolvedValue({ status: 200, text: async () => '<div></div>' });
+    const onError = vi.fn();
+    el.addEventListener('fragment:error', onError);
+    invokeDirective('/page.html');
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(onError.mock.calls[0][0].detail).toEqual({ url: '/page.html', status: undefined, error });
+    expect(console.error).toHaveBeenCalledWith(error);
   });
 });

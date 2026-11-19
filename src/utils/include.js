@@ -46,42 +46,51 @@ export default function (Alpine) {
       const parsed = new URL(url, window.location.origin);
 
       if (parsed.origin === window.location.origin) {
+        const dispatchError = (error) => el.dispatchEvent(new CustomEvent('fragment:error', { bubbles: false, detail: { url, status: error.status, error } }));
         fetch(url)
           .then((response) => {
             if (response.status === 200) return response.text();
+            console.error(`${original}: could not load "${url}" (HTTP ${response.status})`);
             throw response;
           })
-          .then(async (content) => {
-            if (el.getAttribute('data-js') === 'true' || modifiers.includes('js')) {
-              const container = document.createElement('div');
-              container.innerHTML = content;
+          .then(
+            async (content) => {
+              if (el.getAttribute('data-js') === 'true' || modifiers.includes('js')) {
+                const container = document.createElement('div');
+                container.innerHTML = content;
 
-              const scripts = [...container.querySelectorAll('script')];
+                const scripts = [...container.querySelectorAll('script')];
 
-              // Remove scripts from the container
-              scripts.forEach((script) => script.remove());
+                // Remove scripts from the container
+                scripts.forEach((script) => script.remove());
 
-              // Append HTML first
-              while (container.childNodes.length > 0) {
-                el.appendChild(container.childNodes[0]);
+                // Append HTML first
+                while (container.childNodes.length > 0) {
+                  el.appendChild(container.childNodes[0]);
+                }
+
+                // Execute scripts sequentially (awaiting only external ones)
+                for (const oldScript of scripts) {
+                  const loaded = executeScript(oldScript);
+                  if (loaded) await loaded;
+                }
+              } else {
+                el.innerHTML = content;
               }
+              // Initialize the new elements with Alpine
+              initTree();
 
-              // Execute scripts sequentially (awaiting only external ones)
-              for (const oldScript of scripts) {
-                const loaded = executeScript(oldScript);
-                if (loaded) await loaded;
-              }
-            } else {
-              el.innerHTML = content;
-            }
-            // Initialize the new elements with Alpine
-            initTree();
-
-            el.dispatchEvent(new CustomEvent('fragment:loaded', { bubbles: false, detail: { url } }));
-          })
+              el.dispatchEvent(new CustomEvent('fragment:loaded', { bubbles: false, detail: { url } }));
+            },
+            // Leaving, reloading or stopping the page cuts a pending load short with the same error
+            // as a network failure, so neither is logged. The browser shows the failed request itself.
+            dispatchError
+          )
           .catch((error) => {
-            console.error(error);
-            el.dispatchEvent(new CustomEvent('fragment:error', { bubbles: false, detail: { url, status: error.status, error } }));
+            // A script that fails to load rejects with its error event, which leaving or stopping the
+            // page fires too, so it is not logged either. The browser reports the failed load itself.
+            if (!(error instanceof Event)) console.error(error);
+            dispatchError(error);
           });
       } else {
         throw new Error(`${original}: external requests not allowed`);

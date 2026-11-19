@@ -200,4 +200,31 @@ describe('h-icon', () => {
     expect(el.classList.contains('author-class')).toBe(true);
     vi.unstubAllGlobals();
   });
+
+  it('reports an HTTP error with the URL and the status', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 404 }));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    el.setAttribute('data-link', '/icons/missing.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(consoleError).toHaveBeenCalledWith('h-icon: could not load "/icons/missing.svg" (HTTP 404)');
+    expect(el.children.length).toBe(0);
+    consoleError.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('does not report a load that ends without a response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    el.setAttribute('data-link', '/icons/pending.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+    vi.unstubAllGlobals();
+  });
 });
