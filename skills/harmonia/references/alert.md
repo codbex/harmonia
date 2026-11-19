@@ -74,6 +74,18 @@ These directives make up one component. Arrange them as the Examples show:
 </div>
 ```
 
+### Description with inline markup
+
+The description places its content inline.
+
+```html
+<div x-h-alert data-variant="warning">
+  <svg x-h-lucide role="presentation" data-lucide="clock"></svg>
+  <div x-h-alert-title>Your payment is on hold</div>
+  <div x-h-alert-description>Pay within <strong>15 minutes</strong> or your cart will be emptied. <a href="#">See terms and conditions</a>.</div>
+</div>
+```
+
 ### Information variant
 
 ```html

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>alert fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The same sentence once with a bold value inside and once as plain text. -->
+  <body x-data class="flex flex-col gap-6 bg-background p-4 text-foreground">
+    <div x-h-alert data-variant="information">
+      <div x-h-alert-title>Your booking is on hold</div>
+      <div id="mixed-description" x-h-alert-description>Pay within <strong>15</strong> minutes or the hour is released.</div>
+    </div>
+    <div x-h-alert data-variant="information">
+      <div x-h-alert-title>Your booking is on hold</div>
+      <div id="plain-description" x-h-alert-description>Pay within 15 minutes or the hour is released.</div>
+    </div>
+  </body>
+</html>

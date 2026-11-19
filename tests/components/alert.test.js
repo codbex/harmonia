@@ -204,6 +204,12 @@ describe('h-alert-description', () => {
     expect(el.classList.contains('[[data-variant]>&]:text-foreground')).toBe(true);
   });
 
+  // In a flex column every run of text becomes a row of its own and splits a sentence.
+  it('lays out its content as running text', () => {
+    mountDirective(alertPlugin, 'h-alert-description', el);
+    for (const c of ['vbox', 'flex', 'grid']) expect(el.classList.contains(c)).toBe(false);
+  });
+
   it('sets data-slot="alert-description"', () => {
     mountDirective(alertPlugin, 'h-alert-description', el);
     expect(el.getAttribute('data-slot')).toBe('alert-description');
