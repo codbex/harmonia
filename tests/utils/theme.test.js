@@ -186,6 +186,23 @@ describe('addColorSchemeListener / removeColorSchemeListener', () => {
   });
 });
 
+describe('listeners run only on a change', () => {
+  beforeEach(() => {
+    window.matchMedia = createMatchMediaMock(false);
+    // Start from a known pair through the public API, since the last notified pair is module state.
+    setColorScheme('dark');
+  });
+
+  it('skips a call that changes neither the shown scheme nor the selected mode', () => {
+    const calls = [];
+    const cb = (scheme, mode) => calls.push(`${scheme}/${mode}`);
+    addColorSchemeListener(cb);
+    ['light', 'light', 'auto', 'dark', 'dark'].forEach((mode) => setColorScheme(mode));
+    expect(calls).toEqual(['light/light', 'light/auto', 'dark/dark']);
+    removeColorSchemeListener(cb);
+  });
+});
+
 describe('getColorScheme inside a listener', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -253,6 +270,15 @@ describe('storage event sync', () => {
     addColorSchemeListener(cb);
     dispatchStorage(colorSchemeKey, 'auto');
     expect(cb).toHaveBeenCalledWith('dark', 'auto');
+    removeColorSchemeListener(cb);
+  });
+
+  it('does not notify when another document selects the mode already shown', () => {
+    setColorScheme('dark');
+    const cb = vi.fn();
+    addColorSchemeListener(cb);
+    dispatchStorage(colorSchemeKey, 'dark');
+    expect(cb).not.toHaveBeenCalled();
     removeColorSchemeListener(cb);
   });
 
@@ -357,5 +383,24 @@ describe('system scheme changes while "auto" is active', () => {
     created.find((mql) => mql.watching).fire(true);
     expect(cb).toHaveBeenCalledTimes(1);
     removeColorSchemeListener(cb);
+  });
+});
+
+// Kept last: the fresh module instance adds its own storage listener on window.
+describe('the scheme and mode the page loaded with', () => {
+  it('count as the last change, so repeating the loaded mode notifies no one', async () => {
+    vi.resetModules();
+    localStorage.clear();
+    localStorage.setItem(colorSchemeKey, 'dark');
+    document.documentElement.classList.remove('dark');
+    window.matchMedia = createMatchMediaMock(false);
+    const fresh = await import('../../src/utils/theme.js');
+    const cb = vi.fn();
+    fresh.addColorSchemeListener(cb);
+    fresh.setColorScheme('dark');
+    expect(cb).not.toHaveBeenCalled();
+    fresh.setColorScheme('light');
+    expect(cb).toHaveBeenCalledWith('light', 'light');
+    fresh.removeColorSchemeListener(cb);
   });
 });

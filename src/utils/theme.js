@@ -17,9 +17,17 @@ const readSavedScheme = () => {
   return localStorage.getItem(colorSchemeKey);
 };
 
+// The scheme and mode the listeners were last told about, seeded by initColorScheme with what
+// the page loaded in, so a call that changes neither, such as selecting the active mode again, notifies no one.
+let lastScheme = null;
+let lastMode = null;
+
 // `scheme` is what the document now shows, `mode` is what the user selected. The two differ
 // only under `auto`, where the mode cannot be recovered from the scheme.
 const onColorSchemeChange = (scheme, mode) => {
+  if (scheme === lastScheme && mode === lastMode) return;
+  lastScheme = scheme;
+  lastMode = mode;
   for (let i = 0; i < callbacks.length; i++) {
     callbacks[i](scheme, mode);
   }
@@ -103,6 +111,8 @@ const initColorScheme = () => {
     }
     watchSystem();
   }
+  lastScheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  lastMode = savedScheme === 'dark' || savedScheme === 'light' ? savedScheme : 'auto';
   window.addEventListener('storage', onStorage);
 };
 
