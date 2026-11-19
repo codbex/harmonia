@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>time picker dialog name fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ time: '', lateId: null, inputLabel: 'Alarm', popupLabel: null }" class="bg-background p-4 text-foreground">
+    <!-- No form and, but for one, no field: a time picker also sits in a settings section. -->
+    <div class="flex max-w-3xs flex-col gap-2">
+      <button id="set-time" @click="time = '10:30'">Set 10:30</button>
+      <button id="late" @click="lateId = 'late-input-id'; inputLabel = 'Wake up'; popupLabel = 'Late popup name'">Fill the late bindings</button>
+
+      <!-- An input named by a label. -->
+      <div id="for">
+        <label x-h-label for="for-input">Start time</label>
+        <div x-h-time-picker>
+          <input type="text" id="for-input" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="plain">
+        <label for="plain-input">Plain label</label>
+        <div x-h-time-picker>
+          <input type="text" id="plain-input" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="two">
+        <label x-h-label for="two-input">First</label>
+        <label x-h-label for="two-input">Second</label>
+        <div x-h-time-picker>
+          <input type="text" id="two-input" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="field" x-h-field>
+        <label x-h-label for="field-input" data-indicator="end">Opens at</label>
+        <div x-h-time-picker>
+          <input type="text" id="field-input" x-model="time" x-h-time-picker-input required />
+          <div x-h-time-picker-popup></div>
+        </div>
+        <p x-h-field-description>Local time</p>
+      </div>
+
+      <!-- An input named by its own attributes, and one named by nothing. -->
+      <div id="label">
+        <div x-h-time-picker>
+          <input type="text" aria-label="End time" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="labelledby">
+        <span id="reminder-label">Reminder</span>
+        <div x-h-time-picker>
+          <input type="text" aria-labelledby="reminder-label" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="none">
+        <div x-h-time-picker>
+          <input type="text" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <!-- The popup written before its input. -->
+      <div id="popup-first">
+        <div x-h-time-picker>
+          <div x-h-time-picker-popup></div>
+          <input type="text" aria-label="Popup first" x-model="time" x-h-time-picker-input />
+        </div>
+      </div>
+
+      <!-- A popup the author named. -->
+      <div id="own">
+        <label x-h-label for="own-input">Check-in</label>
+        <div x-h-time-picker>
+          <input type="text" id="own-input" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup aria-label="Pick a start time"></div>
+        </div>
+      </div>
+
+      <div id="own-by">
+        <span id="departure-heading">Departure</span>
+        <div x-h-time-picker>
+          <input type="text" aria-label="Time" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup aria-labelledby="departure-heading"></div>
+        </div>
+      </div>
+
+      <!-- Bindings that arrive or change after load: the input's id with its label's for, the input's label, the popup's label. -->
+      <div id="late-input">
+        <label x-h-label :for="lateId">Late label</label>
+        <div x-h-time-picker>
+          <input type="text" :id="lateId" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="bound-label">
+        <div x-h-time-picker>
+          <input type="text" :aria-label="inputLabel" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="own-late">
+        <label x-h-label for="own-late-input">Check-out</label>
+        <div x-h-time-picker>
+          <input type="text" id="own-late-input" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup :aria-label="popupLabel"></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

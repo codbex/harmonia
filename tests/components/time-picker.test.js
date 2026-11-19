@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 10, y: 20, placement: 'bottom' }),
@@ -160,7 +160,6 @@ describe('h-time-picker-input', () => {
     const container = document.createElement('div');
     const timepicker = document.createElement('div');
     timepicker._h_timepicker = {
-      id: 'tp-id',
       controls: 'htpc-test',
       expanded: false,
       is12Hour: false,
@@ -219,6 +218,16 @@ describe('h-time-picker-input', () => {
       original: 'x-h-time-picker-input',
     });
     expect(ctx.cleanup).toHaveBeenCalled();
+  });
+
+  it('registers on the picker and takes the registration back on cleanup', () => {
+    const { input, timepicker } = createTimePickerInputSetup();
+    const { ctx } = mountDirective(timepickerPlugin, 'h-time-picker-input', input, {
+      original: 'x-h-time-picker-input',
+    });
+    expect(timepicker._h_timepicker.input).toBe(input);
+    for (const [fn] of ctx.cleanup.mock.calls) fn();
+    expect(timepicker._h_timepicker.input).toBeUndefined();
   });
 
   it('sets focusInput and changed functions on timepicker', () => {
@@ -358,7 +367,6 @@ describe('h-time-picker-popup', () => {
     const container = document.createElement('div');
     const timepicker = document.createElement('div');
     timepicker._h_timepicker = {
-      id: 'tp-id',
       controls: 'htpc-test',
       expanded: false,
       is12Hour: false,
@@ -397,7 +405,9 @@ describe('h-time-picker-popup', () => {
     expect(popup.getAttribute('tabindex')).toBe('-1');
     expect(popup.getAttribute('data-slot')).toBe('time-picker-popup');
     expect(popup.getAttribute('id')).toBe(timepicker._h_timepicker.controls);
-    expect(popup.getAttribute('aria-labelledby')).toBe(timepicker._h_timepicker.id);
+    // The name is written when the popup opens.
+    expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    expect(popup.hasAttribute('aria-label')).toBe(false);
   });
 
   it('creates hours, minutes, seconds, period lists', () => {
@@ -525,6 +535,133 @@ describe('h-time-picker-popup', () => {
       expect(popup.classList.contains('pointer-events-none')).toBe(false);
       popup.dispatchEvent(new Event('transitionend'));
       expect(popup.classList.contains('hidden')).toBe(false);
+    });
+  });
+
+  // The dialog is named like the input that opens it. It never points at the
+  // input, since a referenced text field gives its value as the name.
+  describe('dialog name', () => {
+    // An earlier label with the same `for` would be counted among the input's.
+    beforeEach(() => {
+      document.body.replaceChildren();
+    });
+
+    // The real root, input and popup, in the document so a label finds its input.
+    function mountPicker({ input: inputAttrs = {}, popup: popupAttrs = {}, labels: labelAttrs = [], popupFirst = false } = {}) {
+      const create = (tag, attrs) => {
+        const element = document.createElement(tag);
+        for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+        return element;
+      };
+      const root = document.createElement('div');
+      const input = create('input', inputAttrs);
+      const popup = create('div', popupAttrs);
+      const labels = labelAttrs.map((attrs) => create('label', attrs));
+      root.append(input, popup);
+      document.body.append(...labels, root);
+      mountDirective(timepickerPlugin, 'h-time-picker', root);
+      const parts = [
+        ['h-time-picker-input', input],
+        ['h-time-picker-popup', popup],
+      ];
+      if (popupFirst) parts.reverse();
+      for (const [name, el] of parts) mountDirective(timepickerPlugin, name, el, { original: `x-${name}` });
+      return { state: root._h_timepicker, input, popup, labels };
+    }
+
+    it('is named after the label of its input while it is open', () => {
+      const { state, popup } = mountPicker({ input: { id: 'start' }, labels: [{ for: 'start', id: 'start-label' }] });
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('start-label');
+      expect(popup.hasAttribute('aria-label')).toBe(false);
+      state.expanded = false;
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('gives a label without an id one, keeps the id of another, and refers to both in order', () => {
+      const { state, popup, labels } = mountPicker({ input: { id: 'start' }, labels: [{ for: 'start' }, { for: 'start', id: 'second-label' }] });
+      state.expanded = true;
+      expect(labels[0].id).toMatch(/^htpl/);
+      expect(labels[1].id).toBe('second-label');
+      expect(popup.getAttribute('aria-labelledby')).toBe(`${labels[0].id} second-label`);
+    });
+
+    it('copies the aria-label of its input, which comes before a label', () => {
+      const { state, popup } = mountPicker({ input: { id: 'start', 'aria-label': 'End time' }, labels: [{ for: 'start', id: 'start-label' }] });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('End time');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = false;
+      expect(popup.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('takes the reference of an input named with aria-labelledby, which comes before the other two', () => {
+      const { state, popup } = mountPicker({ input: { id: 'start', 'aria-labelledby': 'reminder-label', 'aria-label': 'End time' }, labels: [{ for: 'start', id: 'start-label' }] });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('reminder-label');
+      expect(popup.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('takes a default name when its input has no label, and still does not point at the input', () => {
+      const { state, popup } = mountPicker({ input: { id: 'start' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Select time');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = false;
+      expect(popup.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('reads the input again on every open', () => {
+      const { state, popup } = mountPicker({ input: { id: 'start' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Select time');
+      state.expanded = false;
+
+      const label = document.createElement('label');
+      label.setAttribute('for', 'start');
+      label.setAttribute('id', 'late-label');
+      document.body.appendChild(label);
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('late-label');
+      expect(popup.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('keeps an aria-label written on the popup', () => {
+      const { state, popup } = mountPicker({ input: { 'aria-label': 'End time' }, popup: { 'aria-label': 'Pick a start time' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Pick a start time');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = false;
+      expect(popup.getAttribute('aria-label')).toBe('Pick a start time');
+    });
+
+    it('keeps an aria-labelledby written on the popup', () => {
+      const { state, popup } = mountPicker({ input: { 'aria-label': 'Time' }, popup: { 'aria-labelledby': 'departure-heading' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('departure-heading');
+      expect(popup.hasAttribute('aria-label')).toBe(false);
+      state.expanded = false;
+      expect(popup.getAttribute('aria-labelledby')).toBe('departure-heading');
+    });
+
+    it('gives way to a name that reaches the popup after it was open once', () => {
+      const { state, popup } = mountPicker({ input: { id: 'start' }, labels: [{ for: 'start', id: 'start-label' }] });
+      state.expanded = true;
+      state.expanded = false;
+      popup.setAttribute('aria-label', 'Late popup name');
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Late popup name');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = false;
+      expect(popup.getAttribute('aria-label')).toBe('Late popup name');
+    });
+
+    it('is named when it is mounted before its input', () => {
+      const { state, popup } = mountPicker({ input: { 'aria-label': 'Popup first' }, popupFirst: true });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Popup first');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
     });
   });
 });

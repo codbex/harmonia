@@ -21,6 +21,10 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `PageDown` / `End` - Selects the last item in the column.
 - `Esc` - Closes the time picker popover and returns focus to the input.
 
+## Accessibility
+
+The popup is a modal `dialog` named after the input, whatever time the input holds. It takes the input's `aria-labelledby`, its `aria-label` or the text of its `<label>`, so a screen reader announces the field's name when the popup opens. An input without a label names the dialog `Select time`. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+
 ## API Reference
 
 ### Component attribute(s)

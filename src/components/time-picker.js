@@ -26,7 +26,7 @@ function scrollIntoCenter(container, element, behavior = 'instant') {
 export default function (Alpine) {
   Alpine.directive('h-time-picker', (el, { expression, modifiers }, { evaluateLater, cleanup, effect, Alpine }) => {
     el._h_timepicker = Alpine.reactive({
-      id: undefined,
+      input: undefined,
       controls: `htpc${uuidv4()}`,
       expanded: false,
       is12Hour: false,
@@ -172,6 +172,7 @@ export default function (Alpine) {
     if (!timepicker) {
       throw new Error(`${original} must be inside a time-picker element`);
     }
+    timepicker._h_timepicker.input = el;
     timepicker._h_timepicker.focusInput = () => {
       el.focus();
     };
@@ -230,12 +231,6 @@ export default function (Alpine) {
         },
       };
     }
-    if (el.hasAttribute('id')) {
-      timepicker._h_timepicker.id = el.getAttribute('id');
-    } else {
-      timepicker._h_timepicker.id = `htp${uuidv4()}`;
-      el.setAttribute('id', timepicker._h_timepicker.id);
-    }
     el.classList.add(
       'appearance-none',
       'cursor-pointer',
@@ -289,6 +284,7 @@ export default function (Alpine) {
     cleanup(() => {
       el.removeEventListener('beforeinput', preventInput);
       el.removeEventListener('paste', preventInput);
+      if (timepicker._h_timepicker.input === el) timepicker._h_timepicker.input = undefined;
     });
   });
 
@@ -319,7 +315,6 @@ export default function (Alpine) {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('data-slot', 'time-picker-popup');
-    el.setAttribute('aria-labelledby', timepicker._h_timepicker.id);
 
     const optionClasses = [
       'px-3.5',
@@ -785,8 +780,33 @@ export default function (Alpine) {
     // The popup is a modal dialog, so Tab and Shift+Tab cycle inside it.
     const trap = focusTrap(el);
 
+    // The attribute written here while the popup is open. It is taken back on
+    // close, so a closed popup holds only what the author wrote and every open
+    // can tell the two apart by a plain look at the attributes.
+    let named;
+
+    // The dialog is named like the input that opens it, in the order the input takes its own name.
+    // Read on every open, so a label, an id or a `for` that is bound and arrives later is followed.
+    function nameDialog() {
+      if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
+      const input = timepicker._h_timepicker.input;
+      let labelledby = input?.getAttribute('aria-labelledby');
+      const label = input?.getAttribute('aria-label');
+      if (!labelledby && !label && input) {
+        const ids = [];
+        for (const part of input.labels) {
+          if (!part.id) part.id = `htpl${uuidv4()}`;
+          ids.push(part.id);
+        }
+        labelledby = ids.join(' ');
+      }
+      named = labelledby ? 'aria-labelledby' : 'aria-label';
+      el.setAttribute(named, labelledby || label || 'Select time');
+    }
+
     effect(() => {
       if (timepicker._h_timepicker.expanded) {
+        nameDialog();
         // Before focus moves in, so the trap remembers the opener.
         trap.trap();
         render();
@@ -798,6 +818,10 @@ export default function (Alpine) {
         if (selectedSecond && timepicker._h_timepicker.seconds) scrollIntoCenter(selectedSecond.parentElement, selectedSecond);
       } else {
         releasePickerTrap(el, trap);
+        if (named) {
+          el.removeAttribute(named);
+          named = undefined;
+        }
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', 'scale-95', 'opacity-0');
           Object.assign(el.style, {
