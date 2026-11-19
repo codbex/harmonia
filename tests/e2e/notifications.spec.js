@@ -84,3 +84,38 @@ test('a notification added under a number id leaves through its close button', a
   await settle(page);
   await expect(toast(page)).toHaveCount(0);
 });
+
+// The support check constructs a notification while permission is not
+// granted, which a real engine answers with an `error` event, not a throw.
+test('native notifications are reported as supported wherever the engine has the API, without changing the permission', async ({ page }) => {
+  const messages = [];
+  page.on('console', (message) => messages.push(message.text()));
+  const result = await page.evaluate(() => {
+    const api = typeof Notification === 'function';
+    const before = api ? Notification.permission : null;
+    const supported = window.Harmonia.isNativeNotificationSupported();
+    return { api, before, supported, after: api ? Notification.permission : null };
+  });
+  await settle(page);
+  expect(result.supported).toBe(result.api);
+  expect(result.after).toBe(result.before);
+  expect(messages).toEqual([]);
+});
+
+// The Notification that Chromium on Android has, which pages there can only
+// use through a service worker.
+test('native notifications are reported as supported where the constructor throws once a service worker controls the page', async ({ page }) => {
+  await page.addInitScript(() => {
+    function Notification() {
+      throw new TypeError("Failed to construct 'Notification': Illegal constructor. Use ServiceWorkerRegistration.showNotification() instead.");
+    }
+    Notification.permission = 'default';
+    Notification.requestPermission = () => Promise.resolve('default');
+    window.Notification = Notification;
+  });
+  await gotoFixture(page, 'notifications');
+  expect(await page.evaluate(() => window.Harmonia.isNativeNotificationSupported())).toBe(false);
+  await page.evaluate(() => navigator.serviceWorker.register('/tests/e2e/fixtures/notification-worker.js'));
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  expect(await page.evaluate(() => [window.Harmonia.isNativeNotificationSupported(), window.Harmonia.getNativeNotificationPermission()])).toEqual([true, 'default']);
+});

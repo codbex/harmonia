@@ -10,16 +10,18 @@ Use these functions to notify the user outside the page, for example when a long
 
 Most browsers ignore a permission request that is not triggered by a user gesture such as a button click. The browser remembers the user's decision, so the permission prompt only appears while the permission is in its `default` state. Once denied, notifications can only be re-enabled from the browser's site settings.
 
+Chromium-based browsers on Android show notifications only through a service worker. There these functions use the site's own service worker once it controls the page, and report the browser as unsupported without one. A notification shown through the worker comes back as a `Promise` instead of a `Notification`, and a click on it reaches the worker's `notificationclick` event, not the page. Support is tested before permission is granted, so where the site got the permission another way and no worker controls the page, such a browser is reported as supported and `showNativeNotification` returns `null`.
+
 ## API Reference
 
 ### Functions
 
-| Property                            | Arguments          | Returns                                                   | Description                                                                                                                                                                                                                                                                                                               |
-| ----------------------------------- | ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| isNativeNotificationSupported       | none               | boolean                                                   | Whether the browser supports the Notification API.                                                                                                                                                                                                                                                                        |
-| getNativeNotificationPermission     | none               | `granted`<br />`denied`<br />`default`<br />`unsupported` | The current notification permission. `unsupported` is returned when the browser has no Notification API.                                                                                                                                                                                                                  |
-| requestNativeNotificationPermission | none               | `Promise` resolving to the permission                     | Asks the user for permission to show notifications. Resolves to `unsupported` when the browser has no Notification API.                                                                                                                                                                                                   |
-| showNativeNotification              | title<br />options | `Notification` or `null`                                  | Shows a native notification. `options` is the standard [Notification options object](https://developer.mozilla.org/en-US/docs/Web/API/Notification/Notification#options) (`body`, `icon`, `image`, `badge`, `tag`, `silent` and more), passed to the browser unchanged. Returns `null` when unsupported or not permitted. |
+| Property                            | Arguments          | Returns                                                   | Description                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------- | ------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isNativeNotificationSupported       | none               | boolean                                                   | Whether the page can show a native notification.                                                                                                                                                                                                                                                                                                                                                            |
+| getNativeNotificationPermission     | none               | `granted`<br />`denied`<br />`default`<br />`unsupported` | The current notification permission. `unsupported` is returned when the page cannot show native notifications.                                                                                                                                                                                                                                                                                              |
+| requestNativeNotificationPermission | none               | `Promise` resolving to the permission                     | Asks the user for permission to show notifications. Resolves to `unsupported` without asking the user when the page cannot show native notifications.                                                                                                                                                                                                                                                       |
+| showNativeNotification              | title<br />options | `Notification`, `Promise` or `null`                       | Shows a native notification. `options` is the standard [Notification options object](https://developer.mozilla.org/en-US/docs/Web/API/Notification/Notification#options) (`body`, `icon`, `image`, `badge`, `tag`, `silent` and more), passed to the browser unchanged. Returns a `Promise` when the notification is shown through the site's service worker, and `null` when unsupported or not permitted. |
 
 ::: info Images
 `icon` shows a small image next to the notification text, `image` shows a large picture in the notification body and `badge` provides a monochrome icon for places like the Android status bar. Support for `image` varies by platform. Chromium-based browsers show it, while others ignore it gracefully. Use raster formats such as PNG or JPEG, as some platforms do not render SVG icons.
@@ -29,7 +31,7 @@ Most browsers ignore a permission request that is not triggered by a user gestur
 
 ### In plain JS
 
-Check that the browser supports notifications, ask for permission while it is still `default`, then show the notification. The returned `Notification` takes an `onclick` handler or a `close()` call.
+Check that the browser supports notifications, ask for permission while it is still `default`, then show the notification. When the result is a `Notification`, it takes an `onclick` handler or a `close()` call.
 
 ```js
 async function notifyExportFinished() {
@@ -42,7 +44,7 @@ async function notifyExportFinished() {
     icon: '/images/logo.jpg',
     image: '/images/report-preview.jpg',
   });
-  if (notification) {
+  if (notification instanceof Notification) {
     notification.onclick = () => window.focus();
   }
 }
@@ -63,9 +65,31 @@ async function notifyExportFinished() {
     icon: '/images/logo.jpg',
     image: '/images/report-preview.jpg',
   });
-  if (notification) {
+  if (notification instanceof Notification) {
     notification.onclick = () => window.focus();
   }
+}
+```
+
+### With a service worker
+
+Where the browser shows notifications only through a service worker, the site serves a worker script over HTTPS from its own origin and registers it. `clients.claim()` lets the worker control the page on the first visit, without a reload, and its `notificationclick` handler brings the page to the front, or opens it when it was closed.
+
+```js
+// sw.js, at the root of the site
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then((windows) => (windows.length ? windows[0].focus() : self.clients.openWindow('/'))));
+});
+```
+
+The page registers the worker once, and `notifyExportFinished` above then works unchanged.
+
+```js
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
 }
 ```
 

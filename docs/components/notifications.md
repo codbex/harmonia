@@ -152,12 +152,12 @@ this.$notifications.removeListener(listenerRef);
 
 The `native` object bridges to the browser's Notification API for notifications shown by the operating system. It is fully separate from the in-page notifications above, so you decide when a message appears inside the page and when it goes to the system. See the [Native Notifications](/utilities/native-notifications) utility for details, including image support.
 
-| Function          | Arguments          | Returns                                                   | Description                                                                                              |
-| ----------------- | ------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| isSupported       | none               | boolean                                                   | Whether the browser supports the Notification API.                                                       |
-| getPermission     | none               | `granted`<br />`denied`<br />`default`<br />`unsupported` | The current notification permission.                                                                     |
-| requestPermission | none               | `Promise` resolving to the permission                     | Asks the user for permission to show notifications. Call it from a user gesture.                         |
-| show              | title<br />options | `Notification` or `null`                                  | Shows a native notification. `options` supports the standard options such as `body`, `icon` and `image`. |
+| Function          | Arguments          | Returns                                                   | Description                                                                                                                                                                                    |
+| ----------------- | ------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isSupported       | none               | boolean                                                   | Whether the page can show a native notification.                                                                                                                                               |
+| getPermission     | none               | `granted`<br />`denied`<br />`default`<br />`unsupported` | The current notification permission. `unsupported` is returned when the page cannot show native notifications.                                                                                 |
+| requestPermission | none               | `Promise` resolving to the permission                     | Asks the user for permission to show notifications. Call it from a user gesture.                                                                                                               |
+| show              | title<br />options | `Notification`, `Promise` or `null`                       | Shows a native notification. `options` supports the standard options such as `body`, `icon` and `image`. Returns a `Promise` when the notification is shown through the site's service worker. |
 
 ```js
 if (this.$notifications.native.getPermission() === 'granted') {
