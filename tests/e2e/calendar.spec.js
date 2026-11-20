@@ -112,3 +112,85 @@ test('the time grid is a tab stop that scrolls with the keyboard while it overfl
   await page.locator('#visible').evaluate((el) => (el.style.height = '1700px'));
   await expect(grid).not.toHaveAttribute('tabindex');
 });
+
+// A background refresh replaces the events while the pointer is down (#192, as in the slot picker).
+const refreshEvents = (page, id) =>
+  page.evaluate((id) => {
+    const data = window.Alpine.$data(document.querySelector(`#${id}`));
+    data.cal.events = data.cal.events.map((event) => ({ ...event, rev: 2 }));
+  }, id);
+const dropLog = (page, id) => page.evaluate((id) => [...window.Alpine.$data(document.querySelector(`#${id}`)).log], id);
+const center = async (locator) => {
+  const box = await locator.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+// The loading fixture above appears after 200ms and pushes the drag calendars down, so wait for it before measuring.
+const showDragCalendar = async (page, id) => {
+  await expect(page.locator('#loaded')).toBeVisible();
+  await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+};
+
+test('a timed drag survives a refresh of the events and drops the refreshed event', async ({ page }) => {
+  await showDragCalendar(page, 'drag');
+  await expect.poll(() => page.locator('#drag [data-slot="calendar-time-grid"]').evaluate((el) => el.scrollTop)).toBe(EXPECTED_TOP);
+  const review = page.locator('#drag [aria-label^="Review"]');
+  const box = await review.boundingBox();
+  // Low in the event, clear of the band under the sticky header that scrolls the grid.
+  const from = { x: box.x + box.width / 2, y: box.y + 50 };
+  const tuesday = await center(page.locator('#drag [role="group"][aria-label^="Tuesday"]'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(tuesday.x, from.y + 30, { steps: 10 });
+  await expect(review).toHaveAttribute('data-dragging', 'true');
+  const old = await review.elementHandle();
+  await refreshEvents(page, 'drag');
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  // No pointer move since the refresh: the new element takes over the drag at once.
+  await expect(review).toHaveAttribute('data-dragging', 'true');
+  await page.mouse.up();
+  await expect(review).not.toHaveAttribute('data-dragging');
+  expect(await dropLog(page, 'drag')).toEqual(['review 2025-06-17T14:30 rev 2']);
+});
+
+test('a month drag survives a refresh of the events and keeps its target cell', async ({ page }) => {
+  await showDragCalendar(page, 'drag-month');
+  const pill = page.locator('#drag-month [aria-label^="Review"]');
+  const cell = page.locator('#drag-month [role="gridcell"]:has(time[datetime="2025-06-17"])');
+  const from = await center(pill);
+  const to = await center(cell);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await expect(cell).toHaveAttribute('data-drop-target', 'true');
+  const old = await pill.elementHandle();
+  await refreshEvents(page, 'drag-month');
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(pill).toHaveAttribute('data-dragging', 'true');
+  await expect(cell).toHaveAttribute('data-drop-target', 'true');
+  await page.mouse.up();
+  await expect(cell).not.toHaveAttribute('data-drop-target');
+  expect(await dropLog(page, 'drag-month')).toEqual(['review 2025-06-17T14:00 rev 2']);
+});
+
+test('an events refresh and an applied drop keep the time grid where the user scrolled it', async ({ page }) => {
+  await showDragCalendar(page, 'drag');
+  const grid = page.locator('#drag [data-slot="calendar-time-grid"]');
+  await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBe(EXPECTED_TOP);
+  await grid.evaluate((el) => (el.scrollTop = 800));
+  await refreshEvents(page, 'drag');
+  // Two frames, so a scroll the render queued would have landed.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await grid.evaluate((el) => el.scrollTop)).toBe(800);
+
+  // Move Retro from Tuesday to Wednesday at the same time. The drop handler applies it.
+  const from = await center(page.locator('#drag [aria-label^="Retro"]'));
+  const wednesday = await center(page.locator('#drag [role="group"][aria-label^="Wednesday"]'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(wednesday.x, from.y, { steps: 10 });
+  await page.mouse.up();
+  expect(await dropLog(page, 'drag')).toEqual(['retro 2025-06-18T18:00 rev 2']);
+  await expect(page.locator('#drag [role="group"][aria-label^="Wednesday"] [aria-label^="Retro"]')).toHaveCount(1);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await grid.evaluate((el) => el.scrollTop)).toBe(800);
+});

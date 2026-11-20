@@ -70,18 +70,18 @@ Pass a configuration object to the directive as an expression.
 <div x-h-calendar="calConfig" style="height: 600px"></div>
 ```
 
-| Key              | Description                                                                                                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| events           | Array of event objects. See [Event object](#event-object) below.                                                                                                                                  |
-| view             | The view to show. The options are `"month"` (default), `"week"`, `"day"`, or `"year"`. Changing it switches the view. Other keys keep the view the user chose.                                    |
-| date             | The focus date in `YYYY-MM-DD` format. Defaults to today. Changing it moves the calendar to that date. Other keys keep the period the user navigated to.                                          |
-| locale           | BCP 47 language tag for formatting. When not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                              |
-| firstDay         | First day of the week. `0` = Sunday (default), `1` = Monday.                                                                                                                                      |
-| showNowIndicator | Show the current-time indicator in week and day views. Defaults to `true`. Set to `false` to hide it.                                                                                             |
-| views            | Show the view-switcher button group in the toolbar. Defaults to `true`. Set to `false` to lock the calendar to the view set in `view` and hide the switcher.                                      |
-| scrollTo         | Where week and day views scroll to on load - `"now"` anchors on the current time, `"first-event"` anchors on the earliest event in view. Falls back to `"now"` when the view has no timed events. |
-| draggable        | Enable drag-and-drop rescheduling of events in the month, week, and day views. Defaults to `false`. See [Behavior](#behavior).                                                                    |
-| dragStep         | Minutes value, used as a step when a timed event is dragged vertically in the week and day views. Defaults to `15`.                                                                               |
+| Key              | Description                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events           | Array of event objects. See [Event object](#event-object) below.                                                                                                                                                                                                                                                                                              |
+| view             | The view to show. The options are `"month"` (default), `"week"`, `"day"`, or `"year"`. Changing it switches the view. Other keys keep the view the user chose.                                                                                                                                                                                                |
+| date             | The focus date in `YYYY-MM-DD` format. Defaults to today. Changing it moves the calendar to that date. Other keys keep the period the user navigated to.                                                                                                                                                                                                      |
+| locale           | BCP 47 language tag for formatting. When not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                                                                                                                          |
+| firstDay         | First day of the week. `0` = Sunday (default), `1` = Monday.                                                                                                                                                                                                                                                                                                  |
+| showNowIndicator | Show the current-time indicator in week and day views. Defaults to `true`. Set to `false` to hide it.                                                                                                                                                                                                                                                         |
+| views            | Show the view-switcher button group in the toolbar. Defaults to `true`. Set to `false` to lock the calendar to the view set in `view` and hide the switcher.                                                                                                                                                                                                  |
+| scrollTo         | Where week and day views scroll to when they open a period - `"now"` anchors on the current time, `"first-event"` anchors on the earliest event in view. Falls back to `"now"` when the view has no timed events or to 08:00 when today isn't in view. A configuration that changes neither `view` nor `date` keeps the time grid where the user scrolled it. |
+| draggable        | Enable drag-and-drop rescheduling of events in the month, week, and day views. Defaults to `false`. See [Drag and drop](#drag-and-drop).                                                                                                                                                                                                                      |
+| dragStep         | Minutes value, used as a step when a timed event is dragged vertically in the week and day views. Defaults to `15`.                                                                                                                                                                                                                                           |
 
 ### Event object
 
@@ -276,6 +276,8 @@ Enable rescheduling with `draggable: true` and apply the change in an `@event-dr
 - **Year view** - no drag and drop.
 
 Dragging is a mouse or pen interaction, and a plain click still fires `event-click`. The "Public Holiday" event opts out with `draggable: false`.
+
+An event the user is dragging stays in hand when `events` is replaced, such as by a background refresh, as long as the new list still has a draggable event with the same `id` on the same day. `event-drop` then carries the event from the new list. Otherwise the drag ends without a drop.
 
 <LiveExample data-class="p-0 overflow-visible">
 

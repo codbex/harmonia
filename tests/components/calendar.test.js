@@ -832,6 +832,137 @@ describe('h-calendar', () => {
       expect(evEl.style.top).toBe('645px');
       pointer(evEl, 'pointerup', { clientX: 50, clientY: 190 });
     });
+
+    describe('a refresh of the events during a drag', () => {
+      // A background refresh replaces the events while the pointer is down. The grid gets a
+      // layout box, so the initial scroll settles and a reload keeps it, as in a browser.
+      let boxHeight;
+      beforeEach(() => {
+        boxHeight = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+      });
+      afterEach(() => boxHeight.mockRestore());
+
+      // Like mountDrag, with a reactive config so an assignment re-runs the config effect.
+      function mountDragReactive(initial) {
+        const cfg = createMockAlpine().reactive({ value: initial });
+        const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => cb());
+        try {
+          mount('calConfig', { evaluateLater: () => (cb) => cb(cfg.value) });
+        } finally {
+          raf.mockRestore();
+        }
+        return cfg;
+      }
+
+      const refreshed = (events) => events.map((ev) => ({ ...ev, rev: 2 }));
+
+      it('carries a timed drag over to the element built for the same event (#192)', () => {
+        const config = { view: 'week', date: '2026-06-18', draggable: true, events: [standup] };
+        const cfg = mountDragReactive(config);
+        const drops = vi.fn();
+        el.addEventListener('event-drop', drops);
+        stubRect(scrollArea().lastElementChild.lastElementChild, { left: 0, width: 700 });
+        const old = timedEl('Standup');
+        pointer(old, 'pointerdown', { clientX: 450, clientY: 300 });
+        pointer(old, 'pointermove', { clientX: 650, clientY: 365 });
+        expect(old.style.top).toBe('600px');
+        cfg.value = { ...config, events: refreshed([standup]) };
+        expect(old.isConnected).toBe(false);
+        const evEl = timedEl('Standup');
+        // The new element takes the drag at once, at the time the pointer is over.
+        expect(evEl.getAttribute('data-dragging')).toBe('true');
+        expect(evEl.classList.contains('z-20')).toBe(true);
+        expect(evEl.style.left).toBe('0.125rem');
+        expect(evEl.style.top).toBe('600px');
+        // The new day columns carry no rect stub until now.
+        stubRect(scrollArea().lastElementChild.lastElementChild, { left: 0, width: 700 });
+        pointer(evEl, 'pointermove', { clientX: 650, clientY: 365 });
+        expect(evEl.style.transform).toBe('translateX(200px)');
+        pointer(evEl, 'pointerup', { clientX: 650, clientY: 365 });
+        expect(drops).toHaveBeenCalledOnce();
+        const detail = drops.mock.calls[0][0].detail;
+        expect(detail.event.rev).toBe(2);
+        expect(detail.start).toBe('2026-06-20T10:00');
+        expect(detail.end).toBe('2026-06-20T11:00');
+        expect(evEl.hasAttribute('data-dragging')).toBe(false);
+        expect(evEl.style.top).toBe('540px');
+        expect(evEl.style.transform).toBe('');
+      });
+
+      it('carries a month drag over to the pill built for the same event and keeps the target (#192)', () => {
+        const config = { view: 'month', date: '2026-06-18', draggable: true, events: [standup] };
+        const cfg = mountDragReactive(config);
+        const drops = vi.fn();
+        el.addEventListener('event-drop', drops);
+        // Every month grid the refresh builds has the same box.
+        const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+          const box = this.getAttribute('role') === 'grid' ? { width: 700, height: 600 } : { width: 0, height: 0 };
+          return { left: 0, top: 0, right: box.width, bottom: box.height, ...box };
+        });
+        try {
+          const old = el.querySelector('.event-pill');
+          pointer(old, 'pointerdown', { clientX: 450, clientY: 250 });
+          pointer(old, 'pointermove', { clientX: 250, clientY: 450 });
+          cfg.value = { ...config, events: refreshed([standup]) };
+          expect(old.isConnected).toBe(false);
+          const pill = el.querySelector('.event-pill');
+          const cells = el.querySelectorAll('[role="gridcell"]');
+          expect(pill.getAttribute('data-dragging')).toBe('true');
+          expect(pill.classList.contains('opacity-50')).toBe(true);
+          expect(cells[30].getAttribute('data-drop-target')).toBe('true');
+          pointer(pill, 'pointerup', { clientX: 250, clientY: 450 });
+          expect(drops).toHaveBeenCalledOnce();
+          const detail = drops.mock.calls[0][0].detail;
+          expect(detail.event.rev).toBe(2);
+          expect(detail.start).toBe('2026-06-30T09:00');
+          expect(cells[30].hasAttribute('data-drop-target')).toBe(false);
+          expect(pill.hasAttribute('data-dragging')).toBe(false);
+        } finally {
+          rect.mockRestore();
+        }
+      });
+
+      it.each([
+        ['is gone from', () => []],
+        ['has no id in', () => [{ ...standup, id: undefined }]],
+        ['can no longer be dragged in', () => [{ ...standup, draggable: false }]],
+      ])('ends a timed drag whose event %s the refreshed events', (_, replace) => {
+        const config = { view: 'day', date: '2026-06-18', draggable: true, events: [standup] };
+        const cfg = mountDragReactive(config);
+        const drops = vi.fn();
+        el.addEventListener('event-drop', drops);
+        const old = timedEl('Standup');
+        pointer(old, 'pointerdown', { clientX: 50, clientY: 300 });
+        pointer(old, 'pointermove', { clientX: 50, clientY: 365 });
+        cfg.value = { ...config, events: replace() };
+        expect(el.querySelector('[data-dragging]')).toBeNull();
+        const evEl = timedEl('Standup');
+        if (evEl) {
+          pointer(evEl, 'pointermove', { clientX: 50, clientY: 425 });
+          pointer(evEl, 'pointerup', { clientX: 50, clientY: 425 });
+          expect(evEl.style.top).toBe('540px');
+        }
+        expect(drops).not.toHaveBeenCalled();
+      });
+
+      it('ends a month drag whose event is gone from the refreshed events', () => {
+        const config = { view: 'month', date: '2026-06-18', draggable: true, events: [standup] };
+        const cfg = mountDragReactive(config);
+        const drops = vi.fn();
+        el.addEventListener('event-drop', drops);
+        stubRect(el.querySelector('[role="grid"]'), { left: 0, top: 0, width: 700, height: 600 });
+        const old = el.querySelector('.event-pill');
+        pointer(old, 'pointerdown', { clientX: 450, clientY: 250 });
+        pointer(old, 'pointermove', { clientX: 250, clientY: 450 });
+        cfg.value = { ...config, events: [] };
+        expect(el.querySelector('[data-dragging]')).toBeNull();
+        expect(el.querySelector('[data-drop-target]')).toBeNull();
+        // A later refresh finds no drag to hand over.
+        cfg.value = { ...config, events: [standup] };
+        expect(el.querySelector('[data-dragging]')).toBeNull();
+        expect(drops).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('accessibility', () => {
@@ -951,6 +1082,52 @@ describe('h-calendar', () => {
       cfg.value = { view: 'year', date: '2024-03-01' };
       expect(activeView()).toBe('Year');
       expect(period()).toBe('2024');
+    });
+
+    describe('time grid scroll', () => {
+      // The grid gets a layout box, so the initial scroll settles as in a browser,
+      // and every rAF runs at once.
+      let boxHeight;
+      let raf;
+      beforeEach(() => {
+        boxHeight = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+        raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => cb());
+      });
+      afterEach(() => {
+        boxHeight.mockRestore();
+        raf.mockRestore();
+      });
+
+      const grid = () => el.querySelector('[data-slot="calendar-time-grid"]');
+      const standup = { id: 'e1', title: 'Standup', start: '2026-06-18T10:00' };
+      const config = { view: 'week', date: '2026-06-18', scrollTo: 'first-event', events: [standup] };
+
+      it('keeps the scroll the user chose when the configuration reloads the events', () => {
+        const cfg = mountReactive(config);
+        expect(grid().scrollTop).toBe(592);
+        grid().scrollTop = 900;
+        const old = grid();
+        cfg.value = { ...config, events: [{ ...standup }] };
+        expect(grid()).not.toBe(old);
+        expect(grid().scrollTop).toBe(900);
+      });
+
+      it('scrolls to the scrollTo target again when the period changes', () => {
+        const cfg = mountReactive(config);
+        grid().scrollTop = 900;
+        next();
+        expect(grid().scrollTop).toBe(8 * 60);
+        grid().scrollTop = 900;
+        cfg.value = { ...config, date: '2026-06-25', events: [{ ...standup, start: '2026-06-25T10:00' }] };
+        expect(grid().scrollTop).toBe(592);
+      });
+
+      it('scrolls a grid that never had a box to the target of the reloaded events', () => {
+        boxHeight.mockReturnValue(0);
+        const cfg = mountReactive(config);
+        cfg.value = { ...config, events: [{ ...standup, start: '2026-06-18T12:00' }] };
+        expect(grid().scrollTop).toBe(712);
+      });
     });
   });
 });

@@ -78,6 +78,12 @@ export default function (Alpine) {
     let dragStep = 15;
     // Set when a drag just completed so the click that follows it does not fire event-click.
     let suppressClick = false;
+    // The draggable event elements of the current render by key, with what their drag needs, so a drag in flight carries on after a render.
+    const dragByKey = new Map();
+    // Hands the drag in flight to the element a render built for the same event on the same day (see attachTimedDrag).
+    let resumeDrag = null;
+    // The time grid's scroll position a render keeps instead of applying `scrollTo`.
+    let keptScroll = null;
     // The last `view` and `date` the configuration applied.
     let appliedView = null;
     let appliedDate = null;
@@ -490,98 +496,166 @@ export default function (Alpine) {
       );
     }
 
+    // A render rebuilds every event element. The key finds the element the new
+    // render built for the same event on the same day, in the same kind of drag
+    // (`month`, `all-day` or `timed`), so a drag in flight carries on there.
+    function dragKey(kind, ev, day) {
+      return `${kind} ${ev.id} ${toDateString(day)}`;
+    }
+
     // Timed events in the week/day grid: vertical moves snap to dragStep minutes
     // (15 by default), horizontal moves follow the pointer across day columns. Listeners live on
-    // the event element itself (pointer capture routes moves there), so they die
-    // with the render and nothing outlives the directive.
-    function attachTimedDrag(evEl, ev, { colsGrid, scrollArea, stickyHead, days, dayIdx, startMins, durMins, lockVertical, timeEl }) {
+    // the element the drag moves (pointer capture routes moves there), so nothing
+    // outlives the directive. A render hands the drag to the element it built for
+    // the same event on the same day, and ends it when there is none.
+    function attachTimedDrag(evEl, ev, geometry) {
+      const key = dragKey('timed', ev, geometry.days[geometry.dayIdx]);
+      const handle = { node: evEl, ev, ...geometry };
+      dragByKey.set(key, handle);
       evEl.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
         suppressClick = false;
         const startX = e.clientX;
         const startY = e.clientY;
-        const startScroll = scrollArea.scrollTop;
-        const orig = { top: evEl.style.top, left: evEl.style.left, width: evEl.style.width, time: timeEl ? timeEl.textContent : '' };
-        // The 30-minute visual floor can render past the day's end. Never force
-        // the event upward because of it.
-        const maxDelta = Math.max(24 * 60 - startMins - durMins, 0);
+        // A render that reloads the events keeps the grid's scroll, so the offset holds for the element it hands the drag to.
+        const startScroll = geometry.scrollArea.scrollTop;
+        let lastX = startX;
+        let lastY = startY;
         let dragging = false;
         let minsDelta = 0;
         let dayDelta = 0;
+        // The element the drag moves with its layout, and its resting look, read again for the element a render hands the drag to.
+        let cur = null;
+        let orig = null;
+        let maxDelta = 0;
+        const seat = (next) => {
+          cur = next;
+          const { node, timeEl, startMins, durMins } = cur;
+          orig = { top: node.style.top, left: node.style.left, width: node.style.width, time: timeEl ? timeEl.textContent : '' };
+          // The 30-minute visual floor can render past the day's end.
+          // Never force the event upward because of it.
+          maxDelta = Math.max(24 * 60 - startMins - durMins, 0);
+        };
+        seat(handle);
 
-        const move = (me) => {
-          if (!evEl.isConnected) return finish(false);
-          if (!dragging) {
-            if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
-            dragging = true;
-            evEl.setAttribute('data-dragging', 'true');
-            evEl.classList.add('z-20', 'shadow-lg');
-            evEl.style.left = '0.125rem';
-            evEl.style.width = 'calc(100% - 0.25rem)';
-          }
-          // Nudge the scroll area when the pointer nears its edges, before the
-          // delta math so the same move lands consistently. The sticky header
-          // covers the top of the scroll box, so the upward band starts below it.
-          const sRect = scrollArea.getBoundingClientRect();
-          if (sRect.height > 0) {
-            if (me.clientY < stickyHead.getBoundingClientRect().bottom + 40) scrollArea.scrollTop -= 15;
-            else if (me.clientY > sRect.bottom - 40) scrollArea.scrollTop += 15;
-          }
+        const lift = () => {
+          cur.node.setAttribute('data-dragging', 'true');
+          cur.node.classList.add('z-20', 'shadow-lg');
+          cur.node.style.left = '0.125rem';
+          cur.node.style.width = 'calc(100% - 0.25rem)';
+        };
+
+        // Moves the element to the time and day under the pointer.
+        const place = (x, y) => {
+          const { node, ev, colsGrid, scrollArea, days, dayIdx, startMins, lockVertical, timeEl } = cur;
           if (!lockVertical) {
-            const dy = me.clientY - startY + (scrollArea.scrollTop - startScroll);
+            const dy = y - startY + (scrollArea.scrollTop - startScroll);
             minsDelta = Math.min(Math.max(Math.round(dy / dragStep) * dragStep, -startMins), maxDelta);
-            evEl.style.top = `${startMins + minsDelta}px`;
+            node.style.top = `${startMins + minsDelta}px`;
             if (timeEl) timeEl.textContent = dtf(locale, { hour: 'numeric', minute: '2-digit' }).format(shiftDate(ev.startDate, 0, minsDelta));
           }
           const gRect = colsGrid.getBoundingClientRect();
           const colW = gRect.width / days.length;
           if (colW > 0) {
-            const targetCol = Math.min(Math.max(Math.floor((me.clientX - gRect.left) / colW), 0), days.length - 1);
+            const targetCol = Math.min(Math.max(Math.floor((x - gRect.left) / colW), 0), days.length - 1);
             dayDelta = targetCol - dayIdx;
-            evEl.style.transform = dayDelta ? `translateX(${dayDelta * colW}px)` : '';
+            node.style.transform = dayDelta ? `translateX(${dayDelta * colW}px)` : '';
           }
         };
 
+        const move = (me) => {
+          if (!cur.node.isConnected) return finish(false);
+          if (!dragging) {
+            if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
+            dragging = true;
+            lift();
+          }
+          // Nudge the scroll area when the pointer nears its edges, before the
+          // delta math so the same move lands consistently. The sticky header
+          // covers the top of the scroll box, so the upward band starts below it.
+          const { scrollArea, stickyHead } = cur;
+          const sRect = scrollArea.getBoundingClientRect();
+          if (sRect.height > 0) {
+            if (me.clientY < stickyHead.getBoundingClientRect().bottom + 40) scrollArea.scrollTop -= 15;
+            else if (me.clientY > sRect.bottom - 40) scrollArea.scrollTop += 15;
+          }
+          lastX = me.clientX;
+          lastY = me.clientY;
+          place(lastX, lastY);
+        };
+
         const finish = (commit) => {
-          evEl.removeEventListener('pointermove', move);
-          evEl.removeEventListener('pointerup', up);
-          evEl.removeEventListener('pointercancel', cancel);
-          releasePointer(evEl, e);
+          resumeDrag = null;
+          const { node, timeEl } = cur;
+          unlisten(node);
+          releasePointer(node, e);
           if (!dragging) return;
-          evEl.removeAttribute('data-dragging');
-          evEl.classList.remove('z-20', 'shadow-lg');
-          evEl.style.top = orig.top;
-          evEl.style.left = orig.left;
-          evEl.style.width = orig.width;
-          evEl.style.transform = '';
+          node.removeAttribute('data-dragging');
+          node.classList.remove('z-20', 'shadow-lg');
+          node.style.top = orig.top;
+          node.style.left = orig.left;
+          node.style.width = orig.width;
+          node.style.transform = '';
           if (timeEl) timeEl.textContent = orig.time;
           if (commit) {
             suppressClick = true;
-            if ((dayDelta !== 0 || minsDelta !== 0) && evEl.isConnected) dispatchEventDrop(ev, dayDelta, minsDelta);
+            if ((dayDelta !== 0 || minsDelta !== 0) && node.isConnected) dispatchEventDrop(cur.ev, dayDelta, minsDelta);
           }
         };
         const up = () => finish(true);
         const cancel = () => finish(false);
 
+        const listen = (node) => {
+          node.addEventListener('pointermove', move);
+          node.addEventListener('pointerup', up);
+          node.addEventListener('pointercancel', cancel);
+        };
+        const unlisten = (node) => {
+          node.removeEventListener('pointermove', move);
+          node.removeEventListener('pointerup', up);
+          node.removeEventListener('pointercancel', cancel);
+        };
+
+        resumeDrag = () => {
+          const next = dragByKey.get(key);
+          if (!next) return finish(false);
+          unlisten(cur.node);
+          seat(next);
+          listen(cur.node);
+          capturePointer(cur.node, e);
+          if (!dragging) return;
+          lift();
+          place(lastX, lastY);
+        };
+
         capturePointer(evEl, e);
-        evEl.addEventListener('pointermove', move);
-        evEl.addEventListener('pointerup', up);
-        evEl.addEventListener('pointercancel', cancel);
+        listen(evEl);
       });
     }
 
     // Day-only drag for month cells and the week all-day strip: the pill stays
     // in place while the hovered day cell is highlighted. Dropping shifts the
-    // event by whole days and keeps its time of day.
-    function attachEventDayDrag(pill, ev, originDay, resolveCell) {
-      attachDayDrag(pill, {
-        onPointerDown: () => (suppressClick = false),
+    // event by whole days and keeps its time of day. A render hands the drag to
+    // the pill it built for the same event on the same day, like a timed drag.
+    function attachEventDayDrag(pill, ev, originDay, resolveCell, kind) {
+      const key = dragKey(kind, ev, originDay);
+      const handle = {
+        source: pill,
         resolveTarget: resolveCell,
         onDrop: (target) => {
           suppressClick = true;
           const dayDelta = target ? Math.round((target.date - originDay) / 86400000) : 0;
           if (dayDelta !== 0 && pill.isConnected) dispatchEventDrop(ev, dayDelta, 0);
         },
+      };
+      dragByKey.set(key, handle);
+      attachDayDrag(pill, {
+        ...handle,
+        onPointerDown: (resume) => {
+          suppressClick = false;
+          resumeDrag = () => resume(dragByKey.get(key));
+        },
+        onEnd: () => (resumeDrag = null),
       });
     }
 
@@ -597,10 +671,12 @@ export default function (Alpine) {
         viewSwitcher.classList.toggle('hidden', !showViewSwitcher);
       }
       events = (config.events || []).map(normalizeEvent);
-      // Only a new `view` or `date` moves the calendar, so a configuration that repeats them (an events reload) keeps the view and period the user chose.
+      // Only a new `view` or `date` moves the calendar, so a configuration that repeats them (an events reload) keeps the view, the period and the time grid's scroll the user chose.
+      let moved = false;
       if (config.view !== appliedView && ['month', 'week', 'day', 'year'].includes(config.view)) {
         appliedView = config.view;
         view = config.view;
+        moved = true;
       }
       const m = config.date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(config.date) : null;
       if (m && m[0] !== appliedDate) {
@@ -608,8 +684,9 @@ export default function (Alpine) {
         focusDate = new Date(+m[1], +m[2] - 1, +m[3]);
         focusDate.setHours(0, 0, 0, 0);
         focusedDay = new Date(focusDate);
+        moved = true;
       }
-      render();
+      render(!moved);
     }
 
     function navigate(dir) {
@@ -646,10 +723,16 @@ export default function (Alpine) {
 
     // === Render ===
 
-    function render() {
+    // `keepScroll` keeps the time grid where the user scrolled it. A grid still
+    // waiting for its first layout box has not been seen, so it takes the
+    // `scrollTo` target of the new events instead.
+    function render(keepScroll = false) {
       periodLabel.textContent = formatPeriodLabel();
       updateViewSwitcher();
+      const oldGrid = keepScroll && !pendingScroll ? viewArea.querySelector('[data-slot="calendar-time-grid"]') : null;
+      keptScroll = oldGrid ? oldGrid.scrollTop : null;
       viewArea.innerHTML = '';
+      dragByKey.clear();
       pendingScroll = null;
       currentTrimAll = null;
       currentStickyPad = null;
@@ -658,6 +741,8 @@ export default function (Alpine) {
       else if (view === 'week') renderWeek();
       else if (view === 'day') renderDay();
       else renderYear();
+      keptScroll = null;
+      resumeDrag?.();
     }
 
     function renderMonth() {
@@ -748,7 +833,7 @@ export default function (Alpine) {
           dayEvs.forEach((ev) => {
             const pill = makeEventPill(ev);
             pill.classList.add('event-pill');
-            if (canDrag(ev)) attachEventDayDrag(pill, ev, capturedDay, resolveMonthCell);
+            if (canDrag(ev)) attachEventDayDrag(pill, ev, capturedDay, resolveMonthCell, 'month');
             cell.appendChild(pill);
           });
           cell._trimFn = () => trimMonthCell(cell, capturedDay, dayEvs);
@@ -871,7 +956,7 @@ export default function (Alpine) {
         dayAllDay.slice(0, shown).forEach((ev) => {
           const pill = makeEventPill(ev);
           // A day-only drag is meaningful only when there is another day column.
-          if (cols > 1 && canDrag(ev)) attachEventDayDrag(pill, ev, day, resolveAllDayCell);
+          if (cols > 1 && canDrag(ev)) attachEventDayDrag(pill, ev, day, resolveAllDayCell, 'all-day');
           adCell.appendChild(pill);
         });
         if (shown < dayAllDay.length) adCell.appendChild(makeMoreButton(dayAllDay.length - shown, day, dayAllDay));
@@ -1060,7 +1145,13 @@ export default function (Alpine) {
       let scrollTarget = 8 * HOUR_H;
       if (firstEventMins !== null) scrollTarget = Math.max(firstEventMins * (HOUR_H / 60) - EVENT_GAP, 0);
       else if (hasToday) scrollTarget = Math.max((nowMins - 60) * (HOUR_H / 60), 0);
-      pendingScroll = { area: scrollArea, top: scrollTarget };
+      if (keptScroll !== null) {
+        // Applied at once, so a drag handed to this render reads the scroll it started with.
+        pendingScroll = { area: scrollArea, top: keptScroll };
+        applyPendingScroll();
+      } else {
+        pendingScroll = { area: scrollArea, top: scrollTarget };
+      }
       currentStickyPad = () => {
         const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         scrollArea.style.scrollPaddingTop = `${stickyHead.offsetHeight / base}rem`;
