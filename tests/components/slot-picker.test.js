@@ -1033,6 +1033,295 @@ describe('h-slot-picker', () => {
     });
   });
 
+  describe('days per breakpoint', () => {
+    const firstHeader = () => el.querySelector('[data-slot="slot-picker-header"]').textContent;
+    const headerCount = () => el.querySelectorAll('[data-slot="slot-picker-header"]').length;
+    const tick = () => new Promise((resolve) => queueMicrotask(resolve));
+    const detail = (handler, i = 0) => handler.mock.calls[i][0].detail;
+    const widthQueries = () => queries.filter((query) => query.media.includes('width'));
+
+    // The file's matchMedia stub reports no changes, so these tests swap in a
+    // viewport whose `(width >= Nrem)` queries follow resize().
+    let fileStub;
+    let queries;
+    let viewportWidth;
+
+    function resize(width) {
+      viewportWidth = width;
+      queries.forEach((query) => {
+        const matches = width >= query.min;
+        if (matches === query.matches) return;
+        query.matches = matches;
+        [...query.listeners].forEach((listener) => listener({ matches }));
+      });
+    }
+
+    beforeEach(() => {
+      fileStub = window.matchMedia;
+      queries = [];
+      viewportWidth = 1280;
+      vi.stubGlobal('matchMedia', (media) => {
+        const min = parseFloat(media.split('>=')[1]) * 16;
+        const query = {
+          media,
+          min,
+          matches: viewportWidth >= min,
+          listeners: new Set(),
+          addEventListener: (_type, listener) => query.listeners.add(listener),
+          removeEventListener: (_type, listener) => query.listeners.delete(listener),
+        };
+        queries.push(query);
+        return query;
+      });
+      // The picker reads the breakpoints from its computed style.
+      el.style.setProperty('--breakpoint-sm', '40rem');
+      el.style.setProperty('--breakpoint-md', '48rem');
+      el.style.setProperty('--breakpoint-lg', '64rem');
+      el.style.setProperty('--breakpoint-xl', '80rem');
+    });
+
+    afterEach(() => {
+      vi.stubGlobal('matchMedia', fileStub);
+      vi.useRealTimers();
+    });
+
+    // Mount at a viewport width with a reactive config.
+    function mountAt(width, config) {
+      viewportWidth = width;
+      const cfg = createMockAlpine().reactive({ value: config });
+      const { ctx } = mount('config', { evaluateLater: () => (cb) => cb(cfg.value) });
+      return { cfg, ctx };
+    }
+
+    function listen() {
+      const handler = vi.fn();
+      el.addEventListener('range-change', handler);
+      return handler;
+    }
+
+    it('shows the base count below every breakpoint', () => {
+      mountAt(500, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      expect(headerCount()).toBe(1);
+    });
+
+    it('applies a count from exactly its breakpoint up', () => {
+      mountAt(768, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      expect(headerCount()).toBe(7);
+      resize(767);
+      expect(headerCount()).toBe(1);
+    });
+
+    it('lets the widest matching breakpoint win and skips the ones left out', () => {
+      // 1100px is past sm, md and lg, short of xl. No count is given for md.
+      mountAt(1100, { date: FIXED_DATE, days: { base: 1, sm: 2, lg: 5, xl: 7 } });
+      expect(headerCount()).toBe(5);
+      resize(800);
+      expect(headerCount()).toBe(2);
+    });
+
+    it('falls back to three days without a base', () => {
+      mountAt(500, { date: FIXED_DATE, days: { md: 7 } });
+      expect(headerCount()).toBe(3);
+    });
+
+    it('rounds and clamps each count like a plain number', () => {
+      mountAt(500, { date: FIXED_DATE, days: { base: 0, sm: 4.6, md: 12, lg: 'many' } });
+      expect(headerCount()).toBe(1);
+      resize(700);
+      expect(headerCount()).toBe(5);
+      resize(800);
+      expect(headerCount()).toBe(7);
+      resize(1100);
+      expect(headerCount()).toBe(3);
+    });
+
+    it('reads each breakpoint from the stylesheet variables', () => {
+      mountAt(500, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      expect(widthQueries().map((query) => query.media)).toEqual(['(width >= 40rem)', '(width >= 48rem)', '(width >= 64rem)', '(width >= 80rem)']);
+    });
+
+    it('creates no media queries for a plain number', () => {
+      mountAt(500, { date: FIXED_DATE, days: 5 });
+      expect(widthQueries()).toHaveLength(0);
+      expect(headerCount()).toBe(5);
+    });
+
+    it('follows the viewport across a breakpoint and reports the new range', async () => {
+      mountAt(500, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      await tick();
+      const handler = listen();
+      resize(800);
+      expect(headerCount()).toBe(7);
+      expect(handler).not.toHaveBeenCalled();
+      await tick();
+      expect(detail(handler, 0)).toEqual({ from: '2026-06-22', to: '2026-06-28' });
+      resize(500);
+      expect(headerCount()).toBe(1);
+      await tick();
+      expect(detail(handler, 1)).toEqual({ from: '2026-06-22', to: '2026-06-22' });
+      expect(handler).toHaveBeenCalledTimes(2);
+    });
+
+    it('renders nothing anew for a crossing that leaves the count as it is', async () => {
+      mountAt(800, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      await tick();
+      const handler = listen();
+      const header = el.querySelector('[data-slot="slot-picker-header"]');
+      // lg and xl carry no count of their own, so md's still applies.
+      resize(1100);
+      resize(1400);
+      expect(el.querySelector('[data-slot="slot-picker-header"]')).toBe(header);
+      await tick();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('ignores later crossings once days is a plain number again', () => {
+      const { cfg } = mountAt(500, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      cfg.value = { date: FIXED_DATE, days: 3 };
+      expect(headerCount()).toBe(3);
+      resize(800);
+      expect(headerCount()).toBe(3);
+    });
+
+    it('follows a count changed in place after a crossing', () => {
+      // Mounted below md, where the count for md does not apply yet.
+      const days = createMockAlpine().reactive({ base: 1, md: 7 });
+      mountAt(500, { date: FIXED_DATE, days });
+      resize(800);
+      expect(headerCount()).toBe(7);
+      days.md = 5;
+      expect(headerCount()).toBe(5);
+    });
+
+    it('removes its breakpoint listeners on cleanup', () => {
+      const { ctx } = mountAt(500, { date: FIXED_DATE, days: { base: 1, md: 7 } });
+      expect(widthQueries().map((query) => query.listeners.size)).toEqual([1, 1, 1, 1]);
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(widthQueries().map((query) => query.listeners.size)).toEqual([0, 0, 0, 0]);
+    });
+
+    describe('day kept in view', () => {
+      // 23 June 2026 is a Tuesday, in the week of Monday 22.
+      const week = { date: '2026-06-23', firstDay: 1, days: { base: 1, md: 7 } };
+
+      it('narrows a week to the chosen day and widens back to its week', () => {
+        mountAt(1280, week);
+        expect(firstHeader()).toContain('June 22');
+        resize(500);
+        expect(headerCount()).toBe(1);
+        expect(firstHeader()).toContain('June 23');
+        resize(1280);
+        expect(headerCount()).toBe(7);
+        expect(firstHeader()).toContain('June 22');
+      });
+
+      it('keeps the weekday of the chosen day through paging', () => {
+        mountAt(1280, week);
+        el._h_slot_picker.next();
+        expect(firstHeader()).toContain('June 29');
+        resize(500);
+        expect(firstHeader()).toContain('June 30');
+        resize(1280);
+        expect(firstHeader()).toContain('June 29');
+      });
+
+      it('returns to the chosen day after paging a week forward and back', () => {
+        mountAt(1280, week);
+        el._h_slot_picker.next();
+        el._h_slot_picker.previous();
+        expect(firstHeader()).toContain('June 22');
+        resize(500);
+        expect(firstHeader()).toContain('June 23');
+      });
+
+      it('widens to the week holding the day paged to while narrow', () => {
+        mountAt(500, week);
+        el._h_slot_picker.previous();
+        el._h_slot_picker.previous();
+        // Sunday 21 June closes the week of Monday 15.
+        expect(firstHeader()).toContain('June 21');
+        resize(1280);
+        expect(firstHeader()).toContain('June 15');
+      });
+
+      it('narrows to today after the today control and to a day picked in the date dialog', () => {
+        // Pin today to Wednesday, June 24 2026.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2026, 5, 24, 12));
+        mountAt(1280, { ...week, date: '2026-06-02' });
+        expect(firstHeader()).toContain('June 1');
+        el._h_slot_picker.today();
+        expect(firstHeader()).toContain('June 22');
+        resize(500);
+        expect(firstHeader()).toContain('June 24');
+        resize(1280);
+        const btn = document.createElement('button');
+        btn.setAttribute('aria-label', 'Choose date');
+        el.appendChild(btn);
+        mountDirective(slotPickerPlugin, 'h-slot-picker-calendar', btn, { original: 'h-slot-picker-calendar' });
+        btn.click();
+        el.querySelector('[data-slot="slot-picker-calendar"] td[data-day="10"]').click();
+        expect(firstHeader()).toContain('June 8');
+        resize(500);
+        expect(firstHeader()).toContain('June 10');
+      });
+
+      it('falls back to the first visible day when a bound cuts a page short', () => {
+        mountAt(1280, { date: '2026-06-03', minDate: '2026-06-02', days: { base: 1, md: 3 } });
+        // A full step back would start on 31 May. The start day holds the window at 2 June.
+        el._h_slot_picker.previous();
+        expect(firstHeader()).toContain('June 2');
+        resize(500);
+        expect(firstHeader()).toContain('June 2');
+        el._h_slot_picker.next();
+        expect(firstHeader()).toContain('June 3');
+        resize(1280);
+        expect(firstHeader()).toContain('June 3');
+      });
+
+      it('falls back to the first visible day when the end day holds a week back', () => {
+        // 10 July lies past the end day, so the window is the week of the end day, Monday 22 June.
+        mountAt(1280, { date: '2026-07-10', maxDate: '2026-06-24', firstDay: 1, days: { base: 1, md: 7 } });
+        expect(firstHeader()).toContain('June 22');
+        el._h_slot_picker.previous();
+        expect(firstHeader()).toContain('June 15');
+        resize(500);
+        expect(firstHeader()).toContain('June 15');
+      });
+
+      it('pages a window pulled back by the end day by a full step', () => {
+        // The end day pulls the window back to 28-30 June, away from its date.
+        mountAt(1280, { date: '2026-06-30', maxDate: '2026-06-30' });
+        expect(firstHeader()).toContain('June 28');
+        el._h_slot_picker.previous();
+        expect(firstHeader()).toContain('June 25');
+      });
+
+      it('keeps that window when slots are replaced under the same days', () => {
+        const config = { date: '2026-06-30', maxDate: '2026-06-30', days: 3 };
+        const { cfg } = mountAt(1280, config);
+        el._h_slot_picker.previous();
+        cfg.value = { ...config, slots: [] };
+        expect(firstHeader()).toContain('June 25');
+        cfg.value = { ...config, firstDay: 1, slots: [] };
+        expect(firstHeader()).toContain('June 25');
+      });
+
+      it('starts on the chosen day when a week view gets fewer days in the configuration', () => {
+        const { cfg } = mountAt(1280, { date: '2026-06-24', days: 7, firstDay: 1 });
+        expect(firstHeader()).toContain('June 22');
+        cfg.value = { date: '2026-06-24', days: 3, firstDay: 1 };
+        expect(firstHeader()).toContain('June 24');
+      });
+
+      it('starts on the chosen day when the first day is taken out of the configuration', () => {
+        const { cfg } = mountAt(1280, { date: '2026-06-24', days: 7, firstDay: 1 });
+        cfg.value = { date: '2026-06-24', days: 7, firstDay: null };
+        expect(firstHeader()).toContain('June 24');
+      });
+    });
+  });
+
   describe('descriptions and notes', () => {
     const slots = [{ date: FIXED_DATE, start: '09:00', end: '09:30', available: true, description: 'Consultation', note: 'Bring documents' }];
 

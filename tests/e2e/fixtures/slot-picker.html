@@ -76,5 +76,9 @@
     <div x-data="{ stacked: { date: '2025-06-15', days: 3, slots: [{ date: '2025-06-15', start: '09:00', end: '09:30' }, { date: '2025-06-16', start: '10:00', end: '10:30' }] } }">
       <div id="stacked" x-h-slot-picker.responsive="stacked" style="height: 30rem"></div>
     </div>
+    <div x-data="{ adaptive: { date: '2025-06-18', firstDay: 1, days: { base: 1, md: 7 }, slots: [] }, ranges: [] }">
+      <div id="adaptive" x-h-slot-picker="adaptive" style="height: 12rem" @range-change="ranges.push($event.detail.from + ' to ' + $event.detail.to)"></div>
+      <pre id="adaptive-log" x-text="ranges.join(' | ')"></pre>
+    </div>
   </body>
 </html>

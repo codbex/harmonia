@@ -193,6 +193,45 @@ test('a responsive picker fills its height side by side and keeps stacked days a
   expect((await gridLayout(page, '#stacked')).overflow).toBe(0);
 });
 
+// The picker reads the breakpoints from the stylesheet, which ships a theme
+// variable only while the library names it. 18 June 2025 is a Wednesday.
+test('a day count per breakpoint follows the viewport and keeps the chosen day in view', async ({ page }) => {
+  const breakpoints = await page.evaluate(() => ['sm', 'md', 'lg', 'xl'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(`--breakpoint-${name}`).trim()));
+  expect(breakpoints).toEqual(['40rem', '48rem', '64rem', '80rem']);
+  const headers = page.locator('#adaptive [data-slot="slot-picker-header"]');
+  await expect(headers).toHaveCount(7);
+  await expect(headers.first()).toContainText('June 16');
+  // One pixel below md, where an `md:` class stops applying too.
+  await page.setViewportSize({ width: 767, height: 720 });
+  await expect(headers).toHaveCount(1);
+  await expect(headers.first()).toContainText('June 18');
+  await page.setViewportSize({ width: 768, height: 720 });
+  await expect(headers).toHaveCount(7);
+  await expect(headers.first()).toContainText('June 16');
+  await expect(page.locator('#adaptive-log')).toHaveText('2025-06-16 to 2025-06-22 | 2025-06-18 to 2025-06-18 | 2025-06-16 to 2025-06-22');
+});
+
+// Every render empties the grid and builds its columns anew, so the columns
+// added count the renders. A render that reads back reactive state it wrote
+// runs a second time, through the configuration effect.
+const watchColumns = (page, id) =>
+  page.locator(`${id} [data-slot="slot-picker-day-grid"]`).evaluate((area) => {
+    area.columnsAdded = 0;
+    new MutationObserver((records) => records.forEach((record) => (area.columnsAdded += record.addedNodes.length))).observe(area.firstElementChild, { childList: true });
+  });
+const columnsAdded = (page, id) => page.locator(`${id} [data-slot="slot-picker-day-grid"]`).evaluate((area) => area.columnsAdded);
+
+test('a move of the visible range builds the day grid once', async ({ page }) => {
+  await watchColumns(page, '#picker');
+  await page.locator('#next').click();
+  await expect(page.locator('#picker [data-slot="slot-picker-header"]').first()).toContainText('June 18');
+  expect(await columnsAdded(page, '#picker')).toBe(3);
+  await watchColumns(page, '#adaptive');
+  await page.setViewportSize({ width: 767, height: 720 });
+  await expect(page.locator('#adaptive [data-slot="slot-picker-header"]')).toHaveCount(1);
+  expect(await columnsAdded(page, '#adaptive')).toBe(1);
+});
+
 test('the day grid is named by the visible range', async ({ page }) => {
   const grid = page.locator('#picker [data-slot="slot-picker-day-grid"]');
   const title = page.locator('#picker [data-slot="slot-picker-title"]');

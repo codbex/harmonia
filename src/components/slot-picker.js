@@ -29,7 +29,14 @@ export default function (Alpine) {
     // The `date` last applied from the config, as YYYY-MM-DD. The config effect
     // re-runs on any change, so only a different value may move the visible range.
     let appliedDate = null;
+    // The day the window was last moved to - the configured `date`, today or a day picked in the date dialog. Paging moves it along with the window.
+    // A week view starts on its week and any other window on the day itself, so a day count that changes keeps it in view.
+    let anchorDate = currentDate;
     let dayCount = 3;
+    // `days` given per breakpoint (`{ base: 1, md: 7 }`), null for a plain number.
+    let daysByBreakpoint = null;
+    // The media queries of the named breakpoints, narrowest first. Created with the first `days` given per breakpoint.
+    let breakpointQueries = null;
     let slotStart = '08:00';
     let slotEnd = '18:00';
     let slotStep = 60;
@@ -71,17 +78,20 @@ export default function (Alpine) {
     state.calendarControlsId = calControls;
     state.previous = () => {
       currentDate = addDays(currentDate, -dayCount);
+      anchorDate = addDays(anchorDate, -dayCount);
       clampCurrentDate();
       render();
     };
     state.next = () => {
       currentDate = addDays(currentDate, dayCount);
+      anchorDate = addDays(anchorDate, dayCount);
       clampCurrentDate();
       render();
     };
     state.today = () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
+      anchorDate = today;
       currentDate = alignWeek(today);
       clampCurrentDate();
       render();
@@ -142,6 +152,8 @@ export default function (Alpine) {
       // A range narrower than the visible window can push the start below the start
       // day. Anchor at the start bound and let render disable the overflowing days.
       if (minStart && currentDate < minStart) currentDate = new Date(minStart);
+      // A bound that held the window back can leave the anchor outside it.
+      if (anchorDate < currentDate || anchorDate > addDays(currentDate, dayCount - 1)) anchorDate = currentDate;
     }
 
     // With seven visible days and a configured first day, the window is the calendar week holding `d`. Otherwise `d` is the first visible day.
@@ -152,6 +164,45 @@ export default function (Alpine) {
     function updateNavState() {
       state.canPrev = !(!!minDate && currentDate <= minDate);
       state.canNext = !(!!maxDate && addDays(currentDate, dayCount - 1) >= maxDate);
+    }
+
+    function toDayCount(value) {
+      const n = Math.round(Number(value));
+      return Number.isFinite(n) ? Math.min(7, Math.max(1, n)) : 3;
+    }
+
+    // Each variable is written out in full so the stylesheet ships it. Narrowest first.
+    const BREAKPOINTS = { sm: '--breakpoint-sm', md: '--breakpoint-md', lg: '--breakpoint-lg', xl: '--breakpoint-xl' };
+
+    // A count applies from its breakpoint up, like an `md:` class, so the widest matching one wins.
+    // Every count is read, matching or not, so the configuration effect follows one changed in place.
+    function resolveDayCount() {
+      let count = daysByBreakpoint.base;
+      for (const { name, query } of breakpointQueries) {
+        const named = daysByBreakpoint[name];
+        if (query.matches && named !== undefined) count = named;
+      }
+      return toDayCount(count);
+    }
+
+    const onBreakpointChange = () => {
+      if (!daysByBreakpoint) return;
+      const count = resolveDayCount();
+      if (count === dayCount) return;
+      dayCount = count;
+      currentDate = alignWeek(anchorDate);
+      clampCurrentDate();
+      render();
+    };
+
+    function watchBreakpoints() {
+      if (breakpointQueries) return;
+      const style = getComputedStyle(el);
+      breakpointQueries = Object.entries(BREAKPOINTS).map(([name, variable]) => {
+        const query = window.matchMedia(`(width >= ${style.getPropertyValue(variable).trim()})`);
+        query.addEventListener('change', onBreakpointChange);
+        return { name, query };
+      });
     }
 
     function slotKey(dateStr, start) {
@@ -980,8 +1031,10 @@ export default function (Alpine) {
       // Heading: exposed as reactive state. `x-h-slot-picker-title` control renders it.
       const shortFmt = dtf(locale, { day: 'numeric', month: 'short' });
       const longFmt = dtf(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-      state.title = days.length === 1 ? longFmt.format(days[0]) : `${shortFmt.format(days[0])} - ${longFmt.format(days[days.length - 1])}`;
-      scrollBody.setAttribute('aria-label', state.title);
+      // Never read back from the state. The configuration effect would follow the title and build the grid a second time after every move of the range.
+      const title = days.length === 1 ? longFmt.format(days[0]) : `${shortFmt.format(days[0])} - ${longFmt.format(days[days.length - 1])}`;
+      state.title = title;
+      scrollBody.setAttribute('aria-label', title);
 
       dayGrid.className = '';
       if (responsive) {
@@ -1180,7 +1233,8 @@ export default function (Alpine) {
           if (syncingCalendar) return;
           const selectedDate = calWidget.getSelected();
           if (selectedDate) {
-            currentDate = alignWeek(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()));
+            anchorDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+            currentDate = alignWeek(anchorDate);
             clampCurrentDate();
             render();
           }
@@ -1260,11 +1314,12 @@ export default function (Alpine) {
 
     function setConfig(config) {
       if (!config) return;
-      let weekChanged = false;
+      const previousCount = dayCount;
+      const previousFirstDay = firstDay;
       if (config.days !== undefined) {
-        const n = Math.round(Number(config.days));
-        dayCount = Number.isFinite(n) ? Math.min(7, Math.max(1, n)) : 3;
-        weekChanged = true;
+        daysByBreakpoint = config.days !== null && typeof config.days === 'object' ? config.days : null;
+        if (daysByBreakpoint) watchBreakpoints();
+        dayCount = daysByBreakpoint ? resolveDayCount() : toDayCount(config.days);
       }
       if (config.start !== undefined) slotStart = config.start;
       if (config.end !== undefined) slotEnd = config.end;
@@ -1280,7 +1335,6 @@ export default function (Alpine) {
       let calChanged = false;
       if (config.firstDay !== undefined) {
         firstDay = config.firstDay === null ? null : Number(config.firstDay) || 0;
-        weekChanged = true;
         calChanged = true;
       }
       if (config.locale !== undefined) {
@@ -1299,18 +1353,20 @@ export default function (Alpine) {
       }
       if (calChanged) syncCalendarConfig();
       // Last, so a week alignment sees this call's days and first day.
-      // A picker that just became a week view aligns the window it already shows.
+      // A picker that just became a week view shows the week of its anchor, one that just left it starts on the anchor.
+      // Any other configuration leaves the window where the user paged it.
+      const weekChanged = dayCount !== previousCount || (dayCount === 7 && firstDay !== previousFirstDay);
       let dateChanged = false;
       if (config.date !== undefined) {
         const next = toMidnight(config.date);
         const key = toDateString(next);
         if (key !== appliedDate) {
           appliedDate = key;
-          currentDate = next;
+          anchorDate = next;
           dateChanged = true;
         }
       }
-      if (dateChanged || weekChanged) currentDate = alignWeek(currentDate);
+      if (dateChanged || weekChanged) currentDate = alignWeek(anchorDate);
       clampCurrentDate();
     }
 
@@ -1339,6 +1395,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       abortDrag?.();
+      breakpointQueries?.forEach(({ query }) => query.removeEventListener('change', onBreakpointChange));
       resizeObserver.disconnect();
       cancelLongPress();
       el.removeEventListener('contextmenu', onContextMenu);

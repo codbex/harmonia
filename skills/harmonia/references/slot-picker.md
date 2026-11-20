@@ -14,6 +14,8 @@ The day columns stay side by side at every width. In a narrow container they shr
 
 Changing the configuration keeps the days in view. Replacing `slots` re-renders them in place, and only a new `date` moves the visible range.
 
+When the number of days changes, in the configuration or at a breakpoint, the range keeps the day the picker was last moved to - the `date`, today or a day picked in the date dialog. Paging moves that day by as many days as the range.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:
@@ -63,27 +65,27 @@ Pass a configuration object as an Alpine expression.
 <div x-h-slot-picker="myConfig"></div>
 ```
 
-| Key              | Default     | Description                                                                                                                                                                                                                                                                                                          |
-| ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| date             | today       | The starting date of the visible window. Accepts a `YYYY-MM-DD` string or a `Date` object. Changing it moves the visible range. Other keys keep the days in view.                                                                                                                                                    |
-| days             | `3`         | Number of day columns to show. Clamped to the range 1 to 7.                                                                                                                                                                                                                                                          |
-| start            | `'08:00'`   | The first time slot of the day as `HH:MM`. Used in shorthand mode (when `slots` is not provided).                                                                                                                                                                                                                    |
-| end              | `'18:00'`   | The exclusive end time as `HH:MM`. Used in shorthand mode.                                                                                                                                                                                                                                                           |
-| step             | `60`        | Duration of each slot in minutes. Used in shorthand mode.                                                                                                                                                                                                                                                            |
-| slots            | -           | Explicit array of slot objects (see below). When provided, it overrides `start`, `end`, and `step` on a per-day basis. Days without an entry show nothing unless `fillEmptyDays` is set, so an empty array shows every day empty.                                                                                    |
-| fillEmptyDays    | `false`     | When `true`, days that have no entry in `slots` fall back to the generated `start`/`end`/`step` schedule instead of showing nothing. Use it to mix explicit per-day slots with a default schedule for the remaining days.                                                                                            |
-| multiple         | `false`     | When `true`, multiple slots can be selected simultaneously.                                                                                                                                                                                                                                                          |
-| locale           | user locale | BCP 47 language tag for day names and the date display (e.g. `'en-US'`, `'de-DE'`). When not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                                 |
-| disabledDates    | `[]`        | Array of `'YYYY-MM-DD'` strings and/or `{ from, to }` range objects. Matching days show "Not available" instead of slots.                                                                                                                                                                                            |
-| disabledDays     | `[]`        | Array of weekday numbers to always disable (0 = Sunday, 6 = Saturday).                                                                                                                                                                                                                                               |
-| minDate          | -           | Start day. When set, the user cannot page to any day before it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `maxDate`.                                                                                                                                                                                 |
-| maxDate          | -           | End day. When set, the user cannot page to any day after it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `minDate`.                                                                                                                                                                                    |
-| showNowIndicator | `false`     | When `true`, a current-time indicator is shown in today's column and moves on its own as time passes.                                                                                                                                                                                                                |
-| draggable        | `false`     | Enable reordering slots within a day and moving them to another day by drag and drop. Requires explicit `slots`. See Behavior.                                                                                                                                                                          |
-| dropMode         | `'reorder'` | How a dragged slot is dropped. `'reorder'` moves it to a position in a day's list. `'slot'` drops it onto another slot: only slots with `droppable: true` accept it, tiles can be dragged too, and `slot-drop` names the dragged item and the target. Requires `draggable: true`. See Behavior.         |
-| clickableHeaders | `false`     | When `true`, each day header is a button that dispatches `day-click` with the day's date. Disabled and out-of-range days keep a plain header and dispatch nothing.                                                                                                                                                   |
-| dayIcons         | -           | Markers for the day headers: an object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                                                                                |
-| firstDay         | -           | First day of the week, `0` is Sunday and `1` Monday. The date dialog starts its weeks on it. When set and `days` is `7`, the visible window is always a calendar week: `date`, the today control and the date dialog move to the week containing the chosen day. Without it the chosen day is the first visible day. |
+| Key              | Default     | Description                                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| date             | today       | The starting date of the visible window. Accepts a `YYYY-MM-DD` string or a `Date` object. Changing it moves the visible range. Other keys keep the days in view.                                                                                                                                                           |
+| days             | `3`         | Number of day columns to show. Clamped to the range 1 to 7. An object sets the number per breakpoint instead: `base` applies at every width and `sm`, `md`, `lg` and `xl` from that breakpoint up, so `{ base: 1, md: 7 }` shows one day below `md` and seven from there. A missing `base` counts as `3`.                   |
+| start            | `'08:00'`   | The first time slot of the day as `HH:MM`. Used in shorthand mode (when `slots` is not provided).                                                                                                                                                                                                                           |
+| end              | `'18:00'`   | The exclusive end time as `HH:MM`. Used in shorthand mode.                                                                                                                                                                                                                                                                  |
+| step             | `60`        | Duration of each slot in minutes. Used in shorthand mode.                                                                                                                                                                                                                                                                   |
+| slots            | -           | Explicit array of slot objects (see below). When provided, it overrides `start`, `end`, and `step` on a per-day basis. Days without an entry show nothing unless `fillEmptyDays` is set, so an empty array shows every day empty.                                                                                           |
+| fillEmptyDays    | `false`     | When `true`, days that have no entry in `slots` fall back to the generated `start`/`end`/`step` schedule instead of showing nothing. Use it to mix explicit per-day slots with a default schedule for the remaining days.                                                                                                   |
+| multiple         | `false`     | When `true`, multiple slots can be selected simultaneously.                                                                                                                                                                                                                                                                 |
+| locale           | user locale | BCP 47 language tag for day names and the date display (e.g. `'en-US'`, `'de-DE'`). When not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                                        |
+| disabledDates    | `[]`        | Array of `'YYYY-MM-DD'` strings and/or `{ from, to }` range objects. Matching days show "Not available" instead of slots.                                                                                                                                                                                                   |
+| disabledDays     | `[]`        | Array of weekday numbers to always disable (0 = Sunday, 6 = Saturday).                                                                                                                                                                                                                                                      |
+| minDate          | -           | Start day. When set, the user cannot page to any day before it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `maxDate`.                                                                                                                                                                                        |
+| maxDate          | -           | End day. When set, the user cannot page to any day after it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `minDate`.                                                                                                                                                                                           |
+| showNowIndicator | `false`     | When `true`, a current-time indicator is shown in today's column and moves on its own as time passes.                                                                                                                                                                                                                       |
+| draggable        | `false`     | Enable reordering slots within a day and moving them to another day by drag and drop. Requires explicit `slots`. See Behavior.                                                                                                                                                                                 |
+| dropMode         | `'reorder'` | How a dragged slot is dropped. `'reorder'` moves it to a position in a day's list. `'slot'` drops it onto another slot. Only slots with `droppable: true` accept it, tiles can be dragged too, and `slot-drop` names the dragged item and the target. Requires `draggable: true`. See Behavior.                |
+| clickableHeaders | `false`     | When `true`, each day header is a button that dispatches `day-click` with the day's date. Disabled and out-of-range days keep a plain header and dispatch nothing.                                                                                                                                                          |
+| dayIcons         | -           | Markers for the day headers: an object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                                                                                       |
+| firstDay         | -           | First day of the week, `0` is Sunday and `1` Monday. The date dialog starts its weeks on it. When set and seven days are shown, the visible window is always a calendar week. `date`, the today control and the date dialog move to the week containing the chosen day. Without it the chosen day is the first visible day. |
 
 #### Slot object (explicit mode)
 
@@ -145,7 +147,7 @@ A selected sub-slot tile uses a composite key of the form `'YYYY-MM-DDTHH:MM#ind
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | slot-click       | Dispatched on every slot or tile click, including deselection, clicks on an unavailable `clickable` slot and when no `x-model` is bound. `event.detail.slot` contains `date`, `start`, `end`, `available`, `selected` (the new state after the click), `description`, `note`, `color`, `status`, `key`, `tileIndex` (a number for a tile, `null` for a plain slot), `item` (your original slot or tile object, with every field you set) and `parent` (for a tile, the slot that holds it, otherwise `null`).                                                                                                                                                                                                   |
 | slot-contextmenu | Dispatched on a contextmenu event that came from a slot, a tile or the header of a slot with tiles. `event.detail.slot` carries the same fields as `slot-click`'s, and `event.detail.x` and `event.detail.y` the position in viewport coordinates (the pointer, or the slot's bottom-left corner from the keyboard). Cancel it (`@slot-contextmenu.prevent`) to keep the browser's own menu from appearing.                                                                                                                                                                                                                                                                                                     |
-| range-change     | Dispatched once after the picker initializes and whenever the visible range changes, whether through the controls, the date dialog, or a new `date` or `days` in the configuration. `event.detail.from` and `event.detail.to` are the first and last visible dates as `YYYY-MM-DD`. Replacing `slots` in the handler keeps the range, so it is the place to load the slots for the days in view.                                                                                                                                                                                                                                                                                                                |
+| range-change     | Dispatched once after the picker initializes and whenever the visible range changes, whether through the controls, the date dialog, a new `date` or `days` in the configuration, or a number of days that changes at a breakpoint. `event.detail.from` and `event.detail.to` are the first and last visible dates as `YYYY-MM-DD`. Replacing `slots` in the handler keeps the range, so it is the place to load the slots for the days in view.                                                                                                                                                                                                                                                                 |
 | slot-drop        | Dispatched when a dragged slot or tile is dropped (requires the `draggable` option). `event.detail.slot` carries the same fields as `slot-click`'s detail without `selected`. In reorder mode (the default) a drop at the unchanged position dispatches nothing, `event.detail.date` is the target day as `YYYY-MM-DD`, `event.detail.index` the slot's new position within that day's slot list and `event.detail.slots` a new array with the move applied, built without mutating yours - assign it to your `slots` config to accept the move. In `dropMode: 'slot'`, `event.detail.target` carries the target slot in the same shape and there is no `date`, `index` or `slots`, so apply the move yourself. |
 | day-click        | Dispatched when a day header is clicked or activated with `Enter` or `Space`, with `clickableHeaders` enabled. `event.detail.date` is the day as `YYYY-MM-DD`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -547,10 +549,21 @@ Add a `description` and a `note` to explain what a slot is. Both render under th
 
 ### Week view
 
-Set `days` to show up to seven day columns at once. The previous/next buttons then move by that many days. This example shows a full week by default and drops to three days below 640px, driven by the `getBreakpointListener` utility, so `days` follows the viewport width.
+Set `days` to show up to seven day columns at once. The previous/next buttons then move by that many days. An object sets the number per breakpoint. This example shows three days, and a full week from the `sm` breakpoint up. Shrink the browser window below 640 pixels to see the number change.
 
 ```html
-<div x-h-slot-picker="config" x-data="WeekViewController" x-model="selected">
+<div
+  x-h-slot-picker="config"
+  x-data="{
+    config: {},
+    selected: null,
+    init() {
+      const today = new Date().toISOString().slice(0, 10);
+      this.config = { date: today, days: { base: 3, sm: 7 }, start: '09:00', end: '13:00', step: 60 };
+    }
+  }"
+  x-model="selected"
+>
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
       <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
@@ -567,22 +580,6 @@ Set `days` to show up to seven day columns at once. The previous/next buttons th
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
   </div>
 </div>
-
-<script type="text/javascript">
-  Alpine.data('WeekViewController', () => ({
-    config: {},
-    selected: null,
-    init() {
-      const today = new Date().toISOString().slice(0, 10);
-      // Show a full week by default, and drop to three days on narrow screens.
-      // getBreakpointListener fires immediately with the current state and again
-      // on every crossing of the 640px width, so days follows the viewport.
-      Harmonia.getBreakpointListener((matches) => {
-        this.config = { date: today, days: matches ? 3 : 7, start: '09:00', end: '13:00', step: 60 };
-      }, 640);
-    },
-  }));
-</script>
 ```
 
 ### Responsive layout
