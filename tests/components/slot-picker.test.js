@@ -2136,6 +2136,66 @@ describe('h-slot-picker', () => {
       expect(detail.index).toBe(1);
       expect(detail.slots).toEqual([slots[1], { ...slots[0], date: '2026-06-23' }]);
     });
+
+    // A background refresh replaces the configured slots while the pointer is down.
+    // The rebuilt nodes carry no rect stubs, so each test stubs them again and moves once more.
+    function mountRefreshable(initial) {
+      const config = createMockAlpine().reactive(initial);
+      mount('config', { evaluateLater: () => (cb) => cb(config) });
+      return config;
+    }
+
+    it('carries a drag over a slots replacement to the slot with the same key (#192)', () => {
+      const config = mountRefreshable({ date: FIXED_DATE, draggable: true, slots: baseSlots() });
+      stubColumns();
+      const drops = vi.fn();
+      el.addEventListener('slot-drop', drops);
+      const old = firstCell();
+      pointer(old, 'pointerdown', { clientX: 50, clientY: 60 });
+      pointer(old, 'pointermove', { clientX: 250, clientY: 60 });
+      const fresh = baseSlots();
+      config.slots = fresh;
+      expect(old.isConnected).toBe(false);
+      stubColumns();
+      const cell = el.querySelector('[data-key="2026-06-22T09:00"]');
+      expect(cell.getAttribute('data-dragging')).toBe('true');
+      expect(cell.classList.contains('opacity-50')).toBe(true);
+      expect(ghost()).toBeTruthy();
+      pointer(cell, 'pointermove', { clientX: 250, clientY: 60 });
+      expect(cell.parentNode).toBe(slotList(2));
+      pointer(cell, 'pointerup', { clientX: 250, clientY: 60 });
+      expect(drops).toHaveBeenCalledOnce();
+      const detail = drops.mock.calls[0][0].detail;
+      expect(detail.slot.item).toBe(fresh[0]);
+      expect(detail.slots).toEqual([fresh[1], { ...fresh[0], date: '2026-06-24' }]);
+      expect(detail.slots[0]).toBe(fresh[1]);
+      expect(ghost()).toBeNull();
+      expect(cell.hasAttribute('data-dragging')).toBe(false);
+      expect(slotNodes(0)[0]).toBe(cell);
+    });
+
+    it.each([
+      ['is gone from', (slots) => slots.slice(1)],
+      ['can no longer be dragged in', (slots) => [{ ...slots[0], draggable: false }, slots[1]]],
+    ])('ends a drag whose slot %s the replaced slots', (_, replace) => {
+      const config = mountRefreshable({ date: FIXED_DATE, draggable: true, slots: baseSlots() });
+      stubColumns();
+      const drops = vi.fn();
+      el.addEventListener('slot-drop', drops);
+      const old = firstCell();
+      pointer(old, 'pointerdown', { clientX: 50, clientY: 60 });
+      pointer(old, 'pointermove', { clientX: 250, clientY: 60 });
+      config.slots = replace(baseSlots());
+      expect(ghost()).toBeNull();
+      expect(el.querySelector('[data-dragging]')).toBeNull();
+      stubColumns();
+      const cell = firstCell();
+      const home = cell.parentNode;
+      pointer(cell, 'pointermove', { clientX: 250, clientY: 60 });
+      pointer(cell, 'pointerup', { clientX: 250, clientY: 60 });
+      expect(drops).not.toHaveBeenCalled();
+      expect(cell.parentNode).toBe(home);
+    });
   });
 
   describe('now indicator', () => {
@@ -3280,6 +3340,35 @@ describe('h-slot-picker', () => {
         expect(slotNodes(0)).toEqual(before);
         const indicator = el.querySelector('[data-slot="slot-picker-now"]');
         if (indicator) expect(indicator.parentNode).toBe(slotList(0));
+      });
+
+      // A page compares `slot.item` and `target.item` with its current slots, so they must come from the new list.
+      it('keeps a drag going over a slots replacement and reports the new objects (#192)', () => {
+        const config = createMockAlpine().reactive({ date: FIXED_DATE, draggable: true, dropMode: 'slot', slots: slotModeSlots() });
+        mount('config', { evaluateLater: () => (cb) => cb(config) });
+        stubColumns();
+        stubSlots(0);
+        const drops = listen('slot-drop');
+        const [old] = slotNodes(0);
+        pointer(old, 'pointerdown', { clientX: 50, clientY: 60 });
+        pointer(old, 'pointermove', { clientX: 50, clientY: 100 });
+        expect(slotNodes(0)[1].getAttribute('data-drop-target')).toBe('true');
+        const fresh = slotModeSlots();
+        config.slots = fresh;
+        stubColumns();
+        stubSlots(0);
+        const [booking, free] = slotNodes(0);
+        expect(booking).not.toBe(old);
+        expect(booking.getAttribute('data-dragging')).toBe('true');
+        pointer(booking, 'pointermove', { clientX: 50, clientY: 100 });
+        expect(free.getAttribute('data-drop-target')).toBe('true');
+        pointer(booking, 'pointerup', { clientX: 50, clientY: 100 });
+        expect(drops).toHaveBeenCalledOnce();
+        expect(detail(drops).slot.item).toBe(fresh[0]);
+        expect(detail(drops).target.item).toBe(fresh[1]);
+        expect(free.hasAttribute('data-drop-target')).toBe(false);
+        expect(ghost()).toBeNull();
+        expect(booking.hasAttribute('data-dragging')).toBe(false);
       });
     });
 

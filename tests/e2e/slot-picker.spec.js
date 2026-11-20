@@ -81,6 +81,38 @@ test('a real drag onto a droppable slot highlights it and reports the drop', asy
   expect(await logText(page)).toContain('drop b1 onto f1');
 });
 
+// A background refresh replaces the slots while the pointer is down (#192).
+test('a drag survives a refresh of the slots and drops the refreshed slot onto the refreshed target', async ({ page }) => {
+  const booking = cell(page, '2025-06-15T09:00');
+  const free = cell(page, '2025-06-15T10:00');
+  const from = await center(booking);
+  const to = await center(free);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await expect(free).toHaveAttribute('data-drop-target', 'true');
+  const old = await booking.elementHandle();
+  await page.evaluate(() => {
+    const picker = document.querySelector('#picker');
+    const data = window.Alpine.$data(picker);
+    data.config.slots = data.config.slots.map((slot) => ({ ...slot }));
+    picker.addEventListener('slot-drop', (event) => {
+      const slots = window.Alpine.$data(picker).config.slots;
+      window.dropNamesRefreshed = event.detail.slot.item === slots[0] && event.detail.target.item === slots[1];
+    });
+  });
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  // No pointer move since the refresh: the new nodes take over the drag and the target at once.
+  await expect(booking).toHaveAttribute('data-dragging', 'true');
+  await expect(free).toHaveAttribute('data-drop-target', 'true');
+  await expect(page.locator('#picker [data-slot="slot-picker-ghost"]')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator('#picker [data-slot="slot-picker-ghost"]')).toHaveCount(0);
+  await expect(booking).not.toHaveAttribute('data-dragging', 'true');
+  expect(await logText(page)).toContain('drop b1 onto f1');
+  expect(await page.evaluate(() => window.dropNamesRefreshed)).toBe(true);
+});
+
 test('a clickable day header dispatches day-click from the keyboard', async ({ page }) => {
   const header = page.locator('#picker [data-slot="slot-picker-header"]').first();
   await expect(header).toHaveJSProperty('tagName', 'BUTTON');

@@ -12,7 +12,7 @@ Use the Slot Picker when users need to book or choose one or more time slots fro
 
 The day columns stay side by side at every width. In a narrow container they shrink to the width of their day header, and the picker scrolls sideways when they still do not fit. A date chosen in the calendar control becomes the first visible day.
 
-Changing the configuration keeps the days in view. Replacing `slots` re-renders them in place, and only a new `date` moves the visible range.
+Changing the configuration keeps the days in view. Replacing `slots` re-renders them in place, and only a new `date` moves the visible range. A slot the user is dragging stays in hand when `slots` is replaced, such as by a background refresh, as long as the new list still has a draggable slot on the same day at the same start time (for a tile, at the same position in its slot). `slot-drop` then names the objects of the new list. Otherwise the drag ends without a drop.
 
 When the number of days changes, in the configuration or at a breakpoint, the range keeps the day the picker was last moved to - the `date`, today or a day picked in the date dialog. Paging moves that day by as many days as the range. It never lies outside `minDate` and `maxDate`.
 

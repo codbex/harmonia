@@ -59,6 +59,8 @@ export default function (Alpine) {
     let suppressClick = false;
     // Ends any in-flight drag gesture (its move/up listeners live on window).
     let abortDrag = null;
+    // Hands the in-flight drag gesture to the node a render built for its slot (see attachSlotDrag).
+    let resumeDrag = null;
     // 'reorder' drops a dragged slot at a position in a day's list, 'slot' drops
     // it onto another slot marked `droppable`.
     let dropMode = 'reorder';
@@ -326,6 +328,8 @@ export default function (Alpine) {
     const SELECTED_UNCOLORED = ['bg-primary', 'text-primary-foreground', 'border-transparent', 'hover:bg-primary-hover'];
     const UNSELECTED_UNCOLORED = ['hover:bg-secondary-hover', 'hover:text-secondary-foreground'];
     const cellByKey = new Map();
+    // The draggable nodes of the current render by key, with their drag options, so a drag in flight carries on after a render.
+    const dragByKey = new Map();
 
     function setCellSelected(cell, isSelected) {
       if (cell.getAttribute('data-colored') === 'true') {
@@ -633,28 +637,43 @@ export default function (Alpine) {
       return info && info.payload.item.droppable === true ? hit : null;
     }
 
-    function attachSlotDrag(node, { raw, payload, key, suppress = false, canStart }) {
+    function attachSlotDrag(node, opts) {
+      const { key, canStart } = opts;
+      dragByKey.set(key, { node, ...opts });
       node.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
         if (canStart && !canStart(e)) return;
         suppressClick = false;
+        // The node the gesture moves and what its drop carries. A render hands them over to the node built for the same key.
+        let source = node;
+        let { raw, payload, suppress = false } = opts;
         const startX = e.clientX;
         const startY = e.clientY;
+        let lastX = startX;
+        let lastY = startY;
         const srcRect = node.getBoundingClientRect();
-        const homeList = node.parentNode;
-        // The restore anchor must be a slot, not the now indicator, which can
-        // move on its own while the drag is in flight.
-        let homeNext = node.nextElementSibling;
-        while (homeNext && !homeNext.matches(SLOT_SELECTOR)) homeNext = homeNext.nextElementSibling;
-        const origIdx = slotChildren(homeList).indexOf(node);
+        const toSlot = dropMode === 'slot';
+        let homeList = null;
+        let homeNext = null;
+        let origIdx = -1;
+        let sourceGroup = null;
+        // Where the source rests, read again for the node a render hands the gesture to.
+        const seat = () => {
+          homeList = source.parentNode;
+          // The restore anchor must be a slot, not the now indicator, which can
+          // move on its own while the drag is in flight.
+          homeNext = source.nextElementSibling;
+          while (homeNext && !homeNext.matches(SLOT_SELECTOR)) homeNext = homeNext.nextElementSibling;
+          origIdx = slotChildren(homeList).indexOf(source);
+          // A tile's own group is never its target.
+          // `source.parentNode` is the tile wrap for a tile and the day list for a cell or group (closest finds nothing there).
+          sourceGroup = toSlot ? source.parentNode.closest('[data-slot="slot-picker-slot"]') : null;
+        };
+        seat();
         let dragging = false;
         let ghost = null;
         let toRem = null;
         let pending = null;
-        const toSlot = dropMode === 'slot';
-        // A tile's own group is never its target.
-        // `node.parentNode` is the tile wrap for a tile and the day list for a cell or group (closest finds nothing there).
-        const sourceGroup = toSlot ? node.parentNode.closest('[data-slot="slot-picker-slot"]') : null;
         let dropNode = null;
         const setDropNode = (next) => {
           if (next === dropNode) return;
@@ -664,13 +683,13 @@ export default function (Alpine) {
         };
 
         const place = (list, ref) => {
-          if (node.parentNode === list && node.nextSibling === ref) return;
-          list.insertBefore(node, ref);
+          if (source.parentNode === list && source.nextSibling === ref) return;
+          list.insertBefore(source, ref);
         };
         const restoreHome = () => place(homeList, homeNext && homeNext.parentNode === homeList ? homeNext : null);
 
         const move = (me) => {
-          if (!node.isConnected) return finish(false);
+          if (!source.isConnected) return finish(false);
           if (!dragging) {
             if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
             dragging = true;
@@ -678,7 +697,7 @@ export default function (Alpine) {
             toRem = (px) => `${px / base}rem`;
             // Clone before dimming the source so the ghost keeps the slot's
             // resting look.
-            ghost = node.cloneNode(true);
+            ghost = source.cloneNode(true);
             ghost.setAttribute('data-slot', 'slot-picker-ghost');
             ghost.setAttribute('aria-hidden', 'true');
             ghost.setAttribute('inert', '');
@@ -689,8 +708,8 @@ export default function (Alpine) {
             ghost.style.width = toRem(srcRect.width);
             ghost.style.height = toRem(srcRect.height);
             el.appendChild(ghost);
-            node.setAttribute('data-dragging', 'true');
-            node.classList.add('opacity-50');
+            source.setAttribute('data-dragging', 'true');
+            source.classList.add('opacity-50');
           }
           // Nudge the scroll body when the pointer nears its edges, before any
           // rect reads so the same move lands consistently.
@@ -704,10 +723,18 @@ export default function (Alpine) {
           const elRect = el.getBoundingClientRect();
           ghost.style.left = toRem(me.clientX - elRect.left - (startX - srcRect.left));
           ghost.style.top = toRem(me.clientY - elRect.top - (startY - srcRect.top));
-          const target = resolveDayColumn(me.clientX, me.clientY);
+          lastX = me.clientX;
+          lastY = me.clientY;
+          retarget(lastX, lastY);
+        };
+
+        // Follows the pointer.
+        // The droppable slot under it, whenin in slot mode, otherwise the place the source is parked in.
+        const retarget = (x, y) => {
+          const target = resolveDayColumn(x, y);
           if (toSlot) {
             // The source stays put. Only the target under the pointer changes.
-            setDropNode(target ? resolveDropTarget(target.list, me.clientY, node, sourceGroup) : null);
+            setDropNode(target ? resolveDropTarget(target.list, y, source, sourceGroup) : null);
             return;
           }
           if (!target) {
@@ -715,11 +742,11 @@ export default function (Alpine) {
             pending = null;
             return;
           }
-          const kids = slotChildren(target.list, node);
+          const kids = slotChildren(target.list, source);
           const ref =
             kids.find((k) => {
               const r = k.getBoundingClientRect();
-              return r.top + r.height / 2 > me.clientY;
+              return r.top + r.height / 2 > y;
             }) ?? null;
           place(target.list, ref);
           pending = { date: target.date, index: ref ? kids.indexOf(ref) : kids.length };
@@ -730,20 +757,21 @@ export default function (Alpine) {
           window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', cancel);
           abortDrag = null;
-          releasePointer(node, e);
+          resumeDrag = null;
+          releasePointer(source, e);
           if (!dragging) return;
           ghost.remove();
           const drop = dropNode;
           if (toSlot) setDropNode(null);
           else restoreHome();
-          node.removeAttribute('data-dragging');
-          node.classList.remove('opacity-50');
+          source.removeAttribute('data-dragging');
+          source.classList.remove('opacity-50');
           // The drag may have parked the node past the now indicator. Re-seat it.
           if (nowIndicatorEl && todaySlotList) positionNowIndicator();
           if (!commit) return;
           if (suppress) suppressClick = true;
           if (toSlot) {
-            if (!drop || !node.isConnected) return;
+            if (!drop || !source.isConnected) return;
             const info = infoByNode.get(drop);
             el.dispatchEvent(
               new CustomEvent('slot-drop', {
@@ -753,7 +781,7 @@ export default function (Alpine) {
             );
             return;
           }
-          if (!pending || !node.isConnected) return;
+          if (!pending || !source.isConnected) return;
           // Reinserting at the original position leaves the order unchanged.
           if (pending.date === payload.date && pending.index === origIdx) return;
           if (!explicitSlots || !explicitSlots.includes(raw)) return;
@@ -775,6 +803,19 @@ export default function (Alpine) {
         window.addEventListener('pointerup', up);
         window.addEventListener('pointercancel', cancel);
         abortDrag = () => finish(false);
+        // A render replaced every node, as a refresh of `slots` does. The gesture carries on with the node
+        // built for the same key, so the drop names the new objects, and ends when there is none.
+        resumeDrag = () => {
+          const next = dragByKey.get(key);
+          if (!next) return finish(false);
+          ({ node: source, raw, payload, suppress = false } = next);
+          capturePointer(source, e);
+          seat();
+          if (!dragging) return;
+          source.setAttribute('data-dragging', 'true');
+          source.classList.add('opacity-50');
+          retarget(lastX, lastY);
+        };
       });
     }
 
@@ -1093,6 +1134,7 @@ export default function (Alpine) {
 
       dayGrid.innerHTML = '';
       cellByKey.clear();
+      dragByKey.clear();
       dayCols = [];
 
       const dayNameFmt = dtf(locale, { weekday: 'long' });
@@ -1232,6 +1274,7 @@ export default function (Alpine) {
         else if (days.some((d) => toDateString(d) === toDateString(addDays(now, 1)))) scheduleNowTick(24 * 60);
       }
 
+      resumeDrag?.();
       updateNavState();
       announceRange(days);
       announceDate();
