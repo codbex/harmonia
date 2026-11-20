@@ -101,6 +101,8 @@ This affects only native constraint validation (`:invalid`). Setting `aria-inval
 
 A field links its shown description and error to its control through `aria-describedby`, so screen readers read them with the label, and keeps any other ids the attribute holds. A description hidden while the error shows drops out of it. The control is the one the field's label points to with `for`. A Select, a One-Time Password Input and a Range need no `for`: the field links them on its own, and its label names them unless they carry a name of their own.
 
+A description outside a field, such as the one under a legend, is not linked to the fieldset. Optionally, name its `id` in the fieldset's `aria-describedby`, so screen readers can read it with the legend.
+
 A field error is not announced when it appears. When a submit attempt fails a native constraint, the browser moves focus to the first invalid control and its error is read with it. A fieldset error takes `role="alert"` unless it has a role of its own, so screen readers announce it when it appears.
 
 ## Examples
@@ -390,13 +392,13 @@ In horizontal orientation the label stays beside the input, while the error and 
 
 ### Checkbox and radio groups
 
-Set `data-type` on a field group that contains only checkboxes or only radios to tighten the spacing between its fields.
+Set `data-type` on a field group that contains only checkboxes or only radios to tighten the spacing between its fields. Each fieldset names its description in `aria-describedby`.
 
 ```html
 <form class="vbox gap-6">
-  <fieldset x-h-fieldset>
+  <fieldset x-h-fieldset aria-describedby="notifyHint">
     <legend x-h-legend>Notifications</legend>
-    <p x-h-field-description>Choose how you want to be notified</p>
+    <p x-h-field-description id="notifyHint">Choose how you want to be notified</p>
     <div x-h-field-group data-type="checkbox">
       <div x-h-field data-orientation="horizontal">
         <span x-h-checkbox>
@@ -418,9 +420,9 @@ Set `data-type` on a field group that contains only checkboxes or only radios to
       </div>
     </div>
   </fieldset>
-  <fieldset x-h-fieldset>
+  <fieldset x-h-fieldset aria-describedby="planHint">
     <legend x-h-legend>Plan</legend>
-    <p x-h-field-description>Pick the plan that fits your team</p>
+    <p x-h-field-description id="planHint">Pick the plan that fits your team</p>
     <div x-h-field-group data-type="radio">
       <div x-h-field data-orientation="horizontal">
         <span x-h-radio>
