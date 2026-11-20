@@ -293,3 +293,54 @@ test('a whitespace-normal cell wraps instead of widening the table', async ({ pa
   expect(wrapping.overflows).toBe(false);
   expect(wrapping.rowHeight).toBeGreaterThan(nowrap.rowHeight);
 });
+
+test('a header cell button fills its cell, also in a header row taller than one line', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const measure = (id) =>
+    page.locator(`#${id}`).evaluate((button) => {
+      const cell = button.parentElement;
+      const style = getComputedStyle(cell);
+      const b = button.getBoundingClientRect();
+      const c = cell.getBoundingClientRect();
+      const border = (side) => parseFloat(style[`border${side}Width`]);
+      return {
+        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+        // The button fills the cell's padding box.
+        gaps: [b.top - c.top - border('Top'), c.right - border('Right') - b.right, c.bottom - border('Bottom') - b.bottom, b.left - c.left - border('Left')],
+        cellHeight: c.height,
+      };
+    });
+  for (const id of ['sort-name', 'sort-stock']) {
+    const { padding, gaps, cellHeight } = await measure(id);
+    expect(padding).toEqual(['0px', '0px', '0px', '0px']);
+    // The wrapping header beside it makes the row taller than the 2.5rem default.
+    expect(cellHeight).toBeGreaterThan(48);
+    for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+  }
+});
+
+test('Tab reaches a header cell button and draws its focus ring', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const button = page.locator('#sort-name');
+  const ring = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
+  const resting = await ring();
+
+  await page.locator('#before-sortable').focus();
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  await settle(page);
+  expect(await ring()).not.toBe(resting);
+  expect(await ring()).toContain('inset');
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#sort-stock')).toBeFocused();
+});
+
+test('hovering a header cell button paints the table hover background', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const button = page.locator('#sort-stock');
+  const resting = await background(button);
+  await button.hover();
+  await settle(page);
+  expect(await background(button)).not.toBe(resting);
+});

@@ -415,6 +415,28 @@
       </table>
     </div>
 
+    <div id="sortable" class="flex flex-col items-start gap-2" style="max-width: 24rem">
+      <button id="before-sortable" x-h-button>Before the table</button>
+      <div x-h-table-container data-border="true">
+        <table x-h-table data-borders="both">
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th id="sort-name-cell" x-h-table-head scope="col" aria-sort="ascending"><button id="sort-name" x-h-table-head-button>Name</button></th>
+              <th id="sort-stock-cell" x-h-table-head scope="col"><button id="sort-stock" x-h-table-head-button>Stock</button></th>
+              <th x-h-table-head scope="col" class="whitespace-normal" style="width: 5rem">Expected restock date</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <tr x-h-table-row>
+              <td x-h-table-cell>Apples</td>
+              <td x-h-table-cell>140</td>
+              <td x-h-table-cell>1 May</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div id="wrapping" x-h-table-container data-border="true" class="max-w-sm">
       <table x-h-table>
         <thead x-h-table-header>

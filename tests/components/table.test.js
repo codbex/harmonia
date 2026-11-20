@@ -46,6 +46,12 @@ describe('h-table', () => {
     expect(el.getAttribute('data-slot')).toBe('table');
   });
 
+  it('gives itself a minimum height while it holds a header button, so the button fills a taller header row', () => {
+    const el = document.createElement('table');
+    mountDirective(tablePlugin, 'h-table', el);
+    expect(el.classList.contains('[&:has([data-slot=table-head-button])]:h-px')).toBe(true);
+  });
+
   it('adds table-fixed when data-fixed=true', () => {
     const el = document.createElement('table');
     el.setAttribute('data-fixed', 'true');
@@ -156,6 +162,73 @@ describe('h-table-head', () => {
     expect(el.classList.contains('[&[data-sticky]:has([role=combobox][aria-expanded=true])]:z-50')).toBe(true);
     expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-3')).toBe(false);
     expect(el.classList.contains('[&[data-sticky]:has([aria-expanded=true])]:z-3')).toBe(false);
+  });
+
+  it('gives its padding and height to a header button directly inside it', () => {
+    const el = document.createElement('th');
+    parentEl.appendChild(el);
+    mountDirective(tablePlugin, 'h-table-head', el);
+    expect(el.classList.contains('[&:has(>[data-slot=table-head-button])]:p-0')).toBe(true);
+    expect(el.classList.contains('[&:has(>[data-slot=table-head-button])]:h-full')).toBe(true);
+  });
+});
+
+describe('h-table-head-button', () => {
+  function mountHeadButton(el, parent = 'th') {
+    const table = document.createElement('table');
+    table._h_table = { borders: null };
+    const cell = document.createElement(parent);
+    table.appendChild(cell);
+    document.body.appendChild(table);
+    if (parent === 'th') mountDirective(tablePlugin, 'h-table-head', cell);
+    cell.appendChild(el);
+    return mountDirective(tablePlugin, 'h-table-head-button', el, { original: 'x-h-table-head-button' });
+  }
+
+  it('applies base classes and attributes', () => {
+    const el = document.createElement('button');
+    mountHeadButton(el);
+    expect(el.getAttribute('data-slot')).toBe('table-head-button');
+    expect(el.getAttribute('type')).toBe('button');
+    for (const cls of ['size-full', 'min-h-10', 'px-2', 'justify-between', 'cursor-pointer', 'svg-defaults', 'hover:bg-table-hover', 'active:bg-table-active!', 'focus-visible:inset-ring-ring/50']) {
+      expect(el.classList.contains(cls)).toBe(true);
+    }
+  });
+
+  it('leaves the icon to the author', () => {
+    const el = document.createElement('button');
+    el.textContent = 'Name';
+    mountHeadButton(el);
+    expect(el.querySelector('svg')).toBe(null);
+    expect([...el.classList].some((cls) => cls.includes('_svg]:opacity'))).toBe(false);
+  });
+
+  it('is never a submit button', () => {
+    const el = document.createElement('button');
+    el.setAttribute('type', 'submit');
+    mountHeadButton(el);
+    expect(el.getAttribute('type')).toBe('button');
+  });
+
+  it('throws when not placed on a button element', () => {
+    const el = document.createElement('div');
+    expect(() => mountHeadButton(el)).toThrow('must be a button element');
+  });
+
+  it('throws when not a direct child of a table head', () => {
+    const nested = document.createElement('button');
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(nested);
+    const table = document.createElement('table');
+    table._h_table = { borders: null };
+    const cell = document.createElement('th');
+    table.appendChild(cell);
+    mountDirective(tablePlugin, 'h-table-head', cell);
+    cell.appendChild(wrapper);
+    expect(() => mountDirective(tablePlugin, 'h-table-head-button', nested, { original: 'x-h-table-head-button' })).toThrow('must be a direct child of a x-h-table-head element');
+
+    const inCell = document.createElement('button');
+    expect(() => mountHeadButton(inCell, 'td')).toThrow('must be a direct child of a x-h-table-head element');
   });
 });
 

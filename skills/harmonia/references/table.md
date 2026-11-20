@@ -20,6 +20,7 @@ These directives make up one component. Arrange them as the Examples show:
 - `x-h-table`
 - `x-h-table-header`
 - `x-h-table-head`
+- `x-h-table-head-button`
 - `x-h-table-cell`
 - `x-h-table-cell-button`
 - `x-h-table-body`
@@ -105,6 +106,7 @@ These directives make up one component. Arrange them as the Examples show:
 | `table`              | `x-h-table`              |
 | `table-header`       | `x-h-table-header`       |
 | `table-head`         | `x-h-table-head`         |
+| `table-head-button`  | `x-h-table-head-button`  |
 | `table-cell`         | `x-h-table-cell`         |
 | `cell-input-button`  | `x-h-table-cell-button`  |
 | `table-body`         | `x-h-table-body`         |
@@ -113,6 +115,17 @@ These directives make up one component. Arrange them as the Examples show:
 | `table-row`          | `x-h-table-row`          |
 | `table-caption`      | `x-h-table-caption`      |
 | `table-footer`       | `x-h-table-footer`       |
+
+## Keyboard Handling
+
+A header button is a native button, and the table adds no keys of its own.
+
+- `Tab` / `Shift+Tab` - Moves focus to the next or previous header button or other control in the table.
+- `Enter` / `Space` - Activates the focused header button.
+
+## Accessibility
+
+A header cell is not a tab stop, so a sortable column takes a header button rather than a click handler on the cell. Set `aria-sort` to `ascending` or `descending` on the header cell of the column the rows are sorted by, and leave it off the other header cells, so screen readers announce the order with that column.
 
 ## Examples
 
@@ -127,12 +140,7 @@ These directives make up one component. Arrange them as the Examples show:
     <thead x-h-table-header>
       <tr x-h-table-row>
         <th x-h-table-head scope="col">Invoice Number</th>
-        <th x-h-table-head scope="col" data-hoverable="true" data-activable="true">
-          <div class="flex items-center justify-between gap-1">
-            <span>Invoice Date</span>
-            <svg x-h-lucide role="presentation" class="size-4" data-lucide="arrow-up-down"></svg>
-          </div>
-        </th>
+        <th x-h-table-head scope="col">Invoice Date</th>
         <th x-h-table-head scope="col">Customer Name</th>
         <th x-h-table-head scope="col">Due Date</th>
         <th x-h-table-head scope="col">Amount Total</th>
@@ -295,6 +303,84 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
     </tbody>
   </table>
 </div>
+```
+
+### Sortable columns
+
+Put `x-h-table-head-button` directly inside the header cell of each sortable column. The button fills the cell, so the whole header responds to a click. The page sorts the rows in the button's `@click` handler and sets `aria-sort` on the header cell of the sorted column. The button draws no icon of its own, so the direction icon here comes from the page.
+
+```html
+<div x-h-table-container data-border="true" x-data="seedCatalogue">
+  <table x-h-table data-borders="both">
+    <thead x-h-table-header>
+      <tr x-h-table-row>
+        <th x-h-table-head scope="col" :aria-sort="ariaSort('variety')">
+          <button x-h-table-head-button @click="sortBy('variety')">
+            Variety
+            <svg x-h-lucide role="presentation" :data-lucide="sortIcon('variety')"></svg>
+          </button>
+        </th>
+        <th x-h-table-head scope="col" :aria-sort="ariaSort('crop')">
+          <button x-h-table-head-button @click="sortBy('crop')">
+            Crop
+            <svg x-h-lucide role="presentation" :data-lucide="sortIcon('crop')"></svg>
+          </button>
+        </th>
+        <th x-h-table-head scope="col" :aria-sort="ariaSort('days')">
+          <button x-h-table-head-button @click="sortBy('days')">
+            Days to harvest
+            <svg x-h-lucide role="presentation" :data-lucide="sortIcon('days')"></svg>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody x-h-table-body>
+      <template x-for="seed in sorted" :key="seed.variety">
+        <tr x-h-table-row>
+          <td x-h-table-cell x-text="seed.variety"></td>
+          <td x-h-table-cell x-text="seed.crop"></td>
+          <td x-h-table-cell x-text="seed.days"></td>
+        </tr>
+      </template>
+    </tbody>
+  </table>
+</div>
+<script type="text/javascript">
+  Alpine.data('seedCatalogue', () => ({
+    seeds: [
+      { variety: 'Scarlet Nantes', crop: 'Carrot', days: 70 },
+      { variety: 'Detroit Dark Red', crop: 'Beet', days: 60 },
+      { variety: 'Sugar Ann', crop: 'Snap pea', days: 56 },
+      { variety: 'Provider', crop: 'Bush bean', days: 50 },
+      { variety: 'Cherokee Purple', crop: 'Tomato', days: 80 },
+    ],
+    sortKey: 'variety',
+    sortDir: 'ascending',
+    get sorted() {
+      const dir = this.sortDir === 'ascending' ? 1 : -1;
+      return [...this.seeds].sort((a, b) => {
+        const left = a[this.sortKey];
+        const right = b[this.sortKey];
+        return (typeof left === 'number' ? left - right : left.localeCompare(right)) * dir;
+      });
+    },
+    sortBy(key) {
+      if (this.sortKey === key) {
+        this.sortDir = this.sortDir === 'ascending' ? 'descending' : 'ascending';
+      } else {
+        this.sortKey = key;
+        this.sortDir = 'ascending';
+      }
+    },
+    ariaSort(key) {
+      return this.sortKey === key ? this.sortDir : null;
+    },
+    sortIcon(key) {
+      if (this.sortKey !== key) return 'chevrons-up-down';
+      return this.sortDir === 'ascending' ? 'arrow-up' : 'arrow-down';
+    },
+  }));
+</script>
 ```
 
 ### Wrapping cell text

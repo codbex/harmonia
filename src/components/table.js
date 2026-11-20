@@ -27,6 +27,11 @@ export default function (Alpine) {
 
   Alpine.directive('h-table', (el) => {
     el.classList.add('group', 'w-full', 'caption-bottom', 'text-sm', 'border-separate', 'border-spacing-0');
+    // Firefox resolves a percentage height inside a cell against the cell's own
+    // declared height unless the table has one, so a header button would stop
+    // short of a row that a wrapping header made taller.
+    // A table height is only a minimum, so 1px changes nothing else.
+    el.classList.add('[&:has([data-slot=table-head-button])]:h-px');
     if (el.getAttribute('data-fixed') === 'true') el.classList.add('table-fixed');
     el.setAttribute('data-slot', 'table');
 
@@ -83,6 +88,8 @@ export default function (Alpine) {
       'align-middle',
       'font-medium',
       '[&:has([role=checkbox])]:pr-0',
+      '[&:has(>[data-slot=table-head-button])]:p-0',
+      '[&:has(>[data-slot=table-head-button])]:h-full',
       '[&>[role=checkbox]]:flex',
       '[&>[role=checkbox]]:items-center',
       '[&[data-sticky]]:sticky',
@@ -97,6 +104,43 @@ export default function (Alpine) {
       el.classList.add('[&[data-sticky=start]]:border-e', '[&[data-sticky=end]]:border-s');
     }
     el.setAttribute('data-slot', 'table-head');
+  });
+
+  // Makes a header cell interactive, such as a sortable column. It is a
+  // real button inside the cell rather than the cell itself, which the keyboard
+  // cannot reach. The page owns the sort and the icon, if any.
+  Alpine.directive('h-table-head-button', (el, { original }) => {
+    if (el.tagName !== 'BUTTON') {
+      throw new Error(`${original} must be a button element`);
+    }
+    // The cell gives its padding only to a direct child, so a button further
+    // down would not fill it.
+    if (el.parentElement?.getAttribute('data-slot') !== 'table-head') {
+      throw new Error(`${original} must be a direct child of a ${Alpine.prefixed('h-table-head')} element`);
+    }
+    el.classList.add(
+      'flex',
+      'size-full',
+      'min-h-10',
+      'px-2',
+      'items-center',
+      'justify-between',
+      'gap-2',
+      'text-left',
+      'cursor-pointer',
+      'outline-none',
+      'svg-defaults',
+      'transition-[color,box-shadow]',
+      'motion-reduce:transition-none',
+      'focus-visible:inset-ring-ring/50',
+      'focus-visible:inset-ring-[calc(var(--spacing)*0.75)]',
+      'hover:bg-table-hover',
+      'hover:text-table-hover-foreground',
+      'active:bg-table-active!',
+      'active:text-table-active-foreground!'
+    );
+    el.setAttribute('type', 'button');
+    el.setAttribute('data-slot', 'table-head-button');
   });
 
   Alpine.directive('h-table-cell', (el, _, { Alpine }) => {
