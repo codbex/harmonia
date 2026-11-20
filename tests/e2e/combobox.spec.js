@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+import { gotoFixture, settle } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+  await gotoFixture(page, 'combobox');
+});
+
+// The gap between the field and the panel, measured on the side the panel
+// opened on. The dropdown variant leaves 4px between them.
+const GAP = 4;
+
+test('a dropdown panel in a dialog floats over the footer instead of growing the content', async ({ page }) => {
+  await page.locator('#dialog-open').click();
+  await settle(page);
+  const before = await page.locator('#dialog-content').evaluate((content) => content.scrollHeight);
+  await page.locator('#dialog-field').fill('b');
+  await settle(page);
+  const result = await page.locator('#dialog').evaluate((block) => {
+    const content = block.querySelector('#dialog-content');
+    const panel = block.querySelector('#dialog-panel');
+    const field = block.querySelector('#dialog-field');
+    const options = panel.querySelectorAll('[role=option]');
+    const last = options[options.length - 1].getBoundingClientRect();
+    const hit = document.elementFromPoint(last.x + last.width / 2, last.y + last.height / 2);
+    return {
+      scrollHeight: content.scrollHeight,
+      clientHeight: content.clientHeight,
+      options: options.length,
+      pastContent: panel.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom,
+      gap: panel.getBoundingClientRect().top - field.getBoundingClientRect().bottom,
+      panelWidth: panel.getBoundingClientRect().width,
+      fieldWidth: field.getBoundingClientRect().width,
+      lastHit: panel.contains(hit),
+    };
+  });
+  expect(result.options).toBe(4);
+  expect(result.scrollHeight).toBe(before);
+  expect(result.scrollHeight).toBe(result.clientHeight);
+  expect(result.pastContent).toBeGreaterThan(0);
+  expect(Math.abs(result.gap - GAP)).toBeLessThan(1);
+  // The field gives its children `w-full`, which on a panel placed against the
+  // dialog would make it as wide as the dialog.
+  expect(Math.abs(result.panelWidth - result.fieldWidth)).toBeLessThan(0.5);
+  expect(result.lastHit).toBe(true);
+});
+
+test('a dropdown panel follows its field when the area around it scrolls', async ({ page }) => {
+  const box = page.locator('#scroll-box');
+  const before = await box.evaluate((el) => el.scrollHeight);
+  await page.locator('#scroll-field').fill('b');
+  await settle(page);
+  const measure = () =>
+    page.locator('#scroll').evaluate((block) => ({
+      scrollHeight: block.querySelector('#scroll-box').scrollHeight,
+      gap: block.querySelector('#scroll-panel').getBoundingClientRect().top - block.querySelector('#scroll-field').getBoundingClientRect().bottom,
+    }));
+  const opened = await measure();
+  expect(opened.scrollHeight).toBe(before);
+  expect(Math.abs(opened.gap - GAP)).toBeLessThan(1);
+  await box.evaluate((el) => {
+    el.scrollTop = 40;
+  });
+  await settle(page);
+  const scrolled = await measure();
+  expect(Math.abs(scrolled.gap - GAP)).toBeLessThan(1);
+});
+
+test('a dropdown panel opens above a field near the bottom of the viewport and stays there as the results change', async ({ page }) => {
+  const field = page.locator('#flip-field');
+  // Brings the field to 16px above the bottom edge, with far more room above.
+  await field.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 16));
+  const measure = () =>
+    page.locator('#flip').evaluate((block) => ({
+      options: block.querySelectorAll('[role=option]').length,
+      gap: block.querySelector('#flip-field').getBoundingClientRect().top - block.querySelector('#flip-panel').getBoundingClientRect().bottom,
+    }));
+  await field.fill('b');
+  await settle(page);
+  const wide = await measure();
+  expect(wide.options).toBe(4);
+  expect(Math.abs(wide.gap - GAP)).toBeLessThan(1);
+  await field.fill('bo');
+  await settle(page);
+  const narrow = await measure();
+  expect(narrow.options).toBe(3);
+  expect(Math.abs(narrow.gap - GAP)).toBeLessThan(1);
+});

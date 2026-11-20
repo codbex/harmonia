@@ -62,6 +62,26 @@ class ComponentContainer extends HTMLElement {
         event.stopPropagation();
       }
     });
+
+    // Once an event fired inside a shadow tree has finished dispatching, its
+    // `target` no longer names the inner element (browsers report the host),
+    // so a handler that runs later reads the wrong element. Alpine's
+    // `x-model.debounce` and `x-model.throttle` read `event.target.value` that
+    // way, and an example using them wrote `undefined` into its model. Keep the
+    // real target for the events x-model listens to, but only after dispatch.
+    // While the event is still travelling, the browser's own retargeting holds.
+    const nativeTarget = Object.getOwnPropertyDescriptor(Event.prototype, 'target').get;
+    const keepTarget = (event) => {
+      const origin = event.composedPath()[0];
+      Object.defineProperty(event, 'target', {
+        configurable: true,
+        get() {
+          return this.eventPhase === Event.NONE ? origin : nativeTarget.call(this);
+        },
+      });
+    };
+    this.shadowRoot.addEventListener('input', keepTarget, true);
+    this.shadowRoot.addEventListener('change', keepTarget, true);
   }
 
   classToggle() {
