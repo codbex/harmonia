@@ -91,5 +91,13 @@
       <button id="sync-reload" x-h-button @click="sync = { date: '2025-06-15', days: 3, slots: [{ date: '2025-06-18', start: '09:00', end: '09:30' }] }">Reload</button>
       <pre id="sync-dates" x-text="dates.join(' | ')"></pre>
     </div>
+    <div x-data="{ cleared: { date: '2025-06-15', days: 3, start: '09:00', end: '11:00' } }">
+      <div id="cleared" x-h-slot-picker="cleared" style="height: 12rem">
+        <div x-h-toolbar>
+          <button id="cleared-next" x-h-button x-h-slot-picker-next aria-label="Next">Next</button>
+        </div>
+      </div>
+      <button id="cleared-clear" x-h-button @click="cleared = null">Clear</button>
+    </div>
   </body>
 </html>

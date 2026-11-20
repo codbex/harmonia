@@ -2510,6 +2510,16 @@ describe('h-slot-picker', () => {
         expect(config.date).toBe(FIXED_DATE);
       });
 
+      // Real Alpine no longer follows the old object, so a write to it would leave the move undrawn (e2e).
+      it('stops writing to a configuration the expression no longer returns', async () => {
+        const held = createMockAlpine().reactive({ date: FIXED_DATE });
+        const cfg = await mountReactive(held);
+        cfg.value = null;
+        el._h_slot_picker.next();
+        expect(held.date).toBe(FIXED_DATE);
+        expect(firstHeader()).toContain('June 25');
+      });
+
       it('gives a new configuration object that repeats the last date the day in view', async () => {
         const cfg = await mountReactive({ date: FIXED_DATE, slots: [] });
         el._h_slot_picker.next();

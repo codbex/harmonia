@@ -264,6 +264,15 @@ test('a new configuration object that repeats its date keeps the days in view an
   await expect(page.locator('#sync-date')).toHaveText('2025-06-18');
 });
 
+// The configuration effect no longer follows the old object, so the picker must draw its own move.
+test('paging still moves the range after the configuration becomes null', async ({ page }) => {
+  const first = page.locator('#cleared [data-slot="slot-picker-header"]').first();
+  await expect(first).toContainText('June 15');
+  await page.locator('#cleared-clear').click();
+  await page.locator('#cleared-next').click();
+  await expect(first).toContainText('June 18');
+});
+
 // A rebuild would replace the focused slot and leave focus on the page.
 test('a model changed from outside marks the slots in place and keeps focus', async ({ page }) => {
   const cells = page.locator('#sync [data-slot="slot-picker-cell"]');

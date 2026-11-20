@@ -1357,7 +1357,11 @@ export default function (Alpine) {
     }
 
     function setConfig(config) {
-      if (!config) return;
+      // A configuration that is gone is no longer written to, so the picker's own moves render directly.
+      if (!config) {
+        boundConfig = null;
+        return;
+      }
       const previousCount = dayCount;
       const previousFirstDay = firstDay;
       if (config.days !== undefined) {
