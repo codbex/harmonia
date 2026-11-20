@@ -12,7 +12,11 @@ The day columns stay side by side at every width. In a narrow container they shr
 
 Changing the configuration keeps the days in view. Replacing `slots` re-renders them in place, and only a new `date` moves the visible range.
 
-When the number of days changes, in the configuration or at a breakpoint, the range keeps the day the picker was last moved to - the `date`, today or a day picked in the date dialog. Paging moves that day by as many days as the range.
+When the number of days changes, in the configuration or at a breakpoint, the range keeps the day the picker was last moved to - the `date`, today or a day picked in the date dialog. Paging moves that day by as many days as the range. It never lies outside `minDate` and `maxDate`.
+
+The picker writes that day back to `date` on the configuration object, so the page can read the day shown from it, and any day assigned to `date` moves the range, including the one it held before. This needs a configuration object the page holds, not one built in the expression. A new configuration object that repeats the `date` the page last set keeps the days in view.
+
+A line under a day header marks today, whichever day the picker was moved to. A disabled day carries no line.
 
 ## Keyboard Handling
 
@@ -25,7 +29,7 @@ Drag and drop has no keyboard equivalent, so offer the same moves through `slot-
 
 ## Accessibility
 
-The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day is announced for the slots inside it. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. Selecting a slot updates the cell in place rather than re-rendering, so keyboard focus stays on the chosen slot. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
+The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day is announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
 
 ## API Reference
 
@@ -46,15 +50,17 @@ The picker renders only the day grid. You compose the toolbar yourself from the 
 
 The control directives take no attributes of their own. These apply to `x-h-slot-picker`:
 
-| Attribute              | Values | Required | Description                                                                                             |
-| ---------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------- |
-| data-unavailable-label | string | false    | Overrides the "Not available" label shown for fully disabled days and announced for unavailable slots.  |
-| data-aria-prev-year    | string | false    | Overrides the previous year button's `aria-label`.                                                      |
-| data-aria-prev-month   | string | false    | Overrides the previous month button's `aria-label`.                                                     |
-| data-aria-next-month   | string | false    | Overrides the next month button's `aria-label`.                                                         |
-| data-aria-next-year    | string | false    | Overrides the next year button's `aria-label`.                                                          |
-| data-aria-choose-month | string | false    | Overrides the text after the month name in the month button's `aria-label`. Defaults to `choose month`. |
-| data-aria-choose-year  | string | false    | Overrides the text after the year in the year button's `aria-label`. Defaults to `choose year`.         |
+| Attribute              | Values | Required | Description                                                                                                                                                                     |
+| ---------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-unavailable-label | string | false    | Overrides the "Not available" label shown for fully disabled days and announced for unavailable slots.                                                                          |
+| data-time-range-label  | string | false    | Template for a slot's time in its accessible label. `{start}` and `{end}` are substituted. Defaults to `{start} to {end}`.                                                      |
+| data-tile-label        | string | false    | Template for the accessible name of a tile without a `description`. `{index}` is substituted with the tile's position in its slot, starting at 1. Defaults to `Option {index}`. |
+| data-aria-prev-year    | string | false    | Overrides the previous year button's `aria-label`.                                                                                                                              |
+| data-aria-prev-month   | string | false    | Overrides the previous month button's `aria-label`.                                                                                                                             |
+| data-aria-next-month   | string | false    | Overrides the next month button's `aria-label`.                                                                                                                                 |
+| data-aria-next-year    | string | false    | Overrides the next year button's `aria-label`.                                                                                                                                  |
+| data-aria-choose-month | string | false    | Overrides the text after the month name in the month button's `aria-label`. Defaults to `choose month`.                                                                         |
+| data-aria-choose-year  | string | false    | Overrides the text after the year in the year button's `aria-label`. Defaults to `choose year`.                                                                                 |
 
 ### Modifiers
 
@@ -80,7 +86,7 @@ Pass a configuration object as an Alpine expression.
 
 | Key              | Default     | Description                                                                                                                                                                                                                                                                                                                 |
 | ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| date             | today       | The starting date of the visible window. Accepts a `YYYY-MM-DD` string or a `Date` object. Changing it moves the visible range. Other keys keep the days in view.                                                                                                                                                           |
+| date             | today       | The starting date of the visible window. Accepts a `YYYY-MM-DD` string or a `Date` object. Changing it moves the visible range. Other keys keep the days in view. The picker writes the day it was moved to back to it, as a `Date` or as a `YYYY-MM-DD` string depending on what was first set.                            |
 | days             | `3`         | Number of day columns to show. Clamped to the range 1 to 7. An object sets the number per breakpoint instead: `base` applies at every width and `sm`, `md`, `lg` and `xl` from that breakpoint up, so `{ base: 1, md: 7 }` shows one day below `md` and seven from there. A missing `base` counts as `3`.                   |
 | start            | `'08:00'`   | The first time slot of the day as `HH:MM`. Used in shorthand mode (when `slots` is not provided).                                                                                                                                                                                                                           |
 | end              | `'18:00'`   | The exclusive end time as `HH:MM`. Used in shorthand mode.                                                                                                                                                                                                                                                                  |
@@ -160,7 +166,8 @@ A selected sub-slot tile uses a composite key of the form `'YYYY-MM-DDTHH:MM#ind
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | slot-click       | Dispatched on every slot or tile click, including deselection, clicks on an unavailable `clickable` slot and when no `x-model` is bound. `event.detail.slot` contains `date`, `start`, `end`, `available`, `selected` (the new state after the click), `description`, `note`, `color`, `status`, `key`, `tileIndex` (a number for a tile, `null` for a plain slot), `item` (your original slot or tile object, with every field you set) and `parent` (for a tile, the slot that holds it, otherwise `null`).                                                                                                                                                                                                   |
 | slot-contextmenu | Dispatched on a contextmenu event that came from a slot, a tile or the header of a slot with tiles. `event.detail.slot` carries the same fields as `slot-click`'s, and `event.detail.x` and `event.detail.y` the position in viewport coordinates (the pointer, or the slot's bottom-left corner from the keyboard). Cancel it (`@slot-contextmenu.prevent`) to keep the browser's own menu from appearing.                                                                                                                                                                                                                                                                                                     |
-| range-change     | Dispatched once after the picker initializes and whenever the visible range changes, whether through the controls, the date dialog, a new `date` or `days` in the configuration, or a number of days that changes at a breakpoint. `event.detail.from` and `event.detail.to` are the first and last visible dates as `YYYY-MM-DD`. Replacing `slots` in the handler keeps the range, so it is the place to load the slots for the days in view.                                                                                                                                                                                                                                                                 |
+| range-change     | Dispatched once after the picker initializes and whenever the visible range changes, whether through the controls, the date dialog, a new `date` or `days` in the configuration, or a number of days that changes at a breakpoint. `event.detail.from` and `event.detail.to` are the first and last visible dates and `event.detail.date` the day the picker was moved to, as `YYYY-MM-DD`. Replacing `slots` in the handler keeps the range, so it is the place to load the slots for the days in view.                                                                                                                                                                                                        |
+| date-change      | Dispatched once after the picker initializes and whenever the day the changes (through the controls, the date dialog or a new `date` in the configuration). `event.detail.date` is that day as `YYYY-MM-DD`. Unlike `range-change`, it also reports a day picked inside the currently shown range.                                                                                                                                                                                                                                                                                                                                                                                                              |
 | slot-drop        | Dispatched when a dragged slot or tile is dropped (requires the `draggable` option). `event.detail.slot` carries the same fields as `slot-click`'s detail without `selected`. In reorder mode (the default) a drop at the unchanged position dispatches nothing, `event.detail.date` is the target day as `YYYY-MM-DD`, `event.detail.index` the slot's new position within that day's slot list and `event.detail.slots` a new array with the move applied, built without mutating yours - assign it to your `slots` config to accept the move. In `dropMode: 'slot'`, `event.detail.target` carries the target slot in the same shape and there is no `date`, `index` or `slots`, so apply the move yourself. |
 | day-click        | Dispatched when a day header is clicked or activated with `Enter` or `Space`, with `clickableHeaders` enabled. `event.detail.date` is the day as `YYYY-MM-DD`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -705,6 +712,49 @@ Handle `range-change` to load the slots for the days in view. The event reports 
     </div>
   </div>
   <p class="border-t p-3 text-center text-sm text-muted-foreground">Loaded slots for <span x-text="range" class="font-medium text-foreground"></span></p>
+</div>
+```
+
+</LiveExample>
+
+### Read and set the day from the page
+
+The picker writes the day it was last moved to back to `date`, so the line under the picker reads it straight from the configuration. "Back to today" is a control of the page, outside the picker and it assigns the opening day again, which moves the range. `date-change` reports the day whenever it changes, also when it's picked inside the week already shown, and here it clears the selected slot.
+
+<LiveExample data-class="p-0 overflow-visible">
+
+```html
+<div
+  x-data="{
+    config: {},
+    today: '',
+    selected: null,
+    init() {
+      this.today = new Date().toISOString().slice(0, 10);
+      this.config = { date: this.today, days: 7, firstDay: 1, start: '09:00', end: '12:00', step: 60 };
+    }
+  }"
+>
+  <div x-h-slot-picker="config" x-model="selected" @date-change="selected = null">
+    <div x-h-toolbar data-variant="transparent">
+      <div x-h-button-group>
+        <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
+          <svg x-h-icon data-icon="chevron-left" role="presentation"></svg>
+        </button>
+        <button x-h-button data-variant="outline" data-size="icon" aria-label="Choose date" x-h-slot-picker-calendar>
+          <svg x-h-icon data-icon="calendar" role="presentation"></svg>
+        </button>
+        <button x-h-button data-variant="outline" data-size="icon" aria-label="Next" x-h-slot-picker-next>
+          <svg x-h-icon data-icon="chevron-right" role="presentation"></svg>
+        </button>
+      </div>
+      <div x-h-slot-picker-title></div>
+    </div>
+  </div>
+  <div class="flex items-center justify-between gap-2 border-t p-3 text-sm text-muted-foreground">
+    <p>Day shown: <span x-text="config.date" class="font-medium text-foreground"></span></p>
+    <button x-h-button data-variant="outline" @click="config.date = today">Back to today</button>
+  </div>
 </div>
 ```
 

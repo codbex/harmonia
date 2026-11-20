@@ -230,6 +230,52 @@ test('a move of the visible range builds the day grid once', async ({ page }) =>
   await page.setViewportSize({ width: 767, height: 720 });
   await expect(page.locator('#adaptive [data-slot="slot-picker-header"]')).toHaveCount(1);
   expect(await columnsAdded(page, '#adaptive')).toBe(1);
+  // The move writes the day shown to a `date` the page reads, which re-runs the configuration.
+  await watchColumns(page, '#sync');
+  await page.locator('#sync-next').click();
+  await expect(page.locator('#sync [data-slot="slot-picker-header"]').first()).toContainText('June 18');
+  expect(await columnsAdded(page, '#sync')).toBe(3);
+});
+
+// Alpine drops an assignment of the value a property already holds. The picker
+// keeps `date` on the day it shows, so the opening day is a new value again.
+test('a date the configuration held before moves the range back after paging', async ({ page }) => {
+  const first = page.locator('#sync [data-slot="slot-picker-header"]').first();
+  const date = page.locator('#sync-date');
+  await expect(date).toHaveText('2025-06-15');
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 18');
+  await expect(date).toHaveText('2025-06-18');
+  await page.locator('#sync-back').click();
+  await expect(first).toContainText('June 15');
+  await expect(date).toHaveText('2025-06-15');
+  await expect(page.locator('#sync-dates')).toHaveText('2025-06-15 | 2025-06-18 | 2025-06-15');
+});
+
+// A reload that still names the opening day is not a move. The new object takes
+// the day in view, so the text bound to it does not fall back to the opening day.
+test('a new configuration object that repeats its date keeps the days in view and takes the day shown', async ({ page }) => {
+  const first = page.locator('#sync [data-slot="slot-picker-header"]').first();
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 18');
+  await page.locator('#sync-reload').click();
+  await expect(page.locator('#sync [data-slot="slot-picker-cell"]')).toHaveCount(1);
+  await expect(first).toContainText('June 18');
+  await expect(page.locator('#sync-date')).toHaveText('2025-06-18');
+});
+
+// A rebuild would replace the focused slot and leave focus on the page.
+test('a model changed from outside marks the slots in place and keeps focus', async ({ page }) => {
+  const cells = page.locator('#sync [data-slot="slot-picker-cell"]');
+  await cells.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(cells.first()).toHaveAttribute('aria-pressed', 'true');
+  await watchColumns(page, '#sync');
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#sync')).picked = '2025-06-15T10:00'));
+  await expect(cells.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(cells.first()).toHaveAttribute('aria-pressed', 'false');
+  await expect(cells.first()).toBeFocused();
+  expect(await columnsAdded(page, '#sync')).toBe(0);
 });
 
 test('the day grid is named by the visible range', async ({ page }) => {

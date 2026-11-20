@@ -26,9 +26,13 @@ export default function (Alpine) {
 
     let currentDate = new Date();
     currentDate.setHours(0, 0, 0, 0);
-    // The `date` last applied from the config, as YYYY-MM-DD. The config effect
-    // re-runs on any change, so only a different value may move the visible range.
+    // The `date` the page last set, as YYYY-MM-DD. The config effect re-runs on any
+    // change, so a new configuration object that still names it keeps the visible range.
     let appliedDate = null;
+    // The configuration object last applied, and the day its `date` holds as last read or written.
+    // `date` is two-way. The picker writes the day it was moved to back to it (see writeDate).
+    let boundConfig = null;
+    let heldDate = null;
     // The day the window was last moved to - the configured `date`, today or a day picked in the date dialog. Paging moves it along with the window.
     // A week view starts on its week and any other window on the day itself, so a day count that changes keeps it in view.
     let anchorDate = currentDate;
@@ -66,6 +70,10 @@ export default function (Alpine) {
     // Every cell, tile and tile group of the current render, by node, with the key and payload its events carry.
     const infoByNode = new WeakMap();
     const unavailableLabel = () => el.getAttribute('data-unavailable-label') || 'Not available';
+    // A slot's time as its label says it. A slot without an end is named by its start alone.
+    const timeRangeLabel = (start, end) => (end ? (el.getAttribute('data-time-range-label') || '{start} to {end}').replace('{start}', start).replace('{end}', end) : start);
+    // The name of a tile that has no description of its own.
+    const tileLabel = (index) => (el.getAttribute('data-tile-label') || 'Option {index}').replace('{index}', String(index + 1));
 
     // The picker renders no toolbar of its own. Consumers compose one from an
     // x-h-toolbar wrapping the x-h-slot-picker-* control directives, which reach
@@ -79,22 +87,19 @@ export default function (Alpine) {
     state.previous = () => {
       currentDate = addDays(currentDate, -dayCount);
       anchorDate = addDays(anchorDate, -dayCount);
-      clampCurrentDate();
-      render();
+      showMove();
     };
     state.next = () => {
       currentDate = addDays(currentDate, dayCount);
       anchorDate = addDays(anchorDate, dayCount);
-      clampCurrentDate();
-      render();
+      showMove();
     };
     state.today = () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       anchorDate = today;
       currentDate = alignWeek(today);
-      clampCurrentDate();
-      render();
+      showMove();
     };
     el._h_slot_picker = state;
 
@@ -154,11 +159,31 @@ export default function (Alpine) {
       if (minStart && currentDate < minStart) currentDate = new Date(minStart);
       // A bound that held the window back can leave the anchor outside it.
       if (anchorDate < currentDate || anchorDate > addDays(currentDate, dayCount - 1)) anchorDate = currentDate;
+      // The week holding a bound shows days beyond it, which the anchor never names.
+      if (minDate && anchorDate < minDate) anchorDate = new Date(minDate);
+      if (maxDate && anchorDate > maxDate) anchorDate = new Date(maxDate);
     }
 
     // With seven visible days and a configured first day, the window is the calendar week holding `d`. Otherwise `d` is the first visible day.
     function alignWeek(d) {
       return dayCount === 7 && firstDay !== null ? startOfWeek(d, firstDay) : d;
+    }
+
+    // Writes the day the picker was moved to into the configuration's `date`, in the type it holds.
+    // The page reads the day shown from it and a day it assigns later is a new value even when `date` held it before.
+    // Reflect.set leaves a frozen configuration alone instead of throwing.
+    // True when the configuration is reactive, so it re-runs for the write and draws the move.
+    function writeDate() {
+      const key = toDateString(anchorDate);
+      if (!boundConfig || key === heldDate) return false;
+      heldDate = key;
+      return Reflect.set(boundConfig, 'date', boundConfig.date instanceof Date ? new Date(anchorDate) : key) && Alpine.raw(boundConfig) !== boundConfig;
+    }
+
+    // Ends a move the picker made itself. The grid is built once, by the configuration effect when the written date re-runs it.
+    function showMove() {
+      clampCurrentDate();
+      if (!writeDate()) render();
     }
 
     function updateNavState() {
@@ -191,8 +216,7 @@ export default function (Alpine) {
       if (count === dayCount) return;
       dayCount = count;
       currentDate = alignWeek(anchorDate);
-      clampCurrentDate();
-      render();
+      showMove();
     };
 
     function watchBreakpoints() {
@@ -334,6 +358,17 @@ export default function (Alpine) {
       return b.every((k) => set.has(k));
     }
 
+    // Marks the cells whose selected state differs from `prev`, in place.
+    // A rebuild would drop focus from a focused slot.
+    function markSelection(prev) {
+      const next = new Set(selected);
+      const before = new Set(prev);
+      [...prev.filter((k) => !next.has(k)), ...selected.filter((k) => !before.has(k))].forEach((k) => {
+        const cell = cellByKey.get(k);
+        if (cell) setCellSelected(cell, next.has(k));
+      });
+    }
+
     function selectSlot(key, payload) {
       // Without a bound model the slot is a plain action button, and an
       // unavailable slot kept clickable is one too: announce the click but never
@@ -356,14 +391,7 @@ export default function (Alpine) {
         selected = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
       }
 
-      // Update only the cells whose selected state actually changed, in place.
-      const next = new Set(selected);
-      const prevSet = new Set(prev);
-      const changed = new Set([...prev.filter((k) => !next.has(k)), ...selected.filter((k) => !prevSet.has(k))]);
-      changed.forEach((k) => {
-        const cell = cellByKey.get(k);
-        if (cell) setCellSelected(cell, next.has(k));
-      });
+      markSelection(prev);
 
       const modelVal = multiple ? [...selected] : (selected[0] ?? null);
       el._x_model.set(modelVal);
@@ -371,7 +399,7 @@ export default function (Alpine) {
       el.dispatchEvent(
         new CustomEvent('slot-click', {
           bubbles: true,
-          detail: { slot: { ...payload, key, selected: next.has(key) } },
+          detail: { slot: { ...payload, key, selected: selected.includes(key) } },
         })
       );
     }
@@ -753,7 +781,7 @@ export default function (Alpine) {
     // Build a group container for a slot that holds sub-slot tiles. The slot's own
     // time labels the group. Each tile is an individually selectable cell.
     function buildGroup({ dateStr, dayLabel, slot, key: groupKey, payload: groupPayload }) {
-      const groupTime = slot.end ? `${slot.start} to ${slot.end}` : slot.start;
+      const groupTime = timeRangeLabel(slot.start, slot.end);
 
       const container = document.createElement('div');
       applyConsumerData(container, slot);
@@ -792,8 +820,8 @@ export default function (Alpine) {
 
       slot.tiles.forEach((tile, i) => {
         const key = tileKey(dateStr, slot.start, i);
-        const tileTime = tile.start ? (tile.end ? `${tile.start} to ${tile.end}` : tile.start) : groupTime;
-        const descPart = tile.description ? `, ${tile.description}` : `, Option ${i + 1}`;
+        const tileTime = tile.start ? timeRangeLabel(tile.start, tile.end) : groupTime;
+        const descPart = `, ${tile.description || tileLabel(i)}`;
         const payload = {
           date: dateStr,
           start: tile.start ?? slot.start,
@@ -1003,6 +1031,7 @@ export default function (Alpine) {
     // range) would be ignored, since a running effect never re-runs for its own writes.
     let announcedFrom = null;
     let announcedTo = null;
+    let announcedDate = null;
 
     function announceRange(days) {
       const from = toDateString(days[0]);
@@ -1010,7 +1039,17 @@ export default function (Alpine) {
       if (from === announcedFrom && to === announcedTo) return;
       announcedFrom = from;
       announcedTo = to;
-      queueMicrotask(() => el.dispatchEvent(new CustomEvent('range-change', { bubbles: true, detail: { from, to } })));
+      const date = toDateString(anchorDate);
+      queueMicrotask(() => el.dispatchEvent(new CustomEvent('range-change', { bubbles: true, detail: { from, to, date } })));
+    }
+
+    // The day the picker was moved to, reported as `date-change` whenever it changes.
+    // A day picked inside the range already shown moves no range, so it has an event of its own.
+    function announceDate() {
+      const date = toDateString(anchorDate);
+      if (date === announcedDate) return;
+      announcedDate = date;
+      queueMicrotask(() => el.dispatchEvent(new CustomEvent('date-change', { bubbles: true, detail: { date } })));
     }
 
     // Render
@@ -1104,7 +1143,11 @@ export default function (Alpine) {
         if (headerButton) dateEl.classList.add('block');
         dateEl.textContent = dateFmt.format(day);
 
-        if (today && !dayDisabled) hdr.classList.add('inset-shadow-[0_-.188rem_var(--primary)]');
+        if (today && !dayDisabled) {
+          hdr.classList.add('inset-shadow-[0_-.188rem_var(--primary)]');
+          // The line is visual only, so the day's group carries the state for assistive technology.
+          col.setAttribute('aria-current', 'date');
+        }
 
         hdr.append(nameEl, dateEl);
         // Markers sit in the header's top corners like a cell's icons, so a day with markers keeps the height of its neighbours.
@@ -1153,7 +1196,7 @@ export default function (Alpine) {
               });
             }
           } else {
-            const timeLabel = slot.end ? `${slot.start} to ${slot.end}` : slot.start;
+            const timeLabel = timeRangeLabel(slot.start, slot.end);
             const descPart = slot.description ? `, ${slot.description}` : '';
             node = buildCell({
               key,
@@ -1191,6 +1234,7 @@ export default function (Alpine) {
 
       updateNavState();
       announceRange(days);
+      announceDate();
     }
 
     // Calendar popover: jump the first day to any date via the shared calendar widget.
@@ -1235,8 +1279,7 @@ export default function (Alpine) {
           if (selectedDate) {
             anchorDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
             currentDate = alignWeek(anchorDate);
-            clampCurrentDate();
-            render();
+            showMove();
           }
           calState.expanded = false;
           calAnchor?.focus();
@@ -1254,10 +1297,11 @@ export default function (Alpine) {
       // Catch up on any locale/firstDay/bounds config applied before this widget existed.
       syncCalendarConfig();
 
-      // Reflect the current first day in the calendar without firing a selection.
+      // Mark the day the picker was moved to in the calendar without firing a selection.
+      // The calendar deselects a marked day that is clicked, so marking the first visible day would keep it from being picked.
       syncCalendarToCurrent = () => {
         syncingCalendar = true;
-        calWidget.setSelectedAndSync(new Date(currentDate));
+        calWidget.setSelectedAndSync(new Date(anchorDate));
         calWidget.render();
         syncingCalendar = false;
       };
@@ -1360,12 +1404,18 @@ export default function (Alpine) {
       if (config.date !== undefined) {
         const next = toMidnight(config.date);
         const key = toDateString(next);
-        if (key !== appliedDate) {
+        // `date` holds the day shown, so another day is one the page set.
+        // A new configuration object that repeats the page's last date is a reload, and keeps the days in view.
+        if (key !== heldDate && !(config !== boundConfig && key === appliedDate)) {
           appliedDate = key;
           anchorDate = next;
           dateChanged = true;
         }
+        heldDate = key;
+      } else {
+        heldDate = null;
       }
+      boundConfig = config;
       if (dateChanged || weekChanged) currentDate = alignWeek(anchorDate);
       clampCurrentDate();
     }
@@ -1375,6 +1425,9 @@ export default function (Alpine) {
       effect(() =>
         evaluate((config) => {
           setConfig(config);
+          // A missing `date`, one a bound held back or one a reload repeated is not the day shown.
+          // A running effect never re-runs for its own write, so the grid is still built once.
+          writeDate();
           render();
         })
       );
@@ -1382,15 +1435,16 @@ export default function (Alpine) {
       render();
     }
 
-    // x-model: sync selection from an external value. A click already updates
-    // cells in place and writes the model, so skip the rebuild when nothing changed.
+    // x-model: sync selection from an external value, marking the cells in place as a click does.
+    // A click has already written the model, so nothing differs then.
     effect(() => {
       if (!hasModel()) return;
       const val = el._x_model.get();
       const desired = val === null || val === undefined || val === '' ? [] : Array.isArray(val) ? val.map(String) : [String(val)];
       if (sameSelection(desired, selected)) return;
+      const prev = selected;
       selected = desired;
-      render();
+      markSelection(prev);
     });
 
     cleanup(() => {

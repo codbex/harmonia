@@ -129,10 +129,27 @@ describe('h-slot-picker', () => {
       expect(el.querySelectorAll('[data-slot="slot-picker-header"] .text-primary').length).toBe(0);
     });
 
+    it("marks today's day group as the current date", () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      const headers = Array.from(el.querySelectorAll('[data-slot="slot-picker-header"]'));
+      expect(headers.map((header) => header.parentElement.getAttribute('aria-current'))).toEqual(['date', null, null]);
+      // The group is the day, its header only names it.
+      expect(el.querySelectorAll('[data-slot="slot-picker-header"][aria-current]').length).toBe(0);
+    });
+
     it('draws no line when today is a disabled day', () => {
       mount('config', withConfig({ date: FIXED_DATE, disabledDays: [1] }));
       const header = el.querySelector('[data-slot="slot-picker-header"]');
       expect(header.classList.contains(TODAY_LINE)).toBe(false);
+      expect(header.parentElement.hasAttribute('aria-current')).toBe(false);
+    });
+
+    it('keeps the line and the state on today when the picker is moved to another day', () => {
+      // Monday 22 June is today, Wednesday 24 June the day the picker was moved to.
+      mount('config', withConfig({ date: '2026-06-24', days: 7, firstDay: 1 }));
+      const headers = Array.from(el.querySelectorAll('[data-slot="slot-picker-header"]'));
+      expect(headers.map((header) => header.classList.contains(TODAY_LINE))).toEqual([true, false, false, false, false, false, false]);
+      expect(headers.map((header) => header.parentElement.getAttribute('aria-current'))).toEqual(['date', null, null, null, null, null, null]);
     });
   });
 
@@ -579,6 +596,43 @@ describe('h-slot-picker', () => {
       expect(cell.getAttribute('aria-disabled')).toBe('true');
       expect(cell.querySelector('.sr-only').textContent).toContain('Not available');
     });
+
+    describe('label words', () => {
+      const label = (node) => node.getAttribute('aria-label');
+      // The time and the name of each tile, without the day in front of them.
+      const tileLabels = () => Array.from(el.querySelectorAll('[data-slot="slot-picker-tile"]')).map((tile) => label(tile).split(', ').slice(-2).join(', '));
+      // One tile with a description, one without, one with a time of its own.
+      const tiled = () => [{ date: FIXED_DATE, start: '09:00', end: '10:00', tiles: [{ description: 'Room A' }, {}, { start: '09:30', end: '10:00' }] }];
+
+      it('joins the start and end time of a slot with "to" by default', () => {
+        mount('config', withConfig({ date: FIXED_DATE }));
+        expect(label(el.querySelector('[data-slot="slot-picker-cell"]'))).toMatch(/, 08:00 to 09:00$/);
+      });
+
+      it('takes the words around the time of a slot from data-time-range-label', () => {
+        el.setAttribute('data-time-range-label', 'от {start} до {end}');
+        mount('config', withConfig({ date: FIXED_DATE }));
+        expect(label(el.querySelector('[data-slot="slot-picker-cell"]'))).toMatch(/, от 08:00 до 09:00$/);
+      });
+
+      it('names a slot without an end by its start alone', () => {
+        el.setAttribute('data-time-range-label', 'от {start} до {end}');
+        mount('config', withConfig({ date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00' }] }));
+        expect(label(el.querySelector('[data-slot="slot-picker-cell"]'))).toMatch(/, 09:00$/);
+      });
+
+      it('names a tile without a description "Option" and its position by default', () => {
+        mount('config', withConfig({ date: FIXED_DATE, slots: tiled() }));
+        expect(tileLabels()).toEqual(['09:00 to 10:00, Room A', '09:00 to 10:00, Option 2', '09:30 to 10:00, Option 3']);
+      });
+
+      it('takes the name of a tile without a description from data-tile-label', () => {
+        el.setAttribute('data-time-range-label', 'от {start} до {end}');
+        el.setAttribute('data-tile-label', 'Вариант {index}');
+        mount('config', withConfig({ date: FIXED_DATE, slots: tiled() }));
+        expect(tileLabels()).toEqual(['от 09:00 до 10:00, Room A', 'от 09:00 до 10:00, Вариант 2', 'от 09:30 до 10:00, Вариант 3']);
+      });
+    });
   });
 
   describe('day grid tab stop', () => {
@@ -688,6 +742,58 @@ describe('h-slot-picker', () => {
       expect(first.isConnected).toBe(true);
       expect(first.getAttribute('aria-pressed')).toBe('false');
       expect(second.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    // A model whose value the page can change, as a bound x-model does.
+    function withReactiveModel(initial = null) {
+      const model = createMockAlpine().reactive({ value: initial });
+      el._x_model = {
+        get: () => model.value,
+        set(value) {
+          model.value = value;
+        },
+      };
+      return model;
+    }
+
+    it('marks a value written from outside in place and keeps focus', () => {
+      const model = withReactiveModel();
+      mount('config', withConfig({ date: FIXED_DATE }));
+      const [first, second] = el.querySelectorAll('button[data-slot="slot-picker-cell"]');
+      first.focus();
+      first.click();
+      model.value = '2026-06-22T09:00';
+      expect(first.isConnected).toBe(true);
+      expect(document.activeElement).toBe(first);
+      expect(first.getAttribute('aria-pressed')).toBe('false');
+      expect(second.getAttribute('aria-pressed')).toBe('true');
+      model.value = null;
+      expect(second.isConnected).toBe(true);
+      expect(second.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('marks every key of an array written from outside in multiple mode', () => {
+      const model = withReactiveModel([]);
+      mount('config', withConfig({ date: FIXED_DATE, multiple: true }));
+      const [first, second, third] = el.querySelectorAll('button[data-slot="slot-picker-cell"]');
+      model.value = ['2026-06-22T08:00', '2026-06-22T10:00'];
+      expect(first.isConnected).toBe(true);
+      expect([first, second, third].map((cell) => cell.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true']);
+    });
+
+    it('builds the day columns once for a picker that starts with a selection', () => {
+      withModel(el, '2026-06-22T09:00');
+      const observer = new MutationObserver(() => {});
+      observer.observe(el, { childList: true, subtree: true });
+      mount('config', withConfig({ date: FIXED_DATE }));
+      const grid = el.querySelector('[data-slot="slot-picker-day-grid"]').firstElementChild;
+      const columns = observer
+        .takeRecords()
+        .filter((record) => record.target === grid)
+        .reduce((count, record) => count + record.addedNodes.length, 0);
+      observer.disconnect();
+      expect(columns).toBe(3);
+      expect(el.querySelector('[data-key="2026-06-22T09:00"]').getAttribute('aria-pressed')).toBe('true');
     });
   });
 
@@ -1154,11 +1260,11 @@ describe('h-slot-picker', () => {
       expect(headerCount()).toBe(7);
       expect(handler).not.toHaveBeenCalled();
       await tick();
-      expect(detail(handler, 0)).toEqual({ from: '2026-06-22', to: '2026-06-28' });
+      expect(detail(handler, 0)).toEqual({ from: '2026-06-22', to: '2026-06-28', date: '2026-06-22' });
       resize(500);
       expect(headerCount()).toBe(1);
       await tick();
-      expect(detail(handler, 1)).toEqual({ from: '2026-06-22', to: '2026-06-22' });
+      expect(detail(handler, 1)).toEqual({ from: '2026-06-22', to: '2026-06-22', date: '2026-06-22' });
       expect(handler).toHaveBeenCalledTimes(2);
     });
 
@@ -1202,10 +1308,11 @@ describe('h-slot-picker', () => {
 
     describe('day kept in view', () => {
       // 23 June 2026 is a Tuesday, in the week of Monday 22.
-      const week = { date: '2026-06-23', firstDay: 1, days: { base: 1, md: 7 } };
+      // A new object for every test, since the picker writes the day it shows back to `date`.
+      const week = () => ({ date: '2026-06-23', firstDay: 1, days: { base: 1, md: 7 } });
 
       it('narrows a week to the chosen day and widens back to its week', () => {
-        mountAt(1280, week);
+        mountAt(1280, week());
         expect(firstHeader()).toContain('June 22');
         resize(500);
         expect(headerCount()).toBe(1);
@@ -1216,7 +1323,7 @@ describe('h-slot-picker', () => {
       });
 
       it('keeps the weekday of the chosen day through paging', () => {
-        mountAt(1280, week);
+        mountAt(1280, week());
         el._h_slot_picker.next();
         expect(firstHeader()).toContain('June 29');
         resize(500);
@@ -1226,7 +1333,7 @@ describe('h-slot-picker', () => {
       });
 
       it('returns to the chosen day after paging a week forward and back', () => {
-        mountAt(1280, week);
+        mountAt(1280, week());
         el._h_slot_picker.next();
         el._h_slot_picker.previous();
         expect(firstHeader()).toContain('June 22');
@@ -1235,7 +1342,7 @@ describe('h-slot-picker', () => {
       });
 
       it('widens to the week holding the day paged to while narrow', () => {
-        mountAt(500, week);
+        mountAt(500, week());
         el._h_slot_picker.previous();
         el._h_slot_picker.previous();
         // Sunday 21 June closes the week of Monday 15.
@@ -1248,7 +1355,7 @@ describe('h-slot-picker', () => {
         // Pin today to Wednesday, June 24 2026.
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date(2026, 5, 24, 12));
-        mountAt(1280, { ...week, date: '2026-06-02' });
+        mountAt(1280, { ...week(), date: '2026-06-02' });
         expect(firstHeader()).toContain('June 1');
         el._h_slot_picker.today();
         expect(firstHeader()).toContain('June 22');
@@ -2216,6 +2323,21 @@ describe('h-slot-picker', () => {
       return handler;
     }
 
+    // Add the calendar control and open its dialog.
+    function openDialog() {
+      const btn = document.createElement('button');
+      btn.setAttribute('aria-label', 'Choose date');
+      el.appendChild(btn);
+      mountDirective(slotPickerPlugin, 'h-slot-picker-calendar', btn, { original: 'h-slot-picker-calendar' });
+      btn.click();
+    }
+
+    // Open the dialog and pick a day of the month shown.
+    function pickDay(day) {
+      openDialog();
+      el.querySelector(`[data-slot="slot-picker-calendar"] td[data-day="${day}"]`).click();
+    }
+
     it('keeps the visible range when slots are replaced after paging', async () => {
       const cfg = await mountReactive({ date: FIXED_DATE, slots: [] });
       el._h_slot_picker.next();
@@ -2255,7 +2377,7 @@ describe('h-slot-picker', () => {
       expect(handler).not.toHaveBeenCalled();
       await tick();
       expect(handler).toHaveBeenCalledOnce();
-      expect(detail(handler)).toEqual({ from: '2026-06-22', to: '2026-06-24' });
+      expect(detail(handler)).toEqual({ from: '2026-06-22', to: '2026-06-24', date: '2026-06-22' });
     });
 
     it('dispatches a bubbling range-change on next, previous and today', async () => {
@@ -2265,9 +2387,9 @@ describe('h-slot-picker', () => {
       el._h_slot_picker.previous();
       el._h_slot_picker.today();
       await tick();
-      expect(detail(handler, 0)).toEqual({ from: '2026-06-04', to: '2026-06-06' });
-      expect(detail(handler, 1)).toEqual({ from: '2026-06-01', to: '2026-06-03' });
-      expect(detail(handler, 2)).toEqual({ from: '2026-06-22', to: '2026-06-24' });
+      expect(detail(handler, 0)).toEqual({ from: '2026-06-04', to: '2026-06-06', date: '2026-06-04' });
+      expect(detail(handler, 1)).toEqual({ from: '2026-06-01', to: '2026-06-03', date: '2026-06-01' });
+      expect(detail(handler, 2)).toEqual({ from: '2026-06-22', to: '2026-06-24', date: '2026-06-22' });
       expect(handler.mock.calls[2][0].bubbles).toBe(true);
       expect(handler).toHaveBeenCalledTimes(3);
     });
@@ -2280,10 +2402,10 @@ describe('h-slot-picker', () => {
       expect(handler).not.toHaveBeenCalled();
       cfg.value = { date: FIXED_DATE, days: 5 };
       await tick();
-      expect(detail(handler, 0)).toEqual({ from: '2026-06-22', to: '2026-06-26' });
+      expect(detail(handler, 0)).toEqual({ from: '2026-06-22', to: '2026-06-26', date: '2026-06-22' });
       cfg.value = { date: '2026-07-01', days: 5 };
       await tick();
-      expect(detail(handler, 1)).toEqual({ from: '2026-07-01', to: '2026-07-05' });
+      expect(detail(handler, 1)).toEqual({ from: '2026-07-01', to: '2026-07-05', date: '2026-07-01' });
       expect(handler).toHaveBeenCalledTimes(2);
     });
 
@@ -2296,7 +2418,7 @@ describe('h-slot-picker', () => {
       expect(firstHeader()).toContain('July 1');
       expect(handler).not.toHaveBeenCalled();
       await tick();
-      expect(detail(handler)).toEqual({ from: '2026-07-01', to: '2026-07-03' });
+      expect(detail(handler)).toEqual({ from: '2026-07-01', to: '2026-07-03', date: '2026-07-01' });
     });
 
     it('dispatches nothing when today is pressed while today is already the first visible day', async () => {
@@ -2317,7 +2439,207 @@ describe('h-slot-picker', () => {
       btn.click();
       el.querySelector('[data-slot="slot-picker-calendar"] td[data-day="10"]').click();
       await tick();
-      expect(detail(handler)).toEqual({ from: '2026-06-10', to: '2026-06-12' });
+      expect(detail(handler)).toEqual({ from: '2026-06-10', to: '2026-06-12', date: '2026-06-10' });
+    });
+
+    describe('two-way date', () => {
+      // The configuration object itself is reactive here, as one held in x-data is.
+      function mountBound(initial) {
+        const config = createMockAlpine().reactive(initial);
+        mount('config', { evaluateLater: () => (cb) => cb(config) });
+        return config;
+      }
+
+      it('returns to a date the configuration held before, once the user has paged away (#191)', () => {
+        const config = mountBound({ date: FIXED_DATE });
+        el._h_slot_picker.next();
+        el._h_slot_picker.next();
+        expect(firstHeader()).toContain('June 28');
+        config.date = FIXED_DATE;
+        expect(firstHeader()).toContain('June 22');
+      });
+
+      it('writes the day back on next, previous and today', () => {
+        const config = mountBound({ date: '2026-06-01' });
+        el._h_slot_picker.next();
+        expect(config.date).toBe('2026-06-04');
+        el._h_slot_picker.previous();
+        expect(config.date).toBe('2026-06-01');
+        el._h_slot_picker.today();
+        expect(config.date).toBe('2026-06-22');
+      });
+
+      it('writes the day picked in the date dialog, not the first day of its week', () => {
+        const config = mountBound({ date: '2026-06-01', days: 7, firstDay: 1 });
+        pickDay(10);
+        expect(firstHeader()).toContain('June 8');
+        expect(config.date).toBe('2026-06-10');
+      });
+
+      it('keeps a Date a Date', () => {
+        const config = mountBound({ date: new Date(2026, 5, 22) });
+        el._h_slot_picker.next();
+        expect(config.date).toBeInstanceOf(Date);
+        expect(config.date).toEqual(new Date(2026, 5, 25));
+      });
+
+      it('gives a configuration without a date the day shown', () => {
+        const config = mountBound({ days: 3 });
+        expect(config.date).toBe('2026-06-22');
+      });
+
+      it('corrects a date that a bound holds back to the day shown', () => {
+        const config = mountBound({ date: '2026-08-01', maxDate: '2026-06-30' });
+        expect(firstHeader()).toContain('June 28');
+        expect(config.date).toBe('2026-06-28');
+      });
+
+      it('writes to a configuration that is not reactive and still renders the move', () => {
+        const config = { date: FIXED_DATE };
+        mount('config', withConfig(config));
+        el._h_slot_picker.next();
+        expect(firstHeader()).toContain('June 25');
+        expect(config.date).toBe('2026-06-25');
+      });
+
+      it('leaves a frozen configuration alone and still moves', () => {
+        const config = Object.freeze({ date: FIXED_DATE });
+        mount('config', withConfig(config));
+        expect(() => el._h_slot_picker.next()).not.toThrow();
+        expect(firstHeader()).toContain('June 25');
+        expect(config.date).toBe(FIXED_DATE);
+      });
+
+      it('gives a new configuration object that repeats the last date the day in view', async () => {
+        const cfg = await mountReactive({ date: FIXED_DATE, slots: [] });
+        el._h_slot_picker.next();
+        const reloaded = { date: FIXED_DATE, slots: [] };
+        cfg.value = reloaded;
+        expect(firstHeader()).toContain('June 25');
+        expect(reloaded.date).toBe('2026-06-25');
+      });
+
+      it('keeps the days in view for a new configuration object that names the day shown', async () => {
+        const cfg = await mountReactive({ date: FIXED_DATE });
+        el._h_slot_picker.next();
+        cfg.value = { ...cfg.value, slots: [] };
+        expect(firstHeader()).toContain('June 25');
+        cfg.value = { date: FIXED_DATE };
+        expect(firstHeader()).toContain('June 25');
+      });
+
+      it('does not move for a Date that names the day the configuration holds', () => {
+        const config = mountBound({ date: FIXED_DATE });
+        el._h_slot_picker.next();
+        config.date = new Date(2026, 5, 25);
+        expect(firstHeader()).toContain('June 25');
+        expect(config.date).toBeInstanceOf(Date);
+      });
+    });
+
+    describe('date-change', () => {
+      function listenDate() {
+        const handler = vi.fn();
+        el.addEventListener('date-change', handler);
+        return handler;
+      }
+
+      it('dispatches once after init, a microtask after the directive has run', async () => {
+        mount('config', withConfig({ date: FIXED_DATE }));
+        const handler = listenDate();
+        expect(handler).not.toHaveBeenCalled();
+        await tick();
+        expect(handler).toHaveBeenCalledOnce();
+        expect(detail(handler)).toEqual({ date: '2026-06-22' });
+        expect(handler.mock.calls[0][0].bubbles).toBe(true);
+      });
+
+      it('dispatches on next, previous, today and a new date in the configuration', async () => {
+        const cfg = await mountReactive({ date: '2026-06-01' });
+        const handler = listenDate();
+        el._h_slot_picker.next();
+        el._h_slot_picker.previous();
+        el._h_slot_picker.today();
+        cfg.value = { date: '2026-07-01' };
+        await tick();
+        expect(handler.mock.calls.map(([event]) => event.detail.date)).toEqual(['2026-06-04', '2026-06-01', '2026-06-22', '2026-07-01']);
+      });
+
+      it('dispatches nothing when slots or days change', async () => {
+        const cfg = await mountReactive({ date: FIXED_DATE });
+        const handler = listenDate();
+        cfg.value = { date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00', end: '09:30' }] };
+        cfg.value = { date: FIXED_DATE, days: 5 };
+        await tick();
+        expect(handler).not.toHaveBeenCalled();
+      });
+
+      it('reports a day picked inside the week already shown, which moves no range', async () => {
+        await mountReactive({ date: '2026-06-08', days: 7, firstDay: 1 });
+        const dates = listenDate();
+        const ranges = listen();
+        pickDay(10);
+        await tick();
+        expect(firstHeader()).toContain('June 8');
+        expect(detail(dates)).toEqual({ date: '2026-06-10' });
+        expect(ranges).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('date dialog', () => {
+      // 24 June 2026 is a Wednesday, in the week of Monday 22.
+      const week = () => ({ date: '2026-06-24', days: 7, firstDay: 1 });
+      const marked = () => el.querySelector('[data-slot="slot-picker-calendar"] td[aria-selected="true"]');
+
+      it('marks the day the picker was moved to, not the first visible day', async () => {
+        await mountReactive(week());
+        openDialog();
+        expect(marked().getAttribute('data-day')).toBe('24');
+      });
+
+      // The dialog deselects a marked day that is clicked, so the first day of the week must not be the marked one.
+      it('picks the first day of the week shown as the day', async () => {
+        await mountReactive(week());
+        const handler = vi.fn();
+        el.addEventListener('date-change', handler);
+        pickDay(22);
+        await tick();
+        expect(handler).toHaveBeenCalledOnce();
+        expect(detail(handler)).toEqual({ date: '2026-06-22' });
+      });
+
+      it('marks the day paged to and opens on its month', async () => {
+        await mountReactive(week());
+        el._h_slot_picker.next();
+        openDialog();
+        expect(marked().getAttribute('data-day')).toBe('1');
+        expect(marked().getAttribute('data-month')).toBe('6');
+      });
+    });
+
+    describe('day inside the bounds', () => {
+      // 24 June 2026 is a Wednesday. The week holding it starts on Monday 22 and shows two days before it.
+      it('reports the start day for a date before its week', () => {
+        const config = { date: '2026-06-01', days: 7, firstDay: 1, minDate: '2026-06-24' };
+        mount('config', withConfig(config));
+        expect(firstHeader()).toContain('June 22');
+        expect(config.date).toBe('2026-06-24');
+      });
+
+      it('reports the start day for a date on an earlier day of its week', () => {
+        const config = { date: '2026-06-23', days: 7, firstDay: 1, minDate: '2026-06-24' };
+        mount('config', withConfig(config));
+        expect(config.date).toBe('2026-06-24');
+      });
+
+      it('reports the end day after paging into its week past it', () => {
+        // 19 June 2026 is a Friday. A week later is Friday 26, two days past the end day.
+        const config = { date: '2026-06-19', days: 7, firstDay: 1, maxDate: '2026-06-24' };
+        mount('config', withConfig(config));
+        el._h_slot_picker.next();
+        expect(firstHeader()).toContain('June 22');
+        expect(config.date).toBe('2026-06-24');
+      });
     });
   });
 
@@ -3094,11 +3416,11 @@ describe('h-slot-picker', () => {
         el._h_slot_picker.today();
         expect(firstHeader()).toContain('June 22');
         await tick();
-        expect(detail(ranges, 0)).toEqual({ from: '2026-06-22', to: '2026-06-28' });
+        expect(detail(ranges, 0)).toEqual({ from: '2026-06-22', to: '2026-06-28', date: '2026-06-24' });
         btn.click();
         el.querySelector('[data-slot="slot-picker-calendar"] td[data-day="10"]').click();
         await tick();
-        expect(detail(ranges, 1)).toEqual({ from: '2026-06-08', to: '2026-06-14' });
+        expect(detail(ranges, 1)).toEqual({ from: '2026-06-08', to: '2026-06-14', date: '2026-06-10' });
       });
 
       it('keeps the last week aligned at maxDate and marks the days after it unavailable', () => {

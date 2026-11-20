@@ -80,5 +80,16 @@
       <div id="adaptive" x-h-slot-picker="adaptive" style="height: 12rem" @range-change="ranges.push($event.detail.from + ' to ' + $event.detail.to)"></div>
       <pre id="adaptive-log" x-text="ranges.join(' | ')"></pre>
     </div>
+    <div x-data="{ sync: { date: '2025-06-15', days: 3, start: '09:00', end: '11:00' }, dates: [], picked: null }">
+      <div id="sync" x-h-slot-picker="sync" x-model="picked" style="height: 12rem" @date-change="dates.push($event.detail.date)">
+        <div x-h-toolbar>
+          <button id="sync-next" x-h-button x-h-slot-picker-next aria-label="Next">Next</button>
+        </div>
+      </div>
+      <output id="sync-date" x-text="sync.date"></output>
+      <button id="sync-back" x-h-button @click="sync.date = '2025-06-15'">Back to 15 June</button>
+      <button id="sync-reload" x-h-button @click="sync = { date: '2025-06-15', days: 3, slots: [{ date: '2025-06-18', start: '09:00', end: '09:30' }] }">Reload</button>
+      <pre id="sync-dates" x-text="dates.join(' | ')"></pre>
+    </div>
   </body>
 </html>

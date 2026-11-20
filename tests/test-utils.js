@@ -1,12 +1,14 @@
 import { vi } from 'vitest';
 
 let activeEffect = null;
+// Each proxy's target, for `raw`.
+const targets = new WeakMap();
 
 function reactive(obj) {
   // Null prototype so inherited keys like 'constructor' (read by array
   // methods during tracking) are not mistaken for existing dep sets.
   const deps = Object.create(null);
-  return new Proxy(obj, {
+  const proxy = new Proxy(obj, {
     get(target, key) {
       if (activeEffect && typeof key === 'string') {
         if (!deps[key]) deps[key] = new Set();
@@ -30,6 +32,8 @@ function reactive(obj) {
       return result;
     },
   });
+  targets.set(proxy, obj);
+  return proxy;
 }
 
 function effect(fn) {
@@ -55,6 +59,9 @@ export function createMockAlpine() {
       _magics[name] = fn;
     },
     reactive,
+    raw(value) {
+      return targets.get(value) ?? value;
+    },
     findClosest(el, fn) {
       let current = el;
       while (current) {
