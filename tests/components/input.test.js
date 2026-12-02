@@ -182,6 +182,21 @@ describe('h-input-group-addon', () => {
     const { ctx } = mountDirective(inputPlugin, 'h-input-group-addon', el);
     expect(ctx.cleanup).toHaveBeenCalled();
   });
+
+  // A composer: the attach button's file input is hidden behind the button.
+  it('focuses the text area on a click, not an input hidden behind a stand-in', () => {
+    const group = document.createElement('div');
+    const textarea = document.createElement('textarea');
+    const hidden = document.createElement('input');
+    hidden.setAttribute('type', 'file');
+    hidden.setAttribute('aria-hidden', 'true');
+    el.appendChild(hidden);
+    group.append(textarea, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).toBe(textarea);
+  });
 });
 
 describe('h-input-group-text', () => {

@@ -214,7 +214,7 @@ outline: deep
     <svg-icon class="card-media" src="./images/file-upload.svg"></svg-icon>
     <div class="card-content">
       <h3>File Upload</h3>
-      <p class="text">Input for choosing one or more files, showing the selected files as tags inside the field.</p>
+      <p class="text">Input for choosing one or more files, shown as a field with tags, a drop zone with a list of the files, or an attach button.</p>
     </div>
   </a>
   <a href="./components/fab" class="card">

@@ -172,7 +172,8 @@ export default function (Alpine) {
       if (event.target.closest('button')) {
         return;
       }
-      let input = event.currentTarget.parentElement?.querySelector('input');
+      // An input hidden behind a stand-in, such as the file input of an attach button, is not the field.
+      let input = event.currentTarget.parentElement?.querySelector('input:not([aria-hidden=true])');
       if (!input) input = event.currentTarget.parentElement?.querySelector('textarea');
       input?.focus();
     };
