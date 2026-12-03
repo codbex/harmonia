@@ -206,7 +206,9 @@
                 <div x-h-alert-title>This page could not be loaded</div>
                 <div x-h-alert-description>The page template could not be fetched. Check the network connection and try again.</div>
                 <div x-h-alert-actions>
-                  <button x-h-button data-variant="outline" data-size="sm" @click="loadError = false">Dismiss</button>
+                  <button x-h-button data-size="icon-sm" data-variant="outline" aria-label="Dismiss" @click="loadError = false">
+                    <svg x-h-icon data-icon="close" role="presentation"></svg>
+                  </button>
                 </div>
               </div>
             </div>

@@ -4,7 +4,7 @@ Communicates important information to the user about a situation or task that re
 
 ## Usage
 
-Use alerts to surface timely or important information that impacts the user’s current context. Avoid overusing alerts for non-critical content, as this can reduce their effectiveness.
+Use alerts to surface timely or important information that impacts the user’s current context. Avoid overusing alerts for non-critical content, as this can reduce their effectiveness. An alert is part of the page layout and stays where it is placed. For a message that appears over the page, such as the result of an action, use [Notifications](/components/notifications) instead.
 
 ## API Reference
 
@@ -25,6 +25,12 @@ x-h-alert-actions
 | ------------ | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------- |
 | data-variant | `positive`<br />`negative`<br />`warning`<br />`information`                   | false    | Semantic color state                                    |
 | data-border  | `left`<br />`right`<br />`top`<br />`bottom`<br />`vertical`<br />`horizontal` | false    | Edges that get a border, only with the `strip` modifier |
+
+#### x-h-alert-actions
+
+| Attribute     | Type     | Required | Description                                                                          |
+| ------------- | -------- | -------- | ------------------------------------------------------------------------------------ |
+| data-position | `bottom` | false    | Places the actions on a row of their own under the text instead of beside the title. |
 
 ### Modifiers
 
@@ -49,6 +55,8 @@ x-h-alert-actions
 ## Examples
 
 ### Alert with icon, title and actions
+
+Actions beside the title hold icon buttons or a button with one short word, such as OK. Longer text takes width away from the title and the description and cuts a longer title short, so place such buttons under the text with `data-position="bottom"`.
 
 <LiveExample>
 
@@ -75,6 +83,51 @@ x-h-alert-actions
   <svg x-h-lucide role="presentation" data-lucide="mail"></svg>
   <div x-h-alert-title>Mail Sent</div>
   <div x-h-alert-description>Your mail has been sent</div>
+</div>
+```
+
+</LiveExample>
+
+### Actions under the text
+
+`data-position="bottom"` places the actions on a row of their own under the text, where buttons with longer text have room. Write the actions after the description, so they are read and reached with `Tab` in the order they are shown.
+
+<LiveExample>
+
+```html
+<div x-h-alert data-variant="information">
+  <svg x-h-lucide role="presentation" data-lucide="mail"></svg>
+  <div x-h-alert-title>Verify your email address</div>
+  <div x-h-alert-description>We sent a link to the address on your account. Open it to keep receiving booking confirmations.</div>
+  <div x-h-alert-actions data-position="bottom" class="hbox gap-2">
+    <button x-h-button data-size="sm" data-variant="primary">Verify now</button>
+    <button x-h-button data-size="sm" data-variant="outline">Later</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Actions under and next to the text
+
+An alert can hold two groups of actions, such as a close button beside the title and buttons that act on the message under the text.
+
+<LiveExample>
+
+```html
+<div x-h-alert data-variant="information">
+  <svg x-h-lucide role="presentation" data-lucide="mail"></svg>
+  <div x-h-alert-title>Verify your email address</div>
+  <div x-h-alert-description>We sent a link to the address on your account. Open it to keep receiving booking confirmations.</div>
+  <div x-h-alert-actions>
+    <button x-h-button data-size="icon-sm" data-variant="outline" aria-label="Close">
+      <svg x-h-icon data-icon="close" role="presentation"></svg>
+    </button>
+  </div>
+  <div x-h-alert-actions data-position="bottom" class="hbox gap-2">
+    <button x-h-button data-size="sm" data-variant="primary">Verify now</button>
+    <button x-h-button data-size="sm" data-variant="outline">Later</button>
+  </div>
 </div>
 ```
 

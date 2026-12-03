@@ -229,6 +229,12 @@ describe('h-alert-actions', () => {
     expect(el.classList.contains('row-start-1')).toBe(true);
   });
 
+  // Attribute variants, so a bound data-position moves the actions without a re-run.
+  it('data-position="bottom" places the actions on a row of their own under the text', () => {
+    mountDirective(alertPlugin, 'h-alert-actions', el);
+    for (const c of ['col-[2/-1]', 'row-start-auto', 'pt-2']) expect(el.classList.contains(`data-[position=bottom]:${c}`)).toBe(true);
+  });
+
   it('sets data-slot="alert-actions"', () => {
     mountDirective(alertPlugin, 'h-alert-actions', el);
     expect(el.getAttribute('data-slot')).toBe('alert-actions');

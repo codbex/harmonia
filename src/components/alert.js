@@ -67,7 +67,7 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-alert-actions', (el) => {
-    el.classList.add('col-start-3', 'row-start-1');
+    el.classList.add('col-start-3', 'row-start-1', 'data-[position=bottom]:col-[2/-1]', 'data-[position=bottom]:row-start-auto', 'data-[position=bottom]:pt-2');
     el.setAttribute('data-slot', 'alert-actions');
   });
 }
