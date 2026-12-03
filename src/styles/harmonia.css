@@ -231,7 +231,7 @@
 }
 
 @source inline(
-  "bg-{card,background,primary,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative-foreground,positive,positive-foreground,warning,warning-foreground,information,information-foreground,sidebar}"
+  "bg-{card,background,primary,primary/5,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative/5,negative-foreground,positive,positive/5,positive-foreground,warning,warning/5,warning-foreground,information,information/5,information-foreground,sidebar}"
 );
 @source inline("fill-{current,primary,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative-foreground,positive,positive-foreground,warning,warning-foreground,information,information-foreground}");
 /* prettier-ignore */

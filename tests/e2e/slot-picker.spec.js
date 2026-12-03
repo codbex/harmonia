@@ -121,6 +121,49 @@ test('a clickable day header dispatches day-click from the keyboard', async ({ p
   expect(await logText(page)).toContain('day 2025-06-15');
 });
 
+test('a day description keeps the headers level and is cut short instead of widening its day', async ({ page }) => {
+  await settle(page);
+  const layout = await page.locator('#described').evaluate((picker) => {
+    const headers = [...picker.querySelectorAll('[data-slot="slot-picker-header"]')];
+    const columns = [...picker.querySelectorAll('[data-slot="slot-picker-day"]')];
+    const pill = picker.querySelector('[data-slot="slot-picker-day-desc"]');
+    const grid = picker.querySelector('[data-slot="slot-picker-day-grid"]');
+    return {
+      bottoms: headers.map((header) => header.getBoundingClientRect().bottom),
+      // The pill of every header, the invisible ones of days without a description included.
+      pills: headers.map((header) => header.children[2]?.firstElementChild.getBoundingClientRect().height ?? 0),
+      widths: columns.map((column) => column.getBoundingClientRect().width),
+      cut: pill.scrollWidth - pill.clientWidth,
+      overflow: grid.scrollWidth - grid.clientWidth,
+    };
+  });
+  expect(Math.max(...layout.bottoms) - Math.min(...layout.bottoms)).toBeLessThan(0.5);
+  expect(layout.pills[0]).toBeGreaterThan(0);
+  expect(new Set(layout.pills).size).toBe(1);
+  expect(Math.max(...layout.widths) - Math.min(...layout.widths)).toBeLessThan(1);
+  expect(layout.cut).toBeGreaterThan(0);
+  expect(layout.overflow).toBe(0);
+});
+
+// The day headers stick to the top of the grid, and a description makes them taller.
+// Walking back up a scrolled day from the keyboard must never leave the focused slot hidden under its header.
+// Chromium and WebKit bring the slot fully into view, Firefox leaves one that already shows in part where it is.
+test('a slot focused from the keyboard is never hidden under its day header', async ({ page }) => {
+  const cells = page.locator('#described [data-slot="slot-picker-day"]').first().locator('[data-slot="slot-picker-cell"]');
+  const count = await cells.count();
+  await cells.last().focus();
+  expect(await page.locator('#described [data-slot="slot-picker-day-grid"]').evaluate((grid) => grid.scrollTop)).toBeGreaterThan(0);
+  for (let i = 1; i < count; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const shown = await page.evaluate(() => {
+      const cell = document.activeElement;
+      const header = cell.closest('[data-slot="slot-picker-day"]').querySelector('[data-slot="slot-picker-header"]');
+      return cell.getBoundingClientRect().bottom - header.getBoundingClientRect().bottom;
+    });
+    expect(shown).toBeGreaterThan(0);
+  }
+});
+
 const weekCell = (page, key) => page.locator(`#week [data-slot="slot-picker-cell"][data-key="${key}"]`);
 
 test('a narrow seven-day picker keeps its columns apart and scrolls sideways', async ({ page }) => {

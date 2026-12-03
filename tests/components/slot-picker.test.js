@@ -109,6 +109,13 @@ describe('h-slot-picker', () => {
     expect(rows[1].textContent.trim().length).toBeGreaterThan(0);
   });
 
+  it('marks each day column with data-slot="slot-picker-day" and its date', () => {
+    mount('config', withConfig({ date: FIXED_DATE }));
+    const cols = el.querySelectorAll('[data-slot="slot-picker-day"]');
+    expect(Array.from(cols).map((c) => c.getAttribute('data-date'))).toEqual(['2026-06-22', '2026-06-23', '2026-06-24']);
+    expect(cols[0].getAttribute('role')).toBe('group');
+  });
+
   describe("today's header", () => {
     const TODAY_LINE = 'inset-shadow-[0_-.188rem_var(--primary)]';
     beforeEach(() => {
@@ -709,6 +716,63 @@ describe('h-slot-picker', () => {
       const { ctx } = mount('config', withConfig({ date: FIXED_DATE }));
       ctx.cleanup.mock.calls.forEach(([fn]) => fn());
       expect(observers[0].disconnect).toHaveBeenCalled();
+    });
+  });
+
+  describe('day header scroll padding', () => {
+    // happy-dom has no layout, so the header heights are stubbed and the
+    // header observer captured so a resize can be fired by hand.
+    let observers;
+    let OriginalResizeObserver;
+
+    beforeEach(() => {
+      observers = [];
+      OriginalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(cb) {
+          this.cb = cb;
+          this.observe = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+      };
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = OriginalResizeObserver;
+    });
+
+    const grid = () => el.querySelector('[data-slot="slot-picker-day-grid"]');
+    const headers = () => Array.from(el.querySelectorAll('[data-slot="slot-picker-header"]'));
+    const headerObserver = () => observers[1];
+
+    it('keeps the tallest day header clear at the top of the grid', () => {
+      mount('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-23': { description: 'Leave requested' } } }));
+      headers().forEach((header) => expect(headerObserver().observe).toHaveBeenCalledWith(header));
+      headers().forEach((header, i) => Object.defineProperty(header, 'offsetHeight', { get: () => (i === 1 ? 78 : 50), configurable: true }));
+      headerObserver().cb();
+      expect(grid().style.scrollPaddingTop).toBe('4.875rem');
+    });
+
+    it('watches the headers of each render instead of the ones it replaced', () => {
+      mount('config', withConfig({ date: FIXED_DATE }));
+      const before = headers();
+      headerObserver().disconnect.mockClear();
+      headerObserver().observe.mockClear();
+      el._h_slot_picker.next();
+      expect(headerObserver().disconnect).toHaveBeenCalled();
+      expect(headerObserver().observe).toHaveBeenCalledTimes(3);
+      headers().forEach((header) => {
+        expect(before).not.toContain(header);
+        expect(headerObserver().observe).toHaveBeenCalledWith(header);
+      });
+    });
+
+    it('stops watching the headers on cleanup', () => {
+      const { ctx } = mount('config', withConfig({ date: FIXED_DATE }));
+      headerObserver().disconnect.mockClear();
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(headerObserver().disconnect).toHaveBeenCalled();
     });
   });
 
@@ -3468,6 +3532,181 @@ describe('h-slot-picker', () => {
         expect(badge.classList.contains('right-1')).toBe(true);
         expect(badge.querySelector('img').getAttribute('alt')).toBe('Running late');
         expect(header.textContent).toContain('June 22');
+      });
+    });
+
+    describe('day details', () => {
+      const headers = () => el.querySelectorAll('[data-slot="slot-picker-header"]');
+      const cols = () => el.querySelectorAll('[data-slot="slot-picker-day"]');
+      const pills = () => el.querySelectorAll('[data-slot="slot-picker-day-desc"]');
+
+      it('shows a description as a pill under the date, inside the header that names the day', () => {
+        mount('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-23': { description: 'Leave requested' } } }));
+        const header = headers()[1];
+        const pill = header.querySelector('[data-slot="slot-picker-day-desc"]');
+        expect(pill.tagName).toBe('SPAN');
+        expect(pill.textContent).toBe('Leave requested');
+        // Cut short in a narrow column, so the full text is shown on hover.
+        expect(pill.title).toBe('Leave requested');
+        expect(pill.classList.contains('truncate')).toBe(true);
+        expect(pill.classList.contains('rounded-full')).toBe(true);
+        // The third row, after the day name and the date. Padded, and never sizing the column.
+        const row = pill.parentElement;
+        expect(header.children[2]).toBe(row);
+        expect(row.tagName).toBe('DIV');
+        expect(row.classList.contains('pt-1')).toBe(true);
+        expect(row.classList.contains('contain-inline-size')).toBe(true);
+        // The column's group is named by the header, so the description is read with the day.
+        expect(cols()[1].getAttribute('aria-labelledby')).toBe(header.id);
+        expect(header.textContent).toContain('June 23');
+        expect(header.textContent).toContain('Leave requested');
+      });
+
+      it('colors the pill like a slot, filled or outlined by status', () => {
+        mount(
+          'config',
+          withConfig({
+            date: FIXED_DATE,
+            dayDetails: {
+              '2026-06-22': { description: 'Changed hours', color: 'blue' },
+              '2026-06-23': { description: 'Leave requested', color: 'orange', status: 'unconfirmed' },
+              '2026-06-24': { description: 'Leave refused', color: 'red', status: 'rejected' },
+            },
+          })
+        );
+        const [filled, outlined, dashed] = pills();
+        expect(filled.classList.contains('bg-blue-500')).toBe(true);
+        expect(filled.classList.contains('text-white')).toBe(true);
+        // A transparent border keeps a filled pill as tall as an outlined one.
+        expect(filled.classList.contains('border')).toBe(true);
+        expect(filled.classList.contains('border-transparent')).toBe(true);
+        expect(outlined.classList.contains('border-orange-400')).toBe(true);
+        expect(outlined.classList.contains('text-orange-600')).toBe(true);
+        expect(outlined.classList.contains('border-transparent')).toBe(false);
+        expect(outlined.classList.contains('border-dashed')).toBe(false);
+        expect(dashed.classList.contains('border-red-500')).toBe(true);
+        expect(dashed.classList.contains('border-dashed')).toBe(true);
+      });
+
+      it('shows a neutral pill without a color or with an unknown one', () => {
+        mount('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-22': { description: 'Plain' }, '2026-06-23': { description: 'Unknown', color: 'chartreuse' } } }));
+        pills().forEach((pill) => {
+          expect(pill.classList.contains('bg-secondary')).toBe(true);
+          expect(pill.classList.contains('text-secondary-foreground')).toBe(true);
+          expect(pill.classList.contains('border-transparent')).toBe(true);
+          expect(pill.classList.contains('bg-blue-500')).toBe(false);
+        });
+      });
+
+      it('gives every other header an invisible row of the same height when a visible day has a description', () => {
+        mount('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-23': { description: 'Leave requested' } } }));
+        const [first, , third] = headers();
+        [first, third].forEach((header) => {
+          expect(header.children.length).toBe(3);
+          const row = header.children[2];
+          expect(row.classList.contains('pt-1')).toBe(true);
+          expect(row.classList.contains('max-md:hidden')).toBe(false);
+          const pill = row.firstElementChild;
+          expect(pill.classList.contains('invisible')).toBe(true);
+          expect(pill.classList.contains('py-0.5')).toBe(true);
+          expect(pill.textContent).toBe('\u00a0');
+          expect(pill.hasAttribute('data-slot')).toBe(false);
+        });
+        expect(pills().length).toBe(1);
+      });
+
+      it('adds no row when no visible day has a description', () => {
+        mount('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-23': { class: 'tinted' }, '2026-06-24': null, '2026-07-01': { description: 'Out of view' } } }));
+        headers().forEach((header) => expect(header.children.length).toBe(2));
+        expect(pills().length).toBe(0);
+      });
+
+      it('hides the invisible row of responsive days, which stack below the md breakpoint', () => {
+        mountResponsive('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-23': { description: 'Leave requested' } } }));
+        const [first, second] = headers();
+        expect(first.children[2].classList.contains('max-md:hidden')).toBe(true);
+        expect(second.children[2].classList.contains('max-md:hidden')).toBe(false);
+      });
+
+      it("puts the class and data of a day on its column, where the picker's own attributes win", () => {
+        mount(
+          'config',
+          withConfig({
+            date: FIXED_DATE,
+            dayDetails: { '2026-06-23': { class: ' tinted  pending ', data: { state: 'leave-pending', 'request-id': 42, slot: 'mine', date: 'never', skipped: null } } },
+          })
+        );
+        const col = cols()[1];
+        expect(col.classList.contains('flex')).toBe(true);
+        expect(col.classList.contains('tinted')).toBe(true);
+        expect(col.classList.contains('pending')).toBe(true);
+        expect(col.getAttribute('data-state')).toBe('leave-pending');
+        expect(col.getAttribute('data-request-id')).toBe('42');
+        expect(col.hasAttribute('data-skipped')).toBe(false);
+        expect(col.getAttribute('data-slot')).toBe('slot-picker-day');
+        expect(col.getAttribute('data-date')).toBe('2026-06-23');
+        expect(cols()[0].classList.contains('tinted')).toBe(false);
+        // The day's slots stay as they are.
+        expect(col.querySelectorAll('button[data-slot="slot-picker-cell"]').length).toBe(10);
+      });
+
+      it('describes a disabled day too', () => {
+        mount(
+          'config',
+          withConfig({
+            date: FIXED_DATE,
+            disabledDates: ['2026-06-23'],
+            dayDetails: { '2026-06-23': { description: 'Public holiday', color: 'red', class: 'closed', data: { reason: 'holiday' } } },
+          })
+        );
+        const col = cols()[1];
+        expect(col.querySelector('[data-slot="slot-picker-day-desc"]').textContent).toBe('Public holiday');
+        expect(col.classList.contains('closed')).toBe(true);
+        expect(col.getAttribute('data-reason')).toBe('holiday');
+        expect(col.textContent).toContain('Not available');
+        expect(col.querySelectorAll('[data-slot="slot-picker-cell"]').length).toBe(0);
+      });
+
+      it('builds the row as a block span inside a clickable header', () => {
+        mount('config', withConfig({ date: FIXED_DATE, clickableHeaders: true, dayDetails: { [FIXED_DATE]: { description: 'Changed hours' } } }));
+        const header = headers()[0];
+        expect(header.tagName).toBe('BUTTON');
+        expect(Array.from(header.children).map((c) => c.tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
+        expect(header.children[2].classList.contains('block')).toBe(true);
+        expect(header.textContent).toContain('Changed hours');
+      });
+
+      it('renders the icons of a day as corner markers, before those of the deprecated dayIcons', () => {
+        mount(
+          'config',
+          withConfig({
+            date: FIXED_DATE,
+            dayIcons: { '2026-06-22': { right: [{ url: '/icons/old.svg', alt: 'Old' }] }, '2026-06-24': { left: [{ url: '/icons/kept.svg', alt: 'Kept' }] } },
+            dayDetails: { '2026-06-22': { icons: { right: [{ url: '/icons/new.svg', alt: 'New' }] } }, '2026-06-24': { description: 'No icons of its own' } },
+          })
+        );
+        const [first, second, third] = headers();
+        const alts = (header) => Array.from(header.querySelectorAll(':scope > span.absolute img')).map((img) => img.getAttribute('alt'));
+        expect(alts(first)).toEqual(['New']);
+        expect(first.querySelector(':scope > span.absolute').classList.contains('right-1')).toBe(true);
+        expect(first.classList.contains('px-5')).toBe(true);
+        expect(alts(second)).toEqual([]);
+        expect(alts(third)).toEqual(['Kept']);
+      });
+
+      it('redraws the headers and columns when dayDetails is replaced', () => {
+        const cfg = createMockAlpine().reactive({ value: { date: FIXED_DATE, dayDetails: { '2026-06-23': { description: 'Leave requested', data: { state: 'pending' } } } } });
+        mount('config', { evaluateLater: () => (cb) => cb(cfg.value) });
+        expect(pills()[0].textContent).toBe('Leave requested');
+        cfg.value = { dayDetails: { '2026-06-23': { description: 'Leave approved', color: 'green', data: { state: 'approved' } } } };
+        expect(pills().length).toBe(1);
+        expect(pills()[0].textContent).toBe('Leave approved');
+        expect(pills()[0].classList.contains('bg-green-500')).toBe(true);
+        expect(cols()[1].getAttribute('data-state')).toBe('approved');
+        cfg.value = { dayDetails: null };
+        expect(pills().length).toBe(0);
+        expect(cols()[1].hasAttribute('data-state')).toBe(false);
+        headers().forEach((header) => expect(header.children.length).toBe(2));
       });
     });
 

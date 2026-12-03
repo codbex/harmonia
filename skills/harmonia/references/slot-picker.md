@@ -90,7 +90,8 @@ Pass a configuration object as an Alpine expression.
 | draggable        | `false`     | Enable reordering slots within a day and moving them to another day by drag and drop. Requires explicit `slots`. See Behavior.                                                                                                                                                                                                                         |
 | dropMode         | `'reorder'` | How a dragged slot is dropped. `'reorder'` moves it to a position in a day's list. `'slot'` drops it onto another slot. Only slots with `droppable: true` accept it, tiles can be dragged too, and `slot-drop` names the dragged item and the target. Requires `draggable: true`. See Behavior.                                                        |
 | clickableHeaders | `false`     | When `true`, each day header is a button that dispatches `day-click` with the day's date. Disabled and out-of-range days keep a plain header and dispatch nothing.                                                                                                                                                                                                  |
-| dayIcons         | -           | Markers for the day headers: an object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                                                                                                                               |
+| dayDetails       | -           | Shows a description and markers in the header of specific days and adds classes and `data-*` attributes to their columns. An object keyed by `YYYY-MM-DD` whose values are day objects.                                                                                                                                                              |
+| dayIcons         | -           | Deprecated and will be removed in the next major version. Use the `icons` of `dayDetails` instead. Markers for the day headers. An object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                            |
 | firstDay         | -           | First day of the week, `0` is Sunday and `1` Monday. The date dialog starts its weeks on it. When set and seven days are shown, the visible window is always a calendar week. `date`, the today control and the date dialog move to the week containing the chosen day. Without it the chosen day is the first visible day, unless `maxDate` holds the window back. |
 
 #### Slot object (explicit mode)
@@ -136,6 +137,19 @@ A tile is an individually selectable sub-slot inside a slot's `tiles` array. It 
 | class       | string            | Extra classes added to the tile's element.                                                                                                                         |
 | data        | object            | Extra `data-*` attributes, as on a slot.                                                                                                                           |
 
+#### Day object
+
+Sets what one day shows in its header and on its column. The day's slots stay as they are.
+
+| Key         | Type              | Description                                                                                                                                                                     |
+| ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| description | string            | A short text shown as a pill under the date in the day's header and read with the day's name. A long text is cut short and shown in full on hover. A disabled day shows it too. |
+| color       | string            | Color of the description pill, one of the slot colors. Without one, or with an unknown value, the pill is neutral.                                                              |
+| status      | string            | For a colored pill, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border.              |
+| icons       | `{ left, right }` | Markers in the header's top corners, with the same shape as a slot's `icons`.                                                                                                   |
+| class       | string            | Extra classes added to the day's column, for a state of your own. Separated by space.                                                                                           |
+| data        | object            | Extra `data-*` attributes on the day's column, as on a slot. The picker's own attributes (`slot`, `date`) always win.                                                           |
+
 ### Model
 
 Binding an `x-model` is what makes slots selectable. With a model bound, clicking a slot toggles its selection and updates the value. Without one, slots are still clickable and emit `slot-click`, but they cannot be selected and carry no selected state.
@@ -164,7 +178,9 @@ A selected sub-slot tile uses a composite key of the form `'YYYY-MM-DDTHH:MM#ind
 | ------------------------- | ----------------------------------------------------------- |
 | `slot-picker`             | `x-h-slot-picker`                                           |
 | `slot-picker-day-grid`    | Scrolling day grid created by `x-h-slot-picker`             |
+| `slot-picker-day`         | Day column created by `x-h-slot-picker`                     |
 | `slot-picker-header`      | Day header created by `x-h-slot-picker`                     |
+| `slot-picker-day-desc`    | Description of a day, in its header                         |
 | `slot-picker-cell`        | Selectable slot created by `x-h-slot-picker`                |
 | `slot-picker-slot`        | Slot with sub-slot tiles, created by `x-h-slot-picker`      |
 | `slot-picker-slot-header` | Header of a slot with sub-slot tiles                        |
@@ -188,7 +204,7 @@ Drag and drop has no keyboard equivalent, so offer the same moves through `slot-
 
 ## Accessibility
 
-The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day is announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
+The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
 
 ## Examples
 
@@ -1012,7 +1028,7 @@ Set `dropMode: 'slot'` and mark the free slots `droppable: true`. The bookings a
 
 ### Clickable day headers with markers
 
-Set `clickableHeaders: true` to make each day header a button that dispatches `day-click` with the day's date, for example to open the editor for that day's working hours. `dayIcons` puts small markers in a header's top corners, an image with an alt text each, with the same `{ left, right }` shape as a slot's `icons`.
+Set `clickableHeaders: true` to make each day header a button that dispatches `day-click` with the day's date, for example to open the editor for that day's working hours. The `icons` of a day in `dayDetails` put small markers in its header's top corners, an image with an alt text each, with the same `{ left, right }` shape as a slot's `icons`.
 
 ```html
 <div
@@ -1031,11 +1047,13 @@ Set `clickableHeaders: true` to make each day header a button that dispatches `d
         end: '12:00',
         step: 60,
         clickableHeaders: true,
-        dayIcons: {
-          [dateIn(1)]: { right: [{ url: '/harmonia/logo/harmonia-circle.svg', alt: 'Working hours changed' }] },
+        dayDetails: {
+          [dateIn(1)]: { icons: { right: [{ url: '/harmonia/logo/harmonia-circle.svg', alt: 'Working hours changed' }] } },
           [dateIn(2)]: {
-            left: [{ url: '/harmonia/logo/harmonia-symbolic.svg', alt: 'Holiday' }],
-            right: [{ url: '/harmonia/logo/harmonia-circle.svg', alt: 'Running late' }],
+            icons: {
+              left: [{ url: '/harmonia/logo/harmonia-symbolic.svg', alt: 'Holiday' }],
+              right: [{ url: '/harmonia/logo/harmonia-circle.svg', alt: 'Running late' }],
+            },
           },
         },
       };
@@ -1060,6 +1078,53 @@ Set `clickableHeaders: true` to make each day header a button that dispatches `d
     </div>
   </div>
   <p class="border-t p-3 text-center text-sm text-muted-foreground">Last day clicked: <span x-text="last" class="font-medium text-foreground"></span></p>
+</div>
+```
+
+### Describing a day
+
+`dayDetails` marks specific days. Here a leave request waits for a decision, so its day carries an outlined pill and a light tint from its `class`, and its slots stay available. The public holiday is disabled, and its pill says why it is closed.
+
+```html
+<div
+  x-h-slot-picker="config"
+  x-data="{
+    config: {},
+    init() {
+      const dateIn = (days) => {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      };
+      this.config = {
+        date: dateIn(0),
+        start: '09:00',
+        end: '12:00',
+        step: 60,
+        disabledDates: [dateIn(2)],
+        dayDetails: {
+          [dateIn(1)]: { description: 'Leave requested', color: 'orange', status: 'unconfirmed', class: 'bg-warning/5' },
+          [dateIn(2)]: { description: 'Public holiday', color: 'red' },
+        },
+      };
+    }
+  }"
+>
+  <div x-h-toolbar data-variant="transparent">
+    <div x-h-button-group>
+      <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
+        <svg x-h-icon data-icon="chevron-left" role="presentation"></svg>
+      </button>
+      <button x-h-button data-variant="outline" data-size="icon" aria-label="Choose date" x-h-slot-picker-calendar>
+        <svg x-h-icon data-icon="calendar" role="presentation"></svg>
+      </button>
+      <button x-h-button data-variant="outline" data-size="icon" aria-label="Next" x-h-slot-picker-next>
+        <svg x-h-icon data-icon="chevron-right" role="presentation"></svg>
+      </button>
+    </div>
+    <div x-h-slot-picker-title></div>
+    <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
+  </div>
 </div>
 ```
 

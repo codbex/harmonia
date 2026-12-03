@@ -66,6 +66,14 @@ export default function (Alpine) {
     let dropMode = 'reorder';
     let clickableHeaders = false;
     let dayIcons = {};
+    // What the page says about a whole day, by YYYY-MM-DD:
+    // * description: a description
+    // * color: its color
+    // * status: its status style
+    // * icons: markers in the header's top corners
+    // * class: custom class that gets added to the day column
+    // * data: extra `data-*` attributes on the day's column
+    let dayDetails = {};
     // null: the chosen day is the first visible day.
     // A weekday number: the date dialog starts its weeks on it and, with seven visible days, the window is the calendar week holding the chosen day.
     let firstDay = null;
@@ -125,6 +133,15 @@ export default function (Alpine) {
     const resizeObserver = new ResizeObserver(() => syncScrollTabStop(scrollBody));
     resizeObserver.observe(scrollBody);
     resizeObserver.observe(dayGrid);
+
+    // The day headers stick to the top of the grid, so a slot that focus scrolls into view would stop under them.
+    // The grid's scroll padding keeps the tallest header clear, like the calendar's time grid.
+    // The headers are watched, since a description row, a wrapped day name or a breakpoint changes their height.
+    let dayHeaders = [];
+    const headerObserver = new ResizeObserver(() => {
+      const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      scrollBody.style.scrollPaddingTop = `${Math.max(0, ...dayHeaders.map((hdr) => hdr.offsetHeight)) / base}rem`;
+    });
 
     // Helpers
 
@@ -288,6 +305,36 @@ export default function (Alpine) {
         badge.appendChild(img);
       });
       return badge;
+    }
+
+    // A day's description is a pill under the header's date, in a slot's color and status.
+    // Its row never sizes the column, so a long text is cut short and shown in full on hover.
+    // A day without one gets an invisible pill, so its header stays level with a neighbour that has one.
+    // Stacked responsive days have no neighbours to line up with.
+    function makeDayDescription(tag, details) {
+      const row = document.createElement(tag);
+      row.classList.add('block', 'pt-1', 'contain-inline-size');
+      const pill = document.createElement('span');
+      pill.classList.add('inline-block', 'max-w-full', 'truncate', 'rounded-full', 'border', 'px-2', 'py-0.5', 'align-top', 'text-xs', 'font-medium');
+      row.appendChild(pill);
+      if (!details.description) {
+        pill.classList.add('invisible');
+        pill.textContent = '\u00a0';
+        if (responsive) row.classList.add('max-md:hidden');
+        return row;
+      }
+      pill.setAttribute('data-slot', 'slot-picker-day-desc');
+      pill.textContent = details.description;
+      pill.title = details.description;
+      const color = resolveColor(details.color);
+      if (color) {
+        pill.classList.add(...colorClasses(color, details.status));
+        // A filled pill has no border of its own, so it carries a transparent one and keeps the height of an outlined pill.
+        if (isFilledStatus(details.status)) pill.classList.add('border-transparent');
+      } else {
+        pill.classList.add('border-transparent', 'bg-secondary', 'text-secondary-foreground');
+      }
+      return row;
     }
 
     // A slot or tile may carry its own `data` attributes and `class`.
@@ -1136,26 +1183,37 @@ export default function (Alpine) {
       cellByKey.clear();
       dragByKey.clear();
       dayCols = [];
+      headerObserver.disconnect();
+      dayHeaders = [];
 
       const dayNameFmt = dtf(locale, { weekday: 'long' });
       const dateFmt = dtf(locale, { day: 'numeric', month: 'long' });
+      // A description on any visible day gives every header its row, so the headers stay level.
+      const describedRange = days.some((day) => (dayDetails[toDateString(day)] || {}).description);
 
       days.forEach((day) => {
         const dateStr = toDateString(day);
         const today = isToday(day);
         const dayLabel = `${dayNameFmt.format(day)}, ${dateFmt.format(day)}`;
+        const details = dayDetails[dateStr] || {};
 
         // Day column - a labeled group so the day is announced for its slots.
+        // The page's data goes on first so the picker's own attributes win, and its classes after the picker's own.
         const col = document.createElement('div');
+        applyConsumerData(col, details);
+        col.setAttribute('data-slot', 'slot-picker-day');
+        col.setAttribute('data-date', dateStr);
         col.classList.add('flex', 'flex-col');
+        applyConsumerClass(col, details);
 
         const dayDisabled = isDayDisabled(dateStr, day.getDay()) || isDayOutOfRange(day);
         // A disabled day's header stays plain text, as inert as the rest of its column.
         const headerButton = clickableHeaders && !dayDisabled;
 
-        // Day header: 2 rows (day name + localized date), plus `dayIcons` markers
-        // in its top corners. With `clickableHeaders` it is a button dispatching
-        // `day-click`, so its rows are spans (a button may not contain divs).
+        // Day header: the day name and the localized date, the day's description
+        // when any visible day has one, and the day's icon markers in its top corners.
+        // With `clickableHeaders` it is a button dispatching `day-click`, so its
+        // rows are spans (a button may not contain divs).
         const hdr = document.createElement(headerButton ? 'button' : 'div');
         hdr.classList.add('sticky', 'top-0', 'border-b', 'p-2', 'text-center', 'bg-background', 'z-1');
         // The default layout's columns are as wide as their header's unwrapped
@@ -1192,9 +1250,12 @@ export default function (Alpine) {
         }
 
         hdr.append(nameEl, dateEl);
+        // Inside the header, so the description is part of the day's name.
+        if (describedRange) hdr.appendChild(makeDayDescription(rowTag, details));
         // Markers sit in the header's top corners like a cell's icons, so a day with markers keeps the height of its neighbours.
         // The sticky header is the badges' positioned ancestor.
-        const marks = normalizeIcons({ icons: dayIcons[dateStr] });
+        // Deprecated in 3.8.0: dayIcons is replaced by the icons of dayDetails. Remove this branch in the next major version.
+        const marks = normalizeIcons(details.icons ? details : { icons: dayIcons[dateStr] });
         const leftMarks = makeIconBadge(marks.left, 'left-1');
         if (leftMarks) hdr.appendChild(leftMarks);
         const rightMarks = makeIconBadge(marks.right, 'right-1');
@@ -1202,6 +1263,8 @@ export default function (Alpine) {
         // Absolute badges take no room, so reserve it on both sides (the rows stay centered), or a column as narrow as its header puts them over the day name.
         if (leftMarks || rightMarks) hdr.classList.add('px-5');
         col.appendChild(hdr);
+        dayHeaders.push(hdr);
+        headerObserver.observe(hdr);
 
         if (dayDisabled) {
           const placeholder = document.createElement('div');
@@ -1423,6 +1486,7 @@ export default function (Alpine) {
       if (config.dropMode !== undefined) dropMode = config.dropMode === 'slot' ? 'slot' : 'reorder';
       if (config.clickableHeaders !== undefined) clickableHeaders = !!config.clickableHeaders;
       if (config.dayIcons !== undefined) dayIcons = config.dayIcons && typeof config.dayIcons === 'object' ? config.dayIcons : {};
+      if (config.dayDetails !== undefined) dayDetails = config.dayDetails && typeof config.dayDetails === 'object' ? config.dayDetails : {};
       let calChanged = false;
       if (config.firstDay !== undefined) {
         firstDay = config.firstDay === null ? null : Number(config.firstDay) || 0;
@@ -1498,6 +1562,7 @@ export default function (Alpine) {
       abortDrag?.();
       breakpointQueries?.forEach(({ query }) => query.removeEventListener('change', onBreakpointChange));
       resizeObserver.disconnect();
+      headerObserver.disconnect();
       cancelLongPress();
       el.removeEventListener('contextmenu', onContextMenu);
       el.removeEventListener('keydown', onKeyDown);

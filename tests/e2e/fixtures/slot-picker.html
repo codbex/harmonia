@@ -99,5 +99,22 @@
       </div>
       <button id="cleared-clear" x-h-button @click="cleared = null">Clear</button>
     </div>
+    <div
+      x-data="{
+        described: {
+          date: '2025-06-15',
+          days: 3,
+          start: '09:00',
+          end: '18:00',
+          disabledDates: ['2025-06-17'],
+          dayDetails: {
+            '2025-06-16': { description: 'Leave requested, waits for a decision by the practice manager', color: 'orange', status: 'unconfirmed', class: 'bg-muted' },
+            '2025-06-17': { description: 'Public holiday', color: 'red' },
+          },
+        },
+      }"
+    >
+      <div id="described" x-h-slot-picker="described" style="width: 24rem; height: 14rem"></div>
+    </div>
   </body>
 </html>

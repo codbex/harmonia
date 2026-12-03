@@ -6,19 +6,24 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 
 ### Background colors
 
-| Class          | Description                                |
-| -------------- | ------------------------------------------ |
-| bg-background  | Background color.                          |
-| bg-card        | Set card color as background color.        |
-| bg-foreground  | Set foreground color as background color.  |
-| bg-primary     | Set primary color as background color..    |
-| bg-secondary   | Set secondary color as background color.   |
-| bg-muted       | Set muted color as background color.       |
-| bg-negative    | Set negative color as background color.    |
-| bg-positive    | Set positive color as background color.    |
-| bg-warning     | Set warning color as background color.     |
-| bg-information | Set information color as background color. |
-| bg-sidebar     | Set sidebar color as background color.     |
+| Class            | Description                                                |
+| ---------------- | ---------------------------------------------------------- |
+| bg-background    | Background color.                                          |
+| bg-card          | Set card color as background color.                        |
+| bg-foreground    | Set foreground color as background color.                  |
+| bg-primary       | Set primary color as background color..                    |
+| bg-primary/5     | Set primary color as background color with 5% opacity.     |
+| bg-secondary     | Set secondary color as background color.                   |
+| bg-muted         | Set muted color as background color.                       |
+| bg-negative      | Set negative color as background color.                    |
+| bg-negative/5    | Set negative color as background color with 5% opacity.    |
+| bg-positive      | Set positive color as background color.                    |
+| bg-positive/5    | Set positive color as background color with 5% opacity.    |
+| bg-warning       | Set warning color as background color.                     |
+| bg-warning/5     | Set warning color as background color with 5% opacity.     |
+| bg-information   | Set information color as background color.                 |
+| bg-information/5 | Set information color as background color with 5% opacity. |
+| bg-sidebar       | Set sidebar color as background color.                     |
 
 `bg-muted` is also available with the `hover:` variant (`hover:bg-muted`) for interactive surfaces such as list rows and menu items.
 
@@ -165,6 +170,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-primary p-4 text-primary-foreground">Primary</p>
+<p class="bg-primary/5 p-4 text-primary">Primary</p>
 <p class="p-4 text-primary">Primary</p>
 <svg x-h-icon class="size-8 bg-primary fill-primary-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-primary" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -178,6 +184,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-negative p-4 text-negative-foreground">Negative</p>
+<p class="bg-negative/5 p-4 text-negative">Negative</p>
 <p class="p-4 text-negative">Negative</p>
 <svg x-h-icon class="size-8 bg-negative fill-negative-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-negative" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -191,6 +198,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-positive p-4 text-positive-foreground">Positive</p>
+<p class="bg-positive/5 p-4 text-positive">Positive</p>
 <p class="p-4 text-positive">Positive</p>
 <svg x-h-icon class="size-8 bg-positive fill-positive-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-positive" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -204,6 +212,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-warning p-4 text-warning-foreground">Warning</p>
+<p class="bg-warning/5 p-4 text-warning">Warning</p>
 <p class="p-4 text-warning">Warning</p>
 <svg x-h-icon class="size-8 bg-warning fill-warning-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-warning" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -217,6 +226,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-information p-4 text-information-foreground">Information</p>
+<p class="bg-information/5 p-4 text-information">Information</p>
 <p class="p-4 text-information">Information</p>
 <svg x-h-icon class="size-8 bg-information fill-information-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-information" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
