@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPeriodLabels, formatDuration, formatTimeDisplay, getSelectedTime, getSystemTime, partsToValue24 } from '../../src/common/time';
+import { dayPeriodLabels, formatDuration, formatTimeDisplay, getSelectedTime, getSystemTime, localeUses12Hour, partsToValue24 } from '../../src/common/time';
 
 describe('formatDuration', () => {
   it('formats seconds as m:ss', () => {
@@ -23,6 +23,17 @@ describe('formatDuration', () => {
     expect(formatDuration(-5)).toBe('0:00');
     expect(formatDuration(Infinity)).toBe('0:00');
     expect(formatDuration(undefined)).toBe('0:00');
+  });
+});
+
+describe('localeUses12Hour', () => {
+  it('follows the hour cycle of the locale', () => {
+    expect(localeUses12Hour('en-US')).toBe(true);
+    expect(localeUses12Hour('bg-BG')).toBe(false);
+  });
+
+  it('follows an hour cycle set in the tag', () => {
+    expect(localeUses12Hour('en-US-u-hc-h23')).toBe(false);
   });
 });
 

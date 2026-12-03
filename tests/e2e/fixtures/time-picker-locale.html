@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>time picker locale fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ time: '13:33' }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col gap-2">
+      <div id="us" x-h-time-picker="{ locale: 'en-US' }">
+        <input type="text" aria-label="en-US" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <div id="bg" x-h-time-picker="{ locale: 'bg-BG' }">
+        <input type="text" aria-label="bg-BG" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- An explicit is12Hour decides over the locale. -->
+      <div id="override" x-h-time-picker="{ locale: 'en-US', is12Hour: false }">
+        <input type="text" aria-label="en-US, 24 hours" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- No configuration: the clock of the page's <html lang>. -->
+      <div id="page" x-h-time-picker>
+        <input type="text" aria-label="Page language" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+    </div>
+  </body>
+</html>

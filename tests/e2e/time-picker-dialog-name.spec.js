@@ -47,10 +47,10 @@ for (const { id, name, keeps = [] } of ROWS) {
     await close(page, id);
 
     await page.locator('#set-time').click();
-    await expect(input(page, id)).toHaveValue('10:30');
+    await expect(input(page, id)).toHaveValue('10:30 AM');
     await open(page, id);
     await expect(dialogNamed(page, id, name)).toBeVisible();
-    await expect(page.getByRole('dialog', { name: '10:30' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: '10:30 AM' })).toHaveCount(0);
 
     // Closed, the popup holds no name of the component's.
     await close(page, id);

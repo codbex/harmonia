@@ -3,7 +3,7 @@ import { findAncestorState } from '../common/ancestor';
 import { focusTrap } from '../common/focus-trap';
 import { releasePickerTrap } from '../common/picker-popover';
 import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, userInvalidInputClasses } from '../common/shared-classes';
-import { dayPeriodLabels, formatTimeDisplay, getSelectedTime, partsToValue24 } from '../common/time';
+import { dayPeriodLabels, formatTimeDisplay, getSelectedTime, localeUses12Hour, partsToValue24 } from '../common/time';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import { resolveLocale } from '../utils/language';
@@ -25,12 +25,13 @@ function scrollIntoCenter(container, element, behavior = 'instant') {
 
 export default function (Alpine) {
   Alpine.directive('h-time-picker', (el, { expression, modifiers }, { evaluateLater, cleanup, effect, Alpine }) => {
+    const locale = resolveLocale();
     el._h_timepicker = Alpine.reactive({
       input: undefined,
       controls: `htpc${uuidv4()}`,
       expanded: false,
-      is12Hour: false,
-      locale: resolveLocale(),
+      is12Hour: localeUses12Hour(locale),
+      locale,
       seconds: undefined,
       focusInput: undefined,
       close(focus = false) {
@@ -128,9 +129,11 @@ export default function (Alpine) {
       effect(() => {
         getConfig((config) => {
           if (config) {
-            el._h_timepicker.locale = resolveLocale(config['locale']);
+            const locale = resolveLocale(config['locale']);
+            el._h_timepicker.locale = locale;
             el._h_timepicker.seconds = config['seconds'];
-            el._h_timepicker.is12Hour = config['is12Hour'] === true;
+            // An explicit `is12Hour` decides, otherwise the locale's own clock does.
+            el._h_timepicker.is12Hour = typeof config['is12Hour'] === 'boolean' ? config['is12Hour'] : localeUses12Hour(locale);
           }
         });
       });

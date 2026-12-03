@@ -153,6 +153,40 @@ describe('h-time-picker', () => {
     el.dispatchEvent(new MouseEvent('click'));
     expect(el._h_timepicker.expanded).toBe(true);
   });
+
+  describe('clock', () => {
+    const mountWith = (config) => {
+      const el = document.createElement('div');
+      mountDirective(timepickerPlugin, 'h-time-picker', el, { modifiers: [], expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+      return el;
+    };
+
+    afterEach(() => {
+      document.documentElement.lang = '';
+    });
+
+    it('takes the clock of the configured locale', () => {
+      expect(mountWith({ locale: 'en-US' })._h_timepicker.is12Hour).toBe(true);
+      expect(mountWith({ locale: 'bg-BG' })._h_timepicker.is12Hour).toBe(false);
+    });
+
+    it('lets an explicit is12Hour decide over the locale', () => {
+      expect(mountWith({ locale: 'en-US', is12Hour: false })._h_timepicker.is12Hour).toBe(false);
+      expect(mountWith({ locale: 'bg-BG', is12Hour: true })._h_timepicker.is12Hour).toBe(true);
+    });
+
+    it('takes the clock of the page language without a configuration', () => {
+      for (const [lang, is12Hour] of [
+        ['bg-BG', false],
+        ['en-US', true],
+      ]) {
+        document.documentElement.lang = lang;
+        const el = document.createElement('div');
+        mountDirective(timepickerPlugin, 'h-time-picker', el, { modifiers: [], expression: '' });
+        expect(el._h_timepicker.is12Hour, lang).toBe(is12Hour);
+      }
+    });
+  });
 });
 
 describe('h-time-picker-input', () => {

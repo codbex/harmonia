@@ -91,6 +91,11 @@ export function formatTimeDisplay(value24h, { is12Hour = false, seconds = false 
   return value24h;
 }
 
+// Whether the locale writes the time with a 12-hour clock (hour cycle h11 or h12).
+export function localeUses12Hour(locale) {
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true;
+}
+
 /**
  * Current wall-clock time as a 24-hour "HH:mm" / "HH:mm:ss" string.
  */

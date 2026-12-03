@@ -50,7 +50,7 @@ These directives make up one component. Arrange them as the Examples show:
 
 When using `x-model` on `x-h-time-picker-input`, the time picker reads and writes times as `HH:MM` strings in 24-hour format (e.g. `"13:30"`). With seconds enabled, the format is `HH:MM:SS` (e.g. `"13:30:45"`).
 
-The `is12Hour` option only affects the popup display - the model value is always in 24-hour format regardless of the display mode.
+Whether the picker shows a 12-hour or a 24-hour clock changes only what it displays. The model value is always in 24-hour format.
 
 Setting the bound model to an empty string clears the picker. The input goes blank and the popup selection is reset.
 
@@ -80,11 +80,11 @@ Example:
 </script>
 ```
 
-| Key      | Values  | Description                                                                                                                                                                            |
-| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale   | string  | The locale of the time picker as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                 |
-| seconds  | boolean | Include seconds in the picker.                                                                                                                                                         |
-| is12Hour | boolean | Set to `true` to switch the popup to 12-hour display mode. The day periods (meridiem) are always displayed as `AM/PM`. Defaults to `false`. The model value remains in 24-hour format. |
+| Key      | Values  | Description                                                                                                                                                                                                                               |
+| -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale   | string  | The locale of the time picker as a BCP 47 language tag. Its clock sets whether the picker shows 12 or 24 hours when `is12Hour` is not set. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
+| seconds  | boolean | Include seconds in the picker.                                                                                                                                                                                                            |
+| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The day periods (meridiem) are always displayed as `AM/PM`. The model value remains in 24-hour format.                |
 
 ### Validation timing
 
@@ -143,12 +143,29 @@ The popup is a modal `dialog` named after the input, whatever time the input hol
 </div>
 ```
 
+### With locale
+
+The locale sets a 12-hour or a 24-hour clock, so the same value reads `01:33 PM` in `en-US` and `13:33` in `bg-BG`.
+
+```html
+<div x-data="{ time: '13:33' }" class="vbox gap-4">
+  <div x-h-time-picker="{ locale: 'en-US' }">
+    <input type="text" id="tpi-locale-us" aria-label="Time in en-US" x-model="time" x-h-time-picker-input />
+    <div x-h-time-picker-popup></div>
+  </div>
+  <div x-h-time-picker="{ locale: 'bg-BG' }">
+    <input type="text" id="tpi-locale-bg" aria-label="Time in bg-BG" x-model="time" x-h-time-picker-input />
+    <div x-h-time-picker-popup></div>
+  </div>
+</div>
+```
+
 ### With translated labels
 
 The `data-label-*` attributes name the popup's lists for screen readers and set the text of its "Now" and "OK" buttons.
 
 ```html
-<div x-data="{ time: '13:33' }" x-h-time-picker>
+<div x-data="{ time: '13:33' }" x-h-time-picker="{ locale: 'bg-BG' }">
   <input type="text" id="tpi-labels" x-model="time" x-h-time-picker-input />
   <div x-h-time-picker-popup data-label-hours="Изберете час" data-label-minutes="Изберете минути" data-label-now="Сега" data-label-ok="Готово"></div>
 </div>
