@@ -172,6 +172,21 @@
       </div>
     </div>
 
+    <div x-data="{ showSized: false }" @keydown.escape.window="showSized = false">
+      <button id="sized-opener" x-h-button @click="showSized = !showSized">Show sized</button>
+
+      <div id="sized-overlay" x-h-dialog-overlay :data-open="showSized">
+        <div id="sized-dialog" x-h-dialog class="max-w-3xl">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Edit the page</h2>
+          </div>
+          <div x-h-dialog-content>
+            <p>An editor needs the room.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

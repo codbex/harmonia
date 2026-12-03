@@ -1,3 +1,4 @@
+import { classListStartsWith } from '../common/class-list';
 import { focusTrap } from '../common/focus-trap';
 import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
@@ -80,7 +81,9 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-dialog', (el, _, { cleanup }) => {
-    el.classList.add('bg-background', 'fixed', 'z-50', 'vbox', 'w-full', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
+    const customWidth = classListStartsWith(el.classList, 'max-w-');
+
+    el.classList.add('bg-background', 'fixed', 'z-50', 'vbox', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
     el.setAttribute('role', 'dialog');
     // Always modal, so assistive technologies treat the page behind as inert too.
     el.setAttribute('aria-modal', 'true');
@@ -89,9 +92,10 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'dialog');
 
     // 'inset-0' gives the fullscreen surface a definite height, which the
-    // scrolling 'dialog-content' slot needs. 'position-center' is removed
-    // rather than overridden, since it applies the centering transforms.
-    const getModeClasses = (fullscreen) => (fullscreen ? ['inset-0'] : ['position-center', 'max-w-[calc(100%-2rem)]', 'max-h-[calc(100%-2rem)]', 'sm:max-w-lg', 'rounded-lg', 'border', 'shadow-xl']);
+    // scrolling 'dialog-content' slot needs, and 'max-w-none!' outranks an `max-w-*` class the end user set, so it still fills the viewport.
+    // 'position-center' is removed rather than overridden, since it applies the centering transforms.
+    const getModeClasses = (fullscreen) =>
+      fullscreen ? ['inset-0', 'w-full', 'max-w-none!'] : ['position-center', 'w-[calc(100%-2rem)]', 'max-h-[calc(100%-2rem)]', ...(customWidth ? [] : ['sm:max-w-lg']), 'rounded-lg', 'border', 'shadow-xl'];
 
     let lastFullscreen;
 

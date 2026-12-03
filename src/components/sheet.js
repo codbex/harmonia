@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { classListStartsWith } from '../common/class-list';
 import { focusTrap } from '../common/focus-trap';
 import { getFocusTargets } from '../common/focusable';
 import { scrollLock } from '../common/scroll-lock';
@@ -121,6 +122,8 @@ export default function (Alpine) {
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'sheet');
 
+    const customWidth = classListStartsWith(el.classList, 'max-w-');
+
     let lastSide;
 
     const getTranslateClass = (side) => {
@@ -141,9 +144,9 @@ export default function (Alpine) {
         case 'top':
           return ['inset-x-0', 'top-0', 'h-auto'];
         case 'right':
-          return ['inset-y-0', 'right-0', 'h-full', 'w-auto', 'sm:max-w-sm'];
+          return ['inset-y-0', 'right-0', 'h-full', 'w-auto', ...(customWidth ? [] : ['sm:max-w-sm'])];
         case 'left':
-          return ['inset-y-0', 'left-0', 'h-full', 'w-auto', 'sm:max-w-sm'];
+          return ['inset-y-0', 'left-0', 'h-full', 'w-auto', ...(customWidth ? [] : ['sm:max-w-sm'])];
         default:
           return ['inset-x-0', 'bottom-0', 'h-auto'];
       }

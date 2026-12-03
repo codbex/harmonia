@@ -208,6 +208,39 @@ test('footer actions that do not fit in one row wrap inside the dialog', async (
   expect(last.right).toBeCloseTo(second.right, 1);
 });
 
+// The default width and the author's max-w- class meet in the cascade, which
+// only a real browser resolves.
+test('a max-w- class replaces the default width and keeps the margin on a narrow screen', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  // Or a wider dialog would prove nothing.
+  await openDialog(page);
+  expect((await page.locator('#overlay [data-slot=dialog]').boundingBox()).width).toBe(512);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+
+  await page.locator('#sized-opener').click();
+  await expect(page.locator('#sized-overlay')).toBeVisible();
+  await settle(page);
+  expect((await page.locator('#sized-dialog').boundingBox()).width).toBe(768);
+
+  await page.setViewportSize({ width: 375, height: 720 });
+  await settle(page);
+  const narrow = await page.locator('#sized-dialog').boundingBox();
+  expect(narrow.x).toBe(16);
+  expect(narrow.width).toBe(343);
+});
+
+test('a fullscreen dialog fills the viewport whatever its max-w- class', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#sized-dialog').evaluate((el) => el.setAttribute('data-fullscreen', 'true'));
+  await page.locator('#sized-opener').click();
+  await expect(page.locator('#sized-overlay')).toBeVisible();
+  await settle(page);
+  const box = await page.locator('#sized-dialog').boundingBox();
+  expect(box.x).toBe(0);
+  expect(box.width).toBe(page.viewportSize().width);
+});
+
 test('the page behind an open dialog does not scroll', async ({ page }) => {
   await gotoFixture(page, 'dialog');
   // Or a scroll that stayed put would prove nothing.

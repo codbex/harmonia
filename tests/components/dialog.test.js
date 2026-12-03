@@ -542,8 +542,10 @@ describe('h-dialog fullscreen', () => {
 
   const expectFullscreen = () => {
     expect(el.classList.contains('inset-0')).toBe(true);
+    expect(el.classList.contains('w-full')).toBe(true);
+    expect(el.classList.contains('max-w-none!')).toBe(true);
     expect(el.classList.contains('position-center')).toBe(false);
-    expect(el.classList.contains('max-w-[calc(100%-2rem)]')).toBe(false);
+    expect(el.classList.contains('w-[calc(100%-2rem)]')).toBe(false);
     expect(el.classList.contains('max-h-[calc(100%-2rem)]')).toBe(false);
     expect(el.classList.contains('sm:max-w-lg')).toBe(false);
     expect(el.classList.contains('rounded-lg')).toBe(false);
@@ -551,12 +553,14 @@ describe('h-dialog fullscreen', () => {
     expect(el.classList.contains('shadow-xl')).toBe(false);
   };
 
-  const expectWindowed = () => {
+  const expectWindowed = ({ defaultWidth = true } = {}) => {
     expect(el.classList.contains('inset-0')).toBe(false);
+    expect(el.classList.contains('w-full')).toBe(false);
+    expect(el.classList.contains('max-w-none!')).toBe(false);
     expect(el.classList.contains('position-center')).toBe(true);
-    expect(el.classList.contains('max-w-[calc(100%-2rem)]')).toBe(true);
+    expect(el.classList.contains('w-[calc(100%-2rem)]')).toBe(true);
     expect(el.classList.contains('max-h-[calc(100%-2rem)]')).toBe(true);
-    expect(el.classList.contains('sm:max-w-lg')).toBe(true);
+    expect(el.classList.contains('sm:max-w-lg')).toBe(defaultWidth);
     expect(el.classList.contains('rounded-lg')).toBe(true);
     expect(el.classList.contains('border')).toBe(true);
     expect(el.classList.contains('shadow-xl')).toBe(true);
@@ -578,7 +582,6 @@ describe('h-dialog fullscreen', () => {
     mountDirective(dialogPlugin, 'h-dialog', el);
     expect(el.classList.contains('fixed')).toBe(true);
     expect(el.classList.contains('vbox')).toBe(true);
-    expect(el.classList.contains('w-full')).toBe(true);
     expect(el.classList.contains('outline-none')).toBe(true);
     expect(el.classList.contains('transition-[opacity,scale]')).toBe(true);
   });
@@ -604,6 +607,28 @@ describe('h-dialog fullscreen', () => {
     expectWindowed();
     el.setAttribute('data-fullscreen', 'yes');
     await flush();
+    expectWindowed();
+  });
+
+  it("leaves the width to an author's max-w- class, also after a fullscreen round trip", async () => {
+    el.classList.add('max-w-3xl');
+    mountDirective(dialogPlugin, 'h-dialog', el);
+    expectWindowed({ defaultWidth: false });
+    expect(el.classList.contains('max-w-3xl')).toBe(true);
+    el.setAttribute('data-fullscreen', 'true');
+    await flush();
+    expectFullscreen();
+    el.setAttribute('data-fullscreen', 'false');
+    await flush();
+    expectWindowed({ defaultWidth: false });
+    expect(el.classList.contains('max-w-3xl')).toBe(true);
+  });
+
+  // A breakpoint class applies from its breakpoint up only, so the default
+  // width still has to hold below it.
+  it('keeps the default width beside a max-w- class with a breakpoint', () => {
+    el.classList.add('md:max-w-3xl');
+    mountDirective(dialogPlugin, 'h-dialog', el);
     expectWindowed();
   });
 });

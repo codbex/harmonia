@@ -133,3 +133,23 @@ test('the page behind an open sheet does not scroll', async ({ page }) => {
   await settle(page);
   expect(await scrollY(page)).toBeGreaterThan(0);
 });
+
+// The default limit and the author's max-w- class meet in the cascade, which
+// only a real browser resolves.
+test('a max-w- class on a side sheet replaces its default limit', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  const sheet = page.locator('#wide-sheet');
+  await page.locator('#wide-opener').click();
+  await expect(sheet).toBeVisible();
+  await settle(page);
+  const box = await sheet.boundingBox();
+  expect(box.width).toBe(512);
+  expect(Math.round(box.x + box.width)).toBe(page.viewportSize().width);
+
+  // w-full with it fills a phone's screen instead of running past its edge.
+  await page.setViewportSize({ width: 375, height: 720 });
+  await settle(page);
+  const narrow = await sheet.boundingBox();
+  expect(narrow.x).toBe(0);
+  expect(narrow.width).toBe(375);
+});

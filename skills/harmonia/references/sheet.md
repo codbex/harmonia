@@ -10,6 +10,8 @@ Use sheets to present supplementary information or interactive content without n
 
 ## Behavior
 
+A sheet on the left or right is as wide as its content, up to 24rem from the `sm` breakpoint up. A `max-w-` class on the sheet replaces that limit, and a class with a breakpoint, such as `md:max-w-lg` from the extended utility classes, applies from its breakpoint up and keeps the default limit below it.
+
 While a sheet is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the sheet's own scrolling content leaves the page where it was, and scrolling returns once the sheet has closed.
 
 ## Directives
@@ -122,6 +124,57 @@ A click on the overlay closes the sheet. Because the surrounding component owns 
   </div>
 
   <button x-h-button @click="isOpen = true">Open</button>
+</div>
+```
+
+### Wide sheet
+
+A sheet holding a table takes a wider `max-w-` class (`max-w-lg` in this example) and the table spans it from edge to edge between the bordered title and actions. With `w-full` beside it the sheet fills a phone's screen and is exactly that wide on a larger one, so a table wider than the screen scrolls sideways inside it instead of widening the sheet.
+
+```html
+<div x-data="{ isOpen: false }" @keydown.escape.window="isOpen = false">
+  <div x-h-sheet-overlay="isOpen">
+    <div x-h-sheet data-align="right" class="vbox w-full max-w-lg" aria-labelledby="order-history-title">
+      <h2 id="order-history-title" class="border-b p-4 text-lg font-semibold">Order history</h2>
+      <div x-h-table-container>
+        <table x-h-table data-borders="rows">
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th x-h-table-head scope="col">Order</th>
+              <th x-h-table-head scope="col">Placed</th>
+              <th x-h-table-head scope="col">Status</th>
+              <th x-h-table-head scope="col" class="text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <tr x-h-table-row>
+              <td x-h-table-cell>#20417</td>
+              <td x-h-table-cell>March 4, 2027</td>
+              <td x-h-table-cell>Delivered</td>
+              <td x-h-table-cell class="text-right">$184.20</td>
+            </tr>
+            <tr x-h-table-row>
+              <td x-h-table-cell>#20388</td>
+              <td x-h-table-cell>February 11, 2027</td>
+              <td x-h-table-cell>Returned</td>
+              <td x-h-table-cell class="text-right">$42.00</td>
+            </tr>
+            <tr x-h-table-row>
+              <td x-h-table-cell>#20301</td>
+              <td x-h-table-cell>January 23, 2027</td>
+              <td x-h-table-cell>Delivered</td>
+              <td x-h-table-cell class="text-right">$316.75</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="hbox justify-end border-t p-4">
+        <button x-h-button data-variant="outline" @click="isOpen = false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <button x-h-button @click="isOpen = true">Show orders</button>
 </div>
 ```
 

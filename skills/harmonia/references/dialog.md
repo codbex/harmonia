@@ -10,7 +10,7 @@ Use dialogs to capture critical decisions, confirmations, or inputs that demand 
 
 ## Behavior
 
-A dialog is a centered window that never grows past the viewport, in width or in height.
+A dialog is a centered window that never grows past the viewport, in width or in height. From the `sm` breakpoint up it is 32rem wide. A `max-w-` class on the dialog replaces that width, except while the dialog is fullscreen, and a class with a breakpoint, such as `md:max-w-3xl` from the extended utility classes, applies from its breakpoint up and keeps the default width below it.
 
 Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. A body taller than the screen scrolls the same way, as the dialog is capped to the viewport rather than growing with its content. Without `x-h-dialog-content` the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen.
 
@@ -132,6 +132,63 @@ A `border-b` on the header and a `border-t` on the footer draw a line between th
       <div x-h-dialog-footer class="border-t">
         <button x-h-button data-variant="outline" @click="showDialog = false">Cancel</button>
         <button x-h-button data-variant="primary" @click="showDialog = false">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+### Wide dialog
+
+A dialog holding a table, an editor or fields side by side takes a wider `max-w-` class, here `max-w-3xl`. The table goes in a `flush` body so it spans the dialog from edge to edge, and on a narrow screen it scrolls sideways while the dialog keeps its margin to the screen edges.
+
+```html
+<div x-data="{ showDialog: false }">
+  <button x-h-button @click="showDialog = !showDialog">Show rates</button>
+
+  <div x-h-dialog-overlay :data-open="showDialog">
+    <div x-h-dialog class="max-w-3xl">
+      <div x-h-dialog-header class="border-b">
+        <h2 x-h-dialog-title>Shipping rates</h2>
+        <p x-h-dialog-description>Check the rates before they go live in the store.</p>
+      </div>
+      <div x-h-dialog-content.flush>
+        <div x-h-table-container>
+          <table x-h-table data-borders="rows">
+            <thead x-h-table-header>
+              <tr x-h-table-row>
+                <th x-h-table-head scope="col">Region</th>
+                <th x-h-table-head scope="col">Carrier</th>
+                <th x-h-table-head scope="col">Delivery time</th>
+                <th x-h-table-head scope="col" class="text-right">Rate</th>
+              </tr>
+            </thead>
+            <tbody x-h-table-body>
+              <tr x-h-table-row>
+                <td x-h-table-cell>Domestic</td>
+                <td x-h-table-cell>Northline Parcel</td>
+                <td x-h-table-cell>2-3 business days</td>
+                <td x-h-table-cell class="text-right">$6.50</td>
+              </tr>
+              <tr x-h-table-row>
+                <td x-h-table-cell>Neighboring countries</td>
+                <td x-h-table-cell>Northline Parcel</td>
+                <td x-h-table-cell>4-6 business days</td>
+                <td x-h-table-cell class="text-right">$14.00</td>
+              </tr>
+              <tr x-h-table-row>
+                <td x-h-table-cell>Rest of the world</td>
+                <td x-h-table-cell>Harbor Freight Air</td>
+                <td x-h-table-cell>7-12 business days</td>
+                <td x-h-table-cell class="text-right">$29.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div x-h-dialog-footer class="border-t">
+        <button x-h-button data-variant="outline" @click="showDialog = false">Cancel</button>
+        <button x-h-button data-variant="primary" @click="showDialog = false">Publish</button>
       </div>
     </div>
   </div>

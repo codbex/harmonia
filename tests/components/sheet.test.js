@@ -110,6 +110,7 @@ describe('h-sheet', () => {
     mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
     expect(sheet.classList.contains('inset-y-0')).toBe(true);
     expect(sheet.classList.contains('right-0')).toBe(true);
+    expect(sheet.classList.contains('sm:max-w-sm')).toBe(true);
   });
 
   it('applies left side classes', () => {
@@ -117,6 +118,29 @@ describe('h-sheet', () => {
     mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
     expect(sheet.classList.contains('inset-y-0')).toBe(true);
     expect(sheet.classList.contains('left-0')).toBe(true);
+    expect(sheet.classList.contains('sm:max-w-sm')).toBe(true);
+  });
+
+  it("leaves the width limit of a side sheet to an author's max-w- class, also after a side change", async () => {
+    const { sheet } = createSheetSetup('left');
+    sheet.classList.add('max-w-lg');
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.classList.contains('left-0')).toBe(true);
+    expect(sheet.classList.contains('sm:max-w-sm')).toBe(false);
+    sheet.setAttribute('data-align', 'right');
+    await flush();
+    expect(sheet.classList.contains('right-0')).toBe(true);
+    expect(sheet.classList.contains('sm:max-w-sm')).toBe(false);
+    expect(sheet.classList.contains('max-w-lg')).toBe(true);
+  });
+
+  // A breakpoint class applies from its breakpoint up only, so the default
+  // limit still has to hold below it.
+  it('keeps the default width limit beside a max-w- class with a breakpoint', () => {
+    const { sheet } = createSheetSetup('right');
+    sheet.classList.add('md:max-w-lg');
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.classList.contains('sm:max-w-sm')).toBe(true);
   });
 
   it('applies top side classes', () => {

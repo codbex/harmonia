@@ -73,6 +73,16 @@
       </div>
     </div>
 
+    <div x-data="{ showWide: false }" @keydown.escape.window="showWide = false">
+      <button id="wide-opener" x-h-button @click="showWide = true">Show wide</button>
+
+      <div id="wide-overlay" x-h-sheet-overlay="showWide">
+        <div id="wide-sheet" x-h-sheet data-align="right" class="w-full max-w-lg p-4" aria-label="History">
+          <button x-h-button data-variant="outline" @click="showWide = false">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>
