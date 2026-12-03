@@ -64,6 +64,23 @@ function field({ label = true } = {}) {
 const cells = (el) => Array.from(el.querySelectorAll('[data-slot="otp-cell"]'));
 const values = (el) => cells(el).map((c) => c.value);
 const key = (cell, k) => cell.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+// What the browser does for a phone's keyboard or an input method: it writes the
+// cell itself and fires `input`, with no key a script can read.
+const write = (cell, value) => {
+  cell.value = value;
+  cell.dispatchEvent(new Event('input', { bubbles: true }));
+};
+// The same, with the text the browser reports it wrote.
+const insert = (cell, value, data, inputType = 'insertText') => {
+  cell.value = value;
+  cell.dispatchEvent(new InputEvent('input', { bubbles: true, inputType, data }));
+};
+// happy-dom's CompositionEvent drops `data`.
+const compositionEnd = (cell, data) => {
+  const event = new Event('compositionend');
+  Object.defineProperty(event, 'data', { value: data });
+  cell.dispatchEvent(event);
+};
 
 function paste(target, text) {
   const event = new Event('paste', { bubbles: true, cancelable: true });
@@ -257,6 +274,125 @@ describe('otp', () => {
     cell.value = '482913';
     cell.dispatchEvent(new Event('input', { bubbles: true }));
     expect(values(el)).toEqual(['4', '8', '2', '9', '1', '3']);
+  });
+
+  it('commits a character the browser writes into a cell', () => {
+    let stored = '';
+    const model = { get: () => stored, set: vi.fn((v) => (stored = v)) };
+    const { el, input } = build({ model });
+    const changes = [];
+    input.addEventListener('change', () => changes.push(input.value));
+    write(cells(el)[0], '4');
+    expect(model.set).toHaveBeenCalledWith('4');
+    expect(input.value).toBe('4');
+    expect(changes).toEqual(['4']);
+    expect(document.activeElement).toBe(cells(el)[1]);
+  });
+
+  it('fills a code the browser writes one cell at a time and fires complete once', () => {
+    const { el, input } = build();
+    const completions = [];
+    el.addEventListener('complete', (e) => completions.push(e.detail.value));
+    cells(el).forEach((cell, index) => write(cell, String(index + 1)));
+    expect(input.value).toBe('123456');
+    expect(completions).toEqual(['123456']);
+  });
+
+  it('commits a character an input method composed', () => {
+    const { el, input } = build();
+    const cell = cells(el)[0];
+    cell.dispatchEvent(new Event('compositionstart'));
+    write(cell, '5');
+    expect(input.value).toBe('');
+    cell.dispatchEvent(new Event('compositionend'));
+    expect(input.value).toBe('5');
+  });
+
+  it('removes a character the browser deletes from a cell', async () => {
+    const { el, input } = build({ attrs: { 'data-value': '123' } });
+    await flush();
+    write(cells(el)[1], '');
+    expect(values(el)).toEqual(['1', '3', '', '', '', '']);
+    expect(input.value).toBe('13');
+  });
+
+  // A filled cell with a caret rather than a selection.
+  it('keeps the new character when the browser writes one beside the one a cell holds', async () => {
+    const { el, input } = build({ attrs: { 'data-value': '123' } });
+    await flush();
+    write(cells(el)[1], '27');
+    expect(input.value).toBe('173');
+    write(cells(el)[1], '87');
+    expect(input.value).toBe('183');
+  });
+
+  it('refuses a character outside the charset that the browser writes over a filled cell', async () => {
+    const { el, input } = build({ attrs: { 'data-value': '123' } });
+    await flush();
+    write(cells(el)[1], 'x');
+    expect(values(el)).toEqual(['1', '2', '3', '', '', '']);
+    expect(input.value).toBe('123');
+  });
+
+  it('refuses text with no allowed character that the browser writes into a cell', async () => {
+    const empty = build();
+    write(cells(empty.el)[0], 'ab');
+    expect(values(empty.el)).toEqual(['', '', '', '', '', '']);
+    expect(empty.input.value).toBe('');
+
+    const filled = build({ attrs: { 'data-value': '123' } });
+    await flush();
+    write(cells(filled.el)[1], 'ab');
+    expect(values(filled.el)).toEqual(['1', '2', '3', '', '', '']);
+    expect(filled.input.value).toBe('123');
+  });
+
+  // A keyboard's clipboard suggestion picked while a filled cell has a caret.
+  it('replaces the character of a filled cell with a code the browser writes beside it', async () => {
+    const after = build({ attrs: { 'data-value': '1' } });
+    await flush();
+    insert(cells(after.el)[0], '14829', '4829');
+    expect(after.input.value).toBe('4829');
+
+    const before = build({ attrs: { 'data-value': '1' } });
+    await flush();
+    insert(cells(before.el)[0], '48291', '4829');
+    expect(before.input.value).toBe('4829');
+  });
+
+  // Firefox fires one more input after compositionend.
+  it('takes a composed code once, whatever input follows its compositionend', () => {
+    const { el, input } = build();
+    const cell = cells(el)[0];
+    cell.focus();
+    cell.dispatchEvent(new Event('compositionstart'));
+    write(cell, '482913');
+    compositionEnd(cell, '482913');
+    insert(cell, cell.value, '482913', 'insertCompositionText');
+    expect(input.value).toBe('482913');
+    expect(document.activeElement).toBe(cells(el)[5]);
+  });
+
+  it('keeps focus on a filled cell when a composed character is refused', async () => {
+    const { el, input } = build({ attrs: { 'data-value': '123' } });
+    await flush();
+    const cell = cells(el)[1];
+    cell.focus();
+    cell.dispatchEvent(new Event('compositionstart'));
+    write(cell, 'a');
+    compositionEnd(cell, 'a');
+    insert(cell, cell.value, 'a', 'insertCompositionText');
+    expect(values(el)).toEqual(['1', '2', '3', '', '', '']);
+    expect(input.value).toBe('123');
+    expect(document.activeElement).toBe(cell);
+  });
+
+  it('puts back a read-only cell the browser wrote into', async () => {
+    const { el, input } = build({ attrs: { 'data-value': '12' }, inputAttrs: { readonly: '' } });
+    await flush();
+    write(cells(el)[0], '9');
+    expect(values(el)[0]).toBe('1');
+    expect(input.value).toBe('12');
   });
 
   it('reads from and writes to an x-model bound on the native input', () => {

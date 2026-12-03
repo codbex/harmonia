@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>otp fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <form id="code-form" class="vbox w-xs gap-4" @submit.prevent="window.submitted = $el.elements.code.value">
+      <div x-data="{ code: '' }" class="vbox gap-2">
+        <div x-h-otp id="code">
+          <input id="code-input" name="code" required x-model="code" />
+          <div x-h-otp-group data-length="6"></div>
+        </div>
+        <span id="code-model" x-text="code"></span>
+      </div>
+      <button x-h-button type="submit" id="code-submit">Submit</button>
+    </form>
+  </body>
+</html>

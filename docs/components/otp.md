@@ -21,7 +21,7 @@ A code is filled in order. Focus cannot pass the first empty cell, so a click or
 - `Home` / `End` - Jump to the first cell, or to the first empty one, which is the last cell when the code is complete.
 - `Tab` - Move out of the control, which is a single tab stop from the outside. Tabbing in lands on the first empty cell, or on the last cell when the code is complete.
 
-Pasting fills forward from the focused cell, so a partially entered code can be corrected without clearing it first.
+Pasting a code, or picking one from the keyboard's suggestions on a phone, fills forward from the focused cell, so a partially entered code can be corrected without clearing it first.
 
 ## Accessibility
 

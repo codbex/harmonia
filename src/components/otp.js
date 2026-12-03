@@ -192,7 +192,7 @@ export default function (Alpine) {
 
     // Fills forward from `start`, skipping characters outside the charset (so
     // "123-456" and "Your code is 482913" both work), then dispatches a single
-    // input/change pair for the whole batch.
+    // input/change pair for the whole batch. Returns whether it took a character.
     function distribute(text, start) {
       const chars = readChars();
       let index = start;
@@ -202,11 +202,12 @@ export default function (Alpine) {
         if (!char) continue;
         chars[index++] = char;
       }
-      if (index === start) return;
+      if (index === start) return false;
       if (commit(chars)) dispatch('change');
       // Land on the first still-empty cell, or the last cell when full.
       focusCell(entryIndex());
       maybeComplete(chars);
+      return true;
     }
 
     function setCharAt(index, char) {
@@ -260,6 +261,8 @@ export default function (Alpine) {
       isReadonly,
       normalizeChar,
       readChars,
+      // What the native input holds, which the cells show once a change is committed.
+      committedChars: () => charsFromString(input.value),
       focusCell,
       distribute,
       setCharAt,
@@ -431,7 +434,6 @@ export default function (Alpine) {
       const cell = document.createElement('input');
       cell.setAttribute('type', otp.masked ? 'password' : 'text');
       cell.setAttribute('data-slot', 'otp-cell');
-      cell.setAttribute('maxlength', '1');
       cell.setAttribute('inputmode', otp.type === 'numeric' ? 'numeric' : 'text');
       cell.setAttribute('autocorrect', 'off');
       cell.setAttribute('autocapitalize', 'off');
@@ -488,24 +490,34 @@ export default function (Alpine) {
 
     let composing = false;
 
-    function handleInput(cell) {
+    // The browser has already written into the cell, so the character it held
+    // before is read from the native input. `inserted` is the text the browser
+    // reports it wrote, when it reports one.
+    function handleInput(cell, inserted) {
       const index = indexOf(cell);
+      const committed = otp.committedChars()[index];
       if (otp.isDisabled() || otp.isReadonly()) {
-        cell.value = otp.readChars()[index] || '';
+        cell.value = committed;
         return;
       }
-      const raw = cell.value;
+      let raw = cell.value;
+      // A filled cell with a caret rather than a selection takes new text beside its own character. The new text replaces it.
+      if (committed && inserted && (raw === committed + inserted || raw === inserted + committed)) raw = inserted;
+      else if (raw.length === 2 && committed && raw.includes(committed)) raw = raw.replace(committed, '');
       if (raw.length > 1) {
         // Autofill or a soft keyboard wrote a whole code into one cell.
-        otp.distribute(raw, index);
+        // With no allowed character in it, it is refused like a typed character.
+        if (!otp.distribute(raw, index)) cell.value = committed;
         return;
       }
       const char = otp.normalizeChar(raw);
-      const chars = otp.readChars();
-      if (char === chars[index] && cell.value === char) return;
-      const updated = otp.setCharAt(index, char);
+      // Refused like a typed character, so the cell keeps its own.
+      if (raw && !char) {
+        cell.value = committed;
+        return;
+      }
+      otp.setCharAt(index, char);
       if (char && index < otp.cells.length - 1) otp.focusCell(index + 1);
-      return updated;
     }
 
     const listeners = [];
@@ -577,8 +589,9 @@ export default function (Alpine) {
       };
 
       const onInput = (event) => {
-        if (event.isComposing || composing) return;
-        handleInput(cell);
+        // A composition is taken once, at compositionend. Firefox fires its last input event after that.
+        if (event.isComposing || composing || event.inputType?.includes('Composition')) return;
+        handleInput(cell, event.data);
       };
 
       const onPaste = (event) => {
@@ -596,9 +609,9 @@ export default function (Alpine) {
         composing = true;
       };
 
-      const onCompositionEnd = () => {
+      const onCompositionEnd = (event) => {
         composing = false;
-        handleInput(cell);
+        handleInput(cell, event.data);
       };
 
       cell.addEventListener('keydown', onKeyDown);

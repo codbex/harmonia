@@ -79,7 +79,7 @@ By default this control shows native-constraint errors only after the user attem
 - `Home` / `End` - Jump to the first cell, or to the first empty one, which is the last cell when the code is complete.
 - `Tab` - Move out of the control, which is a single tab stop from the outside. Tabbing in lands on the first empty cell, or on the last cell when the code is complete.
 
-Pasting fills forward from the focused cell, so a partially entered code can be corrected without clearing it first.
+Pasting a code, or picking one from the keyboard's suggestions on a phone, fills forward from the focused cell, so a partially entered code can be corrected without clearing it first.
 
 ## Accessibility
 
