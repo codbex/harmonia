@@ -323,6 +323,18 @@ describe('h-select-input', () => {
     expect(trigger.getAttribute('type')).toBe('button');
   });
 
+  // The same size as a text field's, which stays at 16px on small screens.
+  it('gives the trigger the text size of the text fields', () => {
+    const { input, selectEl } = createSelectInputSetup();
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    const trigger = selectEl.querySelector('[data-slot="select-input"]');
+    expect(trigger.classList.contains('text-base')).toBe(true);
+    expect(trigger.classList.contains('md:text-sm')).toBe(true);
+  });
+
   it('forwards aria-label and aria-labelledby from the input to the trigger', () => {
     const { input, selectEl } = createSelectInputSetup();
     input.setAttribute('aria-label', 'Country');
@@ -1248,6 +1260,14 @@ describe('h-select-search', () => {
 
   it('gives the search input its own data-slot so it cannot be mistaken for the trigger', () => {
     expect(mountSearch().input.getAttribute('data-slot')).toBe('select-search-input');
+  });
+
+  // A text field below 16px makes Safari on iPhone zoom the page when it takes focus.
+  it('gives the search input the text size of the text fields', () => {
+    const { input } = mountSearch();
+    expect(input.classList.contains('text-base')).toBe(true);
+    expect(input.classList.contains('md:text-sm')).toBe(true);
+    expect(input.classList.contains('text-sm')).toBe(false);
   });
 });
 

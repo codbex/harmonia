@@ -173,7 +173,7 @@ export default function (Alpine) {
     displayValue.classList.add('text-left', 'truncate', 'w-full');
     fakeTrigger.appendChild(displayValue);
     fakeTrigger.setAttribute('type', 'button');
-    fakeTrigger.classList.add('flex', 'items-center', 'justify-between', 'gap-2', 'outline-none', 'pl-3', 'pr-2', 'size-full', '[&[aria-expanded=true]>svg]:rotate-180');
+    fakeTrigger.classList.add('flex', 'items-center', 'justify-between', 'gap-2', 'outline-none', 'pl-3', 'pr-2', 'size-full', 'text-base', 'md:text-sm', '[&[aria-expanded=true]>svg]:rotate-180');
     select._h_select.trigger = fakeTrigger;
 
     // The trigger stands in for the input in the accessibility tree, so what the
@@ -685,7 +685,7 @@ export default function (Alpine) {
     searchInput.setAttribute('autocomplete', 'off');
     searchInput.setAttribute('autocorrect', 'off');
     searchInput.setAttribute('spellcheck', 'false');
-    searchInput.classList.add('placeholder:text-muted-foreground', 'size-full', 'bg-transparent', 'text-sm', 'outline-hidden', 'disabled:cursor-not-allowed', 'disabled:opacity-disabled');
+    searchInput.classList.add('placeholder:text-muted-foreground', 'size-full', 'bg-transparent', 'text-base', 'md:text-sm', 'outline-hidden', 'disabled:cursor-not-allowed', 'disabled:opacity-disabled');
     el.appendChild(searchIcon);
     el.appendChild(searchInput);
 
