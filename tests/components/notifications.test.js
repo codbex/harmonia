@@ -305,6 +305,7 @@ describe('h-notification-overlay toast removal', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('fades the toast out click-transparent and removes it on transitionend', () => {
@@ -329,6 +330,21 @@ describe('h-notification-overlay toast removal', () => {
     expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
     // The timer and the event are idempotent between each other.
     toast.dispatchEvent(new Event('transitionend'));
+    expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
+  });
+
+  // Removed inside the click that closed it, the toast would take the button's
+  // other click listeners away before the browser reached them.
+  it('under reduced motion, removes the toast in a later task', () => {
+    vi.useFakeTimers();
+    const { alpine, store, show } = setupRemoval();
+    const toast = show('toast-1');
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+    store.remove('toast-1');
+    expect(toast.isConnected).toBe(true);
+    expect(alpine.destroyTree).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(toast.isConnected).toBe(false);
     expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
   });
 

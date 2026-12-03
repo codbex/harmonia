@@ -238,18 +238,20 @@ export default function (Alpine) {
           toasts.delete(id);
           // A leaving toast gives up its id, so one added again under it is the only element that carries it.
           element.removeAttribute('id');
+          // The isConnected guard makes finish idempotent between the fade's
+          // transitionend and the fallback timer, whichever comes second.
+          const finish = () => {
+            if (element.isConnected) {
+              Alpine.destroyTree(element);
+              element.remove();
+            }
+          };
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            Alpine.destroyTree(element);
-            element.remove();
+            // In a later task, so the click that closed the toast still reaches the
+            // other click listeners of its button. A microtask would run between two of them.
+            setTimeout(finish);
           } else {
-            // The isConnected guard makes finish idempotent between the fade's
-            // transitionend and the fallback timer, whichever comes second.
-            const closer = transitionClose(element, () => {
-              if (element.isConnected) {
-                Alpine.destroyTree(element);
-                element.remove();
-              }
-            });
+            const closer = transitionClose(element, finish);
             // pointer-events-none from the first frame of the fade, so the
             // departing toast stops swallowing clicks aimed at the page.
             element.classList.add(element._h_animation_class, 'opacity-0', 'pointer-events-none');

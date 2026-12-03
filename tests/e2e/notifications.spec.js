@@ -85,6 +85,18 @@ test('a notification added under a number id leaves through its close button', a
   await expect(toast(page)).toHaveCount(0);
 });
 
+// Under reduced motion the overlay removes the toast without a fade. Removed
+// inside the click, the toast's tree would lose the action's own listener,
+// which comes after the close listener, before the browser reached it.
+test('under reduced motion, an action that closes its notification still runs its own click handler', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#add-report').click();
+  await settle(page, 400);
+  await toast(page).getByRole('button', { name: 'Open' }).click();
+  await expect(page.locator('#opened')).toHaveText('Report.pdf');
+  await expect(toast(page)).toHaveCount(0);
+});
+
 // The support check constructs a notification while permission is not
 // granted, which a real engine answers with an `error` event, not a throw.
 test('native notifications are reported as supported wherever the engine has the API, without changing the permission', async ({ page }) => {

@@ -8,13 +8,21 @@
     <script src="/dist/harmonia.js"></script>
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
-  <body x-data class="bg-background p-4 text-foreground">
+  <body x-data="{ opened: '' }" class="bg-background p-4 text-foreground">
     <section x-h-notification-overlay>
       <template id="ask">
         <li x-h-notification.floating class="hbox items-center">
           <div x-h-notification-title x-text="title"></div>
           <div x-h-notification-actions>
             <button x-h-button x-h-notification-close data-size="sm" data-variant="outline">Dismiss</button>
+          </div>
+        </li>
+      </template>
+      <template id="action">
+        <li x-h-notification.floating class="hbox items-center">
+          <div x-h-notification-title x-text="title"></div>
+          <div x-h-notification-actions>
+            <button x-h-button x-h-notification-close @click="$dispatch('open-document', title)" data-size="sm" data-variant="outline">Open</button>
           </div>
         </li>
       </template>
@@ -27,6 +35,8 @@
       <button id="add-saved" x-h-button @click="$notifications.add({ id: 'saved', template: 'ask', timeout: 600, data: { title: 'Saved' } })">Add a saved notification</button>
       <button id="add-saved-again" x-h-button @click="$notifications.add({ id: 'saved', template: 'ask', timeout: 0, data: { title: 'Saved again' } })">Add it again without a timeout</button>
       <button id="add-number" x-h-button @click="$notifications.add({ id: 42, template: 'ask', timeout: 0, data: { title: 'Row 42' } })">Add a notification with a number id</button>
+      <button id="add-report" x-h-button @click="$notifications.add({ id: 'report', template: 'action', timeout: 0, data: { title: 'Report.pdf' } })">Add a notification with an action that closes it</button>
+      <p id="opened" x-text="opened" @open-document.window="opened = $event.detail"></p>
     </div>
   </body>
 </html>
