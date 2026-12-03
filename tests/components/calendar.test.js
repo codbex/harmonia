@@ -992,11 +992,45 @@ describe('h-calendar', () => {
       expect(el.querySelectorAll('[role="gridcell"][tabindex="0"]').length).toBe(1);
     });
 
+    it("marks today's column in the week and day views with aria-current", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 6, 1, 12, 0, 0));
+      const current = () => el.querySelectorAll('[data-slot="calendar-time-grid"] [role="group"][aria-current="date"]');
+      try {
+        mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'week', date: '2026-07-01', locale: 'en-US' }) });
+        expect(current().length).toBe(1);
+        expect(current()[0].getAttribute('aria-label')).toBe('Wednesday, July 1, 2026');
+
+        el.remove();
+        el = makeEl();
+        mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'day', date: '2026-07-01', locale: 'en-US' }) });
+        expect(current().length).toBe(1);
+        expect(current()[0].getAttribute('aria-label')).toBe('Wednesday, July 1, 2026');
+
+        el.remove();
+        el = makeEl();
+        mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'week', date: '2026-06-18', locale: 'en-US' }) });
+        expect(el.querySelectorAll('[data-slot="calendar-time-grid"] [role="group"]').length).toBe(7);
+        expect(current().length).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('arrow keys move the roving focus to the adjacent day', () => {
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18' }) });
       expect(el.querySelector('[role="gridcell"][tabindex="0"] time').getAttribute('datetime')).toBe('2026-06-18');
       el.querySelector('[role="grid"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       expect(el.querySelector('[role="gridcell"][tabindex="0"] time').getAttribute('datetime')).toBe('2026-06-19');
+    });
+
+    it('makes a day that takes focus the tab stop the arrow keys start from', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18' }) });
+      const cellOf = (date) => el.querySelector(`[role="gridcell"] time[datetime="${date}"]`).parentElement;
+      cellOf('2026-06-10').focus();
+      expect(Array.from(el.querySelectorAll('[role="gridcell"][tabindex="0"]'))).toEqual([cellOf('2026-06-10')]);
+      cellOf('2026-06-10').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      expect(document.activeElement).toBe(cellOf('2026-06-11'));
     });
 
     it('Enter on the focused day fires date-click', () => {
@@ -1047,6 +1081,384 @@ describe('h-calendar', () => {
     });
   });
 
+  describe('labels', () => {
+    const remount = (config, attrs = {}) => {
+      el.remove();
+      el = makeEl();
+      Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value));
+      return mount('calConfig', { evaluateLater: () => (cb) => cb(config) });
+    };
+    const cellOf = (date) => el.querySelector(`[role="gridcell"] time[datetime="${date}"]`).parentElement;
+    const eventButton = (title) => Array.from(el.querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') || '').startsWith(title));
+    const timeFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+    const time = (h) => timeFmt.format(new Date(2026, 5, 18, h));
+
+    it('marks today by aria-current alone, without an English word in its name', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 6, 1, 12, 0, 0));
+      try {
+        remount({ view: 'month', locale: 'en-US' });
+        expect(el.querySelector('[role="gridcell"][aria-current="date"]').getAttribute('aria-label')).toBe('Wednesday, July 1, 2026');
+        remount({ view: 'year', locale: 'en-US' });
+        expect(el.querySelector('[role="gridcell"][aria-current="date"]').getAttribute('aria-label')).toBe('Wednesday, July 1, 2026');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('counts the events of a month day with a template the page can replace', () => {
+      const events = [
+        { id: '1', title: 'One', start: '2026-06-18T10:00', end: '2026-06-18T11:00' },
+        { id: '2', title: 'Two', start: '2026-06-19T10:00', end: '2026-06-19T11:00' },
+        { id: '3', title: 'Three', start: '2026-06-19T12:00', end: '2026-06-19T13:00' },
+      ];
+      const config = { view: 'month', date: '2026-06-18', locale: 'en-US', events };
+      remount(config);
+      expect(cellOf('2026-06-18').getAttribute('aria-label')).toBe('Thursday, June 18, 2026, 1 event');
+      expect(cellOf('2026-06-19').getAttribute('aria-label')).toBe('Friday, June 19, 2026, 2 events');
+      remount(config, { 'data-event-count-label': 'Events: {count}' });
+      expect(cellOf('2026-06-18').getAttribute('aria-label')).toBe('Thursday, June 18, 2026, Events: 1');
+      expect(cellOf('2026-06-19').getAttribute('aria-label')).toBe('Friday, June 19, 2026, Events: 2');
+    });
+
+    it('marks a year day with events in words the page can replace', () => {
+      const config = { view: 'year', date: '2026-06-18', locale: 'en-US', events: [{ id: '1', title: 'One', start: '2026-06-18T10:00', end: '2026-06-18T11:00' }] };
+      const day = () => Array.from(el.querySelectorAll('[role="gridcell"]')).find((c) => (c.getAttribute('aria-label') || '').startsWith('Thursday, June 18, 2026'));
+      remount(config);
+      expect(day().getAttribute('aria-label')).toBe('Thursday, June 18, 2026, has events');
+      remount(config, { 'data-has-events-label': 'with events' });
+      expect(day().getAttribute('aria-label')).toBe('Thursday, June 18, 2026, with events');
+    });
+
+    it('names the all-day row and an all-day event in words the page can replace', () => {
+      const config = { view: 'week', date: '2026-06-18', locale: 'en-US', events: [{ id: '1', title: 'Holiday', start: '2026-06-18', allDay: true }] };
+      remount(config);
+      expect(allDayGrid().previousElementSibling.textContent).toBe('All day');
+      expect(eventButton('Holiday').getAttribute('aria-label')).toBe('Holiday, all day');
+      remount(config, { 'data-all-day-label': 'Ganztägig' });
+      expect(allDayGrid().previousElementSibling.textContent).toBe('Ganztägig');
+      expect(eventButton('Holiday').getAttribute('aria-label')).toBe('Holiday, Ganztägig');
+    });
+
+    it('names the time and status of an event in words the page can replace', () => {
+      const events = [
+        { id: '1', title: 'Tentative', start: '2026-06-18T10:00', end: '2026-06-18T11:00', status: 'unconfirmed' },
+        { id: '2', title: 'Declined', start: '2026-06-18T12:00', end: '2026-06-18T13:00', status: 'rejected' },
+      ];
+      const config = { view: 'day', date: '2026-06-18', locale: 'en-US', events };
+      remount(config);
+      expect(eventButton('Tentative').getAttribute('aria-label')).toBe(`Tentative, ${time(10)} to ${time(11)}, unconfirmed`);
+      expect(eventButton('Declined').getAttribute('aria-label')).toBe(`Declined, ${time(12)} to ${time(13)}, rejected`);
+      remount(config, { 'data-time-range-label': '{start} bis {end}', 'data-unconfirmed-label': 'vorläufig', 'data-rejected-label': 'abgelehnt' });
+      expect(eventButton('Tentative').getAttribute('aria-label')).toBe(`Tentative, ${time(10)} bis ${time(11)}, vorläufig`);
+      expect(eventButton('Declined').getAttribute('aria-label')).toBe(`Declined, ${time(12)} bis ${time(13)}, abgelehnt`);
+    });
+
+    it('writes the week heading in the format of the locale', () => {
+      remount({ view: 'week', date: '2026-12-31', locale: 'en-US' });
+      const heading = el.querySelector('h2').textContent;
+      // A week across New Year names both years.
+      expect(heading).toContain('December 27, 2026');
+      expect(heading).toContain('January 2, 2027');
+      remount({ view: 'week', date: '2026-12-09', locale: 'de-DE' });
+      expect(el.querySelector('h2').textContent).toMatch(/^6\..*12\. Dezember 2026$/);
+    });
+
+    it('names the months of the year view in the order of the locale', () => {
+      remount({ view: 'year', date: '2026-07-01', locale: 'de-DE' });
+      const july = Array.from(el.querySelectorAll('button')).find((b) => b.textContent === 'Juli');
+      expect(july.getAttribute('aria-label')).toBe('Juli 2026');
+    });
+  });
+
+  describe('following the clock', () => {
+    // One minute timer, started at 30 seconds before midnight, so the first tick crosses into 2 July.
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 59, 30));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const midnight = () => vi.advanceTimersByTime(30000);
+    const current = () => Array.from(el.querySelectorAll('[aria-current="date"]'));
+    const cellOf = (date) => el.querySelector(`[role="gridcell"] time[datetime="${date}"]`).parentElement;
+    const yearCellOf = (label) => Array.from(el.querySelectorAll('[role="gridcell"]')).find((c) => c.getAttribute('aria-label') === label);
+    const eventButton = (title) => Array.from(el.querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') || '').startsWith(title));
+    const mountWith = (config) => mount('calConfig', { evaluateLater: () => (cb) => cb({ locale: 'en-US', ...config }) });
+
+    it('moves the today marks of the week view to the new day', () => {
+      mountWith({ view: 'week', date: '2026-07-01' });
+      const circle = () => el.querySelector('[data-slot="calendar-time-grid"] .bg-primary.rounded-full');
+      expect(current().map((c) => c.getAttribute('aria-label'))).toEqual(['Wednesday, July 1, 2026']);
+      expect(circle().textContent).toBe('1');
+      midnight();
+      expect(current().map((c) => c.getAttribute('aria-label'))).toEqual(['Thursday, July 2, 2026']);
+      expect(circle().textContent).toBe('2');
+    });
+
+    it('moves the today mark of the month view to the new day', () => {
+      mountWith({ view: 'month', date: '2026-07-01' });
+      expect(current()).toEqual([cellOf('2026-07-01')]);
+      midnight();
+      expect(current()).toEqual([cellOf('2026-07-02')]);
+    });
+
+    it('moves the current-time line every minute', () => {
+      vi.setSystemTime(new Date(2026, 6, 1, 10, 0, 0));
+      mountWith({ view: 'day', date: '2026-07-01' });
+      const line = () => el.querySelector('.bg-red-500').parentElement;
+      expect(line().style.top).toBe('600px');
+      vi.advanceTimersByTime(60000);
+      expect(line().style.top).toBe('601px');
+      vi.advanceTimersByTime(60000 * 59);
+      expect(line().style.top).toBe('660px');
+    });
+
+    it('stops following the clock on cleanup', () => {
+      const { ctx } = mountWith({ view: 'month', date: '2026-07-01' });
+      expect(vi.getTimerCount()).toBe(1);
+      ctx.cleanup.mock.calls[0][0]();
+      expect(vi.getTimerCount()).toBe(0);
+      midnight();
+      expect(current()).toEqual([cellOf('2026-07-01')]);
+    });
+
+    it('draws nothing before the first configuration arrives', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb(null) });
+      vi.advanceTimersByTime(60000);
+      expect(el.querySelector('[role="grid"], [data-slot="calendar-time-grid"]')).toBeNull();
+      expect(el.querySelector('h2').textContent).toBe('');
+    });
+
+    it('keeps focus on the same month day when the day changes', () => {
+      mountWith({ view: 'month', date: '2026-07-01' });
+      const old = cellOf('2026-07-15');
+      old.focus();
+      midnight();
+      expect(cellOf('2026-07-15')).not.toBe(old);
+      expect(document.activeElement).toBe(cellOf('2026-07-15'));
+    });
+
+    it('keeps focus on the same event when the day changes', () => {
+      mountWith({ view: 'week', date: '2026-07-01', events: [{ id: 'e1', title: 'Standup', start: '2026-07-01T10:00', end: '2026-07-01T10:30' }] });
+      const old = eventButton('Standup');
+      old.focus();
+      midnight();
+      expect(eventButton('Standup')).not.toBe(old);
+      expect(document.activeElement).toBe(eventButton('Standup'));
+    });
+
+    it('keeps focus and the scroll on the time grid when the day changes', () => {
+      const clientHeight = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+      const scrollHeight = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1500);
+      const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => cb());
+      try {
+        mountWith({ view: 'week', date: '2026-07-01' });
+        const grid = () => el.querySelector('[data-slot="calendar-time-grid"]');
+        const old = grid();
+        old.scrollTop = 900;
+        old.focus();
+        midnight();
+        expect(grid()).not.toBe(old);
+        expect(grid().scrollTop).toBe(900);
+        expect(document.activeElement).toBe(grid());
+      } finally {
+        clientHeight.mockRestore();
+        scrollHeight.mockRestore();
+        raf.mockRestore();
+      }
+    });
+
+    it('keeps focus on a year day and makes it the tab stop the arrow keys start from', () => {
+      mountWith({ view: 'year', date: '2026-07-01' });
+      const old = yearCellOf('Wednesday, July 15, 2026');
+      old.focus();
+      midnight();
+      const kept = yearCellOf('Wednesday, July 15, 2026');
+      expect(kept).not.toBe(old);
+      expect(document.activeElement).toBe(kept);
+      expect(kept.getAttribute('tabindex')).toBe('0');
+      expect(yearCellOf('Wednesday, July 1, 2026').getAttribute('tabindex')).toBe('-1');
+      kept.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      expect(document.activeElement).toBe(yearCellOf('Thursday, July 16, 2026'));
+    });
+
+    it('keeps focus inside a shadow root', () => {
+      el.remove();
+      const host = makeEl();
+      const root = host.attachShadow({ mode: 'open' });
+      el = document.createElement('div');
+      root.appendChild(el);
+      mountWith({ view: 'month', date: '2026-07-01' });
+      cellOf('2026-07-15').focus();
+      midnight();
+      expect(root.activeElement).toBe(cellOf('2026-07-15'));
+    });
+  });
+
+  describe('"+N more" popover across a rebuild', () => {
+    // Without layout a month cell shows three pills, so five events on 18 June leave "+2 more".
+    const sync = (n) => ({ id: String(n), title: `Sync ${n}`, start: `2026-06-18T${String(8 + n).padStart(2, '0')}:00`, end: `2026-06-18T${String(8 + n).padStart(2, '0')}:30` });
+    const events = [1, 2, 3, 4, 5].map(sync);
+    const config = (evs) => ({ view: 'month', date: '2026-06-18', locale: 'en-US', events: evs.map((ev) => ({ ...ev })) });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 5, 18, 12, 0, 0));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function mountReactive(initial) {
+      const cfg = createMockAlpine().reactive({ value: initial });
+      mount('calConfig', { evaluateLater: () => (cb) => cb(cfg.value) });
+      return cfg;
+    }
+    const popover = () => el.querySelector('[role="dialog"]');
+    const popoverPill = (title) => Array.from(popover().querySelectorAll('button')).find((b) => b.textContent === title);
+    const trigger = () => el.querySelector('[data-slot="overflow-more-btn"]');
+    const expanded = () => Array.from(el.querySelectorAll('[data-slot="overflow-more-btn"][aria-expanded="true"]'));
+    // The Escape and outside-click listeners are added a task after the popover opens.
+    const open = () => {
+      trigger().click();
+      vi.advanceTimersByTime(1);
+    };
+
+    it('stays open on the rebuilt button, lists the reloaded events and keeps focus on the same event', () => {
+      const cfg = mountReactive(config(events));
+      open();
+      const oldTrigger = trigger();
+      popoverPill('Sync 4').focus();
+      cfg.value = config(events.map((ev) => (ev.id === '4' ? { ...ev, title: 'Sync 4 moved' } : ev)));
+      expect(popover().classList.contains('hidden')).toBe(false);
+      expect(trigger()).not.toBe(oldTrigger);
+      expect(expanded()).toEqual([trigger()]);
+      expect(document.activeElement).toBe(popoverPill('Sync 4 moved'));
+      vi.advanceTimersByTime(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(popover().classList.contains('hidden')).toBe(true);
+      expect(document.activeElement).toBe(trigger());
+    });
+
+    it('closes when the day no longer overflows and moves focus to the same event in the day', () => {
+      const cfg = mountReactive(config(events));
+      open();
+      popoverPill('Sync 1').focus();
+      cfg.value = config(events.slice(0, 2));
+      expect(popover().classList.contains('hidden')).toBe(true);
+      expect(trigger()).toBeNull();
+      expect(popover().contains(document.activeElement)).toBe(false);
+      expect(document.activeElement.isConnected).toBe(true);
+      expect(document.activeElement.textContent).toBe('Sync 1');
+    });
+
+    it('moves focus to the day when its events are gone', () => {
+      const cfg = mountReactive(config(events));
+      open();
+      cfg.value = config([]);
+      expect(popover().classList.contains('hidden')).toBe(true);
+      expect(document.activeElement).toBe(el.querySelector('[role="gridcell"] time[datetime="2026-06-18"]').parentElement);
+    });
+
+    it('moves focus to the day when the popover itself had focus and the day no longer overflows', () => {
+      const cfg = mountReactive(config(events));
+      open();
+      popover().focus();
+      cfg.value = config(events.slice(0, 2));
+      expect(popover().classList.contains('hidden')).toBe(true);
+      expect(document.activeElement).toBe(el.querySelector('[role="gridcell"] time[datetime="2026-06-18"]').parentElement);
+    });
+
+    it('moves focus once, straight to the same event, when it reopens on the rebuilt button', () => {
+      const cfg = mountReactive(config(events));
+      open();
+      popoverPill('Sync 4').focus();
+      const focusins = vi.fn();
+      popover().addEventListener('focusin', focusins);
+      cfg.value = config(events);
+      expect(document.activeElement).toBe(popoverPill('Sync 4'));
+      expect(focusins).toHaveBeenCalledOnce();
+    });
+
+    it('leaves focus outside the calendar alone when it reopens on the rebuilt button', () => {
+      const cfg = mountReactive(config(events));
+      open();
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      try {
+        outside.focus();
+        const blurs = vi.fn();
+        outside.addEventListener('blur', blurs);
+        cfg.value = config(events);
+        expect(popover().classList.contains('hidden')).toBe(false);
+        expect(document.activeElement).toBe(outside);
+        expect(blurs).not.toHaveBeenCalled();
+      } finally {
+        outside.remove();
+      }
+    });
+
+    describe('across a resize', () => {
+      let observers;
+      let OriginalResizeObserver;
+      beforeEach(() => {
+        observers = [];
+        OriginalResizeObserver = global.ResizeObserver;
+        global.ResizeObserver = class {
+          constructor(cb) {
+            this.observe = vi.fn();
+            this.disconnect = vi.fn();
+            observers.push(cb);
+          }
+        };
+      });
+      afterEach(() => {
+        global.ResizeObserver = OriginalResizeObserver;
+      });
+
+      it('keeps the button and the open popover', () => {
+        mountReactive(config(events));
+        open();
+        const oldTrigger = trigger();
+        const oldPill = popoverPill('Sync 5');
+        oldPill.focus();
+        observers[0]();
+        expect(trigger()).toBe(oldTrigger);
+        expect(expanded()).toEqual([trigger()]);
+        expect(popover().classList.contains('hidden')).toBe(false);
+        expect(popoverPill('Sync 5')).toBe(oldPill);
+        expect(document.activeElement).toBe(oldPill);
+      });
+
+      it('keeps focus on a "+N more" button', () => {
+        mountReactive(config(events));
+        const oldTrigger = trigger();
+        oldTrigger.focus();
+        observers[0]();
+        expect(trigger()).toBe(oldTrigger);
+        expect(document.activeElement).toBe(oldTrigger);
+      });
+    });
+
+    it('stays open on the all-day strip of the week view across midnight', () => {
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 59, 30));
+      const offSites = Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, title: `Off-site ${i + 1}`, start: '2026-07-01', allDay: true }));
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'week', date: '2026-07-01', locale: 'en-US', events: offSites }) });
+      open();
+      const oldTrigger = trigger();
+      popoverPill('Off-site 4').focus();
+      vi.advanceTimersByTime(30000);
+      expect(el.querySelector('[aria-current="date"]').getAttribute('aria-label')).toBe('Thursday, July 2, 2026');
+      expect(trigger()).not.toBe(oldTrigger);
+      expect(expanded()).toEqual([trigger()]);
+      expect(popover().classList.contains('hidden')).toBe(false);
+      expect(document.activeElement).toBe(popoverPill('Off-site 4'));
+    });
+  });
+
   describe('configuration updates', () => {
     // Mount with a reactive config so an assignment re-runs the config effect.
     function mountReactive(initial) {
@@ -1074,6 +1486,48 @@ describe('h-calendar', () => {
       expect(period()).toBe('July 2026');
       cfg.value = { view: 'month', date: '2026-06-18', events: [] };
       expect(period()).toBe('July 2026');
+    });
+
+    it('keeps focus on an event when the configuration reloads the events', () => {
+      const standup = { id: 'e1', title: 'Standup', start: '2026-06-18T10:00', end: '2026-06-18T10:30' };
+      const cfg = mountReactive({ view: 'week', date: '2026-06-18', events: [standup] });
+      const button = () => Array.from(el.querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') || '').startsWith('Standup'));
+      const old = button();
+      old.focus();
+      cfg.value = { view: 'week', date: '2026-06-18', events: [{ ...standup }] };
+      expect(button()).not.toBe(old);
+      expect(document.activeElement).toBe(button());
+    });
+
+    describe('when the focused event is no longer shown', () => {
+      const event = (id, day = '2026-06-18') => ({ id, title: `Event ${id}`, start: `${day}T10:00`, end: `${day}T11:00` });
+      const allDay = (id) => ({ id, title: `Event ${id}`, start: '2026-06-18', allDay: true });
+      const button = (title) => Array.from(el.querySelectorAll('button')).find((b) => b.textContent === title);
+      const more = () => el.querySelector('[data-slot="overflow-more-btn"]');
+
+      // Without layout a month cell shows three pills, so a fourth event hides the last one.
+      it('moves focus to the "+N more" button of the month day that hides it', () => {
+        const cfg = mountReactive({ view: 'month', date: '2026-06-18', events: ['a', 'b', 'c'].map((id) => event(id)) });
+        button('Event c').focus();
+        cfg.value = { view: 'month', date: '2026-06-18', events: ['d', 'a', 'b', 'c'].map((id) => event(id)) };
+        expect(button('Event c').classList.contains('hidden')).toBe(true);
+        expect(document.activeElement).toBe(more());
+      });
+
+      it('moves focus to the "+N more" button of the all-day strip that holds it', () => {
+        const cfg = mountReactive({ view: 'week', date: '2026-06-18', events: ['a', 'b', 'c'].map(allDay) });
+        button('Event c').focus();
+        cfg.value = { view: 'week', date: '2026-06-18', events: ['a', 'b', 'c', 'd'].map(allDay) };
+        expect(button('Event c')).toBeUndefined();
+        expect(document.activeElement).toBe(more());
+      });
+
+      it('moves focus to its month day when the event is gone', () => {
+        const cfg = mountReactive({ view: 'month', date: '2026-06-18', events: [event('a')] });
+        button('Event a').focus();
+        cfg.value = { view: 'month', date: '2026-06-18', events: [] };
+        expect(document.activeElement).toBe(el.querySelector('[role="gridcell"] time[datetime="2026-06-18"]').parentElement);
+      });
     });
 
     it('switches the view and moves the period when view or date changes', () => {
