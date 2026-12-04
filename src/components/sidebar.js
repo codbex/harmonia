@@ -423,7 +423,7 @@ export default function (Alpine) {
           'duration-200',
           'transition-[width,height,padding]',
           'motion-reduce:transition-none',
-          'group-has-data-[sidebar=menu-action]/menu-item:pr-8',
+          'not-group-data-[collapsed=true]/sidebar:group-has-data-[slot=sidebar-menu-action]/menu-item:pr-8',
           'data-[active=true]:font-medium',
           'aria-[expanded=true]:hover:bg-sidebar-secondary',
           'aria-[expanded=true]:hover:text-sidebar-secondary-foreground',

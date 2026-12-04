@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sidebar fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div id="sidebar" x-h-sidebar>
+      <div x-h-sidebar-content>
+        <div x-h-sidebar-group>
+          <div x-h-sidebar-group-content>
+            <ul x-h-sidebar-menu>
+              <li x-h-sidebar-menu-item>
+                <button id="with-action" x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </button>
+                <button type="button" x-h-sidebar-menu-action aria-label="More about the statements">
+                  <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button id="without-action" x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <a id="nav-with-action" x-h-sidebar-menu-nav href="#statements">
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </a>
+                <button type="button" x-h-sidebar-menu-action aria-label="More about the statements">
+                  <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
