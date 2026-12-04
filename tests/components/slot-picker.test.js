@@ -1523,25 +1523,25 @@ describe('h-slot-picker', () => {
     it('applies the color fill classes to a confirmed (default) colored slot', () => {
       mount('config', withConfig({ date: FIXED_DATE, slots }));
       const cell = el.querySelector('button[data-slot="slot-picker-cell"]');
-      expect(cell.classList.contains('bg-blue-500')).toBe(true);
+      expect(cell.classList.contains('bg-blue-600')).toBe(true);
     });
 
     it('renders an unconfirmed colored slot as an outline (no fill)', () => {
       const outlined = [{ date: FIXED_DATE, start: '09:00', end: '09:30', available: true, color: 'blue', status: 'unconfirmed' }];
       mount('config', withConfig({ date: FIXED_DATE, slots: outlined }));
       const cell = el.querySelector('button[data-slot="slot-picker-cell"]');
-      expect(cell.classList.contains('bg-blue-500')).toBe(false);
-      expect(cell.classList.contains('border-blue-500')).toBe(true);
-      expect(cell.classList.contains('text-blue-600')).toBe(true);
+      expect(cell.classList.contains('bg-blue-600')).toBe(false);
+      expect(cell.classList.contains('border-current')).toBe(true);
+      expect(cell.classList.contains('text-blue-700')).toBe(true);
     });
 
     it('renders a rejected colored slot as a dashed outline (no fill)', () => {
       const rejected = [{ date: FIXED_DATE, start: '09:00', end: '09:30', available: true, color: 'blue', status: 'rejected' }];
       mount('config', withConfig({ date: FIXED_DATE, slots: rejected }));
       const cell = el.querySelector('button[data-slot="slot-picker-cell"]');
-      expect(cell.classList.contains('bg-blue-500')).toBe(false);
-      expect(cell.classList.contains('border-blue-500')).toBe(true);
-      expect(cell.classList.contains('text-blue-600')).toBe(true);
+      expect(cell.classList.contains('bg-blue-600')).toBe(false);
+      expect(cell.classList.contains('border-current')).toBe(true);
+      expect(cell.classList.contains('text-blue-700')).toBe(true);
       expect(cell.classList.contains('border-dashed')).toBe(true);
     });
 
@@ -1562,10 +1562,10 @@ describe('h-slot-picker', () => {
       const cell = el.querySelector('button[data-slot="slot-picker-cell"]');
       cell.click();
       expect(cell.classList.contains('ring-[calc(var(--spacing)*0.75)]')).toBe(true);
-      expect(cell.classList.contains('ring-blue-500/50')).toBe(true);
+      expect(cell.classList.contains('ring-blue-600/50')).toBe(true);
       expect(cell.classList.contains('border-background')).toBe(true);
       expect(cell.classList.contains('border-transparent')).toBe(false);
-      expect(cell.classList.contains('bg-blue-500')).toBe(true);
+      expect(cell.classList.contains('bg-blue-600')).toBe(true);
       expect(cell.classList.contains('bg-primary')).toBe(false);
       expect(cell.classList.contains('ring-primary')).toBe(false);
       expect(cell.classList.contains('ring-inset')).toBe(false);
@@ -1579,7 +1579,7 @@ describe('h-slot-picker', () => {
       cell.click();
       cell.click();
       expect(cell.classList.contains('ring-[calc(var(--spacing)*0.75)]')).toBe(false);
-      expect(cell.classList.contains('ring-blue-500/50')).toBe(false);
+      expect(cell.classList.contains('ring-blue-600/50')).toBe(false);
       expect(cell.classList.contains('border-background')).toBe(false);
       expect(cell.classList.contains('border-transparent')).toBe(true);
       expect(cell.getAttribute('aria-pressed')).toBe('false');
@@ -1591,9 +1591,9 @@ describe('h-slot-picker', () => {
       mount('config', withConfig({ date: FIXED_DATE, slots: outlined }));
       const cell = el.querySelector('button[data-slot="slot-picker-cell"]');
       cell.click();
-      expect(cell.classList.contains('ring-blue-500/50')).toBe(true);
+      expect(cell.classList.contains('ring-blue-600/50')).toBe(true);
       // The outline keeps its own colored border; no border-background is added.
-      expect(cell.classList.contains('border-blue-500')).toBe(true);
+      expect(cell.classList.contains('border-current')).toBe(true);
       expect(cell.classList.contains('border-background')).toBe(false);
     });
 
@@ -1603,8 +1603,8 @@ describe('h-slot-picker', () => {
       mount('config', withConfig({ date: FIXED_DATE, slots: rejected }));
       const cell = el.querySelector('button[data-slot="slot-picker-cell"]');
       cell.click();
-      expect(cell.classList.contains('ring-blue-500/50')).toBe(true);
-      expect(cell.classList.contains('border-blue-500')).toBe(true);
+      expect(cell.classList.contains('ring-blue-600/50')).toBe(true);
+      expect(cell.classList.contains('border-current')).toBe(true);
       expect(cell.classList.contains('border-dashed')).toBe(true);
       expect(cell.classList.contains('border-background')).toBe(false);
     });
@@ -1613,7 +1613,7 @@ describe('h-slot-picker', () => {
       const booked = [{ date: FIXED_DATE, start: '09:00', end: '09:30', available: false, color: 'red' }];
       mount('config', withConfig({ date: FIXED_DATE, slots: booked }));
       const cell = el.querySelector('div[data-slot="slot-picker-cell"]');
-      expect(cell.classList.contains('bg-red-500')).toBe(true);
+      expect(cell.classList.contains('bg-red-600')).toBe(true);
       expect(cell.classList.contains('bg-muted/50')).toBe(false);
     });
 
@@ -3299,14 +3299,14 @@ describe('h-slot-picker', () => {
         stubSlots(0);
         const [booking, free] = slotNodes(0);
         expect(free.getAttribute('aria-pressed')).toBe('true');
-        expect(free.classList.contains('ring-blue-500/50')).toBe(true);
+        expect(free.classList.contains('ring-blue-600/50')).toBe(true);
         pointer(booking, 'pointerdown', { clientX: 50, clientY: 60 });
         pointer(booking, 'pointermove', { clientX: 50, clientY: 100 });
         expect(free.classList.contains('ring-ring/50')).toBe(true);
         pointer(booking, 'pointermove', { clientX: 50, clientY: 140 });
         expect(free.classList.contains('ring-ring/50')).toBe(false);
         expect(free.classList.contains('ring-[calc(var(--spacing)*0.75)]')).toBe(true);
-        expect(free.classList.contains('ring-blue-500/50')).toBe(true);
+        expect(free.classList.contains('ring-blue-600/50')).toBe(true);
         pointer(booking, 'pointerup', { clientX: 50, clientY: 140 });
       });
 
@@ -3575,16 +3575,17 @@ describe('h-slot-picker', () => {
           })
         );
         const [filled, outlined, dashed] = pills();
-        expect(filled.classList.contains('bg-blue-500')).toBe(true);
+        expect(filled.classList.contains('bg-blue-600')).toBe(true);
         expect(filled.classList.contains('text-white')).toBe(true);
         // A transparent border keeps a filled pill as tall as an outlined one.
         expect(filled.classList.contains('border')).toBe(true);
         expect(filled.classList.contains('border-transparent')).toBe(true);
-        expect(outlined.classList.contains('border-orange-400')).toBe(true);
-        expect(outlined.classList.contains('text-orange-600')).toBe(true);
+        expect(outlined.classList.contains('border-current')).toBe(true);
+        expect(outlined.classList.contains('text-orange-700')).toBe(true);
         expect(outlined.classList.contains('border-transparent')).toBe(false);
         expect(outlined.classList.contains('border-dashed')).toBe(false);
-        expect(dashed.classList.contains('border-red-500')).toBe(true);
+        expect(dashed.classList.contains('border-current')).toBe(true);
+        expect(dashed.classList.contains('text-red-700')).toBe(true);
         expect(dashed.classList.contains('border-dashed')).toBe(true);
       });
 
@@ -3594,7 +3595,7 @@ describe('h-slot-picker', () => {
           expect(pill.classList.contains('bg-secondary')).toBe(true);
           expect(pill.classList.contains('text-secondary-foreground')).toBe(true);
           expect(pill.classList.contains('border-transparent')).toBe(true);
-          expect(pill.classList.contains('bg-blue-500')).toBe(false);
+          expect(pill.classList.contains('bg-blue-600')).toBe(false);
         });
       });
 
@@ -3701,7 +3702,7 @@ describe('h-slot-picker', () => {
         cfg.value = { dayDetails: { '2026-06-23': { description: 'Leave approved', color: 'green', data: { state: 'approved' } } } };
         expect(pills().length).toBe(1);
         expect(pills()[0].textContent).toBe('Leave approved');
-        expect(pills()[0].classList.contains('bg-green-500')).toBe(true);
+        expect(pills()[0].classList.contains('bg-green-700')).toBe(true);
         expect(cols()[1].getAttribute('data-state')).toBe('approved');
         cfg.value = { dayDetails: null };
         expect(pills().length).toBe(0);

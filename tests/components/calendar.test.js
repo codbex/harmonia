@@ -44,6 +44,17 @@ describe('h-calendar', () => {
     expect(el.getAttribute('data-slot')).toBe('calendar');
   });
 
+  it('paints the page background under the views and leaves the toolbar to the surface behind it', () => {
+    mount();
+    const view = el.querySelector(':scope > [data-slot="calendar-view"]');
+    expect(view).toBeTruthy();
+    expect(view.classList.contains('bg-background')).toBe(true);
+    expect(el.classList.contains('bg-background')).toBe(false);
+    const toolbar = el.firstElementChild;
+    expect(toolbar).not.toBe(view);
+    expect([...toolbar.classList].some((c) => c.startsWith('bg-'))).toBe(false);
+  });
+
   it('renders toolbar with Previous, Today, and Next buttons', () => {
     mount();
     const labels = Array.from(el.querySelectorAll('button')).map((b) => b.getAttribute('aria-label') || b.textContent.trim());
@@ -1093,9 +1104,10 @@ describe('h-calendar', () => {
       const events = [{ id: '1', title: 'Declined', start: '2026-06-18T10:00:00', end: '2026-06-18T11:00:00', color: 'blue', status: 'rejected' }];
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18', events }) });
       const pill = Array.from(el.querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') || '').startsWith('Declined'));
-      expect(pill.className).toContain('border-blue-500');
+      expect(pill.className).toContain('border-current');
+      expect(pill.className).toContain('text-blue-700');
       expect(pill.className).toContain('border-dashed');
-      expect(pill.className).not.toContain('bg-blue-500');
+      expect(pill.className).not.toContain('bg-blue-600');
     });
 
     it('year view: mini-month titles are buttons and each month is a grid', () => {

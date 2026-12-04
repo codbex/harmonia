@@ -171,8 +171,10 @@ export default function (Alpine) {
     el.appendChild(toolbar);
     Alpine.initTree(toolbar);
 
+    // The views take the page background wherever the calendar sits. The toolbar shows the page or card behind it.
     const viewArea = document.createElement('div');
-    viewArea.classList.add('flex', 'flex-col', 'flex-1', 'min-h-0', 'overflow-hidden');
+    viewArea.setAttribute('data-slot', 'calendar-view');
+    viewArea.classList.add('flex', 'flex-col', 'flex-1', 'min-h-0', 'overflow-hidden', 'bg-background');
     el.appendChild(viewArea);
 
     // Shared popover for "+N more" overflow
@@ -1194,7 +1196,7 @@ export default function (Alpine) {
           let timeEl = null;
           if (durMins >= 45) {
             timeEl = document.createElement('div');
-            timeEl.classList.add('opacity-80', 'leading-tight');
+            timeEl.classList.add('leading-tight');
             timeEl.textContent = dtf(locale, { hour: 'numeric', minute: '2-digit' }).format(ev.startDate);
             evEl.appendChild(timeEl);
           }

@@ -104,6 +104,7 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 | Class                         | Description                                           |
 | ----------------------------- | ----------------------------------------------------- |
 | border-border                 | Set the theme's default border color as border color. |
+| border-current                | Set the border color to the current text color.       |
 | border-background             | Set background color as border color.                 |
 | border-foreground             | Set foreground color as border color.                 |
 | border-primary                | Set primary color as border color.                    |
@@ -141,6 +142,21 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 | Pink   | bg-pink-500      | text-pink-500   | fill-pink-500   | stroke-pink-500   |
 | Gray   | bg-gray-500      | text-gray-500   | fill-gray-500   | stroke-gray-500   |
 
+A few further steps are available as background and text classes. The `400` text classes are available only with the `dark:` variant, for a lighter text in the dark theme.
+
+| Color  | Background class | Text classes                                                   |
+| ------ | ---------------- | -------------------------------------------------------------- |
+| Red    | bg-red-600       | text-red-700<br />dark:text-red-400                            |
+| Orange | bg-orange-700    | text-orange-700<br />dark:text-orange-400                      |
+| Yellow | bg-yellow-300    | text-yellow-700<br />text-yellow-950<br />dark:text-yellow-400 |
+| Green  | bg-green-700     | text-green-700<br />dark:text-green-400                        |
+| Teal   | bg-teal-700      | text-teal-700<br />dark:text-teal-400                          |
+| Blue   | bg-blue-600      | text-blue-700<br />dark:text-blue-400                          |
+| Indigo | bg-indigo-600    | text-indigo-700<br />dark:text-indigo-400                      |
+| Purple | bg-purple-600    | text-purple-700<br />dark:text-purple-400                      |
+| Pink   | bg-pink-600      | text-pink-700<br />dark:text-pink-400                          |
+| Gray   | bg-gray-600      | text-gray-700<br />dark:text-gray-400                          |
+
 ## Examples
 
 ### Standard colors
@@ -149,15 +165,42 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 <p class="border bg-white p-4 text-black">white</p>
 <p class="bg-black p-4 text-white">black</p>
 <p class="bg-red-500 p-4 text-white">red-500</p>
+<p class="bg-red-600 p-4 text-white">red-600</p>
 <p class="bg-orange-500 p-4 text-white">orange-500</p>
+<p class="bg-orange-700 p-4 text-white">orange-700</p>
+<p class="bg-yellow-300 p-4 text-yellow-950">yellow-300</p>
 <p class="bg-yellow-500 p-4 text-black">yellow-500</p>
 <p class="bg-green-500 p-4 text-white">green-500</p>
+<p class="bg-green-700 p-4 text-white">green-700</p>
 <p class="bg-teal-500 p-4 text-white">teal-500</p>
+<p class="bg-teal-700 p-4 text-white">teal-700</p>
 <p class="bg-blue-500 p-4 text-white">blue-500</p>
+<p class="bg-blue-600 p-4 text-white">blue-600</p>
 <p class="bg-indigo-500 p-4 text-white">indigo-500</p>
+<p class="bg-indigo-600 p-4 text-white">indigo-600</p>
 <p class="bg-purple-500 p-4 text-white">purple-500</p>
+<p class="bg-purple-600 p-4 text-white">purple-600</p>
 <p class="bg-pink-500 p-4 text-white">pink-500</p>
+<p class="bg-pink-600 p-4 text-white">pink-600</p>
 <p class="bg-gray-500 p-4 text-white">gray-500</p>
+<p class="bg-gray-600 p-4 text-white">gray-600</p>
+```
+
+### Dark theme text
+
+A text with a `dark:` class takes that color in the dark theme, and `border-current` draws its border in the text color.
+
+```html
+<p class="border border-current p-4 text-red-700 dark:text-red-400">Red</p>
+<p class="border border-current p-4 text-orange-700 dark:text-orange-400">Orange</p>
+<p class="border border-current p-4 text-yellow-700 dark:text-yellow-400">Yellow</p>
+<p class="border border-current p-4 text-green-700 dark:text-green-400">Green</p>
+<p class="border border-current p-4 text-teal-700 dark:text-teal-400">Teal</p>
+<p class="border border-current p-4 text-blue-700 dark:text-blue-400">Blue</p>
+<p class="border border-current p-4 text-indigo-700 dark:text-indigo-400">Indigo</p>
+<p class="border border-current p-4 text-purple-700 dark:text-purple-400">Purple</p>
+<p class="border border-current p-4 text-pink-700 dark:text-pink-400">Pink</p>
+<p class="border border-current p-4 text-gray-700 dark:text-gray-400">Gray</p>
 ```
 
 ### Primary

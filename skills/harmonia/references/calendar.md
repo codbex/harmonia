@@ -92,6 +92,7 @@ Each item in the `events` array supports the following fields:
 | Slot                 | Element                                                                  |
 | -------------------- | ------------------------------------------------------------------------ |
 | `calendar`           | `x-h-calendar`                                                           |
+| `calendar-view`      | Area under the toolbar that holds the view, created by `x-h-calendar`    |
 | `calendar-time-grid` | Scrolling time grid of the week and day views, created by `x-h-calendar` |
 | `overflow-more-btn`  | Button created by `x-h-calendar` for events that do not fit a day        |
 
