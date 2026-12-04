@@ -37,6 +37,8 @@ Each tab needs an `id` and an `aria-controls` pointing at its panel, and each pa
 
 The tab item takes `role="presentation"` and vanishes from the accessibility tree, so the tab and its actions are announced as direct children of the tab list. A tab action is a real button holding only whatever you put inside it, usually an icon, so it needs its own `aria-label` or `aria-labelledby` naming the thing it acts on. Activating it does not change the selection. A disabled tab dims its whole item, but its actions stay operable unless you disable them too.
 
+A count inside a tab is part of the tab's name and is read with its label, such as "Projects 2". When the number alone does not say what it counts, set an `aria-label` on the tab that says it, such as "Projects, 2 pending".
+
 Panels are focusable by default, so Tab moves from the selected tab into its panel and the panel shows a focus ring. That stop is what makes a panel with no focusable content of its own reachable. When your panel already contains something focusable, that element is the way in, so set `tabindex="-1"` on the panel to avoid a redundant stop.
 
 ## API Reference
@@ -65,10 +67,11 @@ x-h-tabs-content
 
 #### x-h-tab-bar
 
-| Attribute     | Type                          | Required | Description                                                                                                                                                            |
-| ------------- | ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-floating | boolean                       | false    | Detaches the bar with its own border, rounded corners and shadow. Use it for a bar that touches no other element. Without it the bar is docked to the edge it sits on. |
-| data-size     | `default`<br />`sm`<br />`lg` | false    | Height of the tab bar. Ignored when the tab bar is floating or the orientation is vertical.                                                                            |
+| Attribute     | Type                                      | Required | Description                                                                                                                                                                         |
+| ------------- | ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-floating | boolean                                   | false    | Detaches the bar with its own border, rounded corners and shadow. Use it for a bar that touches no other element. Without it the bar is docked to the edge it sits on.              |
+| data-size     | `default`<br />`sm`<br />`lg`             | false    | Height of the tab bar. Ignored when the tab bar is floating or the orientation is vertical.                                                                                         |
+| data-variant  | `default`<br />`transparent`<br />`clear` | false    | `transparent` removes the background color and keeps the bar's line or border. `clear` paints the bar with the page background color, for a sticky bar that content scrolls behind. |
 
 #### x-h-tab-item
 
@@ -348,6 +351,98 @@ The action buttons keep their place in the bar while the list scrolls independen
 
 </LiveExample>
 
+### Transparent tab bar
+
+With `data-variant="transparent"` the bar has no background of its own and takes the color of the surface it sits on, keeping its line and the underline of the selected tab. A count after a tab's label is a small badge inside the tab, added with `x-if` so a tab without a count shows none.
+
+<LiveExample data-class="p-0">
+
+```html
+<div
+  x-h-tabs
+  data-orientation="horizontal"
+  x-data="{
+    tabs: [
+      { id: 'trt1', title: 'Summary' },
+      { id: 'trt2', title: 'Orders', count: 3 },
+      { id: 'trt3', title: 'Invoices' },
+      { id: 'trt4', title: 'Returns', count: 1 },
+      { id: 'trt5', title: 'Messages', count: 12 },
+      { id: 'trt6', title: 'Addresses' },
+      { id: 'trt7', title: 'Payment methods' },
+      { id: 'trt8', title: 'Documents' },
+      { id: 'trt9', title: 'Activity' },
+      { id: 'trt10', title: 'Settings' },
+    ],
+    activeTabId: 'trt1',
+  }"
+>
+  <div x-h-tab-bar data-variant="transparent">
+    <div x-h-tab-list>
+      <template x-for="tab in tabs" :key="tab.id">
+        <div x-h-tab-item>
+          <button x-h-tab :id="tab.id" :aria-controls="`${tab.id}c`" :aria-selected="activeTabId === tab.id" @click="activeTabId = tab.id">
+            <span x-text="tab.title"></span>
+            <template x-if="tab.count">
+              <span x-h-badge data-size="sm" x-text="tab.count"></span>
+            </template>
+          </button>
+        </div>
+      </template>
+    </div>
+  </div>
+  <template x-for="tab in tabs" :key="tab.id">
+    <div x-h-tabs-content :id="`${tab.id}c`" :aria-labelledby="tab.id" :hidden="activeTabId !== tab.id">
+      <div class="p-2" x-text="`${tab.title} Content`"></div>
+    </div>
+  </template>
+</div>
+```
+
+</LiveExample>
+
+### Clear tab bar
+
+With `data-variant="clear"` the bar takes the page background color. Use it for a bar that sticks to the top of a scrolling container, where a transparent bar would let the content show through.
+
+<LiveExample data-class="p-0">
+
+```html
+<div class="overflow-auto" style="height:12rem">
+  <div x-h-tabs data-orientation="horizontal" x-data="{ activeTabId: 'clt1' }">
+    <div class="sticky top-0 z-10" x-h-tab-bar data-variant="clear">
+      <div x-h-tab-list>
+        <div x-h-tab-item>
+          <button x-h-tab id="clt1" aria-controls="clt1c" :aria-selected="activeTabId === 'clt1'" @click="activeTabId = 'clt1'">Inbox</button>
+        </div>
+        <div x-h-tab-item>
+          <button x-h-tab id="clt2" aria-controls="clt2c" :aria-selected="activeTabId === 'clt2'" @click="activeTabId = 'clt2'">Archive</button>
+        </div>
+      </div>
+    </div>
+    <div x-h-tabs-content id="clt1c" aria-labelledby="clt1" :hidden="activeTabId !== 'clt1'">
+      <ul x-h-list>
+        <li x-h-list-item>Message 1</li>
+        <li x-h-list-item>Message 2</li>
+        <li x-h-list-item>Message 3</li>
+        <li x-h-list-item>Message 4</li>
+        <li x-h-list-item>Message 5</li>
+        <li x-h-list-item>Message 6</li>
+        <li x-h-list-item>Message 7</li>
+        <li x-h-list-item>Message 8</li>
+        <li x-h-list-item>Message 9</li>
+        <li x-h-list-item>Message 10</li>
+      </ul>
+    </div>
+    <div x-h-tabs-content id="clt2c" aria-labelledby="clt2" :hidden="activeTabId !== 'clt2'">
+      <div class="p-2">No archived messages</div>
+    </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
 ### Horizontal tabs with icon and close button
 
 An action, such as a close button, is a `<button x-h-tab-action>` beside the tab button inside its item.
@@ -480,6 +575,41 @@ A floating bar stands on its own and touches no other element. It has its own bo
   </div>
   <div x-h-tabs-content id="ht3c" aria-labelledby="ht3" :hidden="activeTabId !== 'ht3'">
     <div class="p-2">Tab 3 Content</div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Floating transparent tab bar
+
+A floating bar takes `data-variant` too. With `transparent` it drops only its background and keeps its border, rounded corners and shadow, so the surface behind it shows through.
+
+<LiveExample>
+
+```html
+<div x-h-tabs data-orientation="horizontal" x-data="{ activeTabId: 'ftb1' }">
+  <div x-h-tab-bar data-floating="true" data-variant="transparent">
+    <div x-h-tab-list>
+      <div x-h-tab-item>
+        <button x-h-tab id="ftb1" aria-controls="ftb1c" :aria-selected="activeTabId === 'ftb1'" @click="activeTabId = 'ftb1'">Day</button>
+      </div>
+      <div x-h-tab-item>
+        <button x-h-tab id="ftb2" aria-controls="ftb2c" :aria-selected="activeTabId === 'ftb2'" @click="activeTabId = 'ftb2'">Week</button>
+      </div>
+      <div x-h-tab-item>
+        <button x-h-tab id="ftb3" aria-controls="ftb3c" :aria-selected="activeTabId === 'ftb3'" @click="activeTabId = 'ftb3'">Month</button>
+      </div>
+    </div>
+  </div>
+  <div x-h-tabs-content id="ftb1c" aria-labelledby="ftb1" :hidden="activeTabId !== 'ftb1'">
+    <div class="p-2">Day Content</div>
+  </div>
+  <div x-h-tabs-content id="ftb2c" aria-labelledby="ftb2" :hidden="activeTabId !== 'ftb2'">
+    <div class="p-2">Week Content</div>
+  </div>
+  <div x-h-tabs-content id="ftb3c" aria-labelledby="ftb3" :hidden="activeTabId !== 'ftb3'">
+    <div class="p-2">Month Content</div>
   </div>
 </div>
 ```

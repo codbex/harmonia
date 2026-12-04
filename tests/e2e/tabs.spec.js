@@ -108,6 +108,31 @@ test('a mixed list gates actions with x-if, and a late action adopts the current
   await expect(action).toHaveAttribute('tabindex', '0');
 });
 
+test('the transparent and clear variants replace the bar background whatever the stylesheet order', async ({ page }) => {
+  await gotoFixture(page, 'tabs');
+  const background = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  const standard = await background('#bar-default');
+  expect(await background('#bar-transparent')).toBe('rgba(0, 0, 0, 0)');
+  expect(await background('#bar-clear')).toBe(surface);
+  expect(standard).not.toBe('rgba(0, 0, 0, 0)');
+  expect(standard).not.toBe(surface);
+});
+
+test('a small count badge keeps a floating tab at its height and renders one digit as a circle', async ({ page }) => {
+  await gotoFixture(page, 'tabs');
+  await settle(page);
+  // The items of one bar stretch to the tallest, so the comparison is between
+  // two bars, one whose tab holds a count and one whose tab does not.
+  const plain = await page.locator('#bar-plain').boundingBox();
+  const counted = await page.locator('#bar-count').boundingBox();
+  expect(Math.abs(plain.height - counted.height)).toBeLessThan(1);
+
+  const badge = await page.locator('#bar-count [data-slot=badge]').boundingBox();
+  expect(Math.abs(badge.width - badge.height)).toBeLessThan(1);
+});
+
 test('an overflowing list fades its hidden edge and opens scrolled to the selected tab', async ({ page }) => {
   await gotoFixture(page, 'tabs');
   const list = page.locator('#overflow [data-slot=tab-list]');

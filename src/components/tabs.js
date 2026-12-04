@@ -163,11 +163,16 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-tab-bar', (el, _, { Alpine, effect, cleanup }) => {
+    // The variant classes outrank bg-object-header through their attribute selector, so they win whatever the stylesheet order.
     el.classList.add(
       'flex',
       'gap-1',
       'bg-object-header',
       'text-object-header-foreground',
+      'data-[variant=transparent]:bg-transparent',
+      'data-[variant=transparent]:text-foreground',
+      'data-[variant=clear]:bg-background',
+      'data-[variant=clear]:text-foreground',
       'data-[floating=true]:border',
       'data-[floating=true]:shadow-xs',
       'data-[floating=true]:z-1',

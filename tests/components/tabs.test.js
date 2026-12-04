@@ -213,6 +213,26 @@ describe('h-tab-bar', () => {
     expect(bar.classList.contains('h-10')).toBe(false);
     expect(bar.classList.contains('flex-row')).toBe(true);
   });
+
+  const variantClasses = ['data-[variant=transparent]:bg-transparent', 'data-[variant=transparent]:text-foreground', 'data-[variant=clear]:bg-background', 'data-[variant=clear]:text-foreground'];
+
+  it.each([
+    { orientation: 'horizontal', floating: false },
+    { orientation: 'horizontal', floating: true },
+    { orientation: 'vertical', floating: false },
+    { orientation: 'vertical', floating: true },
+  ])('includes the variant classes in the $orientation floating=$floating state', ({ orientation, floating }) => {
+    const { bar } = createTabs({ orientation, floating });
+    for (const cls of variantClasses) expect(bar.classList.contains(cls), cls).toBe(true);
+  });
+
+  it('keeps the variant classes when the orientation and data-floating change at runtime', async () => {
+    const { root, bar } = createTabs({ orientation: 'horizontal', floating: false });
+    root.setAttribute('data-orientation', 'vertical');
+    bar.setAttribute('data-floating', 'true');
+    await flush();
+    for (const cls of variantClasses) expect(bar.classList.contains(cls), cls).toBe(true);
+  });
 });
 
 describe('h-tab-list', () => {

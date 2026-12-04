@@ -21,9 +21,10 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-badge
 
-| Attribute    | Type                                                                                       | Required | Description    |
-| ------------ | ------------------------------------------------------------------------------------------ | -------- | -------------- |
-| data-variant | `primary`<br />`positive`<br />`negative`<br />`warning`<br />`information`<br />`outline` | false    | Semantic color |
+| Attribute    | Type                                                                                                      | Required | Description                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
+| data-variant | `default`<br />`primary`<br />`positive`<br />`negative`<br />`warning`<br />`information`<br />`outline` | false    | Semantic color (defaults to `default`, a neutral color)                                 |
+| data-size    | `default`<br />`sm`                                                                                       | false    | Badge size (defaults to `default`). `sm` is a compact badge for a count beside a label. |
 
 #### x-h-badge-indicator
 
@@ -61,6 +62,16 @@ These directives make up one component. Arrange them as the Examples show:
 <div x-h-badge data-variant="information"><svg x-h-icon data-icon="circle-info" role="presentation"></svg>Information</div>
 <div x-h-badge data-variant="outline">Outline</div>
 <a x-h-badge href="#">Link</a>
+```
+
+### Small Badge
+
+`data-size="sm"` renders a compact badge for a count beside a label. A single digit renders as a circle.
+
+```html
+<span x-h-badge data-size="sm">3</span>
+<span x-h-badge data-size="sm">12</span>
+<span x-h-badge data-size="sm" data-variant="primary">99+</span>
 ```
 
 ### Badge Indicator
