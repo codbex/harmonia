@@ -1,4 +1,5 @@
-import { arrow, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { arrow, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { classListStartsWith } from '../common/class-list';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
@@ -73,17 +74,20 @@ export default function (Alpine) {
     if (!tooltip) {
       throw new Error(`${original} must be placed after a tooltip trigger element`);
     }
+    // Without 'whitespace-normal', a tooltip inside a nowrap table cell would stay on one line.
+    if (!classListStartsWith(el.classList, 'whitespace-')) {
+      el.classList.add('whitespace-normal');
+    }
     el.classList.add(
       'absolute',
       'bg-foreground',
       'text-background',
       'z-50',
-      'w-fit',
+      'w-max',
       'rounded-md',
       'px-3',
       'py-1.5',
       'text-xs',
-      'text-balance',
       'transition-[opacity,scale]',
       'motion-reduce:transition-none',
       'duration-100',
@@ -102,9 +106,25 @@ export default function (Alpine) {
     el.appendChild(arrowEl);
 
     function updatePosition() {
+      // floating-ui measures the arrow, so one hidden at the last showing is shown first.
+      arrowEl.hidden = false;
+      // Keeps the arrow's diamond on the straight part of the edge, clear of the rounded corners.
+      const arrowPadding = Math.max(0, parseFloat(getComputedStyle(el).borderBottomLeftRadius) || 0) + (arrowEl.offsetWidth * (Math.SQRT2 - 1)) / 2;
       computePosition(tooltip, el, {
         placement: 'top',
-        middleware: [offset(10), flip(), shift({ padding: 4 }), arrow({ element: arrowEl })],
+        middleware: [
+          offset(10),
+          flip(),
+          shift({ padding: 4 }),
+          // At most 20rem and the width in view, 4px from each edge, so a long tooltip wraps instead of running past the screen.
+          size({
+            padding: 4,
+            apply({ availableWidth, elements }) {
+              elements.floating.style.maxWidth = `min(20rem, ${Math.max(0, availableWidth)}px)`;
+            },
+          }),
+          arrow({ element: arrowEl, padding: arrowPadding }),
+        ],
       }).then(({ x, y, middlewareData, placement }) => {
         Object.assign(el.style, {
           left: `${x}px`,
@@ -112,6 +132,8 @@ export default function (Alpine) {
         });
         el.classList.remove('scale-95', 'opacity-0');
         if (middlewareData.arrow) {
+          // Left out when the tooltip has to move so far that the arrow would point beside the trigger.
+          arrowEl.hidden = Math.abs(middlewareData.arrow.centerOffset) > tooltip.getBoundingClientRect().width / 2;
           Object.assign(arrowEl.style, {
             left: middlewareData.arrow.x != null ? `${middlewareData.arrow.x}px` : '',
             top: placement === 'top' ? `${el.offsetHeight - arrowEl.clientHeight / 2}px` : `-${arrowEl.clientHeight / 2}px`,

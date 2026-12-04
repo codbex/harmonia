@@ -10,9 +10,11 @@ vi.mock('@floating-ui/dom', () => ({
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
+  size: vi.fn(),
   arrow: vi.fn(),
 }));
 
+import { arrow, computePosition, size } from '@floating-ui/dom';
 import tooltipPlugin from '../../src/components/tooltip.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -159,6 +161,17 @@ describe('h-tooltip', () => {
     expect(tooltipEl.classList.contains('z-50')).toBe(true);
     expect(tooltipEl.classList.contains('rounded-md')).toBe(true);
     expect(tooltipEl.classList.contains('text-xs')).toBe(true);
+    expect(tooltipEl.classList.contains('w-max')).toBe(true);
+    expect(tooltipEl.classList.contains('whitespace-normal')).toBe(true);
+    expect(tooltipEl.classList.contains('text-balance')).toBe(false);
+  });
+
+  it('keeps a whitespace- class the author set', () => {
+    const { tooltipEl } = createTooltipSetup();
+    tooltipEl.classList.add('whitespace-pre-line');
+    mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
+    expect(tooltipEl.classList.contains('whitespace-pre-line')).toBe(true);
+    expect(tooltipEl.classList.contains('whitespace-normal')).toBe(false);
   });
 
   it('sets data-slot, role, and id attributes', () => {
@@ -211,6 +224,57 @@ describe('h-tooltip show and hide', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('caps its width at 20rem and the width in view, 4px from each edge', () => {
+    size.mockClear();
+    const { trigger } = mountReactiveTooltip();
+    trigger._h_tooltip.shown = true;
+    expect(size).toHaveBeenCalledTimes(1);
+    const { padding, apply } = size.mock.calls[0][0];
+    expect(padding).toBe(4);
+    const floating = { style: {} };
+    apply({ availableWidth: 300, elements: { floating } });
+    expect(floating.style.maxWidth).toBe('min(20rem, 300px)');
+    apply({ availableWidth: -8, elements: { floating } });
+    expect(floating.style.maxWidth).toBe('min(20rem, 0px)');
+  });
+
+  it('keeps the arrow clear of the rounded corners', () => {
+    arrow.mockClear();
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+    tooltipEl.style.borderBottomLeftRadius = '8px';
+    const arrowEl = tooltipEl.querySelector('span');
+    Object.defineProperty(arrowEl, 'offsetWidth', { value: 10 });
+    trigger._h_tooltip.shown = true;
+    const options = arrow.mock.calls.at(-1)[0];
+    expect(options.element).toBe(arrowEl);
+    // The corner radius plus the overhang of the 10px square turned 45 degrees.
+    expect(options.padding).toBeCloseTo(8 + (10 * (Math.SQRT2 - 1)) / 2);
+  });
+
+  it('hides the arrow while it cannot point at the trigger', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const positioned = (centerOffset) => ({ x: 0, y: 0, placement: 'top', middlewareData: { arrow: { x: 0, centerOffset } } });
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+    trigger.getBoundingClientRect = () => ({ width: 20 });
+    const arrowEl = tooltipEl.querySelector('span');
+
+    computePosition.mockResolvedValueOnce(positioned(30));
+    trigger._h_tooltip.shown = true;
+    await flush();
+    expect(arrowEl.hidden).toBe(true);
+
+    trigger._h_tooltip.shown = false;
+    let hiddenWhenMeasured;
+    arrow.mockImplementationOnce(({ element }) => {
+      hiddenWhenMeasured = element.hidden;
+    });
+    computePosition.mockResolvedValueOnce(positioned(5));
+    trigger._h_tooltip.shown = true;
+    expect(hiddenWhenMeasured).toBe(false);
+    await flush();
+    expect(arrowEl.hidden).toBe(false);
   });
 
   it('stops intercepting pointer events the moment the hide starts', () => {

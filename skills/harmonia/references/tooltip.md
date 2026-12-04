@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use tooltips to clarify controls, explain icons, or provide contextual hints. Keep the content concise and relevant, and avoid placing critical information exclusively in tooltips, as they may be inaccessible on touch devices or overlooked by users.
 
+## Behavior
+
+The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. Its text wraps at 20rem, or sooner on a narrow screen. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

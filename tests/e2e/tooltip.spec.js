@@ -60,13 +60,78 @@ test('a truncated trigger is not described by its tooltip', async ({ page }) => 
   await expect(page.locator('#button-narrow')).not.toHaveAttribute('aria-describedby');
 });
 
-test('a long tooltip inside a table cell wraps within the viewport', async ({ page }) => {
-  expect(await hoverShows(page, 'note-long')).toBe(true);
-  const box = await tooltipOf(page, 'note-long').evaluate((el) => {
+// The tooltip's box against the visible width, with 20rem in pixels.
+function tooltipBox(page, id) {
+  return tooltipOf(page, id).evaluate((el) => {
     const rect = el.getBoundingClientRect();
-    return { whiteSpace: getComputedStyle(el).whiteSpace, left: rect.left, right: rect.right, viewport: innerWidth };
+    return {
+      left: rect.left,
+      right: rect.right,
+      width: rect.width,
+      viewport: document.documentElement.clientWidth,
+      rem20: parseFloat(getComputedStyle(document.documentElement).fontSize) * 20,
+      overflows: el.scrollWidth > el.clientWidth,
+    };
   });
-  expect(box.whiteSpace).toBe('normal');
-  expect(box.left).toBeGreaterThanOrEqual(0);
-  expect(box.right).toBeLessThanOrEqual(box.viewport);
+}
+
+// name-long and note-long sit in nowrap table cells, wide-box in a positioned
+// element wider than the screen, which the tooltip used to take its width from.
+for (const id of ['name-long', 'note-long', 'right-edge', 'wide-box']) {
+  test(`a long tooltip wraps at 20rem and keeps 4px inside the viewport (${id})`, async ({ page }) => {
+    expect(await hoverShows(page, id)).toBe(true);
+    const box = await tooltipBox(page, id);
+    expect(box.overflows).toBe(false);
+    expect(box.width).toBeLessThanOrEqual(box.rem20 + 0.5);
+    expect(box.left).toBeGreaterThanOrEqual(4 - 0.5);
+    expect(box.right).toBeLessThanOrEqual(box.viewport - 4 + 0.5);
+  });
+}
+
+test('on a narrow screen the viewport sets the width of a long tooltip', async ({ page }) => {
+  await page.setViewportSize({ width: 300, height: 600 });
+  expect(await hoverShows(page, 'right-edge')).toBe(true);
+  const box = await tooltipBox(page, 'right-edge');
+  expect(box.left).toBeCloseTo(4, 0);
+  expect(box.right).toBeCloseTo(box.viewport - 4, 0);
+});
+
+// The arrow's box, as drawn after its 45 degree turn, against the tooltip's
+// sides and rounded corners.
+function arrowBox(page, id) {
+  return tooltipOf(page, id).evaluate((tip) => {
+    const arrow = tip.lastElementChild;
+    const box = tip.getBoundingClientRect();
+    const drawn = arrow.getBoundingClientRect();
+    return {
+      hidden: arrow.hidden,
+      fromLeft: drawn.left - box.left,
+      fromRight: box.right - drawn.right,
+      radius: parseFloat(getComputedStyle(tip).borderBottomLeftRadius),
+    };
+  });
+}
+
+for (const id of ['edge-left', 'edge-right']) {
+  test(`the arrow stays clear of the rounded corners at the screen edge (${id})`, async ({ page }) => {
+    expect(await hoverShows(page, id)).toBe(true);
+    const arrow = await arrowBox(page, id);
+    expect(arrow.hidden).toBe(false);
+    expect(arrow.fromLeft).toBeGreaterThanOrEqual(arrow.radius - 0.5);
+    expect(arrow.fromRight).toBeGreaterThanOrEqual(arrow.radius - 0.5);
+  });
+}
+
+test('the arrow is hidden when it cannot point at its trigger', async ({ page }) => {
+  expect(await hoverShows(page, 'edge-small')).toBe(true);
+  expect((await arrowBox(page, 'edge-small')).hidden).toBe(true);
+
+  // A pointer cannot reach a trigger scrolled out of view, so the event is dispatched.
+  await page.locator('#scroller').evaluate((scroller) => {
+    scroller.scrollLeft = scroller.scrollWidth;
+  });
+  await page.locator('#scrolled-out').dispatchEvent('pointerenter');
+  await settle(page);
+  await expect(tooltipOf(page, 'scrolled-out')).toBeVisible();
+  expect((await arrowBox(page, 'scrolled-out')).hidden).toBe(true);
 });

@@ -87,6 +87,46 @@
         <div x-h-tooltip>Mixed width text with iii and WWW</div>
       </div>
 
+      <div class="flex justify-end">
+        <span id="right-edge" x-h-tooltip-trigger tabindex="0">At the right edge</span>
+        <div x-h-tooltip>The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</div>
+      </div>
+
+      <!-- A positioned box wider than the screen, the tooltip's containing block. -->
+      <div style="overflow-x: auto">
+        <div class="relative" style="width: 150rem">
+          <span id="wide-box" x-h-tooltip-trigger tabindex="0">Inside a wide box</span>
+          <div x-h-tooltip>The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</div>
+        </div>
+      </div>
+
+      <!-- The negative margins cancel the body padding, so these triggers touch the screen edge. -->
+      <div style="margin-left: -1rem">
+        <button id="edge-left" x-h-button data-size="icon" x-h-tooltip-trigger aria-label="Archive">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /></svg>
+        </button>
+        <div x-h-tooltip>Revisions are kept for seven years</div>
+      </div>
+
+      <div class="flex justify-end" style="margin-right: -1rem">
+        <button id="edge-right" x-h-button data-size="icon" x-h-tooltip-trigger aria-label="Archive">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /></svg>
+        </button>
+        <div x-h-tooltip>Revisions are kept for seven years</div>
+      </div>
+
+      <div style="margin-left: -1rem">
+        <span id="edge-small" x-h-tooltip-trigger tabindex="0" style="display: inline-block; width: 1rem">i</span>
+        <div x-h-tooltip>Revisions are kept for seven years</div>
+      </div>
+
+      <div id="scroller" style="overflow-x: auto">
+        <div class="relative" style="width: 150rem; padding-left: 20rem">
+          <span id="scrolled-out" x-h-tooltip-trigger tabindex="0">Scrolled out of view</span>
+          <div x-h-tooltip>Revisions are kept for seven years</div>
+        </div>
+      </div>
+
       <button id="after" x-h-button>After</button>
     </div>
   </body>
