@@ -6,7 +6,7 @@ import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
   Alpine.directive('h-activity', (el) => {
-    el.classList.add('flex', 'w-full', 'min-w-0', 'flex-col', 'gap-2');
+    el.classList.add('flex', 'min-w-0', 'flex-col', 'gap-2');
     el.setAttribute('data-slot', 'activity');
   });
 
@@ -48,7 +48,7 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-activity-item', (el, { original, expression }, { evaluate, evaluateLater, effect, Alpine }) => {
-    el.classList.add('flex', 'w-full', 'min-w-0', 'flex-col');
+    el.classList.add('flex', 'min-w-0', 'flex-col');
     el.setAttribute('data-slot', 'activity-item');
 
     let itemId, controlsId;

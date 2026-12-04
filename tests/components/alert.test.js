@@ -28,6 +28,22 @@ describe('h-alert', () => {
     expect(el.classList.contains('py-2')).toBe(true);
   });
 
+  it("leaves the width to an author's w- class", () => {
+    for (const width of ['w-auto', 'w-1/2']) {
+      const alert = document.createElement('div');
+      alert.classList.add(width);
+      mountDirective(alertPlugin, 'h-alert', alert);
+      expect(alert.classList.contains('w-full')).toBe(false);
+      expect(alert.classList.contains(width)).toBe(true);
+    }
+  });
+
+  it('keeps the default width beside a w- class with a breakpoint, a max-w- or a min-w- class', () => {
+    el.classList.add('md:w-1/2', 'max-w-md', 'min-w-0');
+    mountDirective(alertPlugin, 'h-alert', el);
+    expect(el.classList.contains('w-full')).toBe(true);
+  });
+
   it('sets role="alert"', () => {
     mountDirective(alertPlugin, 'h-alert', el);
     expect(el.getAttribute('role')).toBe('alert');

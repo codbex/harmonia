@@ -1,7 +1,10 @@
+import { classListStartsWith } from '../common/class-list';
+
 export default function (Alpine) {
   Alpine.directive('h-alert', (el, { modifiers }, { cleanup }) => {
     const look = ['pronounced', 'strip', 'inline'].find((m) => modifiers.includes(m)) ?? 'default';
-    el.classList.add('relative', 'w-full', 'text-sm', 'grid', 'has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]', 'grid-cols-[0_1fr_auto]', 'has-[>svg]:gap-x-2', 'gap-y-0.5', 'items-center', '[&>svg]:size-4', '[&>svg]:text-current');
+    if (!classListStartsWith(el.classList, 'w-')) el.classList.add('w-full');
+    el.classList.add('relative', 'text-sm', 'grid', 'has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]', 'grid-cols-[0_1fr_auto]', 'has-[>svg]:gap-x-2', 'gap-y-0.5', 'items-center', '[&>svg]:size-4', '[&>svg]:text-current');
     if (look !== 'inline') el.classList.add('px-3', 'py-2');
     if (look === 'default' || look === 'pronounced') el.classList.add('rounded-lg', 'bg-card', 'border');
     if (look === 'strip') {

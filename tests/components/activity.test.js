@@ -33,6 +33,7 @@ describe('h-activity', () => {
     expect(el.classList.contains('flex')).toBe(true);
     expect(el.classList.contains('flex-col')).toBe(true);
     expect(el.classList.contains('gap-2')).toBe(true);
+    expect(el.classList.contains('w-full')).toBe(false);
   });
 
   it('sets data-slot="activity"', () => {
@@ -144,6 +145,7 @@ describe('h-activity-item', () => {
     expect(el.classList.contains('flex')).toBe(true);
     expect(el.classList.contains('flex-col')).toBe(true);
     expect(el.classList.contains('min-w-0')).toBe(true);
+    expect(el.classList.contains('w-full')).toBe(false);
   });
 
   it('sets data-slot="activity-item"', () => {

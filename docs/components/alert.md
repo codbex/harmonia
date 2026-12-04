@@ -6,6 +6,10 @@ Communicates important information to the user about a situation or task that re
 
 Use alerts to surface timely or important information that impacts the user’s current context. Avoid overusing alerts for non-critical content, as this can reduce their effectiveness. An alert is part of the page layout and stays where it is placed. For a message that appears over the page, such as the result of an action, use [Notifications](/components/notifications) instead.
 
+## Behavior
+
+An alert is as wide as the element it is placed in. A `w-` class on the alert replaces that width, and a class with a breakpoint, such as `md:w-1/2`, applies from its breakpoint up and keeps the full width below it.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -271,6 +275,25 @@ An inline alert has no box of its own, so it sits inside a card or beside a form
       <svg x-h-lucide role="presentation" data-lucide="info"></svg>
       <div x-h-alert-title>Deliveries outside the city take two more days</div>
     </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Alert with a margin
+
+With `w-auto` the alert takes its width from the layout, so a margin such as `ml-4` insets it from the edges of its column.
+
+<LiveExample>
+
+```html
+<div class="vbox gap-4">
+  <h3 class="ml-4 text-lg font-semibold">Checkout</h3>
+  <div x-h-alert data-variant="warning" class="ml-4 w-auto">
+    <svg x-h-lucide role="presentation" data-lucide="clock"></svg>
+    <div x-h-alert-title>Payment pending</div>
+    <div x-h-alert-description>Pay within 15 minutes or your cart will be emptied.</div>
   </div>
 </div>
 ```

@@ -62,3 +62,34 @@ test.describe('actions position', () => {
     expectBottom(await parts(page, 'both', '[data-slot=alert-actions][data-position=bottom]'));
   });
 });
+
+// Which width class wins is the real cascade.
+test.describe('width', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoFixture(page, 'alert');
+  });
+
+  test('an alert fills its column by default', async ({ page }) => {
+    const column = await page.locator('#width').boundingBox();
+    const alert = await page.locator('#width-default').boundingBox();
+    expect(alert.x).toBeCloseTo(column.x, 1);
+    expect(alert.width).toBeCloseTo(column.width, 1);
+  });
+
+  test('a w- class replaces the full width, so a margin insets the alert', async ({ page }) => {
+    const column = await page.locator('#width').boundingBox();
+    const inset = page.locator('#width-auto');
+    const box = await inset.boundingBox();
+    const margin = await inset.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { left: parseFloat(style.marginLeft), right: parseFloat(style.marginRight) };
+    });
+    expect(margin.left).toBeGreaterThan(0);
+    expect(box.x).toBeCloseTo(column.x + margin.left, 1);
+    // Before the fix the alert kept the full width and ran past the column by the left margin.
+    expect(box.x + box.width).toBeCloseTo(column.x + column.width - margin.right, 1);
+
+    const half = await page.locator('#width-half').boundingBox();
+    expect(half.width).toBeCloseTo(column.width / 2, 1);
+  });
+});

@@ -61,5 +61,17 @@
         <button x-h-button data-size="sm" data-variant="outline">Later</button>
       </div>
     </div>
+    <!-- A column in block flow with the default width, a w- class with a margin and a w- class alone. -->
+    <div id="width">
+      <div id="width-default" x-h-alert>
+        <div x-h-alert-title>Payment pending</div>
+      </div>
+      <div id="width-auto" x-h-alert class="mx-4 w-auto">
+        <div x-h-alert-title>Payment pending</div>
+      </div>
+      <div id="width-half" x-h-alert class="w-1/2">
+        <div x-h-alert-title>Payment pending</div>
+      </div>
+    </div>
   </body>
 </html>
