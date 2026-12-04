@@ -36,6 +36,16 @@ describe('nextFocusDate', () => {
     expect(toDateString(nextFocusDate(base, 'PageDown'))).toBe('2026-07-15');
   });
 
+  it('PageUp/PageDown land on the last day of a shorter month', () => {
+    const step = (y, m, d, key) => toDateString(nextFocusDate(new Date(y, m - 1, d), key));
+    expect(step(2026, 3, 31, 'PageUp')).toBe('2026-02-28');
+    expect(step(2028, 3, 31, 'PageUp')).toBe('2028-02-29');
+    expect(step(2026, 1, 31, 'PageDown')).toBe('2026-02-28');
+    expect(step(2026, 5, 31, 'PageDown')).toBe('2026-06-30');
+    expect(step(2026, 12, 31, 'PageDown')).toBe('2027-01-31');
+    expect(step(2026, 1, 31, 'PageUp')).toBe('2025-12-31');
+  });
+
   it('returns null for non-navigation keys', () => {
     expect(nextFocusDate(base, 'a')).toBeNull();
     expect(nextFocusDate(base, 'Enter')).toBeNull();
@@ -735,6 +745,21 @@ describe('createCalendarWidget month and year selection', () => {
       ui.prevMonth.click();
       ui.prevMonth.click();
       expect(ui.heading.textContent).toBe('December 2025');
+    });
+
+    it('PageUp and PageDown from the 31st land on the last day of a shorter month', () => {
+      const { ui } = setup({ model: '2026-03-31' });
+      ui.day(31).focus();
+      key(ui.day(31), 'PageUp');
+      expect(ui.heading.textContent).toBe('February 2026');
+      expect(document.activeElement).toBe(ui.day(28));
+      key(ui.day(28), 'PageUp');
+      key(ui.day(28), 'End');
+      expect(ui.heading.textContent).toBe('January 2026');
+      expect(document.activeElement).toBe(ui.day(31));
+      key(ui.day(31), 'PageDown');
+      expect(ui.heading.textContent).toBe('February 2026');
+      expect(document.activeElement).toBe(ui.day(28));
     });
 
     it('always has a day tab stop, falling back to the selection, today or the 1st', () => {

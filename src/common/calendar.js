@@ -78,7 +78,8 @@ export function mondayOfIsoWeek(year, week) {
  * Given a focused date and a navigation key, return the date the focus should
  * move to, or null when the key is not a navigation key. Shared by the inline
  * date grid and the event calendar's month / mini-month grids so they navigate
- * identically (Home/End = month bounds, PageUp/PageDown = month).
+ * identically (Home/End = month bounds, PageUp/PageDown = the same or closest
+ * day of the previous/next month).
  */
 export function nextFocusDate(date, key) {
   const d = new Date(date);
@@ -106,11 +107,14 @@ export function nextFocusDate(date, key) {
       d.setDate(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate());
       return d;
     case 'PageUp':
-      d.setMonth(d.getMonth() - 1);
+    case 'PageDown': {
+      // The same day of the other month, or its last day when that month is shorter.
+      const day = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + (key === 'PageUp' ? -1 : 1));
+      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
       return d;
-    case 'PageDown':
-      d.setMonth(d.getMonth() + 1);
-      return d;
+    }
     default:
       return null;
   }

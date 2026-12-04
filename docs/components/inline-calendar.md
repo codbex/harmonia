@@ -26,10 +26,10 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `Right` - Moves focus to the next day.
 - `Left` - Moves focus to the previous day.
 - `Enter` / `Space` - Selects the focused day. Pressing it on the already selected day deselects it (single mode).
-- `Home` - Selects the first day of the month.
-- `End` - Selects the last day of the month.
-- `PageUp` - Selects the same or closest day of the previous month.
-- `PageDown` - Selects the same or closest day of the next month.
+- `Home` - Moves focus to the first day of the month.
+- `End` - Moves focus to the last day of the month.
+- `PageUp` - Moves focus to the same or closest day of the previous month.
+- `PageDown` - Moves focus to the same or closest day of the next month.
 
 In the month and year grids:
 

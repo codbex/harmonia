@@ -1036,6 +1036,19 @@ describe('h-calendar', () => {
       expect(el.querySelector('[role="gridcell"][tabindex="0"] time').getAttribute('datetime')).toBe('2026-06-19');
     });
 
+    it('PageUp and PageDown from the 31st land on the last day of a shorter month', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-03-31' }) });
+      const press = (key) => el.querySelector('[role="grid"]').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      const tabStop = () => el.querySelector('[role="gridcell"][tabindex="0"] time').getAttribute('datetime');
+      press('PageUp');
+      expect(tabStop()).toBe('2026-02-28');
+      press('PageUp');
+      press('End');
+      expect(tabStop()).toBe('2026-01-31');
+      press('PageDown');
+      expect(tabStop()).toBe('2026-02-28');
+    });
+
     it('makes a day that takes focus the tab stop the arrow keys start from', () => {
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18' }) });
       const cellOf = (date) => el.querySelector(`[role="gridcell"] time[datetime="${date}"]`).parentElement;
@@ -1128,6 +1141,23 @@ describe('h-calendar', () => {
       const hidden = (label) => Array.from(monthGrid(label).children).map((row) => row.getAttribute('aria-hidden'));
       expect(hidden('February 2026')).toEqual([null, null, null, null, 'true']);
       expect(hidden('July 2026')).toEqual([null, null, null, null, null]);
+    });
+
+    it('year view: a key that would move focus into another month leaves it where it is', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
+      const day = (label) => el.querySelector(`[role="gridcell"][aria-label="${label}"]`);
+      const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      day('Tuesday, March 31, 2026').focus();
+      for (const key of ['PageUp', 'PageDown', 'ArrowRight', 'ArrowDown']) {
+        press(key);
+        expect(document.activeElement).toBe(day('Tuesday, March 31, 2026'));
+      }
+      press('Home');
+      expect(document.activeElement).toBe(day('Sunday, March 1, 2026'));
+      for (const key of ['ArrowLeft', 'ArrowUp', 'PageUp']) {
+        press(key);
+        expect(document.activeElement).toBe(day('Sunday, March 1, 2026'));
+      }
     });
   });
 
