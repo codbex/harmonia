@@ -97,13 +97,15 @@ Each item in the `events` array supports the following fields:
 
 ## Keyboard Handling
 
-In the month view (and within each year-view mini-month) the day cells form an ARIA grid with roving focus:
+In the month view the day cells form an ARIA grid with roving focus:
 
 - `Up` / `Down` - Move focus a week earlier/later.
 - `Left` / `Right` - Move focus to the previous/next day (crossing month boundaries).
 - `Home` / `End` - Move focus to the first/last day of the month.
 - `PageUp` / `PageDown` - Move focus to the previous/next month.
-- `Enter` / `Space` - Fire `date-click` for the focused day (year view - open that day in day view).
+- `Enter` / `Space` - Fire `date-click` for the focused day.
+
+In the year view the days of each month form a grid of their own with roving focus. The arrow keys, `Home` and `End` move focus within the month as in the month view, and a key that would move it into another month, `PageUp` and `PageDown` included, leaves it where it is. `Enter` / `Space` open the focused day in the day view.
 
 In the week and day views the time grid is a tab stop of its own whenever it shows more hours than fit, so `Tab` reaches it from the toolbar, and `Up` / `Down`, `PageUp` / `PageDown` and `Home` / `End` scroll it. A grid that fits its height leaves the tab order.
 

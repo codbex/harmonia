@@ -713,7 +713,7 @@ describe('h-calendar', () => {
       const clicks = vi.fn();
       el.addEventListener('event-drop', drops);
       el.addEventListener('event-click', clicks);
-      const grid = el.querySelector('[role="grid"]');
+      const grid = el.querySelector('[role="rowgroup"]');
       stubRect(grid, { left: 0, top: 0, width: 700, height: 600 });
       const cells = el.querySelectorAll('[role="gridcell"]');
       const pill = el.querySelector('.event-pill');
@@ -743,7 +743,7 @@ describe('h-calendar', () => {
       mountDrag({ view: 'month', date: '2026-06-18', draggable: true, events: [holiday] });
       const drops = vi.fn();
       el.addEventListener('event-drop', drops);
-      stubRect(el.querySelector('[role="grid"]'), { left: 0, top: 0, width: 700, height: 600 });
+      stubRect(el.querySelector('[role="rowgroup"]'), { left: 0, top: 0, width: 700, height: 600 });
       const pill = el.querySelector('.event-pill');
       pointer(pill, 'pointerdown', { clientX: 450, clientY: 250 });
       pointer(pill, 'pointermove', { clientX: 550, clientY: 250 });
@@ -894,9 +894,9 @@ describe('h-calendar', () => {
         const cfg = mountDragReactive(config);
         const drops = vi.fn();
         el.addEventListener('event-drop', drops);
-        // Every month grid the refresh builds has the same box.
+        // The weeks of every month grid the refresh builds have the same box.
         const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-          const box = this.getAttribute('role') === 'grid' ? { width: 700, height: 600 } : { width: 0, height: 0 };
+          const box = this.getAttribute('role') === 'rowgroup' ? { width: 700, height: 600 } : { width: 0, height: 0 };
           return { left: 0, top: 0, right: box.width, bottom: box.height, ...box };
         });
         try {
@@ -950,7 +950,7 @@ describe('h-calendar', () => {
         const cfg = mountDragReactive(config);
         const drops = vi.fn();
         el.addEventListener('event-drop', drops);
-        stubRect(el.querySelector('[role="grid"]'), { left: 0, top: 0, width: 700, height: 600 });
+        stubRect(el.querySelector('[role="rowgroup"]'), { left: 0, top: 0, width: 700, height: 600 });
         const old = el.querySelector('.event-pill');
         pointer(old, 'pointerdown', { clientX: 450, clientY: 250 });
         pointer(old, 'pointermove', { clientX: 250, clientY: 450 });
@@ -984,6 +984,18 @@ describe('h-calendar', () => {
       expect(grid).toBeTruthy();
       expect(grid.getAttribute('aria-labelledby')).toBeTruthy();
       expect(el.querySelectorAll('[role="gridcell"]').length).toBe(42);
+    });
+
+    it('month view: the grid holds the weekday header row above six weeks', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18' }) });
+      const grid = el.querySelector('[role="grid"]');
+      const roles = (parent) => Array.from(parent.children).map((c) => c.getAttribute('role'));
+      expect(roles(grid)).toEqual(['row', 'rowgroup']);
+      const [header, weeks] = grid.children;
+      expect(roles(header)).toEqual(Array(7).fill('columnheader'));
+      expect(roles(weeks)).toEqual(Array(6).fill('row'));
+      Array.from(weeks.children).forEach((row) => expect(roles(row)).toEqual(Array(7).fill('gridcell')));
+      el.querySelectorAll('[role="row"]').forEach((row) => expect(row.closest('[role="grid"]')).toBe(grid));
     });
 
     it('marks today with aria-current and a single roving tabindex', () => {
@@ -1078,6 +1090,44 @@ describe('h-calendar', () => {
       const titleBtns = Array.from(el.querySelectorAll('button')).filter((b) => /\b\d{4}$/.test(b.getAttribute('aria-label') || ''));
       expect(titleBtns.length).toBe(12);
       expect(el.querySelectorAll('[role="grid"]').length).toBe(12);
+    });
+
+    const monthGrid = (label) => {
+      const title = Array.from(el.querySelectorAll('button')).find((b) => b.getAttribute('aria-label') === label);
+      return el.querySelector(`[role="grid"][aria-labelledby="${title.id}"]`);
+    };
+
+    it('year view: every month groups its days into rows of a week', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
+      const grids = Array.from(el.querySelectorAll('[role="grid"]'));
+      expect(grids.length).toBe(12);
+      grids.forEach((grid) => {
+        const rows = Array.from(grid.children);
+        expect([5, 6]).toContain(rows.length);
+        rows.forEach((row) => {
+          expect(row.getAttribute('role')).toBe('row');
+          expect(Array.from(row.children).map((c) => c.getAttribute('role'))).toEqual(Array(7).fill('gridcell'));
+        });
+      });
+      expect(el.querySelector('[role="gridcell"][aria-hidden]')).toBeNull();
+    });
+
+    it('year view: a day of another month is an empty cell in its weekday column', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
+      const cells = Array.from(monthGrid('July 2026').firstElementChild.children);
+      cells.slice(0, 3).forEach((cell, i) => {
+        expect(cell.hasAttribute('aria-label')).toBe(false);
+        expect(cell.hasAttribute('tabindex')).toBe(false);
+        expect(cell.querySelector('[aria-hidden="true"]').textContent).toBe(String(28 + i));
+      });
+      expect(cells[3].getAttribute('aria-label')).toBe('Wednesday, July 1, 2026');
+    });
+
+    it('year view: a week that holds no day of the month is hidden', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
+      const hidden = (label) => Array.from(monthGrid(label).children).map((row) => row.getAttribute('aria-hidden'));
+      expect(hidden('February 2026')).toEqual([null, null, null, null, 'true']);
+      expect(hidden('July 2026')).toEqual([null, null, null, null, null]);
     });
   });
 

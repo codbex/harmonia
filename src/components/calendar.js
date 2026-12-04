@@ -839,6 +839,12 @@ export default function (Alpine) {
     }
 
     function renderMonth() {
+      // The grid holds the weekday header row above the rowgroup of weeks, so every row has the grid as its parent.
+      const monthGrid = document.createElement('div');
+      monthGrid.classList.add('flex', 'flex-col', 'flex-1', 'min-h-0');
+      monthGrid.setAttribute('role', 'grid');
+      monthGrid.setAttribute('aria-labelledby', periodLabel.getAttribute('id'));
+
       // Weekday header row
       const weekdayHeader = document.createElement('div');
       weekdayHeader.classList.add('grid', 'grid-cols-7', 'flex-none', 'text-xs', 'font-medium', 'text-center', 'text-muted-foreground');
@@ -853,13 +859,12 @@ export default function (Alpine) {
         cell.textContent = name;
         weekdayHeader.appendChild(cell);
       });
-      viewArea.appendChild(weekdayHeader);
+      monthGrid.appendChild(weekdayHeader);
 
-      // 6×7 day grid. 'role=grid' with 6 role=row, each 7 role=gridcell
+      // 6×7 day rows. 'role=rowgroup' with 6 role=row, each 7 role=gridcell
       const grid = document.createElement('div');
       grid.classList.add('flex', 'flex-col', 'flex-1', 'border-t', 'overflow-hidden');
-      grid.setAttribute('role', 'grid');
-      grid.setAttribute('aria-labelledby', periodLabel.getAttribute('id'));
+      grid.setAttribute('role', 'rowgroup');
 
       const year = focusDate.getFullYear();
       const month = focusDate.getMonth();
@@ -943,15 +948,16 @@ export default function (Alpine) {
         grid.appendChild(rowEl);
       }
 
-      grid.addEventListener('keydown', onMonthKeydown);
+      monthGrid.addEventListener('keydown', onMonthKeydown);
       // The focused day is the grid's tab stop, so a day that takes focus from a click or from a render that keeps focus is where the arrow keys start.
-      grid.addEventListener('focusin', (e) => {
+      monthGrid.addEventListener('focusin', (e) => {
         const cell = dayCells.find((c) => c === e.target);
         if (!cell || sameDay(cell._date, focusedDay)) return;
         focusedDay = new Date(cell._date);
         dayCells.forEach((c) => c.setAttribute('tabindex', c === cell ? '0' : '-1'));
       });
-      viewArea.appendChild(grid);
+      monthGrid.appendChild(grid);
+      viewArea.appendChild(monthGrid);
       currentTrimAll = () => dayCells.forEach((c) => c._trimFn?.());
       currentTrimAll();
 
@@ -1332,7 +1338,7 @@ export default function (Alpine) {
       wrap.appendChild(hdr);
 
       const daysGrid = document.createElement('div');
-      daysGrid.classList.add('grid', 'grid-cols-7', 'text-xs', 'text-center', 'gap-0.5');
+      daysGrid.classList.add('vbox', 'gap-0.5', 'text-xs', 'text-center');
       daysGrid.setAttribute('role', 'grid');
       daysGrid.setAttribute('aria-labelledby', titleId);
       const firstOfMonth = new Date(year, month, 1);
@@ -1347,10 +1353,21 @@ export default function (Alpine) {
       const leadingDays = (firstOfMonth.getDay() - firstDay + 7) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const totalCells = leadingDays + daysInMonth > 35 ? 42 : 35;
+      const lastOfMonth = new Date(year, month, daysInMonth);
 
+      let rowEl;
       for (let i = 0; i < totalCells; i++) {
         const d = new Date(gridStart);
         d.setDate(gridStart.getDate() + i);
+
+        if (i % 7 === 0) {
+          rowEl = document.createElement('div');
+          rowEl.classList.add('grid', 'grid-cols-7', 'gap-0.5');
+          rowEl.setAttribute('role', 'row');
+          // A week after the month's last day, as in a February that starts on the first day of the week.
+          if (d > lastOfMonth) rowEl.setAttribute('aria-hidden', 'true');
+          daysGrid.appendChild(rowEl);
+        }
 
         const isCurrentMonth = d.getMonth() === month;
         // Only the owning month marks today; trailing/leading filler days from
@@ -1361,7 +1378,14 @@ export default function (Alpine) {
         const cell = document.createElement('div');
         cell.setAttribute('role', 'gridcell');
         cell.classList.add('relative', 'rounded-xs', 'leading-none', 'outline-none', 'p-1.5');
-        cell.textContent = d.getDate();
+        if (isCurrentMonth) cell.textContent = d.getDate();
+        else {
+          // A day of another month keeps its weekday's column as an empty cell.
+          const num = document.createElement('span');
+          num.setAttribute('aria-hidden', 'true');
+          num.textContent = d.getDate();
+          cell.appendChild(num);
+        }
 
         if (isToday) cell.classList.add('bg-primary', 'text-primary-foreground', 'font-semibold', 'hover:bg-primary-hover');
         else if (!isCurrentMonth) cell.classList.add('text-foreground', 'opacity-50');
@@ -1388,11 +1412,9 @@ export default function (Alpine) {
             focusedDay = new Date(captured);
             switchView('day');
           });
-        } else {
-          cell.setAttribute('aria-hidden', 'true');
         }
 
-        daysGrid.appendChild(cell);
+        rowEl.appendChild(cell);
       }
 
       daysGrid.addEventListener('keydown', (e) => {
