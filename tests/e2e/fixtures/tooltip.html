@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tooltip fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex flex-col gap-4">
+      <!-- w-fit sizes every column to its widest value, so the owner column fits its longest name exactly. -->
+      <div class="w-fit">
+        <div x-h-table-container>
+          <table x-h-table>
+            <thead x-h-table-header>
+              <tr x-h-table-row>
+                <th x-h-table-head scope="col">Name</th>
+                <th x-h-table-head scope="col">Owner</th>
+                <th x-h-table-head scope="col">Note</th>
+              </tr>
+            </thead>
+            <tbody x-h-table-body>
+              <tr x-h-table-row>
+                <td x-h-table-cell>
+                  <span id="name-long" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Quarterly revenue report for the northern region, second half.pdf</span>
+                  <div x-h-tooltip>Quarterly revenue report for the northern region, second half.pdf</div>
+                </td>
+                <td x-h-table-cell>
+                  <span id="owner-widest" x-h-tooltip-trigger.truncated class="block truncate" tabindex="0">Maria Kowalczyk-Lindqvist</span>
+                  <div x-h-tooltip>Maria Kowalczyk-Lindqvist</div>
+                </td>
+                <td x-h-table-cell>
+                  <span id="note-long" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">
+                    Figures for the northern region were revised after the second audit, so the totals on pages four to nine differ from the draft shared in October. The appendix lists every changed line with its old and new value, and the
+                    summary on page two now includes the late invoices from the Lisbon and Porto offices that were booked in the following month.
+                  </span>
+                  <div x-h-tooltip>
+                    Figures for the northern region were revised after the second audit, so the totals on pages four to nine differ from the draft shared in October. The appendix lists every changed line with its old and new value, and the
+                    summary on page two now includes the late invoices from the Lisbon and Porto offices that were booked in the following month.
+                  </div>
+                </td>
+              </tr>
+              <tr x-h-table-row>
+                <td x-h-table-cell>
+                  <span id="name-short" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Budget.xlsx</span>
+                  <div x-h-tooltip>Budget.xlsx</div>
+                </td>
+                <td x-h-table-cell>
+                  <span id="owner-short" x-h-tooltip-trigger.truncated class="block truncate" tabindex="0">Ana Lee</span>
+                  <div x-h-tooltip>Ana Lee</div>
+                </td>
+                <td x-h-table-cell>
+                  <span id="note-short" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Draft</span>
+                  <div x-h-tooltip>Draft</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <span id="padded-fit" x-h-tooltip-trigger.truncated class="inline-block truncate" style="padding: 0.375rem 0.625rem; border: 1px solid" tabindex="0">Fits its padded box</span>
+        <div x-h-tooltip>Fits its padded box</div>
+      </div>
+
+      <div style="width: 8rem">
+        <button id="button-narrow" x-h-button x-h-tooltip-trigger.truncated class="w-full">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /></svg>
+          <span class="truncate">Project roadmap for next year</span>
+        </button>
+        <div x-h-tooltip>Project roadmap for next year</div>
+      </div>
+
+      <div>
+        <button id="button-wide" x-h-button x-h-tooltip-trigger.truncated>
+          <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /></svg>
+          <span class="truncate">Project roadmap for next year</span>
+        </button>
+        <div x-h-tooltip>Project roadmap for next year</div>
+      </div>
+
+      <div>
+        <span id="subpixel" x-h-tooltip-trigger.truncated class="block truncate" tabindex="0">Mixed width text with iii and WWW</span>
+        <div x-h-tooltip>Mixed width text with iii and WWW</div>
+      </div>
+
+      <button id="after" x-h-button>After</button>
+    </div>
+  </body>
+</html>

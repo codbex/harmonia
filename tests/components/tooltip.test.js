@@ -73,6 +73,67 @@ describe('h-tooltip-trigger', () => {
   });
 });
 
+describe('h-tooltip-trigger.truncated', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // The trigger is 100px wide with 8px padding and a 1px border on each side,
+  // so its text has an 82px content box. textWidth is the width of its text.
+  function mountTrigger(textWidth, modifiers = ['truncated']) {
+    const el = document.createElement('span');
+    el.style.padding = '0 8px';
+    el.style.border = '1px solid';
+    document.body.appendChild(el);
+    el.getBoundingClientRect = () => ({ width: 100 });
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue({ width: textWidth });
+    mountDirective(tooltipPlugin, 'h-tooltip-trigger', el, { modifiers });
+    return el;
+  }
+
+  it('sets no aria-describedby', () => {
+    const el = mountTrigger(200);
+    expect(el.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('keeps an aria-describedby the author set', () => {
+    const el = document.createElement('span');
+    el.setAttribute('aria-describedby', 'own-description');
+    mountDirective(tooltipPlugin, 'h-tooltip-trigger', el, { modifiers: ['truncated'] });
+    expect(el.getAttribute('aria-describedby')).toBe('own-description');
+  });
+
+  it('stays hidden on hover and focus while the text fits exactly', () => {
+    const el = mountTrigger(82);
+    el.dispatchEvent(new Event('pointerenter'));
+    expect(el._h_tooltip.shown).toBe(false);
+    el.dispatchEvent(new Event('focus'));
+    expect(el._h_tooltip.shown).toBe(false);
+  });
+
+  it('shows on hover and on focus while the text is cut off by less than a pixel', () => {
+    const el = mountTrigger(82.5);
+    el.dispatchEvent(new Event('pointerenter'));
+    expect(el._h_tooltip.shown).toBe(true);
+    el.dispatchEvent(new Event('pointerleave'));
+    expect(el._h_tooltip.shown).toBe(false);
+    el.dispatchEvent(new Event('focus'));
+    expect(el._h_tooltip.shown).toBe(true);
+  });
+
+  it('counts text that reaches into the padding as cut off', () => {
+    const el = mountTrigger(90);
+    el.dispatchEvent(new Event('pointerenter'));
+    expect(el._h_tooltip.shown).toBe(true);
+  });
+
+  it('shows without the modifier whatever the text measures', () => {
+    const el = mountTrigger(10, []);
+    el.dispatchEvent(new Event('pointerenter'));
+    expect(el._h_tooltip.shown).toBe(true);
+  });
+});
+
 describe('h-tooltip', () => {
   function createTooltipSetup() {
     const container = document.createElement('div');

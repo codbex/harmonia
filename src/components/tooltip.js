@@ -2,7 +2,8 @@ import { arrow, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
-  Alpine.directive('h-tooltip-trigger', (el, _, { Alpine, cleanup }) => {
+  Alpine.directive('h-tooltip-trigger', (el, { modifiers }, { Alpine, cleanup }) => {
+    const truncated = modifiers.includes('truncated');
     el._h_tooltip = Alpine.reactive({
       id: undefined,
       controls: `htp${uuidv4()}`,
@@ -15,7 +16,16 @@ export default function (Alpine) {
       el._h_tooltip.id = `htt${uuidv4()}`;
       el.setAttribute('id', el._h_tooltip.id);
     }
-    if (!el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', el._h_tooltip.controls);
+    // A truncated trigger's tooltip repeats the trigger's text, which screen readers already read in full, so linking it would read it twice.
+    if (!truncated && !el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', el._h_tooltip.controls);
+
+    function isTruncated() {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const style = getComputedStyle(el);
+      const contentWidth = el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+      return range.getBoundingClientRect().width > contentWidth;
+    }
 
     function setVisibility(shown = false) {
       el._h_tooltip.shown = shown;
@@ -35,7 +45,8 @@ export default function (Alpine) {
     };
 
     const handler = (event) => {
-      setVisibility(event.type === 'pointerenter' || event.type === 'focus');
+      const show = event.type === 'pointerenter' || event.type === 'focus';
+      setVisibility(show && (!truncated || isTruncated()));
     };
 
     el.addEventListener('pointerenter', handler);
