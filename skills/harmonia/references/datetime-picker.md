@@ -78,10 +78,10 @@ There is no need to use `$watch` to react to user selection - listen for `change
 
 You can pass a configuration object to the popup as an expression or as a value. It accepts every Date Picker calendar key (`locale`, `firstDay`, `min`, `max`, `options`, `delimiter`, `order`) plus the time keys below.
 
-| Key      | Description                                                                                                                                                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `午前` and `午後` in `ja-JP`, and the input puts them before or after the time as the locale does. |
-| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset.                                                                                                                                                                             |
+| Key      | Description                                                                                                                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `午前` and `午後` in `ja-JP`, and the input and the time editor put them before or after the time as the locale does. |
+| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset.                                                                                                                                                                                                |
 
 ### Validation timing
 

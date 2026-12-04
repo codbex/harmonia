@@ -30,12 +30,19 @@ test('the day periods take the words and the place the locale gives them', async
   await expect(input(page, 'bg12')).toHaveValue(`01:33 ${bg[1]}`);
   await expect(input(page, 'ko')).toHaveAttribute('placeholder', '-- --:--');
   await expect(input(page, 'bg12')).toHaveAttribute('placeholder', '--:-- --');
-  for (const [id, words] of [
-    ['ko', ['오전', '오후']],
-    ['bg12', bg],
+  for (const [id, words, columns] of [
+    ['ko', ['오전', '오후'], ['period', 'hours', 'minutes']],
+    ['bg12', bg, ['hours', 'minutes', 'period']],
   ]) {
     await input(page, id).click();
-    await expect(popup(page, id).locator('[role=option]:focus')).toHaveCount(1);
+    // The popup opens on its first column shown.
+    await expect(popup(page, id).locator(`[data-type=${columns[0]}] [role=option]:focus`)).toHaveCount(1);
+    // The day period column stands on the side the locale writes the day period.
+    expect(
+      await popup(page, id)
+        .locator('ul:visible')
+        .evaluateAll((lists) => lists.map((list) => list.getAttribute('data-type')))
+    ).toEqual(columns);
     await expect(popup(page, id).locator('[data-type=period] [role=option]')).toHaveText(words);
     await expect(popup(page, id).locator('[data-type=period] [aria-selected=true]')).toHaveText(words[1]);
     await settle(page);
@@ -51,6 +58,13 @@ test('the day periods take the words and the place the locale gives them', async
         });
       });
     expect(overflow).toEqual([0, 0]);
+    // Tab takes the columns in the order shown, then the buttons, and loops back to the first column.
+    const stops = [];
+    for (let i = 0; i <= columns.length + 1; i++) {
+      await page.keyboard.press('Tab');
+      stops.push(await page.evaluate(() => document.activeElement.parentElement.getAttribute('data-type') ?? document.activeElement.getAttribute('data-action')));
+    }
+    expect(stops).toEqual([...columns.slice(1), 'time', 'close', columns[0]]);
     await page.keyboard.press('Escape');
     await expect(popup(page, id)).toBeHidden();
   }
@@ -60,6 +74,7 @@ test('the popup lists day periods only for a 12-hour locale', async ({ page }) =
   for (const [id, shown] of [
     ['us', true],
     ['bg', false],
+    ['ko', true],
   ]) {
     await input(page, id).click();
     await expect(popup(page, id)).toBeVisible();
@@ -69,6 +84,11 @@ test('the popup lists day periods only for a 12-hour locale', async ({ page }) =
     const periods = popup(page, id).locator('[data-type=period]');
     if (shown) await expect(periods).toBeVisible();
     else await expect(periods).toBeHidden();
+    // Columns are divided by a border, and the last one shown leaves the edge to the popup's own.
+    const borders = await popup(page, id)
+      .locator('ul:visible')
+      .evaluateAll((lists) => lists.map((list) => getComputedStyle(list).borderRightWidth));
+    expect(borders).toEqual([...borders.slice(0, -1).map(() => '1px'), '0px']);
     await page.keyboard.press('Escape');
     await expect(popup(page, id)).toBeHidden();
   }

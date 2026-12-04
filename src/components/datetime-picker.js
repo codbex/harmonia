@@ -260,6 +260,11 @@ export default function (Alpine) {
       orderedSegments = [];
       for (const key of Object.keys(segmentEls)) delete segmentEls[key];
 
+      if (is12Hour) {
+        segmentEls.period = makePeriodSegment(el.getAttribute('data-label-meridiem') || 'AM/PM');
+        // The day period goes on the side the locale writes it, as in the input.
+        if (periods.first) segGroup.append(segmentEls.period, makeSeparator(' '));
+      }
       segmentEls.hour = makeNumberSegment('hour', el.getAttribute('data-label-hours') || 'Hour');
       segGroup.appendChild(segmentEls.hour);
       segGroup.appendChild(makeSeparator(':'));
@@ -270,12 +275,9 @@ export default function (Alpine) {
         segmentEls.second = makeNumberSegment('second', el.getAttribute('data-label-seconds') || 'Second');
         segGroup.appendChild(segmentEls.second);
       }
-      if (is12Hour) {
-        segGroup.appendChild(makeSeparator(' '));
-        segmentEls.period = makePeriodSegment(el.getAttribute('data-label-meridiem') || 'AM/PM');
-        segGroup.appendChild(segmentEls.period);
-      }
-      orderedSegments = [segmentEls.hour, segmentEls.minute, segmentEls.second, segmentEls.period].filter(Boolean);
+      if (is12Hour && !periods.first) segGroup.append(makeSeparator(' '), segmentEls.period);
+      // In the order shown, so Left and Right follow the screen.
+      orderedSegments = [...segGroup.children].filter((child) => child.hasAttribute('data-part'));
       renderSegments();
     }
 

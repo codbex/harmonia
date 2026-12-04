@@ -399,6 +399,22 @@ describe('h-datetime-picker-popup', () => {
     expect(input.value.endsWith(' 午後 02:30')).toBe(true);
   });
 
+  it('places the day period segment on the side the locale writes it', () => {
+    const order = (popup) => [...popup.querySelectorAll('[data-part]')].map((segment) => segment.getAttribute('data-part'));
+    expect(order(createPopup({ config: { locale: 'en-US', is12Hour: true } }).popupEl)).toEqual(['hour', 'minute', 'period']);
+    expect(order(createPopup({ config: { locale: 'bg-BG', is12Hour: true, seconds: true } }).popupEl)).toEqual(['hour', 'minute', 'second', 'period']);
+    expect(order(createPopup({ config: { locale: 'ja-JP', is12Hour: true } }).popupEl)).toEqual(['period', 'hour', 'minute']);
+  });
+
+  it('moves between a day period segment written first and the hour with Left and Right', () => {
+    const { seg, key } = createPopup({ config: { locale: 'ja-JP', is12Hour: true } });
+    seg('period').focus();
+    key(seg('period'), 'ArrowRight');
+    expect(document.activeElement).toBe(seg('hour'));
+    key(seg('hour'), 'ArrowLeft');
+    expect(document.activeElement).toBe(seg('period'));
+  });
+
   it('does not close the popover when a day is selected', () => {
     const { wrapper, dayCell } = createPopup({ model: '' });
     wrapper._h_datetimepicker.state.expanded = true;

@@ -11,11 +11,11 @@ Use the Time Picker when users need to input or select a time value, such as set
 The user can use the following keyboard shortcuts in order to navigate through the time picker:
 
 - `Up` / `Down` - Moves focus to the next/previous column item.
-- `Tab` - Moves focus to the next column (hour -> minute -> second -> day period), then to the "Now" and "OK" buttons, looping back to the first column.
+- `Tab` - Moves focus to the next column in the order shown, then to the "Now" and "OK" buttons, looping back to the first column.
 - `Shift` + `Tab` - Moves focus to the previous column or button, looping from the first column to the last button. Focus stays inside the open popover.
 - `Right` - Moves focus to the next column. Focuses the first item or the last focused/selected one.
 - `Left` - Moves focus to the previous column. Focuses the first item or the last focused/selected one.
-- `Enter` - Shows and moves focus the time picker popover. If already shown, selects the focused item from the first column.
+- `Enter` - Shows the time picker popover and moves focus into its first column, either to the first or selected item. If already shown, it selects the focused item.
 - `Space` - Selects the focused item.
 - `PageUp` / `Home` - Selects the first item in the column.
 - `PageDown` / `End` - Selects the last item in the column.
@@ -97,11 +97,11 @@ Example:
 </script>
 ```
 
-| Key      | Values  | Description                                                                                                                                                                                                                                                                                                                                                   |
-| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale   | string  | The locale of the time picker as a BCP 47 language tag. Its clock sets whether the picker shows 12 or 24 hours when `is12Hour` is not set. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                     |
-| seconds  | boolean | Include seconds in the picker.                                                                                                                                                                                                                                                                                                                                |
-| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `오전` and `오후` in `ko-KR`, and the input puts them before or after the time as the locale does. The model value remains in 24-hour format. |
+| Key      | Values  | Description                                                                                                                                                                                                                                                                                                                                                                |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale   | string  | The locale of the time picker as a BCP 47 language tag. Its clock sets whether the picker shows 12 or 24 hours when `is12Hour` is not set. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                                  |
+| seconds  | boolean | Include seconds in the picker.                                                                                                                                                                                                                                                                                                                                             |
+| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `오전` and `오후` in `ko-KR`, and the input and the popup put them before or after the time as the locale does. The model value remains in 24-hour format. |
 
 ### Validation timing
 

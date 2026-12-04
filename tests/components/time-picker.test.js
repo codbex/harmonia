@@ -747,4 +747,48 @@ describe('day periods', () => {
     expect(store.value).toBe('02:30');
     expect(input.value).toBe('午前 02:30');
   });
+
+  const columns = (popup) => [...popup.querySelector('[role="group"]').children].map((list) => list.getAttribute('data-type'));
+  const column = (popup, type) => popup.querySelector(`[data-type="${type}"]`);
+  const press = (target, key) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+  it('lists the day period column on the side the locale writes it', () => {
+    expect(columns(mountPicker({ locale: 'bg-BG', is12Hour: true }, '14:30').popup)).toEqual(['hours', 'minutes', 'seconds', 'period']);
+    expect(columns(mountPicker({ locale: 'ja-JP', is12Hour: true }, '14:30').popup)).toEqual(['period', 'hours', 'minutes', 'seconds']);
+  });
+
+  it('hides a column it does not show with the hidden attribute', () => {
+    const { root, popup } = mountPicker({ locale: 'bg-BG', is12Hour: true }, '14:30');
+    expect(column(popup, 'seconds').hidden).toBe(true);
+    expect(column(popup, 'period').hidden).toBe(false);
+    // A later switch of the clock and the seconds is drawn the same way.
+    root._h_timepicker.is12Hour = false;
+    root._h_timepicker.seconds = true;
+    root._h_time.refresh();
+    expect(column(popup, 'period').hidden).toBe(true);
+    expect(column(popup, 'seconds').hidden).toBe(false);
+    root._h_timepicker.seconds = false;
+    root._h_time.refresh();
+    expect(column(popup, 'seconds').hidden).toBe(true);
+  });
+
+  it('moves between the columns shown with Left and Right, past a hidden seconds column', () => {
+    const { popup } = mountPicker({ locale: 'bg-BG', is12Hour: true }, '14:30');
+    const minute = column(popup, 'minutes').querySelector('[aria-selected="true"]');
+    minute.focus();
+    press(minute, 'ArrowRight');
+    expect(document.activeElement).toBe(column(popup, 'period').querySelector('[aria-selected="true"]'));
+    press(document.activeElement, 'ArrowLeft');
+    expect(document.activeElement).toBe(minute);
+  });
+
+  it('moves from the hours to a day period column written first with Left', () => {
+    const { popup } = mountPicker({ locale: 'ja-JP', is12Hour: true }, '14:30');
+    const hour = column(popup, 'hours').querySelector('[aria-selected="true"]');
+    hour.focus();
+    press(hour, 'ArrowLeft');
+    expect(document.activeElement.textContent).toBe('午後');
+    press(document.activeElement, 'ArrowRight');
+    expect(document.activeElement).toBe(hour);
+  });
 });
