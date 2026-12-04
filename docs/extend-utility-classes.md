@@ -6,7 +6,7 @@ outline: deep
 
 Harmonia ships a **curated subset** of Tailwind utility classes, not all of Tailwind. That keeps `harmonia.css` small, but sooner or later a project needs a class that is not in it (like `md:size-6`, `h-80` or `gap-20`). Adding classes to Harmonia only makes sense for classes everyone needs, and running a full Tailwind build in your project would duplicate everything Harmonia already ships like the base styles, the theme variables and the whole utility subset.
 
-Harmonia solves this with `harmonia-extend.css`, a Tailwind entry that knows exactly what `harmonia.css` provides. Compile it and you get a small **supplementary stylesheet holding only the classes you are missing** - nothing is generated twice.
+Harmonia solves this with `harmonia-extend.css`, a Tailwind entry that knows exactly what `harmonia.css` provides. With it you can use **any class Tailwind CSS can generate**, any utility, at any value, with any variant. That covers a breakpoint on a class Harmonia ships without one (`md:border-r`, `lg:pl-8`), a value outside Harmonia's scale (`h-80`, `h-[37rem]`), a state or media variant (`odd:bg-muted`, `print:hidden`) and utilities Harmonia does not ship at all (`break-all`). Compile it and you get a small **supplementary stylesheet holding only the classes you are missing** - nothing is generated twice.
 
 You need [Tailwind CSS](https://tailwindcss.com/) v4 and its CLI in your project:
 
@@ -105,7 +105,7 @@ You will still see a small `@layer theme` block in the output, like the `--spaci
 ## Limitations
 
 - **Do not `@apply` a class Harmonia ships.** Because those classes are excluded on purpose, `@apply p-4` in your stylesheet fails the build with `Cannot apply utility class`. Use the class in your markup, or `@apply` a class Harmonia does not ship.
-- **Harmonia's own utilities are not extendable this way.** `hbox`, `vbox`, `focus-ring`, `opacity-disabled` and `svg-defaults` are defined in `harmonia.css`, so the entry cannot generate new variants of them. The responsive forms that are commonly needed, such as `md:hbox`, already ship.
+- **Classes only Harmonia defines are not extendable this way.** `hbox`, `vbox`, `tile-*`, `fade-*`, `focus-ring` and the other Harmonia-only classes are not part of Tailwind, so the entry cannot generate new variants of them. The responsive forms that are commonly needed, such as `md:hbox`, already ship.
 - **The documented utility classes are not the whole exclusion list.** Harmonia's components use around 1500 more classes than the [utility classes](/utility-classes) pages document, and those ship in `harmonia.css` too. They are all excluded, so you never get a class twice - which also means a class missing from the generated stylesheet is one Harmonia already provides.
 
 ## Editor warnings

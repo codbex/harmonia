@@ -1,6 +1,6 @@
 # Utility classes
 
-Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name. A project with its own Tailwind CSS v4 build can compile the missing classes with `harmonia-extend.css` instead (see [Extend Utility Classes](extend-utility-classes.md)).
+Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name. A project with its own Tailwind CSS v4 build can compile any other Tailwind class, a breakpoint or state variant of a listed class included, with `harmonia-extend.css` instead (see [Extend Utility Classes](extend-utility-classes.md)).
 
 This list is generated from `src/styles/harmonia.css` (the Tailwind safelist), so it is exhaustive and authoritative.
 
@@ -51,7 +51,7 @@ font-bold font-extrabold font-light font-medium font-mono font-normal font-sans 
 
 ### Responsive prefixes
 
-A breakpoint prefix works ONLY on the classes listed under it - prefixing any other class does nothing. Write it before the class (for example `md:grid-cols-3`, `lg:w-1/2`, `max-md:rounded-none`). Responsive variants are available for exactly these classes and no others.
+A breakpoint prefix works ONLY on the classes listed under it - prefixing any other class does nothing. Write it before the class (for example `md:grid-cols-3`, `lg:w-1/2`, `max-md:rounded-none`). Responsive variants are available for exactly these classes and no others. To put a breakpoint on any other class, compile it with `harmonia-extend.css` (see [Extend Utility Classes](extend-utility-classes.md)), when the project runs its own Tailwind CSS v4 build.
 
 `sm:` `md:` `lg:` `xl:` apply at that breakpoint and up (min-width):
 

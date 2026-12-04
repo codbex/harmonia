@@ -72,7 +72,7 @@ const GUIDES = [
   { slug: 'dark-mode', summary: 'The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page.' },
   { slug: 'custom-themes', summary: 'Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).' },
   { slug: 'testing', summary: 'Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets.' },
-  { slug: 'extend-utility-classes', summary: 'Compiling Tailwind classes Harmonia does not ship with `harmonia-extend.css` in your own Tailwind CSS v4 build.' },
+  { slug: 'extend-utility-classes', summary: 'Compiling any Tailwind class Harmonia does not ship, breakpoint and state variants of shipped classes included, with `harmonia-extend.css` in your own Tailwind CSS v4 build.' },
 ];
 
 // docs/utility-classes/*.md explain what each class does, Harmonia-only ones
@@ -583,7 +583,7 @@ function renderSkill(index, pkg) {
     '- **`data-slot` is public API.** Every component sets `data-slot` on its element and on the key elements it creates, and each reference lists the values under "Data Slots". Select Harmonia elements in tests, scripts and CSS with `[data-slot="..."]`, never by Tailwind class, tag name or DOM position, and never set or change `data-slot` on a Harmonia element yourself. See the [Testing](references/testing.md) guide.'
   );
   out.push(
-    '- **Utility classes are a curated subset, NOT all of Tailwind.** Only the classes compiled into `harmonia.css` exist. An arbitrary Tailwind class that is not shipped (for example `h-80`, `gap-20`, `bg-red-450`) silently does nothing. Before using any utility class, confirm it is in the [Utility classes](references/utility-classes.md) reference, which also links a page per class family explaining what the classes do, Harmonia-only ones such as `hbox`, `vbox`, `tile-*` and `fade-*` included. For a value with no matching class, use an inline `style`, or, when the project runs its own Tailwind CSS v4 build, compile the missing classes with `harmonia-extend.css` (see [Extend Utility Classes](references/extend-utility-classes.md)).'
+    '- **Utility classes are a curated subset, NOT all of Tailwind.** Only the classes compiled into `harmonia.css` exist. An arbitrary Tailwind class that is not shipped (for example `h-80`, `gap-20`, `bg-red-450`) silently does nothing. Before using any utility class, confirm it is in the [Utility classes](references/utility-classes.md) reference, which also links a page per class family explaining what the classes do, Harmonia-only ones such as `hbox`, `vbox`, `tile-*` and `fade-*` included. For a value with no matching class, use an inline `style`, or, when the project runs its own Tailwind CSS v4 build, compile any other Tailwind class with `harmonia-extend.css`, a breakpoint or state variant of a shipped class included (for example `md:border-r` or `lg:pl-8`). See [Extend Utility Classes](references/extend-utility-classes.md).'
   );
   out.push('- **Form controls use `x-model`.** Inputs, selects, checkboxes, radios, ranges, switches, and the date/time pickers bind their value with Alpine `x-model`.');
   out.push('- **Light and dark modes** are handled automatically. To switch or scope the color scheme, see the [Dark Mode](references/dark-mode.md) guide and the [Theme](references/theme.md) utility.');
@@ -873,7 +873,7 @@ function renderUtilityClasses(cssText, pages = []) {
   out.push('# Utility classes');
   out.push('');
   out.push(
-    'Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name. A project with its own Tailwind CSS v4 build can compile the missing classes with `harmonia-extend.css` instead (see [Extend Utility Classes](extend-utility-classes.md)).'
+    'Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name. A project with its own Tailwind CSS v4 build can compile any other Tailwind class, a breakpoint or state variant of a listed class included, with `harmonia-extend.css` instead (see [Extend Utility Classes](extend-utility-classes.md)).'
   );
   out.push('');
   out.push('This list is generated from `src/styles/harmonia.css` (the Tailwind safelist), so it is exhaustive and authoritative.');
@@ -901,7 +901,7 @@ function renderUtilityClasses(cssText, pages = []) {
   out.push('### Responsive prefixes');
   out.push('');
   out.push(
-    'A breakpoint prefix works ONLY on the classes listed under it - prefixing any other class does nothing. Write it before the class (for example `md:grid-cols-3`, `lg:w-1/2`, `max-md:rounded-none`). Responsive variants are available for exactly these classes and no others.'
+    'A breakpoint prefix works ONLY on the classes listed under it - prefixing any other class does nothing. Write it before the class (for example `md:grid-cols-3`, `lg:w-1/2`, `max-md:rounded-none`). Responsive variants are available for exactly these classes and no others. To put a breakpoint on any other class, compile it with `harmonia-extend.css` (see [Extend Utility Classes](extend-utility-classes.md)), when the project runs its own Tailwind CSS v4 build.'
   );
   out.push('');
   // Min-width families (sm:/md:/...) before max-width families (max-sm:/...).
