@@ -18,6 +18,18 @@ describe('h-pagination', () => {
     expect(el.getAttribute('aria-label')).toBe('pagination');
     expect(el.getAttribute('data-slot')).toBe('pagination');
   });
+
+  it('keeps an author aria-label or aria-labelledby', () => {
+    const named = document.createElement('nav');
+    named.setAttribute('aria-label', 'Странициране');
+    mountDirective(paginationPlugin, 'h-pagination', named);
+    expect(named.getAttribute('aria-label')).toBe('Странициране');
+
+    const labelled = document.createElement('nav');
+    labelled.setAttribute('aria-labelledby', 'results-heading');
+    mountDirective(paginationPlugin, 'h-pagination', labelled);
+    expect(labelled.hasAttribute('aria-label')).toBe(false);
+  });
 });
 
 describe('h-pagination-content', () => {

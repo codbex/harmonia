@@ -261,7 +261,7 @@ function renderBar(root, cfg, ctx) {
 
   const values = series.flatMap((s) => s.data);
   if (!series.length || !values.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -431,7 +431,7 @@ function renderLine(root, cfg, ctx, scatter = false, area = false) {
 
   const values = series.flatMap((s) => s.data);
   if (!series.length || !values.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -515,7 +515,7 @@ function renderPie(root, cfg, ctx, doughnut = false) {
 
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   if (!slices.length || total <= 0) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -609,7 +609,7 @@ function renderPolarArea(root, cfg, ctx) {
   const out = make('div', ['flex', 'flex-col', 'flex-1', 'min-h-0']);
 
   if (!slices.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -688,7 +688,7 @@ function renderRadar(root, cfg, ctx) {
 
   const values = series.flatMap((s) => s.data);
   if (!series.length || !values.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 

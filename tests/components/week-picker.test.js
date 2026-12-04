@@ -448,6 +448,20 @@ describe('h-week-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('reports a week it refuses with data-invalid-label, from the model and from the input', () => {
+    const { popup, input, getHandler } = createPopupSetup();
+    popup.setAttribute('data-invalid-label', 'Невалидна седмица.');
+    withModel(popup);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W99') });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалидна седмица.');
+
+    input.value = 'garbage';
+    getHandler()({ isTrusted: true });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалидна седмица.');
+    consoleSpy.mockRestore();
+  });
+
   it('parses typed values in both the model and the display format', () => {
     const { popup, input, getHandler } = createPopupSetup();
     withModel(popup);

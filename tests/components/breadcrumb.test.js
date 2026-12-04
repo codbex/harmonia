@@ -68,6 +68,18 @@ describe('h-breadcrumb', () => {
     expect(el.getAttribute('data-slot')).toBe('breadcrumb');
   });
 
+  it('keeps an author aria-label or aria-labelledby', () => {
+    const named = document.createElement('nav');
+    named.setAttribute('aria-label', 'Навигационна пътека');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', named);
+    expect(named.getAttribute('aria-label')).toBe('Навигационна пътека');
+
+    const labelled = document.createElement('nav');
+    labelled.setAttribute('aria-labelledby', 'location-heading');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', labelled);
+    expect(labelled.hasAttribute('aria-label')).toBe(false);
+  });
+
   it('applies flex-wrap by default', () => {
     const el = document.createElement('nav');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);

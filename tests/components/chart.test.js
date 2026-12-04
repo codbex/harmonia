@@ -116,8 +116,14 @@ describe('chart directives', () => {
     it('shows "No data" for empty series', () => {
       mount('h-chart-bar', { series: [] }, el);
       expect(slot(el, 'chart-empty').length).toBe(1);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('No data');
       expect(slot(el, 'chart-bar').length).toBe(0);
       expect(slot(el, 'chart-svg').length).toBe(0);
+    });
+
+    it('shows the emptyLabel for empty series', () => {
+      mount('h-chart-bar', { series: [], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
     });
   });
 
@@ -209,6 +215,11 @@ describe('chart directives', () => {
       { label: 'A', value: 30 },
       { label: 'B', value: 70 },
     ];
+
+    it('shows the emptyLabel when there are no slices', () => {
+      mount('h-chart-pie', { slices: [], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
+    });
 
     it('renders one wedge path per slice with the palette color', () => {
       mount('h-chart-pie', { slices }, el);

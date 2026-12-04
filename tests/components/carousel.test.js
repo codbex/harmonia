@@ -87,6 +87,11 @@ describe('h-carousel', () => {
     expect(b.hasAttribute('aria-label')).toBe(false);
   });
 
+  it('keeps an author aria-roledescription', () => {
+    const { root } = makeRoot({ 'aria-roledescription': 'въртележка' });
+    expect(root.getAttribute('aria-roledescription')).toBe('въртележка');
+  });
+
   it('creates reactive state with active and count plus navigation helpers', () => {
     const { root } = makeRoot({ 'data-start': '1' });
     expect(root._h_carousel.active).toBe(1);
@@ -197,6 +202,15 @@ describe('h-carousel-item', () => {
     expect(first.getAttribute('aria-hidden')).toBe('false');
     expect(second.getAttribute('aria-hidden')).toBe('true');
     expect(first.getAttribute('aria-label')).toBe('1 of 2');
+  });
+
+  it('keeps an aria-roledescription written on the slide', () => {
+    const { root } = makeRoot();
+    const item = document.createElement('div');
+    item.setAttribute('aria-roledescription', 'кадър');
+    root.appendChild(item);
+    mountDirective(carouselPlugin, 'h-carousel-item', item, { original: 'x-h-carousel-item' });
+    expect(item.getAttribute('aria-roledescription')).toBe('кадър');
   });
 
   it('builds the slide label from data-item-label on the carousel', () => {

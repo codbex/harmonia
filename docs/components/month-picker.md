@@ -42,11 +42,12 @@ x-h-month-picker-popup
 
 #### x-h-month-picker-popup
 
-| Attribute           | Values                                                                                                                                                                        | Required | Description                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
-| data-align          | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the picker trigger.                    |
-| data-aria-prev-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button. |
-| data-aria-next-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.     |
+| Attribute           | Values                                                                                                                                                                        | Required | Description                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-align          | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the picker trigger.                                                                                             |
+| data-aria-prev-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button.                                                                          |
+| data-aria-next-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.                                                                              |
+| data-invalid-label  | string                                                                                                                                                                        | false    | Validation message of the input when the typed text or the bound value is not a valid month. Defaults to `Input value is not a valid month.` |
 
 ### Modifiers
 
@@ -160,7 +161,7 @@ In a locale that writes the year before the month, such as Japanese, Chinese or 
 
 ### With translated labels
 
-Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language.
+Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language, and `data-invalid-label`, the message of a month the input refuses.
 
 <LiveExample data-exclude="generator">
 
@@ -168,7 +169,7 @@ Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along 
 <div x-h-month-picker x-data="{ month: '2026-07' }">
   <input type="text" id="month-input-labels" />
   <button x-h-month-picker-trigger aria-label="Изберете месец"></button>
-  <div x-h-month-picker-popup="{ locale: 'bg-BG' }" x-model="month" data-aria-prev-year="предишна година" data-aria-next-year="следваща година"></div>
+  <div x-h-month-picker-popup="{ locale: 'bg-BG' }" x-model="month" data-aria-prev-year="предишна година" data-aria-next-year="следваща година" data-invalid-label="Невалиден месец."></div>
 </div>
 ```
 

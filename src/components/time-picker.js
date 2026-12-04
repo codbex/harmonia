@@ -3,7 +3,7 @@ import { findAncestorState } from '../common/ancestor';
 import { focusTrap } from '../common/focus-trap';
 import { releasePickerTrap } from '../common/picker-popover';
 import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, userInvalidInputClasses } from '../common/shared-classes';
-import { dayPeriodLabels, formatTimeDisplay, getSelectedTime, localeUses12Hour, partsToValue24 } from '../common/time';
+import { dayPeriods, formatTimeDisplay, getSelectedTime, localeUses12Hour, partsToValue24 } from '../common/time';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import { resolveLocale } from '../utils/language';
@@ -32,6 +32,7 @@ export default function (Alpine) {
       expanded: false,
       is12Hour: localeUses12Hour(locale),
       locale,
+      periods: dayPeriods(locale),
       seconds: undefined,
       focusInput: undefined,
       close(focus = false) {
@@ -131,6 +132,7 @@ export default function (Alpine) {
           if (config) {
             const locale = resolveLocale(config['locale']);
             el._h_timepicker.locale = locale;
+            el._h_timepicker.periods = dayPeriods(locale);
             el._h_timepicker.seconds = config['seconds'];
             // An explicit `is12Hour` decides, otherwise the locale's own clock does.
             el._h_timepicker.is12Hour = typeof config['is12Hour'] === 'boolean' ? config['is12Hour'] : localeUses12Hour(locale);
@@ -185,7 +187,7 @@ export default function (Alpine) {
       });
     };
     const updateDisplay = (value24h) => {
-      el.value = formatTimeDisplay(value24h, { is12Hour: timepicker._h_timepicker.is12Hour, seconds: timepicker._h_timepicker.seconds });
+      el.value = formatTimeDisplay(value24h, { is12Hour: timepicker._h_timepicker.is12Hour, seconds: timepicker._h_timepicker.seconds, periods: timepicker._h_timepicker.periods });
     };
     timepicker._h_time.setDisplay = updateDisplay;
 
@@ -265,11 +267,10 @@ export default function (Alpine) {
 
     const is12Hour = timepicker._h_timepicker.is12Hour;
     const hasSeconds = timepicker._h_timepicker.seconds;
-    let placeholder;
-    if (hasSeconds) {
-      placeholder = is12Hour ? '--:--:-- --' : '--:--:--';
-    } else {
-      placeholder = is12Hour ? '--:-- --' : '--:--';
+    let placeholder = hasSeconds ? '--:--:--' : '--:--';
+    if (is12Hour) {
+      // The day period goes on the side the locale writes it.
+      placeholder = timepicker._h_timepicker.periods.first ? `-- ${placeholder}` : `${placeholder} --`;
     }
     el.setAttribute('placeholder', placeholder);
 
@@ -354,7 +355,7 @@ export default function (Alpine) {
     const getCurrentTime = () => {
       let date = new Date();
       let hour = date.getHours();
-      timepicker._h_time.parts.period = hour >= 12 ? dayPeriodLabels.pm : dayPeriodLabels.am;
+      timepicker._h_time.parts.period = hour >= 12 ? 'pm' : 'am';
       if (timepicker._h_timepicker.is12Hour) {
         hour = date.getHours() % 12 || 12;
       }
@@ -496,7 +497,7 @@ export default function (Alpine) {
         } else if (event.target.parentElement.getAttribute('data-type') === 'seconds') {
           timepicker._h_time.parts.second = event.target.innerText;
         } else if (event.target.parentElement.getAttribute('data-type') === 'period') {
-          timepicker._h_time.parts.period = event.target.innerText;
+          timepicker._h_time.parts.period = event.target === am ? 'am' : 'pm';
         }
         render();
         updateModel();
@@ -571,7 +572,8 @@ export default function (Alpine) {
     }
 
     const periodList = document.createElement('ul');
-    periodList.classList.add('flex-1', 'overflow-y-auto', '[scrollbar-width:thin]');
+    // The day periods are the locale's words and can be wider than an hour, so their column is never narrower than they are.
+    periodList.classList.add('flex-1', 'min-w-max', 'overflow-y-auto', '[scrollbar-width:thin]');
     if (!timepicker._h_timepicker.is12Hour) {
       periodList.classList.add('hidden');
     }
@@ -586,7 +588,6 @@ export default function (Alpine) {
     am.setAttribute('role', 'option');
     am.setAttribute('tabindex', '-1');
     am.setAttribute('aria-selected', false);
-    am.innerText = dayPeriodLabels.am;
     periodList.appendChild(am);
 
     const pm = document.createElement('li');
@@ -594,7 +595,6 @@ export default function (Alpine) {
     pm.setAttribute('role', 'option');
     pm.setAttribute('tabindex', '-1');
     pm.setAttribute('aria-selected', false);
-    pm.innerText = dayPeriodLabels.pm;
     periodList.appendChild(pm);
 
     const footer = document.createElement('div');
@@ -715,14 +715,20 @@ export default function (Alpine) {
 
       if (timepicker._h_timepicker.is12Hour) {
         periodList.classList.remove('hidden');
-        for (let p = 0; p < periodList.children.length; p++) {
-          if (periodList.children[p].innerText === timepicker._h_time.parts.period) {
-            periodList.children[p].setAttribute('tabindex', '0');
-            periodList.children[p].setAttribute('aria-selected', true);
-            selectedPeriod = periodList.children[p];
+        // Written on every render, so a change of locale is followed.
+        am.textContent = timepicker._h_timepicker.periods.am;
+        pm.textContent = timepicker._h_timepicker.periods.pm;
+        for (const [option, period] of [
+          [am, 'am'],
+          [pm, 'pm'],
+        ]) {
+          if (period === timepicker._h_time.parts.period) {
+            option.setAttribute('tabindex', '0');
+            option.setAttribute('aria-selected', true);
+            selectedPeriod = option;
           } else {
-            periodList.children[p].setAttribute('tabindex', '-1');
-            periodList.children[p].setAttribute('aria-selected', false);
+            option.setAttribute('tabindex', '-1');
+            option.setAttribute('aria-selected', false);
           }
         }
         if (!selectedPeriod) {

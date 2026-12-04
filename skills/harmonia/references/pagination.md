@@ -23,6 +23,12 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Attributes
 
+#### x-h-pagination
+
+| Attribute  | Type   | Required | Description                                                                                     |
+| ---------- | ------ | -------- | ----------------------------------------------------------------------------------------------- |
+| aria-label | string | false    | Names the navigation landmark. Defaults to `pagination`. `aria-labelledby` can name it instead. |
+
 #### x-h-pagination-link
 
 | Attribute | Type    | Required | Description                                            |

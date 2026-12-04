@@ -106,6 +106,9 @@ export default function (Alpine) {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('data-slot', 'date-picker-calendar');
 
+    // The validation message of a value that is not a date, or not a date range in range mode.
+    const invalidMessage = () => el.getAttribute('data-invalid-label') || (widget.isRange() ? 'Input value is not a valid date range.' : 'Input value is not a valid date.');
+
     const widget = createCalendarWidget('x-h-date-picker-popup', el, {
       Alpine,
       onSelectionChanged: (triggerInput) => {
@@ -119,7 +122,7 @@ export default function (Alpine) {
       onEscape: () => {
         datepicker._h_datepicker.state.expanded = false;
       },
-      onInvalidModel: () => input.setCustomValidity('Input value is not a valid date.'),
+      onInvalidModel: () => input.setCustomValidity(invalidMessage()),
       onModelValid: () => {
         input.value = widget.formatSelectedDate() ?? '';
       },
@@ -139,7 +142,7 @@ export default function (Alpine) {
         const { start, end } = parsed;
         if (!start || isNaN(start) || (end && isNaN(end))) {
           console.error(`${original}: input value is not a valid date range - ${input.value}`);
-          input.setCustomValidity('Input value is not a valid date range.');
+          input.setCustomValidity(invalidMessage());
           return;
         }
         const current = widget.getSelected();
@@ -152,7 +155,7 @@ export default function (Alpine) {
       }
       if (isNaN(parsed)) {
         console.error(`${original}: input value is not a valid date - ${input.value}`);
-        input.setCustomValidity('Input value is not a valid date.');
+        input.setCustomValidity(invalidMessage());
         return;
       }
       if (!widget.getSelected() || !widget.isSameDay(widget.getSelected(), parsed)) {

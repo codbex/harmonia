@@ -2,7 +2,8 @@ import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, parseDateValue, toDateString } from '../common/calendar';
 import { eventInsidePicker, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
-import { dayPeriodLabels, formatTimeDisplay, getSelectedTime, getSystemTime, pad2, partsToValue24 } from '../common/time';
+import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, pad2, partsToValue24 } from '../common/time';
+import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
 
@@ -161,6 +162,8 @@ export default function (Alpine) {
     let is12Hour = false;
     let seconds = false;
     let secondsExplicit = false;
+    // The locale's words for the day periods, set with the config.
+    let periods;
     const parts = { hour: null, minute: null, second: null, period: null };
     // Per-segment digit buffer for native-style typed entry; reset when a segment
     // gains focus so each visit starts fresh.
@@ -278,12 +281,13 @@ export default function (Alpine) {
 
     function setSeg(seg, type) {
       if (!seg) return;
+      const emptyLabel = el.getAttribute('data-label-empty') || 'empty';
       if (type === 'period') {
-        writeSeg(seg, parts.period ?? '--');
+        writeSeg(seg, parts.period ? periods[parts.period] : '--');
         seg.setAttribute('aria-valuemin', '0');
         seg.setAttribute('aria-valuemax', '1');
-        seg.setAttribute('aria-valuenow', parts.period === dayPeriodLabels.pm ? '1' : '0');
-        seg.setAttribute('aria-valuetext', parts.period ?? 'empty');
+        seg.setAttribute('aria-valuenow', parts.period === 'pm' ? '1' : '0');
+        seg.setAttribute('aria-valuetext', parts.period ? periods[parts.period] : emptyLabel);
         return;
       }
       const [min, max] = type === 'hour' ? hourRange() : [0, 59];
@@ -296,7 +300,7 @@ export default function (Alpine) {
         seg.setAttribute('aria-valuetext', value);
       } else {
         seg.removeAttribute('aria-valuenow');
-        seg.setAttribute('aria-valuetext', 'empty');
+        seg.setAttribute('aria-valuetext', emptyLabel);
       }
     }
 
@@ -309,7 +313,7 @@ export default function (Alpine) {
 
     function stepValue(type, delta) {
       if (type === 'period') {
-        parts.period = parts.period === dayPeriodLabels.am ? dayPeriodLabels.pm : dayPeriodLabels.am;
+        parts.period = parts.period === 'am' ? 'pm' : 'am';
         return;
       }
       const [min, max] = type === 'hour' ? hourRange() : [0, 59];
@@ -327,7 +331,7 @@ export default function (Alpine) {
 
     function setExtreme(type, edge) {
       if (type === 'period') {
-        parts.period = edge === 'min' ? dayPeriodLabels.am : dayPeriodLabels.pm;
+        parts.period = edge === 'min' ? 'am' : 'pm';
         return;
       }
       const [min, max] = type === 'hour' ? hourRange() : [0, 59];
@@ -376,7 +380,7 @@ export default function (Alpine) {
 
     function mainDisplay(date, time24) {
       const dateStr = date ? widget.formatSelectedDate() : '';
-      const timeStr = time24 ? formatTimeDisplay(time24, { is12Hour, seconds }) : '';
+      const timeStr = time24 ? formatTimeDisplay(time24, { is12Hour, seconds, periods }) : '';
       if (dateStr && timeStr) return `${dateStr} ${timeStr}`;
       return dateStr || timeStr || '';
     }
@@ -446,7 +450,7 @@ export default function (Alpine) {
           const k = event.key.toLowerCase();
           if (k === 'a' || k === 'p') {
             event.preventDefault();
-            parts.period = k === 'a' ? dayPeriodLabels.am : dayPeriodLabels.pm;
+            parts.period = k === 'a' ? 'am' : 'pm';
           } else if (event.key === 'Backspace' || event.key === 'Delete') {
             event.preventDefault();
             clearSegment('period');
@@ -522,6 +526,7 @@ export default function (Alpine) {
       const cfg = config || {};
       widget.setConfig(cfg);
       is12Hour = !!cfg.is12Hour;
+      periods = dayPeriods(resolveLocale(cfg.locale));
       if (cfg.seconds !== undefined) {
         secondsExplicit = true;
         seconds = !!cfg.seconds;

@@ -38,15 +38,16 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-date-picker-popup
 
-| Attribute              | Values                                                                                                                                                                        | Required | Description                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| data-align             | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the calendar popup relative to the date picker trigger.                                     |
-| data-aria-prev-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button.                                |
-| data-aria-prev-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous month button.                               |
-| data-aria-next-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next month button.                                   |
-| data-aria-next-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.                                    |
-| data-aria-choose-month | string                                                                                                                                                                        | false    | Sets the text after the month name in the month button's `aria-label`. Defaults to `choose month`. |
-| data-aria-choose-year  | string                                                                                                                                                                        | false    | Sets the text after the year in the year button's `aria-label`. Defaults to `choose year`.         |
+| Attribute              | Values                                                                                                                                                                        | Required | Description                                                                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-align             | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the calendar popup relative to the date picker trigger.                                                                                                                                        |
+| data-aria-prev-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button.                                                                                                                                   |
+| data-aria-prev-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous month button.                                                                                                                                  |
+| data-aria-next-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next month button.                                                                                                                                      |
+| data-aria-next-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.                                                                                                                                       |
+| data-aria-choose-month | string                                                                                                                                                                        | false    | Sets the text after the month name in the month button's `aria-label`. Defaults to `choose month`.                                                                                                    |
+| data-aria-choose-year  | string                                                                                                                                                                        | false    | Sets the text after the year in the year button's `aria-label`. Defaults to `choose year`.                                                                                                            |
+| data-invalid-label     | string                                                                                                                                                                        | false    | Validation message of the input when the typed text or the bound value is not a valid date. Defaults to `Input value is not a valid date.`, or `Input value is not a valid date range.` with `range`. |
 
 ### Modifiers
 
@@ -223,7 +224,7 @@ In a locale that writes the year before the month, such as Japanese, Chinese or 
 
 ### With translated labels
 
-Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language.
+Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language, and `data-invalid-label`, the message of a date the input refuses.
 
 ```html
 <div
@@ -247,6 +248,7 @@ Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels alo
     data-aria-next-year="следваща година"
     data-aria-choose-month="изберете месец"
     data-aria-choose-year="изберете година"
+    data-invalid-label="Невалидна дата."
   ></div>
 </div>
 ```

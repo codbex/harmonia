@@ -25,6 +25,7 @@ x-h-breadcrumb-page
 | data-variant  | `outline`<br/>`default`     | false    | Changes the visual style of the breadcrumb.                                                                                                 |
 | data-size     | `sm`<br/>`md`<br/>`default` | false    | Changes the size of the breadcrumb. Only applied when the `outline` variant is set.                                                         |
 | data-overflow | `scroll`<br/>`nowrap`       | false    | `scroll` - enables horizontal scrolling, last item visible on load. `nowrap` - prevents wrapping without scrolling. Wraps items by default. |
+| aria-label    | string                      | false    | Names the navigation landmark. Defaults to `breadcrumb`. `aria-labelledby` can name it instead.                                             |
 
 ### Data Slots
 

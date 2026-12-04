@@ -672,6 +672,35 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('reports a date it refuses with data-invalid-label, from the input and from the model', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '31.02.2026',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    calEl.setAttribute('data-invalid-label', 'Невалидна дата.');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => 'not-a-date', set: vi.fn() }, configurable: true });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'de-DE' }) });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалидна дата.');
+
+    input.setCustomValidity.mockClear();
+    inputChangeHandler();
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалидна дата.');
+    consoleSpy.mockRestore();
+  });
+
   it('refuses a typed date that does not match the display format (de-DE "06/09/2026")', () => {
     const wrapper = document.createElement('div');
     let inputChangeHandler;
@@ -927,7 +956,7 @@ describe('h-date-picker-popup', () => {
     expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
   });
 
-  function createRangePopup() {
+  function createRangePopup({ attrs = {}, model: initialModel } = {}) {
     const wrapper = document.createElement('div');
     let inputChangeHandler;
     const input = {
@@ -942,17 +971,19 @@ describe('h-date-picker-popup', () => {
     const state = { expanded: true };
     wrapper._h_datepicker = { state, input, controls: 'ctrl-1' };
     const calEl = document.createElement('div');
+    for (const [name, value] of Object.entries(attrs)) calEl.setAttribute(name, value);
     wrapper.appendChild(calEl);
     document.body.appendChild(wrapper);
 
-    let model;
+    let model = initialModel;
     const modelSet = vi.fn((v) => (model = v));
     Object.defineProperty(calEl, '_x_model', {
       value: { get: () => model, set: modelSet },
       configurable: true,
     });
 
-    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ range: true, locale: 'en-US', order: 'YMD', delimiter: '-' }) });
+    const config = { range: true, locale: 'en-US', order: 'YMD', delimiter: '-' };
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? config : model) });
 
     const cell = (day) => calEl.querySelector(`td[data-day="${day}"]`);
     return { calEl, input, state, modelSet, getModel: () => model, getHandler: () => inputChangeHandler, cell };
@@ -993,6 +1024,22 @@ describe('h-date-picker-popup', () => {
     const consoleSpy = vi.spyOn(console, 'error');
     getHandler()({ isTrusted: true });
     expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date range.');
+    consoleSpy.mockRestore();
+  });
+
+  it('range mode: an invalid range model sets the date range message', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input } = createRangePopup({ model: { start: 'bad', end: '2026-06-20' } });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Input value is not a valid date range.');
+    consoleSpy.mockRestore();
+  });
+
+  it('range mode: data-invalid-label replaces the date range message', () => {
+    const { input, getHandler } = createRangePopup({ attrs: { 'data-invalid-label': 'Невалиден период.' } });
+    input.value = 'not a date - also bad';
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getHandler()({ isTrusted: true });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалиден период.');
     consoleSpy.mockRestore();
   });
 

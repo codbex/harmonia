@@ -9,7 +9,7 @@ export default function (Alpine) {
     el.classList.add('relative', 'overflow-hidden', 'outline-ring/50', 'focus-outline');
     el.setAttribute('data-slot', 'carousel');
     el.setAttribute('role', 'region');
-    el.setAttribute('aria-roledescription', 'carousel');
+    if (!el.hasAttribute('aria-roledescription')) el.setAttribute('aria-roledescription', 'carousel');
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
     if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
       el.setAttribute('aria-label', 'Carousel');
@@ -277,7 +277,7 @@ export default function (Alpine) {
     el.classList.add('relative', 'w-full', 'shrink-0', 'grow-0', 'basis-full', 'min-w-0');
     el.setAttribute('data-slot', 'carousel-item');
     el.setAttribute('role', 'group');
-    el.setAttribute('aria-roledescription', 'slide');
+    if (!el.hasAttribute('aria-roledescription')) el.setAttribute('aria-roledescription', 'slide');
 
     const hasLabel = el.hasAttribute('aria-label');
     // One template for the whole carousel, so it lives on the root rather than

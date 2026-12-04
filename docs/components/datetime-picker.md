@@ -85,6 +85,7 @@ x-h-datetime-picker-popup
 | data-label-seconds     | string | false    | `aria-label` for the second segment (default `"Second"`).                                          |
 | data-label-meridiem    | string | false    | `aria-label` for the AM/PM segment (default `"AM/PM"`).                                            |
 | data-label-now         | string | false    | Text label for the Now button (default `"Now"`).                                                   |
+| data-label-empty       | string | false    | `aria-valuetext` of a time segment that holds no value (default `"empty"`).                        |
 
 ### Model
 
@@ -109,10 +110,10 @@ There is no need to use `$watch` to react to user selection - listen for `change
 
 You can pass a configuration object to the popup as an expression or as a value. It accepts every [Date Picker](/components/date-picker) calendar key (`locale`, `firstDay`, `min`, `max`, `options`, `delimiter`, `order`) plus the time keys below.
 
-| Key      | Description                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------- |
-| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment.                    |
-| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset. |
+| Key      | Description                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `午前` and `午後` in `ja-JP`, and the input puts them before or after the time as the locale does. |
+| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset.                                                                                                                                                                             |
 
 ### Validation timing
 
@@ -208,6 +209,7 @@ Translate the trigger's `aria-label`, the calendar's `data-aria-*` labels and th
     data-label-hours="Часове"
     data-label-minutes="Минути"
     data-label-now="Сега"
+    data-label-empty="празно"
   ></div>
 </div>
 ```

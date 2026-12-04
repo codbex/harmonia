@@ -197,6 +197,7 @@ describe('h-time-picker-input', () => {
       controls: 'htpc-test',
       expanded: false,
       is12Hour: false,
+      periods: { am: 'AM', pm: 'PM', first: false },
       seconds: false,
       focusInput: undefined,
       close: vi.fn(),
@@ -373,7 +374,7 @@ describe('h-time-picker-input', () => {
     store.value = '14:30';
     expect(timepicker._h_time.parts.hour).toBe('02');
     expect(timepicker._h_time.parts.minute).toBe('30');
-    expect(timepicker._h_time.parts.period).toBe('PM');
+    expect(timepicker._h_time.parts.period).toBe('pm');
     expect(input.value).toBe('02:30 PM');
   });
 
@@ -697,5 +698,53 @@ describe('h-time-picker-popup', () => {
       expect(popup.getAttribute('aria-label')).toBe('Popup first');
       expect(popup.hasAttribute('aria-labelledby')).toBe(false);
     });
+  });
+});
+
+// The words of the day periods and their side come from the locale. ko-KR is
+// left to the e2e suite, since Node's locale data has no Korean words for them.
+describe('day periods', () => {
+  function mountPicker(config, value) {
+    const root = document.createElement('div');
+    const input = document.createElement('input');
+    const store = { value };
+    Object.defineProperty(input, '_x_model', { value: { get: () => store.value, set: (v) => (store.value = v) }, configurable: true });
+    const popup = document.createElement('div');
+    root.append(input, popup);
+    document.body.appendChild(root);
+    mountDirective(timepickerPlugin, 'h-time-picker', root, { modifiers: [], expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+    mountDirective(timepickerPlugin, 'h-time-picker-input', input, { original: 'x-h-time-picker-input' });
+    mountDirective(timepickerPlugin, 'h-time-picker-popup', popup, { original: 'x-h-time-picker-popup' });
+    root._h_timepicker.expanded = true;
+    const options = [...popup.querySelectorAll('[data-type="period"] [role="option"]')];
+    return { root, input, popup, options, store };
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('writes the words of the locale after the time', () => {
+    const { input, options } = mountPicker({ locale: 'bg-BG', is12Hour: true }, '14:30');
+    expect(input.value).toBe('02:30 pm');
+    expect(input.getAttribute('placeholder')).toBe('--:-- --');
+    expect(options.map((option) => option.textContent)).toEqual(['am', 'pm']);
+    expect(options[1].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('writes the day period before the time where the locale does', () => {
+    const { input, options } = mountPicker({ locale: 'ja-JP', is12Hour: true }, '14:30');
+    expect(input.value).toBe('午後 02:30');
+    expect(input.getAttribute('placeholder')).toBe('-- --:--');
+    expect(options.map((option) => option.textContent)).toEqual(['午前', '午後']);
+    expect(options[1].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('writes the 24-hour value of a picked day period', () => {
+    const { root, input, options, store } = mountPicker({ locale: 'ja-JP', is12Hour: true }, '14:30');
+    options[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(root._h_time.parts.period).toBe('am');
+    expect(store.value).toBe('02:30');
+    expect(input.value).toBe('午前 02:30');
   });
 });

@@ -19,7 +19,7 @@ The previous/next controls and indicator dots are ordinary buttons and are reach
 
 ## Accessibility
 
-The carousel exposes `role="region"` with `aria-roledescription="carousel"` and a default accessible name of "Carousel", which you can override with your own `aria-label` or `aria-labelledby`. Each slide is a `role="group"` with `aria-roledescription="slide"` and a default "N of M" label, and is marked `aria-hidden` while off screen. The controls get default names ("Previous slide" / "Next slide") and the generated indicator dots ("Slide N", localizable with `data-slide-label`). The indicator group is named "Choose slide" by default, which you can override the same way. The active dot carries `aria-current`. Autoplay pauses while the carousel is hovered or focused so users are not rushed. The slide animation is disabled when the user prefers reduced motion.
+The carousel exposes `role="region"` with a default `aria-roledescription` of "carousel" and a default accessible name of "Carousel", which you can override with your own `aria-roledescription`, `aria-label` or `aria-labelledby`. Each slide is a `role="group"` with a default `aria-roledescription` of "slide", which an `aria-roledescription` on the slide replaces, and a default "N of M" label, and is marked `aria-hidden` while off screen. The controls get default names ("Previous slide" / "Next slide") and the generated indicator dots ("Slide N", localizable with `data-slide-label`). The indicator group is named "Choose slide" by default, which you can override the same way. The active dot carries `aria-current`. Autoplay pauses while the carousel is hovered or focused so users are not rushed. The slide animation is disabled when the user prefers reduced motion.
 
 ## API Reference
 

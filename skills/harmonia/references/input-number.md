@@ -22,10 +22,12 @@ Scrolling over a focused input never changes its value. The value changes only b
 
 ### Attributes
 
-| Attribute          | Values             | Required | Description                                                                                                                      |
-| ------------------ | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| data-size          | `sm`<br/>`default` | false    | Changes the size of the input.                                                                                                   |
-| data-invalid-label | string             | false    | Message reported when a typed decimal separator is not recognized (Defaults to `A typed decimal separator was not recognized.`). |
+| Attribute           | Values             | Required | Description                                                                                                                      |
+| ------------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| data-size           | `sm`<br/>`default` | false    | Changes the size of the input.                                                                                                   |
+| data-invalid-label  | string             | false    | Message reported when a typed decimal separator is not recognized (Defaults to `A typed decimal separator was not recognized.`). |
+| data-decrease-label | string             | false    | Accessible name of the decrease button (Defaults to `Decrease`).                                                                 |
+| data-increase-label | string             | false    | Accessible name of the increase button (Defaults to `Increase`).                                                                 |
 
 ### Modifiers
 

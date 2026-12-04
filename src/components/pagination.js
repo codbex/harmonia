@@ -5,7 +5,9 @@ export default function (Alpine) {
   Alpine.directive('h-pagination', (el) => {
     el.classList.add('mx-auto', 'flex', 'w-full', 'justify-center');
     el.setAttribute('role', 'navigation');
-    el.setAttribute('aria-label', 'pagination');
+    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+      el.setAttribute('aria-label', 'pagination');
+    }
     el.setAttribute('data-slot', 'pagination');
   });
 

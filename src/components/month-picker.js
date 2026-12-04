@@ -105,6 +105,7 @@ export default function (Alpine) {
 
     const { input } = picker._h_monthpicker;
     const dtf = createDateTimeFormatCache();
+    const invalidMessage = () => el.getAttribute('data-invalid-label') || 'Input value is not a valid month.';
 
     el.setAttribute('id', picker._h_monthpicker.controls);
     el.setAttribute('tabindex', '-1');
@@ -217,7 +218,7 @@ export default function (Alpine) {
         const parsed = parseMonthValue(value);
         if (!parsed) {
           console.error(`${original}: model value is not a valid month - ${value}`);
-          input.setCustomValidity('Input value is not a valid month.');
+          input.setCustomValidity(invalidMessage());
           return;
         }
         selected = parsed;
@@ -280,7 +281,7 @@ export default function (Alpine) {
         const asDate = MONTH_RE.test(raw) ? NaN : new Date(raw);
         if (isNaN(asDate)) {
           console.error(`${original}: input value is not a valid month - ${input.value}`);
-          input.setCustomValidity('Input value is not a valid month.');
+          input.setCustomValidity(invalidMessage());
           return;
         }
         parsed = { year: asDate.getFullYear(), month: asDate.getMonth() + 1 };

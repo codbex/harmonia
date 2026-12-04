@@ -97,11 +97,11 @@ Example:
 </script>
 ```
 
-| Key      | Values  | Description                                                                                                                                                                                                                               |
-| -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale   | string  | The locale of the time picker as a BCP 47 language tag. Its clock sets whether the picker shows 12 or 24 hours when `is12Hour` is not set. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
-| seconds  | boolean | Include seconds in the picker.                                                                                                                                                                                                            |
-| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The day periods (meridiem) are always displayed as `AM/PM`. The model value remains in 24-hour format.                |
+| Key      | Values  | Description                                                                                                                                                                                                                                                                                                                                                   |
+| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale   | string  | The locale of the time picker as a BCP 47 language tag. Its clock sets whether the picker shows 12 or 24 hours when `is12Hour` is not set. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                     |
+| seconds  | boolean | Include seconds in the picker.                                                                                                                                                                                                                                                                                                                                |
+| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `오전` and `오후` in `ko-KR`, and the input puts them before or after the time as the locale does. The model value remains in 24-hour format. |
 
 ### Validation timing
 
@@ -155,7 +155,7 @@ By default this control shows native-constraint errors (for example `required`) 
 
 ### With locale
 
-The locale sets a 12-hour or a 24-hour clock, so the same value reads `01:33 PM` in `en-US` and `13:33` in `bg-BG`.
+The locale sets a 12-hour or a 24-hour clock and the words and place of the day periods, so the same value reads `01:33 PM` in `en-US`, `오후 01:33` in `ko-KR` and `13:33` in `bg-BG`.
 
 <LiveExample>
 
@@ -163,6 +163,10 @@ The locale sets a 12-hour or a 24-hour clock, so the same value reads `01:33 PM`
 <div x-data="{ time: '13:33' }" class="vbox gap-4">
   <div x-h-time-picker="{ locale: 'en-US' }">
     <input type="text" id="tpi-locale-us" aria-label="Time in en-US" x-model="time" x-h-time-picker-input />
+    <div x-h-time-picker-popup></div>
+  </div>
+  <div x-h-time-picker="{ locale: 'ko-KR' }">
+    <input type="text" id="tpi-locale-ko" aria-label="Time in ko-KR" x-model="time" x-h-time-picker-input />
     <div x-h-time-picker-popup></div>
   </div>
   <div x-h-time-picker="{ locale: 'bg-BG' }">

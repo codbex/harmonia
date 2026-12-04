@@ -1,4 +1,15 @@
-export const dayPeriodLabels = { am: 'AM', pm: 'PM' };
+/**
+ * The locale's words for the two day periods, as its own 12-hour clock writes
+ * them (`AM`/`PM` in en-US, `午前`/`午後` in ja-JP), and `first` when the
+ * locale writes the day period before the hour.
+ */
+export function dayPeriods(locale) {
+  const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true });
+  const parts = (hour) => format.formatToParts(new Date(2000, 0, 1, hour));
+  const word = (hour) => parts(hour).find((part) => part.type === 'dayPeriod').value;
+  const types = parts(10).map((part) => part.type);
+  return { am: word(10), pm: word(14), first: types.indexOf('dayPeriod') < types.indexOf('hour') };
+}
 
 // Zero-pad a number to two digits (e.g. 5 -> "05").
 export function pad2(n) {
@@ -32,7 +43,7 @@ export function formatDuration(seconds) {
 /**
  * Parse a 24-hour "HH:mm" / "HH:mm:ss" string into its parts. When
  * `convertTo12` is true the hour is converted to 12-hour form and a `period`
- * (AM/PM) is produced. Returns null parts for an empty input.
+ * (`am` or `pm`) is produced. Returns null parts for an empty input.
  */
 export function getSelectedTime(rawTime, convertTo12) {
   let hour = null;
@@ -47,7 +58,7 @@ export function getSelectedTime(rawTime, convertTo12) {
       second = timeParts[2];
     }
     if (convertTo12) {
-      period = h24 >= 12 ? dayPeriodLabels.pm : dayPeriodLabels.am;
+      period = h24 >= 12 ? 'pm' : 'am';
       const h12 = h24 % 12 || 12;
       hour = h12 < 10 ? `0${h12}` : h12.toString();
     } else {
@@ -66,7 +77,7 @@ export function partsToValue24(parts, { is12Hour = false, seconds = false } = {}
   let h24;
   if (is12Hour) {
     const h12 = parseInt(parts.hour, 10);
-    if (parts.period === dayPeriodLabels.am) {
+    if (parts.period === 'am') {
       h24 = h12 === 12 ? 0 : h12;
     } else {
       h24 = h12 === 12 ? 12 : h12 + 12;
@@ -79,14 +90,16 @@ export function partsToValue24(parts, { is12Hour = false, seconds = false } = {}
 }
 
 /**
- * Format a 24-hour value for display, optionally as 12-hour with an AM/PM
- * suffix and/or including seconds. Returns an empty string for an empty value.
+ * Format a 24-hour value for display, optionally including seconds, or as
+ * 12-hour with the day period from `periods` (see `dayPeriods`) on the side
+ * the locale writes it. Returns an empty string for an empty value.
  */
-export function formatTimeDisplay(value24h, { is12Hour = false, seconds = false } = {}) {
+export function formatTimeDisplay(value24h, { is12Hour = false, seconds = false, periods } = {}) {
   if (!value24h) return '';
   if (is12Hour) {
     const { hour, minute, second, period } = getSelectedTime(value24h, true);
-    return seconds ? `${hour}:${minute}:${second ?? '00'} ${period}` : `${hour}:${minute} ${period}`;
+    const time = seconds ? `${hour}:${minute}:${second ?? '00'}` : `${hour}:${minute}`;
+    return periods.first ? `${periods[period]} ${time}` : `${time} ${periods[period]}`;
   }
   return value24h;
 }

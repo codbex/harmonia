@@ -255,8 +255,10 @@ export function attachHover(target, payload, { tooltip, root, format, enabled, f
   return records;
 }
 
-export function noData() {
-  return make('div', ['flex', 'flex-1', 'items-center', 'justify-center', 'text-sm', 'text-muted-foreground'], { text: 'No data', slot: 'chart-empty' });
+// The message shown in place of a chart with nothing to draw, from `cfg.emptyLabel`.
+export function noData(cfg) {
+  const text = typeof cfg.emptyLabel === 'string' ? cfg.emptyLabel : 'No data';
+  return make('div', ['flex', 'flex-1', 'items-center', 'justify-center', 'text-sm', 'text-muted-foreground'], { text, slot: 'chart-empty' });
 }
 
 /**

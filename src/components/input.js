@@ -408,9 +408,9 @@ export default function (Alpine) {
     const invalidBorderClasses = ['[input[aria-invalid=true]~&]:border-negative', '[input:user-invalid~&]:border-negative', '[[data-validate=immediate]_input:invalid~&]:border-negative'];
     const readonlyHide = 'group-has-[input[readonly]]/input-number:hidden';
 
-    const stepDown = buildStepButton(Minus, 'Decrease');
+    const stepDown = buildStepButton(Minus, el.getAttribute('data-decrease-label') || 'Decrease');
     stepDown.setAttribute('data-slot', 'step-down-trigger');
-    const stepUp = buildStepButton(Plus, 'Increase');
+    const stepUp = buildStepButton(Plus, el.getAttribute('data-increase-label') || 'Increase');
     stepUp.setAttribute('data-slot', 'step-up-trigger');
 
     if (inTable) {

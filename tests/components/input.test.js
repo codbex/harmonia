@@ -299,6 +299,14 @@ describe('h-input-number', () => {
     expect(stepUp.getAttribute('aria-label')).toBe('Increase');
   });
 
+  it('names the step buttons with data-decrease-label and data-increase-label', () => {
+    el.setAttribute('data-decrease-label', 'Намали');
+    el.setAttribute('data-increase-label', 'Увеличи');
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('[data-slot="step-down-trigger"]').getAttribute('aria-label')).toBe('Намали');
+    expect(el.querySelector('[data-slot="step-up-trigger"]').getAttribute('aria-label')).toBe('Увеличи');
+  });
+
   it('sets inputmode="decimal" on the input', () => {
     mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
     const input = el.querySelector('input');

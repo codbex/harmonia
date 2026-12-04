@@ -28,13 +28,14 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-week-picker-popup
 
-| Attribute              | Values                                                                                                                                                                        | Required | Description                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| data-align             | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the picker trigger.                                                                       |
-| data-aria-prev-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous month button.                                                   |
-| data-aria-next-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next month button.                                                       |
-| data-week-label        | string                                                                                                                                                                        | false    | Sets the text placed before the week number in the input display value and in the week row labels. Defaults to `Week`. |
-| data-week-column-label | string                                                                                                                                                                        | false    | Sets the accessible label of the week number column header (shown as `#`). Defaults to `Week number`.                  |
+| Attribute              | Values                                                                                                                                                                        | Required | Description                                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| data-align             | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the picker trigger.                                                                                           |
+| data-aria-prev-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous month button.                                                                       |
+| data-aria-next-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next month button.                                                                           |
+| data-week-label        | string                                                                                                                                                                        | false    | Sets the text placed before the week number in the input display value and in the week row labels. Defaults to `Week`.                     |
+| data-week-column-label | string                                                                                                                                                                        | false    | Sets the accessible label of the week number column header (shown as `#`). Defaults to `Week number`.                                      |
+| data-invalid-label     | string                                                                                                                                                                        | false    | Validation message of the input when the typed text or the bound value is not a valid week. Defaults to `Input value is not a valid week.` |
 
 ### Modifiers
 
@@ -124,13 +125,21 @@ The popup is a modal `dialog` that takes its accessible name from the trigger, s
 
 ### With translated labels
 
-`data-week-label` replaces the word before the week number in the input and on the week rows. The other labels name the week number column and the month buttons for screen readers.
+`data-week-label` replaces the word before the week number in the input and on the week rows. `data-week-column-label` and the `data-aria-*` labels name the week number column and the month buttons for screen readers, and `data-invalid-label` is the message of a week the input refuses.
 
 ```html
 <div x-h-week-picker x-data="{ week: '2026-W07' }">
   <input type="text" id="week-input-labels" />
   <button x-h-week-picker-trigger aria-label="Изберете седмица"></button>
-  <div x-h-week-picker-popup="{ locale: 'bg-BG' }" x-model="week" data-week-label="Седмица" data-week-column-label="Номер на седмицата" data-aria-prev-month="предишен месец" data-aria-next-month="следващ месец"></div>
+  <div
+    x-h-week-picker-popup="{ locale: 'bg-BG' }"
+    x-model="week"
+    data-week-label="Седмица"
+    data-week-column-label="Номер на седмицата"
+    data-aria-prev-month="предишен месец"
+    data-aria-next-month="следващ месец"
+    data-invalid-label="Невалидна седмица."
+  ></div>
 </div>
 ```
 

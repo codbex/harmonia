@@ -20,6 +20,18 @@
         <div x-h-time-picker-popup></div>
       </div>
 
+      <!-- A locale that writes its own day periods before the hour. -->
+      <div id="ko" x-h-time-picker="{ locale: 'ko-KR' }">
+        <input type="text" aria-label="ko-KR" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A 24-hour locale shown on a 12-hour clock, with its own day periods after the hour. -->
+      <div id="bg12" x-h-time-picker="{ locale: 'bg-BG', is12Hour: true }">
+        <input type="text" aria-label="bg-BG, 12 hours" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
       <!-- An explicit is12Hour decides over the locale. -->
       <div id="override" x-h-time-picker="{ locale: 'en-US', is12Hour: false }">
         <input type="text" aria-label="en-US, 24 hours" x-model="time" x-h-time-picker-input />

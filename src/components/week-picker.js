@@ -122,6 +122,7 @@ export default function (Alpine) {
     const dtf = createDateTimeFormatCache();
     const weekLabel = el.getAttribute('data-week-label') || 'Week';
     const weekColumnLabel = el.getAttribute('data-week-column-label') || 'Week number';
+    const invalidMessage = () => el.getAttribute('data-invalid-label') || 'Input value is not a valid week.';
     const displayRe = new RegExp(`^${escapeRegExp(weekLabel)}\\s+(\\d{1,2}),\\s*(\\d{4})$`, 'i');
 
     el.setAttribute('id', picker._h_weekpicker.controls);
@@ -354,7 +355,7 @@ export default function (Alpine) {
         const parsed = match && validWeekParts(Number(match[1]), Number(match[2]));
         if (!parsed) {
           console.error(`${original}: model value is not a valid ISO week - ${value}`);
-          input.setCustomValidity('Input value is not a valid week.');
+          input.setCustomValidity(invalidMessage());
           return;
         }
         selected = parsed;
@@ -480,7 +481,7 @@ export default function (Alpine) {
       }
       if (!parsed) {
         console.error(`${original}: input value is not a valid ISO week - ${input.value}`);
-        input.setCustomValidity('Input value is not a valid week.');
+        input.setCustomValidity(invalidMessage());
         return;
       }
       selected = parsed;

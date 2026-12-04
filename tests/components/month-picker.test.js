@@ -393,6 +393,20 @@ describe('h-month-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('reports a month it refuses with data-invalid-label, from the model and from the input', () => {
+    const { popup, input, getHandler } = createPopupSetup();
+    popup.setAttribute('data-invalid-label', 'Невалиден месец.');
+    withModel(popup);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-13') });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалиден месец.');
+
+    input.value = 'garbage';
+    getHandler()({ isTrusted: true });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалиден месец.');
+    consoleSpy.mockRestore();
+  });
+
   it('parses a typed YYYY-MM value and syncs the model', () => {
     const { popup, input, getHandler } = createPopupSetup();
     withModel(popup);

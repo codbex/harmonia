@@ -370,6 +370,35 @@ describe('h-datetime-picker-popup', () => {
     expect(getModel()).toBe(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-10T13:00`);
   });
 
+  it('announces a segment without a value with data-label-empty, "empty" by default', () => {
+    const english = createPopup({ config: { is12Hour: true } });
+    const translated = createPopup({ config: { is12Hour: true }, attrs: { 'data-label-empty': 'празно' } });
+    for (const type of ['hour', 'minute', 'period']) {
+      expect(english.seg(type).getAttribute('aria-valuetext'), type).toBe('empty');
+      expect(translated.seg(type).getAttribute('aria-valuetext'), type).toBe('празно');
+    }
+  });
+
+  it('writes the day period in the words of the locale, after the time', () => {
+    const now = new Date();
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15`;
+    const { seg, disp, input, key, getModel } = createPopup({ config: { locale: 'bg-BG', is12Hour: true }, model: `${day}T14:30` });
+    expect(disp('period')).toBe('pm');
+    expect(seg('period').getAttribute('aria-valuetext')).toBe('pm');
+    expect(input.value.endsWith(' 02:30 pm')).toBe(true);
+    key(seg('period'), 'a');
+    expect(disp('period')).toBe('am');
+    expect(getModel()).toBe(`${day}T02:30`);
+  });
+
+  it('writes the day period before the time where the locale does', () => {
+    const now = new Date();
+    const { seg, disp, input } = createPopup({ config: { locale: 'ja-JP', is12Hour: true }, model: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15T14:30` });
+    expect(disp('period')).toBe('午後');
+    expect(seg('period').getAttribute('aria-valuetext')).toBe('午後');
+    expect(input.value.endsWith(' 午後 02:30')).toBe(true);
+  });
+
   it('does not close the popover when a day is selected', () => {
     const { wrapper, dayCell } = createPopup({ model: '' });
     wrapper._h_datetimepicker.state.expanded = true;

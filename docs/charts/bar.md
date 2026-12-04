@@ -42,6 +42,7 @@ x-h-chart-bar
 | `palette`     | string[]                              | `color-1` to `color-9` | Chart colors cycled for series without an explicit `color`. See [Colors](#colors) for more information.  |
 | `seriesLabel` | string                                | `Series {index}`       | Template naming a series that has no `name`. `{index}` is substituted.                                   |
 | `tableLabels` | `{ category? }`                       | English defaults       | Column headers of the hidden data table read by screen readers.                                          |
+| `emptyLabel`  | string                                | `No data`              | Text shown when there is nothing to draw.                                                                |
 
 #### Colors
 

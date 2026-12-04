@@ -4,7 +4,9 @@ export default function (Alpine) {
   Alpine.directive('h-breadcrumb', (el, _, { Alpine, cleanup }) => {
     el.classList.add('flex', 'items-center', 'break-words', 'text-sm', 'text-muted-foreground', 'rounded-control');
     el.setAttribute('role', 'navigation');
-    el.setAttribute('aria-label', 'breadcrumb');
+    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+      el.setAttribute('aria-label', 'breadcrumb');
+    }
     el.setAttribute('data-slot', 'breadcrumb');
 
     const variants = {
