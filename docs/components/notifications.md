@@ -170,9 +170,10 @@ if (this.$notifications.native.getPermission() === 'granted') {
 
 #### x-h-notification-overlay
 
-| Attribute  | Values                              | Required | Description                                                                                                                                                                                                                                                                                                                                                      |
-| ---------- | ----------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-sound | `true`<br />`false`<br />URL string | false    | Sets the default sound for every notification shown by this overlay. `data-sound` or `data-sound="true"` plays the built-in chime, `data-sound="false"` or omitting the attribute keeps notifications silent, and any other value is treated as the URL of an audio file to play. A notification can always override this default with its own `sound` argument. |
+| Attribute       | Values                              | Required | Description                                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | ----------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-sound      | `true`<br />`false`<br />URL string | false    | Sets the default sound for every notification shown by this overlay. `data-sound` or `data-sound="true"` plays the built-in chime, `data-sound="false"` or omitting the attribute keeps notifications silent, and any other value is treated as the URL of an audio file to play. A notification can always override this default with its own `sound` argument. |
+| data-sound-wait | `true`<br />`false`                 | false    | Plays a sound the browser blocked, because the user had not interacted with the page yet, once the user does. Setting this to `false` or omitting the attribute drops such a sound.                                                                                                                                                                              |
 
 #### x-h-notification
 
@@ -776,6 +777,14 @@ Browsers only allow audio after the user has interacted with the page. These exa
 ```
 
 </LiveExample>
+
+The sound of a notification added before the user has interacted with the page, such as one for a message that arrives right after the page loads, is dropped. With `data-sound-wait` on the overlay, it plays when the user first interacts with the page instead, as long as its notification is still shown. Several sounds kept this way play as one.
+
+```html
+<section x-h-notification-overlay data-sound data-sound-wait>
+  <!-- notification templates -->
+</section>
+```
 
 ### Native Notification
 

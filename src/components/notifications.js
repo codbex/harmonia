@@ -159,6 +159,44 @@ export default function (Alpine) {
     olBottomRight.setAttribute('tabindex', '-1');
     el.appendChild(olBottomRight);
 
+    let keptSounds = [];
+    let retrying = false;
+    const interactions = ['pointerdown', 'pointerup', 'keydown'];
+
+    function soundWaits() {
+      const value = el.getAttribute('data-sound-wait');
+      return value !== null && value !== 'false';
+    }
+
+    function dropKeptSounds(test) {
+      if (!keptSounds.length) return;
+      keptSounds = keptSounds.filter((kept) => !test(kept));
+      if (!keptSounds.length) interactions.forEach((type) => window.removeEventListener(type, playKeptSound, true));
+    }
+
+    function playKeptSound() {
+      // Escape, a touch before it ends and a scripted event do not let the page play audio.
+      if (retrying || !navigator.userActivation.isActive) return;
+      retrying = true;
+      playNotificationSound(keptSounds[keptSounds.length - 1].sound).then((blocked) => {
+        retrying = false;
+        if (!blocked) dropKeptSounds(() => true);
+      });
+    }
+
+    function playSound(id, sound) {
+      const waits = soundWaits();
+      const entry = { id, sound };
+      if (waits) {
+        // Kept before the browser answers, so an interaction while it decides still plays the sound.
+        if (!keptSounds.length) interactions.forEach((type) => window.addEventListener(type, playKeptSound, true));
+        keptSounds.push(entry);
+      }
+      playNotificationSound(sound).then((blocked) => {
+        if (waits && !blocked) dropKeptSounds((kept) => kept === entry);
+      });
+    }
+
     let isLarge = true;
     let isExtraLarge = true;
 
@@ -244,10 +282,11 @@ export default function (Alpine) {
               sound = value;
             }
           }
-          if (sound !== null) playNotificationSound(sound);
+          if (sound !== null) playSound(item.id, sound);
         }
       },
       removed(id) {
+        dropKeptSounds((kept) => kept.id === id);
         const element = toasts.get(id);
         if (element) {
           toasts.delete(id);
@@ -284,6 +323,7 @@ export default function (Alpine) {
     }
 
     cleanup(() => {
+      dropKeptSounds(() => true);
       lgBreakpointListener.remove();
       xlBreakpointListener.remove();
       const store = Alpine.store('_h_notifications');

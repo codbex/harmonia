@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playNotificationSound } from '../../src/common/notification-sound.js';
 import notificationsPlugin, { notifications } from '../../src/components/notifications.js';
 import { createMockAlpine, createMockContext } from '../test-utils.js';
 
-vi.mock('../../src/common/notification-sound.js', () => ({ playNotificationSound: vi.fn() }));
+vi.mock('../../src/common/notification-sound.js', () => ({ playNotificationSound: vi.fn(() => Promise.resolve(false)) }));
 
 function makeAlpineWithStore() {
   const alpine = createMockAlpine();
@@ -318,6 +318,145 @@ describe('h-notification-overlay sound', () => {
     alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
     expect(el.querySelector('li[id="id1"]')).not.toBeNull();
     expect(playNotificationSound).not.toHaveBeenCalled();
+  });
+});
+
+describe('h-notification-overlay data-sound-wait', () => {
+  const cleanups = [];
+  let activation;
+
+  function setupOverlay(attrs = { 'data-sound-wait': '' }) {
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    const el = document.createElement('section');
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    const tpl = document.createElement('template');
+    tpl.setAttribute('id', 'basic');
+    tpl.content.appendChild(document.createElement('li'));
+    el.appendChild(tpl);
+    document.body.appendChild(el);
+    const ctx = createMockContext(alpine);
+    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, ctx);
+    const cleanup = () => ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    cleanups.push(cleanup);
+    return { store: alpine.store('_h_notifications'), cleanup };
+  }
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+  // Adds a notification whose sound the browser blocks until the user interacts.
+  async function addBlocked(store, id, sound = true) {
+    playNotificationSound.mockResolvedValueOnce(true);
+    store.push(id, 'basic', 'top-right', 0, {}, sound);
+    await flush();
+  }
+
+  async function interact(type = 'pointerdown') {
+    window.dispatchEvent(new Event(type));
+    await flush();
+  }
+
+  beforeEach(() => {
+    playNotificationSound.mockClear();
+    activation = { isActive: true, hasBeenActive: true };
+    Object.defineProperty(navigator, 'userActivation', { value: activation, configurable: true });
+  });
+
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => cleanup());
+    delete navigator.userActivation;
+  });
+
+  it('plays the newest blocked sound once on the first interaction', async () => {
+    const { store } = setupOverlay();
+    await addBlocked(store, 'id1');
+    await addBlocked(store, 'id2', '/audio/ping.mp3');
+    expect(playNotificationSound).toHaveBeenCalledTimes(2);
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(3);
+    expect(playNotificationSound).toHaveBeenLastCalledWith('/audio/ping.mp3');
+    await interact('keydown');
+    expect(playNotificationSound).toHaveBeenCalledTimes(3);
+  });
+
+  it('waits for an event the browser counts as an interaction', async () => {
+    const { store } = setupOverlay();
+    await addBlocked(store, 'id1');
+    activation.isActive = false;
+    await interact('keydown');
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
+    activation.isActive = true;
+    await interact('keydown');
+    expect(playNotificationSound).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps waiting when the browser blocks the sound again', async () => {
+    const { store } = setupOverlay();
+    await addBlocked(store, 'id1');
+    playNotificationSound.mockResolvedValueOnce(true);
+    await interact();
+    await interact();
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(3);
+  });
+
+  it('tries one interaction at a time', async () => {
+    const { store } = setupOverlay();
+    await addBlocked(store, 'id1');
+    playNotificationSound.mockReturnValueOnce(new Promise(() => {}));
+    window.dispatchEvent(new Event('pointerdown'));
+    window.dispatchEvent(new Event('pointerup'));
+    await flush();
+    expect(playNotificationSound).toHaveBeenCalledTimes(2);
+  });
+
+  it('plays a sound on an interaction that comes while the browser is still deciding', async () => {
+    const { store } = setupOverlay();
+    playNotificationSound.mockReturnValueOnce(new Promise(() => {}));
+    store.push('id1', 'basic', 'top-right', 0, {}, true);
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops a kept sound when its notification leaves', async () => {
+    const { store } = setupOverlay();
+    await addBlocked(store, 'id1');
+    store.remove('id1');
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not keep a sound that played', async () => {
+    const { store } = setupOverlay();
+    store.push('id1', 'basic', 'top-right', 0, {}, true);
+    await flush();
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a blocked sound without data-sound-wait or with data-sound-wait="false"', async () => {
+    for (const attrs of [{}, { 'data-sound-wait': 'false' }]) {
+      playNotificationSound.mockClear();
+      const { store } = setupOverlay(attrs);
+      await addBlocked(store, 'id1');
+      await interact();
+      expect(playNotificationSound).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('data-sound-wait="true" keeps a blocked sound', async () => {
+    const { store } = setupOverlay({ 'data-sound-wait': 'true' });
+    await addBlocked(store, 'id1');
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops listening for interactions on cleanup', async () => {
+    const { store, cleanup } = setupOverlay();
+    await addBlocked(store, 'id1');
+    cleanup();
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
   });
 });
 

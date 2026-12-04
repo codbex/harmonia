@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>notification sound fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <section x-h-notification-overlay data-sound-wait>
+      <template id="toast">
+        <li x-h-notification.floating>
+          <div x-h-notification-title x-text="title"></div>
+        </li>
+      </template>
+    </section>
+    <!-- Below the top toasts at every width, so a click never lands on a toast. -->
+    <div class="vbox items-start gap-2" style="margin-top: 20rem">
+      <button id="add" x-h-button @click="$notifications.add({ template: 'toast', sound: true, timeout: 0, data: { title: 'Ding' } })">Add a notification with a chime</button>
+      <button id="elsewhere" x-h-button data-variant="outline">A button that adds nothing</button>
+    </div>
+  </body>
+</html>
