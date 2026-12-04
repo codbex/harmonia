@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playNotificationSound } from '../../src/common/notification-sound.js';
-import notificationsPlugin from '../../src/components/notifications.js';
+import notificationsPlugin, { notifications } from '../../src/components/notifications.js';
 import { createMockAlpine, createMockContext } from '../test-utils.js';
 
 vi.mock('../../src/common/notification-sound.js', () => ({ playNotificationSound: vi.fn() }));
@@ -185,6 +185,44 @@ describe('$notifications magic', () => {
     expect(typeof magic.native.getPermission).toBe('function');
     expect(typeof magic.native.requestPermission).toBe('function');
     expect(typeof magic.native.show).toBe('function');
+  });
+
+  it('is the object exported for code outside a component', () => {
+    const { magic } = getMagic();
+    expect(magic).toBe(notifications);
+  });
+});
+
+describe('notifications export', () => {
+  it('adds, updates and removes a notification in the store', () => {
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    const store = alpine.store('_h_notifications');
+    notifications.add({ id: 'session', template: 'basic', position: 'bottom-left', data: { title: 'Expired' } });
+    expect(store.items).toHaveLength(1);
+    expect(store.items[0]).toMatchObject({ id: 'session', template: 'basic', position: 'bottom-left' });
+    notifications.update({ id: 'session', data: { title: 'Renewed' } });
+    expect(store.items[0].data.title).toBe('Renewed');
+    notifications.remove('session');
+    expect(store.items).toHaveLength(0);
+  });
+
+  it('adds and removes a listener', () => {
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    const added = vi.fn();
+    const listenerRef = notifications.addListener({ added });
+    notifications.add({ template: 'basic' });
+    expect(added).toHaveBeenCalledTimes(1);
+    notifications.removeListener(listenerRef);
+    notifications.add({ template: 'basic' });
+    expect(added).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws before the plugin has registered', async () => {
+    vi.resetModules();
+    const fresh = await import('../../src/components/notifications.js');
+    expect(() => fresh.notifications.add({ template: 'basic' })).toThrow(/not registered/);
   });
 });
 

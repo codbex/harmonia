@@ -32,6 +32,7 @@ These directives make up one component. Arrange them as the Examples show:
 
 The notification component contains a [magic method](https://alpinejs.dev/globals/alpine-data#using-magic-properties) called `$notifications`.
 It is used to add, update and remove notifications from the global state.
+Outside a component, such as in a store, the same object is `Harmonia.notifications`, or `notifications` imported from `@codbex/harmonia`.
 
 ### Magic properties
 
@@ -547,6 +548,29 @@ The `$notifications` magic can be used both from inline HTML and from inside a c
       });
     },
   }));
+</script>
+```
+
+### Add a notification from outside a component
+
+A store, a socket handler or any other script outside a component adds notifications through `Harmonia.notifications`, the same object `$notifications` returns, once Alpine has started. In a module build, import `notifications` from `@codbex/harmonia` instead. Here a store warns that the session has expired.
+
+```html
+<div x-data>
+  <button x-h-button @click="$store.sessionDemo.expire()">Expire session</button>
+</div>
+
+<script>
+  Alpine.store('sessionDemo', {
+    expire() {
+      Harmonia.notifications.add({
+        template: 'basic',
+        data: {
+          title: 'Your session has expired.',
+        },
+      });
+    },
+  });
 </script>
 ```
 

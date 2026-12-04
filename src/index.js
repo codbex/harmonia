@@ -34,7 +34,7 @@ import menu from './components/menu';
 import menubar from './components/menubar';
 import monthPicker from './components/month-picker';
 import navigationMenu from './components/navigation-menu';
-import notifications from './components/notifications';
+import notifications, { notifications as notificationsApi } from './components/notifications';
 import otp from './components/otp';
 import pagination from './components/pagination';
 import popover from './components/popover';
@@ -96,6 +96,7 @@ window.Harmonia = {
   getColorScheme,
   getNativeNotificationPermission,
   isNativeNotificationSupported,
+  notifications: notificationsApi,
   removeColorSchemeListener,
   requestNativeNotificationPermission,
   setColorScheme,

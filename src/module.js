@@ -65,6 +65,7 @@ import tree from './components/tree';
 import weekPicker from './components/week-picker';
 
 export { version } from '../package.json';
+export { notifications } from './components/notifications';
 export { getBreakpointListener } from './utils/breakpoint-listener';
 export { chartToImage, chartToSvg } from './utils/chart-export';
 export { createDateFormatter } from './utils/date-format';

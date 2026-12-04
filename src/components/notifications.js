@@ -5,7 +5,47 @@ import { transitionClose } from '../common/transition-close';
 import { getBreakpointListener } from '../utils/breakpoint-listener';
 import { getNativeNotificationPermission, isNativeNotificationSupported, requestNativeNotificationPermission, showNativeNotification } from '../utils/native-notifications';
 import uuidv4 from '../utils/uuid';
+
+// The Alpine instance the plugin registered on, so code outside a component can reach the store.
+let registeredAlpine;
+
+function getStore() {
+  if (!registeredAlpine) {
+    throw new Error('Harmonia notifications are not registered yet. Call them once Alpine has started.');
+  }
+  return registeredAlpine.store('_h_notifications');
+}
+
+// The object $notifications returns, also published as Harmonia.notifications and as the module export.
+export const notifications = {
+  add({ id, template, position, timeout, data, sound } = {}) {
+    getStore().push(id, template, position, timeout, data, sound);
+  },
+  update({ id, data } = {}) {
+    getStore().update(id, data);
+  },
+  remove(id) {
+    getStore().remove(id);
+  },
+  addListener(listener) {
+    const store = getStore();
+    store.listeners.push(listener);
+    return store.listeners[store.listeners.length - 1];
+  },
+  removeListener(listener) {
+    const store = getStore();
+    store.listeners = store.listeners.filter((item) => item !== listener);
+  },
+  native: {
+    isSupported: isNativeNotificationSupported,
+    getPermission: getNativeNotificationPermission,
+    requestPermission: requestNativeNotificationPermission,
+    show: showNativeNotification,
+  },
+};
+
 export default function (Alpine) {
+  registeredAlpine = Alpine;
   Alpine.store('_h_notifications', {
     items: [],
     listeners: [],
@@ -62,32 +102,7 @@ export default function (Alpine) {
     },
   });
 
-  Alpine.magic('notifications', () => {
-    return {
-      add({ id, template, position, timeout, data, sound } = {}) {
-        Alpine.store('_h_notifications').push(id, template, position, timeout, data, sound);
-      },
-      update({ id, data } = {}) {
-        Alpine.store('_h_notifications').update(id, data);
-      },
-      remove(id) {
-        Alpine.store('_h_notifications').remove(id);
-      },
-      addListener(listener) {
-        Alpine.store('_h_notifications').listeners.push(listener);
-        return Alpine.store('_h_notifications').listeners[Alpine.store('_h_notifications').listeners.length - 1];
-      },
-      removeListener(listener) {
-        Alpine.store('_h_notifications').listeners = Alpine.store('_h_notifications').listeners.filter((item) => item !== listener);
-      },
-      native: {
-        isSupported: isNativeNotificationSupported,
-        getPermission: getNativeNotificationPermission,
-        requestPermission: requestNativeNotificationPermission,
-        show: showNativeNotification,
-      },
-    };
-  });
+  Alpine.magic('notifications', () => notifications);
 
   Alpine.directive('h-notification-overlay', (el, { original }, { cleanup, Alpine }) => {
     if (el.tagName !== 'SECTION') {
