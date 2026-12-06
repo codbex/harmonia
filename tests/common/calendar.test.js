@@ -777,6 +777,49 @@ describe('createCalendarWidget month and year selection', () => {
       const { el } = setup();
       expect([...el.querySelectorAll('td[tabindex="0"]')].map((c) => c.getAttribute('data-day'))).toEqual(['24']);
     });
+
+    const stops = (el) => [...el.querySelectorAll('td[tabindex="0"]')].map((c) => c.getAttribute('data-day'));
+
+    it('gives the selected day the tab stop over today', () => {
+      const { el } = setup({ model: '2026-09-10' });
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    it('gives a range the tab stop on its start', () => {
+      const { el } = setup({ model: { start: '2026-09-10', end: '2026-09-20' }, config: { range: true } });
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    it('focusDay focuses the selected day as the tab stop, and arrows start from it', () => {
+      const { el, widget, ui } = setup({ model: '2026-09-10' });
+      widget.focusDay();
+      expect(document.activeElement).toBe(ui.day(10));
+      expect(stops(el)).toEqual(['10']);
+      key(ui.day(10), 'ArrowRight');
+      expect(document.activeElement).toBe(ui.day(11));
+    });
+
+    it('focusDay starts again on the selection, leaving the month and day of an earlier opening', () => {
+      const { el, widget, ui } = setup({ model: '2026-09-10' });
+      widget.focusDay();
+      key(ui.day(10), 'ArrowRight');
+      key(ui.day(11), 'PageDown');
+      expect(ui.heading.textContent).toBe('October 2026');
+      widget.focusDay();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(10));
+      expect(stops(el)).toEqual(['10']);
+      key(ui.day(10), 'ArrowRight');
+      expect(document.activeElement).toBe(ui.day(11));
+    });
+
+    it('focusDay without a value shows the current month and focuses today', () => {
+      const { widget, ui } = setup();
+      ui.nextMonth.click();
+      widget.focusDay();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(24));
+    });
   });
 
   describe('view toggles', () => {

@@ -672,7 +672,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   // A pick keeps the same day of the month, or the closest one, as PageUp and
   // PageDown do, and moves focus onto it.
   function showPickedMonth() {
-    const base = focusedDay || selected || rangeEnd || rangeStart || new Date();
+    const base = focusedDay;
     const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     focusedDay = new Date(date.getFullYear(), date.getMonth(), Math.min(base.getDate(), lastDay));
     setView('day', true);
@@ -863,7 +863,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       if (fromNav && focusable) dayCells[cellIndex].focus();
       if (sameDay(new Date(), curr)) {
         dayCells[cellIndex].setAttribute('aria-current', 'date');
-        if (focusedDay === undefined) dayCells[cellIndex].setAttribute('tabindex', '0');
       } else {
         dayCells[cellIndex].removeAttribute('aria-current');
       }
@@ -878,11 +877,12 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       lastDayNum++;
     }
 
-    // With the focused day in another month the grid would have no tab stop at
-    // all, so the selection, today or the 1st takes it, and arrows start there.
+    // Without a focused day in the shown month, as on the first render, on an
+    // opening or after a move to another month, the selection, the start or end
+    // of a range, today or the 1st takes the tab stop, and arrows start there.
     if (view === 'day' && !dayCells.some((cell) => cell.getAttribute('tabindex') === '0')) {
       const inView = (d) => d && d.getFullYear() === year && d.getMonth() === month;
-      let stop = [selected, rangeEnd, rangeStart, new Date()].find(inView) || start;
+      let stop = [selected, rangeStart, rangeEnd, new Date()].find(inView) || start;
       if (inView(clampDay(stop))) stop = clampDay(stop);
       focusedDay = new Date(year, month, stop.getDate());
       dayCells[startDay + stop.getDate() - 1].setAttribute('tabindex', '0');
@@ -926,24 +926,16 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     if (viewToggles.firstElementChild !== first) viewToggles.prepend(first);
   }
 
+  // Each opening shows the month of the selection or of a range's start, or
+  // without one the current month inside min/max, and focuses the day holding
+  // the tab stop, so Tab, Shift+Tab and the arrows start from the focused day.
   function focusDay() {
     // A popover closed while a month/year grid showed reopens on its days.
     setView('day');
-    if (selected || rangeStart) {
-      for (let d = 0; d < dayCells.length; d++) {
-        if (dayCells[d].getAttribute('aria-selected') === 'true') {
-          dayCells[d].focus();
-          return;
-        }
-      }
-    }
-    for (let d = 0; d < dayCells.length; d++) {
-      if (dayCells[d].hasAttribute('aria-current')) {
-        dayCells[d].focus();
-        return;
-      }
-    }
-    // A month holding neither, such as the nearest one inside min/max.
+    const anchor = selected || rangeStart;
+    date = anchor ? new Date(anchor) : clampMonth(new Date());
+    focusedDay = undefined;
+    render();
     dayCells.find((cell) => cell.getAttribute('tabindex') === '0')?.focus();
   }
 
@@ -971,16 +963,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     // Tab bubbles on, so the focus trap of a popover host sees it.
     if (event.key === 'Tab') return;
     event.stopPropagation();
-
-    // Base navigation on the cell that actually holds focus (today's cell gets
-    // the initial tabindex stop), not the 1st of the month, or the first arrow
-    // press teleports focus. Adjacent-month cells carry no data-day and are
-    // click-focusable despite tabindex -1, hence the fallback chain.
-    if (!focusedDay) {
-      focusedDay = event.target.hasAttribute('data-day')
-        ? new Date(event.target.getAttribute('data-year'), event.target.getAttribute('data-month'), event.target.getAttribute('data-day'))
-        : selected || rangeEnd || rangeStart || new Date(date.getFullYear(), date.getMonth(), 1);
-    }
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
