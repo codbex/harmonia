@@ -82,10 +82,11 @@ describe('h-breadcrumb', () => {
     expect(labelled.hasAttribute('aria-label')).toBe(false);
   });
 
-  it('applies flex-wrap by default', () => {
+  it('keeps the host on one line by default, so only the list wraps', () => {
     const el = document.createElement('nav');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
-    expect(el.classList.contains('flex-wrap')).toBe(true);
+    expect(el.classList.contains('flex-nowrap')).toBe(true);
+    expect(el.classList.contains('flex-wrap')).toBe(false);
     expect(el.classList.contains('overflow-x-scroll')).toBe(false);
   });
 
@@ -113,6 +114,16 @@ describe('h-breadcrumb', () => {
     expect(el.classList.contains('before:sticky')).toBe(false);
     expect(el.classList.contains('[--fade-size:2rem]')).toBe(false);
     expect(el.classList.contains('overflow-hidden')).toBe(false);
+    expect(el.classList.contains('p-1')).toBe(false);
+  });
+
+  it('clips without fading in the outline variant that does not wrap', () => {
+    const el = document.createElement('nav');
+    el.setAttribute('data-variant', 'outline');
+    el.setAttribute('data-overflow', 'nowrap');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    expect(el.classList.contains('overflow-hidden')).toBe(true);
+    expect(el.classList.contains('before:sticky')).toBe(false);
     expect(el.classList.contains('p-1')).toBe(false);
   });
 
@@ -222,6 +233,31 @@ describe('h-breadcrumb', () => {
       resizeHandler();
 
       expect(el.scrollLeft).toBe(50);
+    });
+
+    it('scrolls to the end right-to-left, where scrollLeft runs from 0 down to negative values', () => {
+      const el = document.createElement('nav');
+      el.setAttribute('data-overflow', 'scroll');
+      el.style.direction = 'rtl';
+      // Attached, so the direction is computed.
+      document.body.appendChild(el);
+
+      Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
+      Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
+
+      const addWindowSpy = vi.spyOn(window, 'addEventListener');
+      mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+
+      const [, resizeHandler] = addWindowSpy.mock.calls.find(([event]) => event === 'resize');
+      resizeHandler();
+      expect(el.scrollLeft).toBe(-500);
+
+      // A scroll back towards the start is kept on resize.
+      el.scrollLeft = -50;
+      el.dispatchEvent(new Event('scroll'));
+      resizeHandler();
+      expect(el.scrollLeft).toBe(-50);
+      el.remove();
     });
 
     it('scrolls to end on resize after user scrolls back to end', () => {

@@ -77,5 +77,35 @@
         <p>Fourth line of the body.</p>
       </div>
     </div>
+    <div id="breadcrumb-wrap" style="width: 8rem">
+      <nav x-h-breadcrumb>
+        <ol x-h-breadcrumb-list>
+          <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Home</a></li>
+          <li x-h-breadcrumb-item><span x-h-breadcrumb-page>Quarterly delivery report</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div dir="rtl" style="width: 16rem">
+      <div id="rtl-scroll">
+        <nav x-h-breadcrumb data-overflow="scroll">
+          <ol x-h-breadcrumb-list>
+            <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Home</a></li>
+            <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Section one</a></li>
+            <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Section two</a></li>
+            <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Section three</a></li>
+            <li x-h-breadcrumb-item><span x-h-breadcrumb-page>Current page</span></li>
+          </ol>
+        </nav>
+      </div>
+      <div id="rtl-wrap" style="width: 8rem">
+        <nav x-h-breadcrumb>
+          <ol x-h-breadcrumb-list>
+            <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Home</a></li>
+            <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Reports</a></li>
+            <li x-h-breadcrumb-item><span x-h-breadcrumb-page>Current page</span></li>
+          </ol>
+        </nav>
+      </div>
+    </div>
   </body>
 </html>

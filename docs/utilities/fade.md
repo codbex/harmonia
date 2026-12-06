@@ -12,7 +12,7 @@ Each edge fades only while there is more content beyond it, so a fade appears an
 
 The fade paints the edge in the color of the surface behind the area. Cards, sidebars, popovers, dialogs, sheets, toolbars and tab bars provide their own background color, and anywhere else the page background is used. A container with a background of its own sets the color itself, as the [custom surface](#custom-surface) example shows.
 
-A fade works on an area that scrolls vertically as a block or a flex column, or horizontally as a flex row. A grid is not supported. The fade is drawn with the area's `::before` and `::after` pseudo-elements , so the area cannot use them for anything else.
+A fade works on an area that scrolls vertically as a block or a flex column, or horizontally as a flex row. A grid is not supported. The fade is drawn with the area's `::before` and `::after` pseudo-elements, so the area cannot use them for anything else.
 
 ## API Reference
 

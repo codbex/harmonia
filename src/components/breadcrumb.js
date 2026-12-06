@@ -16,7 +16,8 @@ export default function (Alpine) {
     // The default variant fades the edge that hides more items.
     // Unless it scrolls, it also clips them, since nothing else stops them running past its edge.
     // Its padding keeps a focused link's ring inside that clip.
-    const scrolls = el.getAttribute('data-overflow') === 'scroll';
+    const overflow = el.getAttribute('data-overflow');
+    const scrolls = overflow === 'scroll';
     const defaultClasses = scrolls ? ['p-1', '[--fade-size:2rem]'] : ['p-1', '[--fade-size:2rem]', 'overflow-hidden'];
     const allVariantClasses = [...Object.values(variants).flat(), ...defaultClasses];
     let fade = null;
@@ -35,6 +36,8 @@ export default function (Alpine) {
       if (variant && Object.prototype.hasOwnProperty.call(variants, variant)) {
         el.classList.add(...variants[variant]);
         el.classList.add(...(sizes[size] ?? sizes.default));
+        // Clipped only when it does not wrap, since a wrapped line would fall outside its fixed height.
+        if (overflow === 'nowrap') el.classList.add('overflow-hidden');
         fade?.stop();
         fade = null;
       } else {
@@ -56,14 +59,15 @@ export default function (Alpine) {
       el.classList.add('overflow-x-scroll', 'scrollbar-none');
 
       let preserveScroll = false;
+      // Right-to-left, scrollLeft runs from 0 at the start down to negative values.
       const scrollToEnd = () => {
-        el.scrollLeft = el.scrollWidth;
+        el.scrollLeft = getComputedStyle(el).direction === 'rtl' ? -el.scrollWidth : el.scrollWidth;
       };
 
       Alpine.nextTick(scrollToEnd);
 
       const handleScroll = () => {
-        preserveScroll = el.scrollLeft < el.scrollWidth - el.clientWidth - 1;
+        preserveScroll = Math.abs(el.scrollLeft) < el.scrollWidth - el.clientWidth - 1;
       };
 
       const handleResize = () => {
@@ -77,11 +81,9 @@ export default function (Alpine) {
         window.removeEventListener('resize', handleResize);
         observer.disconnect();
       });
-    } else if (el.getAttribute('data-overflow') === 'nowrap') {
-      el.classList.add('flex-nowrap');
-      cleanup(() => observer.disconnect());
     } else {
-      el.classList.add('flex-wrap');
+      // The list wraps the items. The host stays on one line, so the fade's overlays share the list's line and span its height.
+      el.classList.add('flex-nowrap');
       cleanup(() => observer.disconnect());
     }
   });

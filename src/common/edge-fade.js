@@ -1,5 +1,5 @@
-// Fades the edges of a scrolling element with its `::before` and `::after` pseudo-elemets,
-// drawn as sticky overlays in the colour of the surface underneath.
+// Fades the edges of a scrolling element with its `::before` and `::after` pseudo-elements,
+// drawn as sticky overlays in the color of the surface underneath.
 //
 // Each overlay takes no room in the layout: its negative margin cancels its own
 // size plus the gap after (or before) it. Sticky positioning keeps an overlay
@@ -26,17 +26,20 @@ const sharedClasses = [
   'after:to-transparent',
 ];
 
+// Logical insets and margins put the horizontal overlays at the start and the end in either direction.
+const horizontalClasses = [
+  'before:w-(--fade-size,1rem)',
+  'after:w-(--fade-size,1rem)',
+  'before:start-(--h-fade-inset-start,0)',
+  'after:end-(--h-fade-inset-end,0)',
+  'before:-me-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+  'after:-ms-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+];
+
+// A gradient has no logical direction, so the horizontal one is picked from the element's direction.
 const axisClasses = {
-  horizontal: [
-    'before:w-(--fade-size,1rem)',
-    'after:w-(--fade-size,1rem)',
-    'before:left-(--h-fade-inset-start,0)',
-    'after:right-(--h-fade-inset-end,0)',
-    'before:-mr-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
-    'after:-ml-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
-    'before:bg-linear-to-r',
-    'after:bg-linear-to-l',
-  ],
+  ltr: [...horizontalClasses, 'before:bg-linear-to-r', 'after:bg-linear-to-l'],
+  rtl: [...horizontalClasses, 'before:bg-linear-to-l', 'after:bg-linear-to-r'],
   vertical: [
     'before:h-(--fade-size,1rem)',
     'after:h-(--fade-size,1rem)',
@@ -62,23 +65,25 @@ export function edgeFade(el) {
   return {
     // Shows the overlay of each edge that hides more content.
     update(vertical) {
-      const next = vertical ? 'vertical' : 'horizontal';
+      const style = getComputedStyle(el);
+      const rtl = !vertical && style.direction === 'rtl';
+      const next = vertical ? 'vertical' : rtl ? 'rtl' : 'ltr';
       if (axis !== next) {
         if (axis) el.classList.remove(...axisClasses[axis]);
         el.classList.add(...axisClasses[next]);
         axis = next;
       }
 
-      const style = getComputedStyle(el);
       const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       // A gap of "normal" (a block container) parses to NaN and counts as none.
       const toRem = (px) => `${(parseFloat(px) || 0) / base}rem`;
       const toNegativeRem = (px) => `${-(parseFloat(px) || 0) / base}rem`;
       el.style.setProperty('--h-fade-gap', toRem(vertical ? style.rowGap : style.columnGap));
-      el.style.setProperty('--h-fade-inset-start', toNegativeRem(vertical ? style.paddingTop : style.paddingLeft));
-      el.style.setProperty('--h-fade-inset-end', toNegativeRem(vertical ? style.paddingBottom : style.paddingRight));
+      el.style.setProperty('--h-fade-inset-start', toNegativeRem(vertical ? style.paddingTop : rtl ? style.paddingRight : style.paddingLeft));
+      el.style.setProperty('--h-fade-inset-end', toNegativeRem(vertical ? style.paddingBottom : rtl ? style.paddingLeft : style.paddingRight));
 
-      const position = vertical ? el.scrollTop : el.scrollLeft;
+      // Right-to-left, scrollLeft runs from 0 at the start down to negative values.
+      const position = vertical ? el.scrollTop : Math.abs(el.scrollLeft);
       const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
       el.classList.toggle(startHidden, !(position > 1));
       el.classList.toggle(endHidden, !(position < overflow - 1));

@@ -61,6 +61,43 @@ describe('edgeFade', () => {
     expect(shown(el)).toEqual({ start: false, end: true });
   });
 
+  it('mirrors the horizontal gradients right-to-left, and swaps them back when the direction changes', () => {
+    el.style.direction = 'rtl';
+    const fade = edgeFade(el);
+    fade.update(false);
+    expect(el.classList.contains('before:start-(--h-fade-inset-start,0)')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-l')).toBe(true);
+    expect(el.classList.contains('after:bg-linear-to-r')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-r')).toBe(false);
+    el.style.direction = 'ltr';
+    fade.update(false);
+    expect(el.classList.contains('before:start-(--h-fade-inset-start,0)')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-l')).toBe(false);
+  });
+
+  it('reads the scroll position right-to-left, where scrollLeft runs from 0 down to negative values', () => {
+    el.style.direction = 'rtl';
+    const fade = edgeFade(el);
+    setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 0 });
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: false, end: true });
+    el.scrollLeft = -100;
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: true, end: true });
+    el.scrollLeft = -199.5;
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: true, end: false });
+  });
+
+  it('cancels the inline start and end padding right-to-left', () => {
+    Object.assign(el.style, { direction: 'rtl', display: 'flex', paddingLeft: '4px', paddingRight: '12px' });
+    const fade = edgeFade(el);
+    fade.update(false);
+    expect(el.style.getPropertyValue('--h-fade-inset-start')).toBe('-0.75rem');
+    expect(el.style.getPropertyValue('--h-fade-inset-end')).toBe('-0.25rem');
+  });
+
   it('reads the vertical scroll position when vertical', () => {
     const fade = edgeFade(el);
     setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 100, scrollHeight: 200, clientHeight: 200, scrollTop: 0 });

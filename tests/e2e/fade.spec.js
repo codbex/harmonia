@@ -82,6 +82,44 @@ test('a breadcrumb that does not wrap clips the items past its edge and fades th
   expect(clipped).toBe(true);
 });
 
+test('a breadcrumb that wraps fades the edge of an item wider than itself', async ({ page }) => {
+  const nav = page.locator('#breadcrumb-wrap [data-slot=breadcrumb]');
+  expect(await fades(nav)).toEqual({ start: '0', end: '1' });
+  // The overlay spans the list, so the fade is drawn.
+  const heights = await nav.evaluate((el) => ({
+    overlay: getComputedStyle(el, '::after').height,
+    list: `${el.querySelector('[data-slot=breadcrumb-list]').getBoundingClientRect().height}px`,
+  }));
+  expect(heights.overlay).toBe(heights.list);
+});
+
+test('a scrolling breadcrumb right-to-left opens at its last item and fades its start edge, on the right', async ({ page }) => {
+  const nav = page.locator('#rtl-scroll [data-slot=breadcrumb]');
+  expect(await fades(nav)).toEqual({ start: '1', end: '0' });
+  // The overlay lets the pointer through, so it is made hit-testable to find where it is drawn.
+  // Each point lies inside the 2rem overlay but past the padding, which would hit the breadcrumb anyway.
+  await page.addStyleTag({ content: '#rtl-scroll [data-slot=breadcrumb]::before { pointer-events: auto !important; }' });
+  const layout = await nav.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const current = el.querySelector('[data-slot=breadcrumb-page]').getBoundingClientRect();
+    const y = box.y + box.height / 2;
+    return {
+      currentShown: current.left >= box.left && current.right <= box.right,
+      startOverlayOnTheRight: document.elementFromPoint(box.right - 12, y) === el,
+      leftEdgeUncovered: document.elementFromPoint(box.left + 12, y) !== el,
+    };
+  });
+  expect(layout).toEqual({ currentShown: true, startOverlayOnTheRight: true, leftEdgeUncovered: true });
+});
+
+test('a breadcrumb that wraps right-to-left takes no room for its fade and shows none', async ({ page }) => {
+  const nav = page.locator('#rtl-wrap [data-slot=breadcrumb]');
+  const lines = await nav.evaluate((el) => el.querySelector('[data-slot=breadcrumb-list]').getBoundingClientRect().height / el.querySelector('[data-slot=breadcrumb-link]').getBoundingClientRect().height);
+  expect(lines).toBeGreaterThan(1.5);
+  expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await fades(nav)).toEqual({ start: '0', end: '0' });
+});
+
 test('a breadcrumb keeps the whole focus ring of a link inside its clip', async ({ page }) => {
   // Reached from the keyboard, so the ring of :focus-visible is drawn.
   await page.locator('#crumb-menu').focus();
