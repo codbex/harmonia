@@ -76,6 +76,8 @@ import include from './utils/include';
 
 import focus from './utils/focus';
 
+import fade from './utils/fade';
+
 import responsive from './utils/responsive';
 
 import dateFormat, { createDateFormatter } from './utils/date-format';
@@ -174,6 +176,7 @@ function registerPlugins() {
   window.Alpine.plugin(weekPicker);
   // Utility plugins
   window.Alpine.plugin(focus);
+  window.Alpine.plugin(fade);
   window.Alpine.plugin(responsive);
   window.Alpine.plugin(template);
   window.Alpine.plugin(include);

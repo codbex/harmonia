@@ -118,6 +118,7 @@ export default function (Alpine) {
       // The default toolbar's colors. The block does not clip, so the header rounds its own corners.
       'bg-object-header',
       '[--badge-ring:var(--object-header)]',
+      '[--fade-color:var(--object-header)]',
       'text-object-header-foreground',
       'rounded-t-[inherit]',
       'pl-4',
@@ -174,6 +175,7 @@ export default function (Alpine) {
       // The default toolbar's colors. The block does not clip, so the footer rounds its own corners.
       'bg-object-header',
       '[--badge-ring:var(--object-header)]',
+      '[--fade-color:var(--object-header)]',
       'text-object-header-foreground',
       'rounded-b-[inherit]',
       'px-2',

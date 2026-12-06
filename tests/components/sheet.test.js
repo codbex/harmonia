@@ -64,6 +64,7 @@ describe('h-sheet', () => {
     mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
     expect(sheet.classList.contains('hidden')).toBe(true);
     expect(sheet.classList.contains('bg-background')).toBe(true);
+    expect(sheet.classList.contains('[--fade-color:var(--background)]')).toBe(true);
     expect(sheet.classList.contains('fixed')).toBe(true);
     expect(sheet.classList.contains('shadow-lg')).toBe(true);
   });

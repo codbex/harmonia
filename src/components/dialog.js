@@ -83,7 +83,7 @@ export default function (Alpine) {
   Alpine.directive('h-dialog', (el, _, { cleanup }) => {
     const customWidth = classListStartsWith(el.classList, 'max-w-');
 
-    el.classList.add('bg-background', 'fixed', 'z-50', 'vbox', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
+    el.classList.add('bg-background', '[--fade-color:var(--background)]', 'fixed', 'z-50', 'vbox', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
     el.setAttribute('role', 'dialog');
     // Always modal, so assistive technologies treat the page behind as inert too.
     el.setAttribute('aria-modal', 'true');

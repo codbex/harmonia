@@ -105,6 +105,7 @@ export default function (Alpine) {
       'absolute',
       'bg-popover',
       '[--badge-ring:var(--popover)]',
+      '[--fade-color:var(--popover)]',
       '[--table-surface:var(--popover)]',
       'text-popover-foreground',
       'hidden',

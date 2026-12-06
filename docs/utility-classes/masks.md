@@ -1,6 +1,6 @@
 # Masks
 
-Fade out the edges of an element with a mask, typically to hint that there is more content to scroll to.
+Fade out the edges of an element with a mask, typically to hint that there is more content to scroll to. A mask also hides anything opened from inside the element that reaches past its edges, such as the list of a select or a menu, so for a scrolling area that holds one use the [fade directive](/utilities/fade) instead.
 
 ## Class names
 

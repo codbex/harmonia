@@ -13,10 +13,11 @@ describe('h-breadcrumb', () => {
     expect(el.classList.contains('text-muted-foreground')).toBe(true);
   });
 
-  it('applies px-2 and no variant or height classes by default', () => {
+  it('applies p-1 and no variant or height classes by default', () => {
     const el = document.createElement('nav');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
-    expect(el.classList.contains('px-2')).toBe(true);
+    expect(el.classList.contains('p-1')).toBe(true);
+    expect(el.classList.contains('px-2')).toBe(false);
     expect(el.classList.contains('border')).toBe(false);
     expect(el.classList.contains('h-9')).toBe(false);
     expect(el.classList.contains('px-3')).toBe(false);
@@ -51,11 +52,12 @@ describe('h-breadcrumb', () => {
     expect(el.classList.contains('h-9')).toBe(false);
   });
 
-  it('applies only px-2 when data-size is set but no variant', () => {
+  it('applies only p-1 when data-size is set but no variant', () => {
     const el = document.createElement('nav');
     el.setAttribute('data-size', 'md');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
-    expect(el.classList.contains('px-2')).toBe(true);
+    expect(el.classList.contains('p-1')).toBe(true);
+    expect(el.classList.contains('px-2.5')).toBe(false);
     expect(el.classList.contains('h-8')).toBe(false);
     expect(el.classList.contains('h-9')).toBe(false);
   });
@@ -84,7 +86,60 @@ describe('h-breadcrumb', () => {
     const el = document.createElement('nav');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
     expect(el.classList.contains('flex-wrap')).toBe(true);
+    expect(el.classList.contains('overflow-x-scroll')).toBe(false);
+  });
+
+  it('fades and clips its edges in the default variant', () => {
+    const el = document.createElement('nav');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    expect(el.classList.contains('before:sticky')).toBe(true);
+    expect(el.classList.contains('after:sticky')).toBe(true);
+    expect(el.classList.contains('[--fade-size:2rem]')).toBe(true);
+    expect(el.classList.contains('overflow-hidden')).toBe(true);
+  });
+
+  it('fades without clipping when it scrolls', () => {
+    const el = document.createElement('nav');
+    el.setAttribute('data-overflow', 'scroll');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    expect(el.classList.contains('before:sticky')).toBe(true);
     expect(el.classList.contains('overflow-hidden')).toBe(false);
+  });
+
+  it('neither fades nor clips in the outline variant', () => {
+    const el = document.createElement('nav');
+    el.setAttribute('data-variant', 'outline');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    expect(el.classList.contains('before:sticky')).toBe(false);
+    expect(el.classList.contains('[--fade-size:2rem]')).toBe(false);
+    expect(el.classList.contains('overflow-hidden')).toBe(false);
+    expect(el.classList.contains('p-1')).toBe(false);
+  });
+
+  it('drops the fade and the clip when the variant changes to outline', async () => {
+    const el = document.createElement('nav');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    el.setAttribute('data-variant', 'outline');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.classList.contains('before:sticky')).toBe(false);
+    expect(el.classList.contains('overflow-hidden')).toBe(false);
+    expect(el.classList.contains('p-1')).toBe(false);
+    expect(el.classList.contains('px-3')).toBe(true);
+    expect(el.style.getPropertyValue('--h-fade-gap')).toBe('');
+    el.removeAttribute('data-variant');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.classList.contains('before:sticky')).toBe(true);
+    expect(el.classList.contains('overflow-hidden')).toBe(true);
+  });
+
+  it('shows the end fade only while items run past the end', () => {
+    const el = document.createElement('nav');
+    el.setAttribute('data-overflow', 'nowrap');
+    Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
+    Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    expect(el.classList.contains('after:opacity-0')).toBe(false);
+    expect(el.classList.contains('before:opacity-0')).toBe(true);
   });
 
   it('applies flex-nowrap and no scroll when data-overflow is nowrap', () => {
@@ -123,11 +178,14 @@ describe('h-breadcrumb', () => {
       expect(addSpy).toHaveBeenCalledWith('resize', expect.any(Function));
       expect(addElSpy).toHaveBeenCalledWith('scroll', expect.any(Function));
 
-      const [cleanupFn] = ctx.cleanup.mock.calls[0];
-      cleanupFn();
+      for (const [cleanupFn] of ctx.cleanup.mock.calls) cleanupFn();
 
       expect(removeSpy).toHaveBeenCalledWith('resize', expect.any(Function));
-      expect(removeElSpy).toHaveBeenCalledWith('scroll', expect.any(Function));
+      // One for the scroll-to-end tracking, one for the edge fade.
+      const added = addElSpy.mock.calls.filter(([event]) => event === 'scroll').map(([, fn]) => fn);
+      const removed = removeElSpy.mock.calls.filter(([event]) => event === 'scroll').map(([, fn]) => fn);
+      expect(added).toHaveLength(2);
+      expect(removed).toEqual(expect.arrayContaining(added));
     });
 
     it('scrolls to end on resize when user has not scrolled left', () => {
@@ -154,13 +212,11 @@ describe('h-breadcrumb', () => {
       Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
 
       const addWindowSpy = vi.spyOn(window, 'addEventListener');
-      const addElSpy = vi.spyOn(HTMLElement.prototype, 'addEventListener');
       mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
 
       // Simulate user scrolling left
       el.scrollLeft = 50;
-      const [, scrollHandler] = addElSpy.mock.calls.find(([event]) => event === 'scroll');
-      scrollHandler();
+      el.dispatchEvent(new Event('scroll'));
 
       const [, resizeHandler] = addWindowSpy.mock.calls.find(([event]) => event === 'resize');
       resizeHandler();
@@ -176,19 +232,17 @@ describe('h-breadcrumb', () => {
       Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
 
       const addWindowSpy = vi.spyOn(window, 'addEventListener');
-      const addElSpy = vi.spyOn(HTMLElement.prototype, 'addEventListener');
       mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
 
-      const [, scrollHandler] = addElSpy.mock.calls.find(([event]) => event === 'scroll');
       const [, resizeHandler] = addWindowSpy.mock.calls.find(([event]) => event === 'resize');
 
       // User scrolls left
       el.scrollLeft = 50;
-      scrollHandler();
+      el.dispatchEvent(new Event('scroll'));
 
       // User scrolls back to end
       el.scrollLeft = 200;
-      scrollHandler();
+      el.dispatchEvent(new Event('scroll'));
 
       // Resize should now scroll to end again
       resizeHandler();

@@ -1,3 +1,4 @@
+import { watchEdgeFade } from './../common/edge-fade';
 import { ChevronRight, createSvg } from './../common/icons';
 
 export default function (Alpine) {
@@ -12,7 +13,13 @@ export default function (Alpine) {
     const variants = {
       outline: ['border'],
     };
-    const allVariantClasses = [...Object.values(variants).flat(), 'fade-x-2'];
+    // The default variant fades the edge that hides more items.
+    // Unless it scrolls, it also clips them, since nothing else stops them running past its edge.
+    // Its padding keeps a focused link's ring inside that clip.
+    const scrolls = el.getAttribute('data-overflow') === 'scroll';
+    const defaultClasses = scrolls ? ['p-1', '[--fade-size:2rem]'] : ['p-1', '[--fade-size:2rem]', 'overflow-hidden'];
+    const allVariantClasses = [...Object.values(variants).flat(), ...defaultClasses];
+    let fade = null;
 
     const sizes = {
       default: ['h-9', 'px-3'],
@@ -28,8 +35,12 @@ export default function (Alpine) {
       if (variant && Object.prototype.hasOwnProperty.call(variants, variant)) {
         el.classList.add(...variants[variant]);
         el.classList.add(...(sizes[size] ?? sizes.default));
+        fade?.stop();
+        fade = null;
       } else {
-        el.classList.add('px-2', 'fade-x-2');
+        el.classList.add(...defaultClasses);
+        if (fade) fade.update();
+        else fade = watchEdgeFade(el, () => false);
       }
     }
 
@@ -39,7 +50,9 @@ export default function (Alpine) {
 
     observer.observe(el, { attributes: true, attributeFilter: ['data-variant', 'data-size'] });
 
-    if (el.getAttribute('data-overflow') === 'scroll') {
+    cleanup(() => fade?.stop());
+
+    if (scrolls) {
       el.classList.add('overflow-x-scroll', 'scrollbar-none');
 
       let preserveScroll = false;

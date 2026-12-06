@@ -114,7 +114,7 @@ export default function (Alpine) {
     if (!overlay) {
       throw new Error(`${original} must be placed inside a sheet overlay`);
     }
-    el.classList.add('hidden', 'bg-background', 'fixed', 'shadow-lg', 'outline-none', 'transform', 'transition-all', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
+    el.classList.add('hidden', 'bg-background', '[--fade-color:var(--background)]', 'fixed', 'shadow-lg', 'outline-none', 'transform', 'transition-all', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
     el.setAttribute('role', 'dialog');
     // Always modal. The overlay scrims the page, holds focus and holds the scroll, so assistive technology must treat the page behind as inert too.
     el.setAttribute('aria-modal', 'true');

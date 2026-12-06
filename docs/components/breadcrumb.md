@@ -276,6 +276,9 @@ Sizes are only applied when the `outline` variant is set.
       <a x-h-breadcrumb-link href="#">Page 8</a>
     </li>
     <li x-h-breadcrumb-item>
+      <a x-h-breadcrumb-link href="#">Page 9</a>
+    </li>
+    <li x-h-breadcrumb-item>
       <span x-h-breadcrumb-page>Breadcrumb</span>
     </li>
   </ol>
@@ -312,6 +315,9 @@ Sizes are only applied when the `outline` variant is set.
     </li>
     <li x-h-breadcrumb-item>
       <a x-h-breadcrumb-link href="#">Page 8</a>
+    </li>
+    <li x-h-breadcrumb-item>
+      <a x-h-breadcrumb-link href="#">Page 9</a>
     </li>
     <li x-h-breadcrumb-item>
       <span x-h-breadcrumb-page>Breadcrumb</span>

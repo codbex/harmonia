@@ -158,6 +158,15 @@ describe('h-tab-bar', () => {
     expect(el.getAttribute('data-slot')).toBe('tab-bar');
   });
 
+  // A transparent bar takes the colour of the surface around it.
+  it('gives the tab list fade the colour of its background in every variant', () => {
+    const el = document.createElement('div');
+    mountDirective(tabsPlugin, 'h-tab-bar', el);
+    expect(el.classList.contains('[--fade-color:var(--object-header)]')).toBe(true);
+    expect(el.classList.contains('data-[variant=clear]:[--fade-color:var(--background)]')).toBe(true);
+    expect(el.classList.contains('data-[variant=transparent]:[--fade-color:inherit]')).toBe(true);
+  });
+
   it('exposes the resolved floating flag as reactive state', () => {
     expect(createTabs({ floating: true }).bar._h_tab_bar.floating).toBe(true);
     expect(createTabs({ floating: false }).bar._h_tab_bar.floating).toBe(false);
@@ -863,7 +872,8 @@ const setRect = (el, rect) => {
 };
 
 describe('h-tab-list overflow fade', () => {
-  const fadeClasses = ['fade-x-8', 'fade-l-8', 'fade-r-8', 'fade-y-8', 'fade-t-8', 'fade-b-8'];
+  // The fade of each edge is drawn by a pseudo-element, hidden with opacity while nothing lies beyond that edge.
+  const shown = (list) => ({ start: !list.classList.contains('before:opacity-0'), end: !list.classList.contains('after:opacity-0') });
   let observers;
   let OriginalResizeObserver;
   let cancelFrame;
@@ -893,32 +903,33 @@ describe('h-tab-list overflow fade', () => {
     vi.unstubAllGlobals();
   });
 
+  it('fades into the tab bar over a two rem edge', () => {
+    const { list } = createTabs();
+    expect(list.classList.contains('[--fade-size:2rem]')).toBe(true);
+    expect(list.classList.contains('before:sticky')).toBe(true);
+    expect(list.classList.contains('after:sticky')).toBe(true);
+  });
+
   it('shows no fade when the list does not overflow', () => {
     const { list } = createTabs();
     setMetrics(list, { scrollWidth: 200, clientWidth: 200 });
     list.dispatchEvent(new Event('scroll'));
-    for (const cls of fadeClasses) {
-      expect(list.classList.contains(cls), cls).toBe(false);
-    }
+    expect(shown(list)).toEqual({ start: false, end: false });
   });
 
   it('fades only the end edge at the start of an overflowing list', () => {
     const { list } = createTabs();
     setMetrics(list, { scrollWidth: 400, clientWidth: 200 });
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-r-8')).toBe(true);
-    expect(list.classList.contains('fade-l-8')).toBe(false);
-    expect(list.classList.contains('fade-x-8')).toBe(false);
+    expect(shown(list)).toEqual({ start: false, end: true });
   });
 
-  it('fades both edges with the single fade-x-8 class mid-scroll', () => {
+  it('fades both edges mid-scroll', () => {
     const { list } = createTabs();
     setMetrics(list, { scrollWidth: 400, clientWidth: 200 });
     list.scrollLeft = 100;
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-x-8')).toBe(true);
-    expect(list.classList.contains('fade-l-8')).toBe(false);
-    expect(list.classList.contains('fade-r-8')).toBe(false);
+    expect(shown(list)).toEqual({ start: true, end: true });
   });
 
   it('fades only the start edge at the end, within a one pixel epsilon', () => {
@@ -926,45 +937,45 @@ describe('h-tab-list overflow fade', () => {
     setMetrics(list, { scrollWidth: 400, clientWidth: 200 });
     list.scrollLeft = 199.5;
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-l-8')).toBe(true);
-    expect(list.classList.contains('fade-x-8')).toBe(false);
-    expect(list.classList.contains('fade-r-8')).toBe(false);
+    expect(shown(list)).toEqual({ start: true, end: false });
   });
 
-  it('uses the vertical fade classes when vertical', () => {
+  it('fades the top and bottom edges when vertical', () => {
     const { list } = createTabs({ orientation: 'vertical' });
+    expect(list.classList.contains('before:bg-linear-to-b')).toBe(true);
+    expect(list.classList.contains('before:bg-linear-to-r')).toBe(false);
     setMetrics(list, { scrollHeight: 400, clientHeight: 200 });
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-b-8')).toBe(true);
+    expect(shown(list)).toEqual({ start: false, end: true });
     list.scrollTop = 100;
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-y-8')).toBe(true);
-    expect(list.classList.contains('fade-b-8')).toBe(false);
+    expect(shown(list)).toEqual({ start: true, end: true });
     list.scrollTop = 200;
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-t-8')).toBe(true);
-    expect(list.classList.contains('fade-y-8')).toBe(false);
+    expect(shown(list)).toEqual({ start: true, end: false });
   });
 
   it('recomputes the fades when the orientation changes at runtime', async () => {
     const { root, list } = createTabs();
-    setMetrics(list, { scrollWidth: 400, clientWidth: 200, scrollHeight: 400, clientHeight: 200 });
+    setMetrics(list, { scrollWidth: 400, clientWidth: 200, scrollHeight: 200, clientHeight: 200 });
     list.dispatchEvent(new Event('scroll'));
-    expect(list.classList.contains('fade-r-8')).toBe(true);
+    expect(shown(list)).toEqual({ start: false, end: true });
+    expect(list.classList.contains('before:bg-linear-to-r')).toBe(true);
     root.setAttribute('data-orientation', 'vertical');
     await flush();
-    expect(list.classList.contains('fade-r-8')).toBe(false);
-    expect(list.classList.contains('fade-b-8')).toBe(true);
+    expect(shown(list)).toEqual({ start: false, end: false });
+    expect(list.classList.contains('before:bg-linear-to-r')).toBe(false);
+    expect(list.classList.contains('before:bg-linear-to-b')).toBe(true);
   });
 
   it('updates the fades when a tab registers and when one unregisters', () => {
     const { list } = createTabs();
     setMetrics(list, { scrollWidth: 400, clientWidth: 200 });
     const { mount } = mountTabInto(list, 'extra');
-    expect(list.classList.contains('fade-r-8')).toBe(true);
+    expect(shown(list).end).toBe(true);
     setMetrics(list, { scrollWidth: 200 });
     mount.ctx.cleanup.mock.calls[0][0]();
-    expect(list.classList.contains('fade-r-8')).toBe(false);
+    expect(shown(list).end).toBe(false);
   });
 
   // The item is observed rather than the transparent tab button, since an action
@@ -984,7 +995,7 @@ describe('h-tab-list overflow fade', () => {
     const { list } = createTabs();
     setMetrics(list, { scrollWidth: 400, clientWidth: 200 });
     observers[0].callback();
-    expect(list.classList.contains('fade-r-8')).toBe(true);
+    expect(shown(list).end).toBe(true);
   });
 
   it('removes the scroll listener, cancels the pending frame and disconnects the observer on cleanup', () => {

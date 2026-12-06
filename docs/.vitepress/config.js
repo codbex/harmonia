@@ -137,6 +137,7 @@ export default defineConfig({
           { text: 'Breakpoint Listener', link: '/utilities/breakpoint-listener' },
           { text: 'Chart Export', link: '/utilities/chart-export' },
           { text: 'Date Format', link: '/utilities/date-format' },
+          { text: 'Fade', link: '/utilities/fade' },
           { text: 'Focus', link: '/utilities/focus' },
           { text: 'Include', link: '/utilities/include' },
           { text: 'Native Notifications', link: '/utilities/native-notifications' },

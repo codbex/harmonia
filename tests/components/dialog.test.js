@@ -488,6 +488,8 @@ describe('h-dialog', () => {
 
   it('adds base positioning and layout classes', () => {
     mountDirective(dialogPlugin, 'h-dialog', el);
+    // Reset, so a dialog opened from inside a card does not fade into the card's colour.
+    expect(el.classList.contains('[--fade-color:var(--background)]')).toBe(true);
     expect(el.classList.contains('fixed')).toBe(true);
     expect(el.classList.contains('position-center')).toBe(true);
     expect(el.classList.contains('z-50')).toBe(true);

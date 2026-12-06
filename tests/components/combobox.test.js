@@ -112,6 +112,7 @@ describe('h-combobox', () => {
     it('swaps the shell for a popover surface', async () => {
       const { combobox } = await createCombobox({ variant: 'popover' });
       expect(combobox.classList.contains('bg-popover')).toBe(true);
+      expect(combobox.classList.contains('[--fade-color:var(--popover)]')).toBe(true);
       expect(combobox.classList.contains('rounded-md')).toBe(true);
       expect(combobox.classList.contains('shadow-md')).toBe(true);
       expect(combobox.classList.contains('border')).toBe(true);

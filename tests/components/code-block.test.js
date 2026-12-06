@@ -115,6 +115,7 @@ describe('h-code-block-header', () => {
     expect(el.classList.contains('bg-object-header')).toBe(true);
     expect(el.classList.contains('text-object-header-foreground')).toBe(true);
     expect(el.classList.contains('[--badge-ring:var(--object-header)]')).toBe(true);
+    expect(el.classList.contains('[--fade-color:var(--object-header)]')).toBe(true);
     expect(el.classList.contains('rounded-t-[inherit]')).toBe(true);
     expect([...el.classList].some((name) => name.includes('shadow'))).toBe(false);
     // A bar as tall as the buttons it holds, with the title inset further than the actions.
@@ -165,6 +166,7 @@ describe('h-code-block-footer', () => {
     expect(el.classList.contains('bg-object-header')).toBe(true);
     expect(el.classList.contains('text-object-header-foreground')).toBe(true);
     expect(el.classList.contains('[--badge-ring:var(--object-header)]')).toBe(true);
+    expect(el.classList.contains('[--fade-color:var(--object-header)]')).toBe(true);
     expect(el.classList.contains('rounded-b-[inherit]')).toBe(true);
     expect([...el.classList].some((name) => name.includes('shadow'))).toBe(false);
     // The same bar height as the header.

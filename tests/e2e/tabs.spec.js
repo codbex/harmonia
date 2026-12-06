@@ -137,6 +137,6 @@ test('an overflowing list fades its hidden edge and opens scrolled to the select
   await gotoFixture(page, 'tabs');
   const list = page.locator('#overflow [data-slot=tab-list]');
   expect(await list.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-  const fades = await list.evaluate((el) => ['fade-x-8', 'fade-l-8', 'fade-r-8'].filter((cls) => el.classList.contains(cls)));
-  expect(fades.length).toBeGreaterThan(0);
+  // Scrolled away from the start, so the start edge fades.
+  expect(await list.evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('1');
 });

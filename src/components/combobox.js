@@ -20,7 +20,7 @@ export default function (Alpine) {
     // "popover" is the surface of a popover panel, "dropdown" is that surface
     // placed against the text field, and "inline" leaves the panel frameless
     // and transparent for nesting inside another component.
-    const popoverSurface = ['bg-popover', '[--badge-ring:var(--popover)]', 'text-popover-foreground', 'border', 'rounded-md', 'shadow-md'];
+    const popoverSurface = ['bg-popover', '[--badge-ring:var(--popover)]', '[--fade-color:var(--popover)]', 'text-popover-foreground', 'border', 'rounded-md', 'shadow-md'];
     const variants = {
       listbox: listboxSurfaceClasses,
       popover: popoverSurface,

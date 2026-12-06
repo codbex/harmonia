@@ -1,0 +1,136 @@
+// Fades the edges of a scrolling element with its `::before` and `::after` pseudo-elemets,
+// drawn as sticky overlays in the colour of the surface underneath.
+//
+// Each overlay takes no room in the layout: its negative margin cancels its own
+// size plus the gap after (or before) it. Sticky positioning keeps an overlay
+// inside the scroller's padding, so its inset is minus that padding to reach
+// the edge. Both are read from the computed style on every update, since the
+// gap and padding can change with the host's classes.
+
+const sharedClasses = [
+  'before:sticky',
+  'after:sticky',
+  'before:block',
+  'after:block',
+  'before:shrink-0',
+  'after:shrink-0',
+  'before:self-stretch',
+  'after:self-stretch',
+  'before:pointer-events-none',
+  'after:pointer-events-none',
+  'before:z-1',
+  'after:z-1',
+  'before:from-(--fade-color,var(--background))',
+  'after:from-(--fade-color,var(--background))',
+  'before:to-transparent',
+  'after:to-transparent',
+];
+
+const axisClasses = {
+  horizontal: [
+    'before:w-(--fade-size,1rem)',
+    'after:w-(--fade-size,1rem)',
+    'before:left-(--h-fade-inset-start,0)',
+    'after:right-(--h-fade-inset-end,0)',
+    'before:-mr-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+    'after:-ml-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+    'before:bg-linear-to-r',
+    'after:bg-linear-to-l',
+  ],
+  vertical: [
+    'before:h-(--fade-size,1rem)',
+    'after:h-(--fade-size,1rem)',
+    'before:top-(--h-fade-inset-start,0)',
+    'after:bottom-(--h-fade-inset-end,0)',
+    'before:-mb-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+    'after:-mt-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+    'before:bg-linear-to-b',
+    'after:bg-linear-to-t',
+  ],
+};
+
+// Opacity rather than display, so hiding an overlay never fights its display class.
+const startHidden = 'before:opacity-0';
+const endHidden = 'after:opacity-0';
+
+const customProperties = ['--h-fade-gap', '--h-fade-inset-start', '--h-fade-inset-end'];
+
+export function edgeFade(el) {
+  el.classList.add(...sharedClasses, startHidden, endHidden);
+  let axis;
+
+  return {
+    // Shows the overlay of each edge that hides more content.
+    update(vertical) {
+      const next = vertical ? 'vertical' : 'horizontal';
+      if (axis !== next) {
+        if (axis) el.classList.remove(...axisClasses[axis]);
+        el.classList.add(...axisClasses[next]);
+        axis = next;
+      }
+
+      const style = getComputedStyle(el);
+      const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      // A gap of "normal" (a block container) parses to NaN and counts as none.
+      const toRem = (px) => `${(parseFloat(px) || 0) / base}rem`;
+      const toNegativeRem = (px) => `${-(parseFloat(px) || 0) / base}rem`;
+      el.style.setProperty('--h-fade-gap', toRem(vertical ? style.rowGap : style.columnGap));
+      el.style.setProperty('--h-fade-inset-start', toNegativeRem(vertical ? style.paddingTop : style.paddingLeft));
+      el.style.setProperty('--h-fade-inset-end', toNegativeRem(vertical ? style.paddingBottom : style.paddingRight));
+
+      const position = vertical ? el.scrollTop : el.scrollLeft;
+      const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+      el.classList.toggle(startHidden, !(position > 1));
+      el.classList.toggle(endHidden, !(position < overflow - 1));
+    },
+    destroy() {
+      el.classList.remove(...sharedClasses, startHidden, endHidden);
+      if (axis) el.classList.remove(...axisClasses[axis]);
+      axis = undefined;
+      for (const property of customProperties) el.style.removeProperty(property);
+    },
+  };
+}
+
+// An edge fade that keeps itself current, on scroll, when the element or one of its children resizes, and when children come and go.
+// The children are watched too, so content growing inside a scroller of fixed size is noticed even though the scroller's own box does not move.
+// `update` schedules a re-check for a change none of these see, and `stop` releases everything and removes the fade.
+export function watchEdgeFade(el, isVertical) {
+  const fade = edgeFade(el);
+  const update = () => fade.update(isVertical());
+
+  let frame = 0;
+
+  // Combines a burst of triggers (an `x-for` mounting its rows) into one layout read.
+  function scheduleUpdate() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  }
+
+  const resizeObserver = new ResizeObserver(scheduleUpdate);
+  resizeObserver.observe(el);
+  for (const child of el.children) resizeObserver.observe(child);
+
+  const mutationObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) if (node.nodeType === Node.ELEMENT_NODE) resizeObserver.observe(node);
+      for (const node of record.removedNodes) if (node.nodeType === Node.ELEMENT_NODE) resizeObserver.unobserve(node);
+    }
+    scheduleUpdate();
+  });
+  mutationObserver.observe(el, { childList: true });
+
+  el.addEventListener('scroll', update);
+  update();
+
+  return {
+    update: scheduleUpdate,
+    stop() {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', update);
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
+      fade.destroy();
+    },
+  };
+}

@@ -17,6 +17,7 @@ describe('h-sidebar', () => {
     mountDirective(sidebarPlugin, 'h-sidebar', el, { modifiers: [] });
     expect(el.classList.contains('bg-sidebar')).toBe(true);
     expect(el.classList.contains('[--badge-ring:var(--sidebar)]')).toBe(true);
+    expect(el.classList.contains('[--fade-color:var(--sidebar)]')).toBe(true);
     expect(el.classList.contains('h-full')).toBe(true);
     expect(el.classList.contains('vbox')).toBe(true);
   });

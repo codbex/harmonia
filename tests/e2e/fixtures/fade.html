@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>fade fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div id="tabs" style="width: 20rem">
+      <div x-h-tabs data-orientation="horizontal">
+        <div x-h-tab-bar>
+          <div x-h-tab-list>
+            <div x-h-tab-item>
+              <button x-h-tab id="t1" aria-controls="t1c" aria-selected="true">Tab 1</button>
+              <button id="tab-menu" x-h-tab-action x-h-popover-trigger aria-label="Tab 1 menu">m</button>
+              <div class="p-2" x-h-popover>Tab menu</div>
+            </div>
+            <div x-h-tab-item><button x-h-tab id="t2" aria-controls="t2c">Tab 2</button></div>
+            <div x-h-tab-item><button x-h-tab id="t3" aria-controls="t3c">Tab 3</button></div>
+            <div x-h-tab-item><button x-h-tab id="t4" aria-controls="t4c">Tab 4</button></div>
+            <div x-h-tab-item><button x-h-tab id="t5" aria-controls="t5c">Tab 5</button></div>
+            <div x-h-tab-item><button x-h-tab id="t6" aria-controls="t6c">Tab 6</button></div>
+            <div x-h-tab-item><button x-h-tab id="t7" aria-controls="t7c">Tab 7</button></div>
+            <div x-h-tab-item><button x-h-tab id="t8" aria-controls="t8c">Tab 8</button></div>
+          </div>
+        </div>
+        <div x-h-tabs-content id="t1c" aria-labelledby="t1">One</div>
+        <div x-h-tabs-content id="t2c" aria-labelledby="t2" hidden></div>
+        <div x-h-tabs-content id="t3c" aria-labelledby="t3" hidden></div>
+        <div x-h-tabs-content id="t4c" aria-labelledby="t4" hidden></div>
+        <div x-h-tabs-content id="t5c" aria-labelledby="t5" hidden></div>
+        <div x-h-tabs-content id="t6c" aria-labelledby="t6" hidden></div>
+        <div x-h-tabs-content id="t7c" aria-labelledby="t7" hidden></div>
+        <div x-h-tabs-content id="t8c" aria-labelledby="t8" hidden></div>
+      </div>
+    </div>
+    <div id="breadcrumb" style="width: 16rem; padding-top: 6rem">
+      <nav x-h-breadcrumb data-overflow="nowrap">
+        <ol x-h-breadcrumb-list>
+          <li x-h-breadcrumb-item><a id="crumb-home" x-h-breadcrumb-link href="#">Home</a></li>
+          <li x-h-breadcrumb-item>
+            <button id="crumb-menu" x-h-breadcrumb-link x-h-menu-trigger.dropdown aria-label="More pages">...</button>
+            <ul x-h-menu>
+              <li x-h-menu-item><a href="#">Page 1</a></li>
+              <li x-h-menu-item><a href="#">Page 2</a></li>
+            </ul>
+          </li>
+          <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Section one</a></li>
+          <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Section two</a></li>
+          <li x-h-breadcrumb-item><a x-h-breadcrumb-link href="#">Section three</a></li>
+          <li x-h-breadcrumb-item><span x-h-breadcrumb-page>Current page</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div id="area" style="width: 20rem; padding-top: 6rem" x-data="{ fruit: '' }">
+      <div x-h-fade class="vbox gap-4 overflow-y-auto" style="height: 8rem; --fade-color: rgb(255 0 0)">
+        <div x-h-field>
+          <label x-h-label for="fruit">Fruit</label>
+          <div x-h-select>
+            <input x-h-select-input data-id="fruit" placeholder="Select" x-model="fruit" />
+            <div x-h-select-content>
+              <div x-h-select-list>
+                <div x-h-select-option="'Apple'" data-value="apple"></div>
+                <div x-h-select-option="'Banana'" data-value="banana"></div>
+                <div x-h-select-option="'Grapes'" data-value="grapes"></div>
+                <div x-h-select-option="'Mango'" data-value="mango"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p>First line of the body.</p>
+        <p>Second line of the body.</p>
+        <p>Third line of the body.</p>
+        <p>Fourth line of the body.</p>
+      </div>
+    </div>
+  </body>
+</html>

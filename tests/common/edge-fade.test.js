@@ -1,0 +1,190 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { edgeFade, watchEdgeFade } from '../../src/common/edge-fade.js';
+
+const shown = (el) => ({ start: !el.classList.contains('before:opacity-0'), end: !el.classList.contains('after:opacity-0') });
+
+function setMetrics(el, metrics) {
+  for (const [key, value] of Object.entries(metrics)) {
+    Object.defineProperty(el, key, { value, configurable: true, writable: true });
+  }
+}
+
+describe('edgeFade', () => {
+  let el;
+
+  beforeEach(() => {
+    el = document.createElement('div');
+    document.body.appendChild(el);
+  });
+
+  afterEach(() => {
+    el.remove();
+  });
+
+  it('draws both edges as sticky overlays that let the pointer through, hidden until the first update', () => {
+    edgeFade(el);
+    for (const cls of ['before:sticky', 'after:sticky', 'before:pointer-events-none', 'after:pointer-events-none', 'before:z-1', 'after:z-1']) {
+      expect(el.classList.contains(cls), cls).toBe(true);
+    }
+    expect(el.classList.contains('before:from-(--fade-color,var(--background))')).toBe(true);
+    expect(shown(el)).toEqual({ start: false, end: false });
+  });
+
+  it('lays the overlays along the axis it is updated for, and swaps them when the axis changes', () => {
+    const fade = edgeFade(el);
+    fade.update(false);
+    expect(el.classList.contains('before:w-(--fade-size,1rem)')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
+    expect(el.classList.contains('after:bg-linear-to-l')).toBe(true);
+    expect(el.classList.contains('before:h-(--fade-size,1rem)')).toBe(false);
+    fade.update(true);
+    expect(el.classList.contains('before:h-(--fade-size,1rem)')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-b')).toBe(true);
+    expect(el.classList.contains('after:bg-linear-to-t')).toBe(true);
+    expect(el.classList.contains('before:bg-linear-to-r')).toBe(false);
+    expect(el.classList.contains('before:w-(--fade-size,1rem)')).toBe(false);
+  });
+
+  it('shows the overlay of each edge that hides more content, within a one pixel epsilon', () => {
+    const fade = edgeFade(el);
+    setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 0 });
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: false, end: true });
+    el.scrollLeft = 100;
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: true, end: true });
+    el.scrollLeft = 199.5;
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: true, end: false });
+    el.scrollLeft = 0.5;
+    fade.update(false);
+    expect(shown(el)).toEqual({ start: false, end: true });
+  });
+
+  it('reads the vertical scroll position when vertical', () => {
+    const fade = edgeFade(el);
+    setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 100, scrollHeight: 200, clientHeight: 200, scrollTop: 0 });
+    fade.update(true);
+    expect(shown(el)).toEqual({ start: false, end: false });
+  });
+
+  it('cancels the gap and the padding on its axis, in rem', () => {
+    Object.assign(el.style, { display: 'flex', columnGap: '8px', rowGap: '4px', paddingLeft: '4px', paddingRight: '12px', paddingTop: '2px', paddingBottom: '6px' });
+    const fade = edgeFade(el);
+    fade.update(false);
+    expect(el.style.getPropertyValue('--h-fade-gap')).toBe('0.5rem');
+    expect(el.style.getPropertyValue('--h-fade-inset-start')).toBe('-0.25rem');
+    expect(el.style.getPropertyValue('--h-fade-inset-end')).toBe('-0.75rem');
+    fade.update(true);
+    expect(el.style.getPropertyValue('--h-fade-gap')).toBe('0.25rem');
+    expect(el.style.getPropertyValue('--h-fade-inset-start')).toBe('-0.125rem');
+    expect(el.style.getPropertyValue('--h-fade-inset-end')).toBe('-0.375rem');
+  });
+
+  it('counts a block container without a gap as no gap', () => {
+    const fade = edgeFade(el);
+    fade.update(true);
+    expect(el.style.getPropertyValue('--h-fade-gap')).toBe('0rem');
+  });
+
+  it('removes its classes and properties on destroy', () => {
+    const fade = edgeFade(el);
+    fade.update(false);
+    fade.destroy();
+    expect([...el.classList].filter((cls) => cls.startsWith('before:') || cls.startsWith('after:'))).toEqual([]);
+    expect(el.style.getPropertyValue('--h-fade-gap')).toBe('');
+    expect(el.style.getPropertyValue('--h-fade-inset-start')).toBe('');
+    expect(el.style.getPropertyValue('--h-fade-inset-end')).toBe('');
+  });
+});
+
+describe('watchEdgeFade', () => {
+  let el;
+  let observers;
+  let OriginalResizeObserver;
+  let frames;
+
+  beforeEach(() => {
+    el = document.createElement('div');
+    el.appendChild(document.createElement('p'));
+    document.body.appendChild(el);
+    observers = [];
+    OriginalResizeObserver = global.ResizeObserver;
+    global.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+        this.observe = vi.fn();
+        this.unobserve = vi.fn();
+        this.disconnect = vi.fn();
+        observers.push(this);
+      }
+    };
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (callback) => frames.push(callback));
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  });
+
+  afterEach(() => {
+    el.remove();
+    global.ResizeObserver = OriginalResizeObserver;
+    vi.unstubAllGlobals();
+  });
+
+  const runFrames = () => frames.splice(0).forEach((callback) => callback());
+
+  it('updates at once and on every scroll', () => {
+    setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 0 });
+    watchEdgeFade(el, () => false);
+    expect(shown(el)).toEqual({ start: false, end: true });
+    el.scrollLeft = 200;
+    el.dispatchEvent(new Event('scroll'));
+    expect(shown(el)).toEqual({ start: true, end: false });
+  });
+
+  it('asks for its axis on every update', () => {
+    let vertical = false;
+    const fade = watchEdgeFade(el, () => vertical);
+    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
+    vertical = true;
+    fade.update();
+    runFrames();
+    expect(el.classList.contains('before:bg-linear-to-b')).toBe(true);
+  });
+
+  it('watches the element and its children for size changes, coalesced into one frame', () => {
+    watchEdgeFade(el, () => false);
+    expect(observers).toHaveLength(1);
+    expect(observers[0].observe).toHaveBeenCalledWith(el);
+    expect(observers[0].observe).toHaveBeenCalledWith(el.firstElementChild);
+    setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 0 });
+    observers[0].callback();
+    observers[0].callback();
+    expect(frames).toHaveLength(2);
+    runFrames();
+    expect(shown(el).end).toBe(true);
+  });
+
+  it('starts and stops watching children as they come and go', async () => {
+    watchEdgeFade(el, () => false);
+    const added = document.createElement('p');
+    el.appendChild(added);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(observers[0].observe).toHaveBeenCalledWith(added);
+    added.remove();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(observers[0].unobserve).toHaveBeenCalledWith(added);
+  });
+
+  it('releases its listeners and observers and removes the fade on stop', () => {
+    const removeListener = vi.spyOn(el, 'removeEventListener');
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    const fade = watchEdgeFade(el, () => false);
+    fade.stop();
+    expect(removeListener).toHaveBeenCalledWith('scroll', expect.any(Function));
+    expect(observers[0].disconnect).toHaveBeenCalled();
+    expect(disconnect).toHaveBeenCalled();
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+    expect(el.classList.contains('before:sticky')).toBe(false);
+    disconnect.mockRestore();
+  });
+});

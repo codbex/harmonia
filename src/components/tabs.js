@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
+import { edgeFade } from '../common/edge-fade';
 import { buttonVariants, setButtonClasses } from './button';
 
 // Orientation and floating cross rather than layer, so each combination gets its
@@ -138,11 +139,6 @@ const tabListActionStateClasses = {
   'vertical-floating': ['rounded-md', 'h-9', 'w-full'],
 };
 
-// The scrollbar is hidden, so overflow shows as a faded edge instead. mask-image
-// does not combine, so the both-ends case needs the single fade-x-8 or fade-y-8
-// class rather than the two one-edge classes at once.
-const tabListFadeClasses = ['fade-x-8', 'fade-l-8', 'fade-r-8', 'fade-y-8', 'fade-t-8', 'fade-b-8'];
-
 export default function (Alpine) {
   Alpine.directive('h-tabs', (el, _, { Alpine, cleanup }) => {
     el.classList.add('flex', 'data-[orientation=horizontal]:flex-col', 'data-[orientation=vertical]:flex-row');
@@ -168,10 +164,13 @@ export default function (Alpine) {
       'flex',
       'gap-1',
       'bg-object-header',
+      '[--fade-color:var(--object-header)]',
       'text-object-header-foreground',
       'data-[variant=transparent]:bg-transparent',
+      'data-[variant=transparent]:[--fade-color:inherit]',
       'data-[variant=transparent]:text-foreground',
       'data-[variant=clear]:bg-background',
+      'data-[variant=clear]:[--fade-color:var(--background)]',
       'data-[variant=clear]:text-foreground',
       'data-[floating=true]:border',
       'data-[floating=true]:shadow-xs',
@@ -208,9 +207,13 @@ export default function (Alpine) {
     // works and reads as docked.
     const bar = findAncestorState(Alpine, el, '_h_tab_bar');
 
-    el.classList.add('text-muted-foreground', 'flex', 'items-start', 'justify-start', 'scrollbar-none');
+    el.classList.add('text-muted-foreground', 'flex', 'items-start', 'justify-start', 'scrollbar-none', '[--fade-size:2rem]');
     el.setAttribute('role', 'tablist');
     el.setAttribute('data-slot', 'tab-list');
+
+    // The scrollbar is hidden, so overflow shows as a faded edge instead.
+    // Created before the effects below, which update it as soon as they run.
+    const fade = edgeFade(el);
 
     // The axis classes and aria-orientation share one effect rather than reading
     // the same state twice.
@@ -244,15 +247,7 @@ export default function (Alpine) {
     // late size change (fonts loading, a renamed label) is caught even when the
     // list box itself does not move.
     function updateFades() {
-      const vertical = tabsState.vertical;
-      const position = vertical ? el.scrollTop : el.scrollLeft;
-      const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-      const start = position > 1;
-      const end = position < overflow - 1;
-      el.classList.remove(...tabListFadeClasses);
-      if (start && end) el.classList.add(vertical ? 'fade-y-8' : 'fade-x-8');
-      else if (start) el.classList.add(vertical ? 'fade-t-8' : 'fade-l-8');
-      else if (end) el.classList.add(vertical ? 'fade-b-8' : 'fade-r-8');
+      fade.update(tabsState.vertical);
     }
 
     let fadeFrame = 0;

@@ -1,0 +1,118 @@
+import { expect, test } from '@playwright/test';
+import { gotoFixture, settle } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+  await gotoFixture(page, 'fade');
+  await settle(page);
+});
+
+// The overlays are pseudo-elements, so their state is read from the computed style.
+const fades = (locator) =>
+  locator.evaluate((el) => ({
+    start: getComputedStyle(el, '::before').opacity,
+    end: getComputedStyle(el, '::after').opacity,
+  }));
+
+// Hit-tests the centre of the first part matching `selector` inside `block`
+// that lies outside the box of `host`, where a mask on the host used to hide it.
+// Playwright's visibility checks ignore masks, so only elementFromPoint tells.
+const hitOutside = (page, block, host, selector) =>
+  page.locator(block).evaluate(
+    (root, [hostSelector, partSelector]) => {
+      const box = root.querySelector(hostSelector).getBoundingClientRect();
+      const part = [...root.querySelectorAll(partSelector)].find((el) => {
+        const b = el.getBoundingClientRect();
+        const y = b.y + b.height / 2;
+        return y > box.bottom || y < box.top;
+      });
+      const b = part.getBoundingClientRect();
+      return part.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    },
+    [host, selector]
+  );
+
+test('a popover opened from a tab of an overflowing list is shown in full', async ({ page }) => {
+  const list = page.locator('#tabs [data-slot=tab-list]');
+  expect(await fades(list)).toEqual({ start: '0', end: '1' });
+  await page.locator('#tab-menu').click();
+  await settle(page);
+  expect(await hitOutside(page, '#tabs', '[data-slot=tab-list]', '[data-slot=popover]')).toBe(true);
+});
+
+test('a click on a faded edge reaches the tab under it', async ({ page }) => {
+  const reached = await page.locator('#tabs [data-slot=tab-list]').evaluate((list) => {
+    const box = list.getBoundingClientRect();
+    return !!document.elementFromPoint(box.right - 3, box.y + box.height / 2)?.closest('[data-slot=tab-item]');
+  });
+  expect(reached).toBe(true);
+});
+
+test('the fade takes no room in the tab list', async ({ page }) => {
+  const list = page.locator('#tabs [data-slot=tab-list]');
+  const layout = () => list.evaluate((el) => ({ offsets: [...el.children].map((item) => item.offsetLeft), scrollWidth: el.scrollWidth }));
+  const withFade = await layout();
+  await page.addStyleTag({ content: '#tabs [data-slot=tab-list]::before, #tabs [data-slot=tab-list]::after { display: none !important; }' });
+  expect(await layout()).toEqual(withFade);
+});
+
+test('the fade stays at the edges of a scrolled tab list', async ({ page }) => {
+  const list = page.locator('#tabs [data-slot=tab-list]');
+  await list.evaluate((el) => (el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2));
+  await settle(page, 100);
+  expect(await fades(list)).toEqual({ start: '1', end: '1' });
+  await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await settle(page, 100);
+  expect(await fades(list)).toEqual({ start: '1', end: '0' });
+});
+
+test('a menu opened from a breadcrumb is shown in full', async ({ page }) => {
+  await page.locator('#crumb-menu').click();
+  await settle(page);
+  expect(await hitOutside(page, '#breadcrumb', '[data-slot=breadcrumb]', '[data-slot=menu-item]')).toBe(true);
+});
+
+test('a breadcrumb that does not wrap clips the items past its edge and fades that edge', async ({ page }) => {
+  const nav = page.locator('#breadcrumb [data-slot=breadcrumb]');
+  expect(await fades(nav)).toEqual({ start: '0', end: '1' });
+  const clipped = await nav.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.right + 8, box.y + box.height / 2);
+    return !el.contains(hit);
+  });
+  expect(clipped).toBe(true);
+});
+
+test('a breadcrumb keeps the whole focus ring of a link inside its clip', async ({ page }) => {
+  // Reached from the keyboard, so the ring of :focus-visible is drawn.
+  await page.locator('#crumb-menu').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#crumb-home')).toBeFocused();
+  const ring = await page.locator('#crumb-home').evaluate((link) => {
+    const nav = link.closest('[data-slot=breadcrumb]').getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    const width = parseFloat(getComputedStyle(link).outlineWidth);
+    return {
+      focusVisible: link.matches(':focus-visible'),
+      width,
+      inside: box.left - width >= nav.left && box.right + width <= nav.right && box.top - width >= nav.top && box.bottom + width <= nav.bottom,
+    };
+  });
+  expect(ring.focusVisible).toBe(true);
+  expect(ring.width).toBeGreaterThan(0);
+  expect(ring.inside).toBe(true);
+});
+
+test('x-h-fade fades the edges that hide content into its --fade-color', async ({ page }) => {
+  const area = page.locator('#area [x-h-fade]');
+  expect(await fades(area)).toEqual({ start: '0', end: '1' });
+  expect(await area.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)).toContain('rgb(255, 0, 0)');
+  await area.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await settle(page, 100);
+  expect(await fades(area)).toEqual({ start: '1', end: '0' });
+});
+
+test('a select list opened from an x-h-fade area is shown in full', async ({ page }) => {
+  await page.locator('#area [data-slot=select-input]').click();
+  await settle(page);
+  expect(await hitOutside(page, '#area', '[x-h-fade]', '[data-slot=select-option]')).toBe(true);
+});

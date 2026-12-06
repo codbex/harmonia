@@ -51,6 +51,7 @@ const NO_DATA_SLOT = new Set([
   'x-h-tooltip-trigger',
   // Behaviour utilities.
   'x-h-date-format',
+  'x-h-fade',
   'x-h-focus',
   'x-h-include',
   'x-h-responsive',

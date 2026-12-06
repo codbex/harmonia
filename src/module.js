@@ -76,6 +76,7 @@ export { addColorSchemeListener, getColorScheme, getSystemColorScheme, removeCol
 import i18next from './plugins/i18next';
 import lucide from './plugins/lucide';
 import dateFormat from './utils/date-format';
+import fade from './utils/fade';
 import focus from './utils/focus';
 import include from './utils/include';
 import responsive from './utils/responsive';
@@ -107,6 +108,7 @@ export {
   dialog as Dialog,
   expansionPanel as ExpansionPanel,
   fab as Fab,
+  fade as Fade,
   fieldset as Fieldset,
   fileUpload as FileUpload,
   focus as Focus,
@@ -182,6 +184,7 @@ export const registerComponents = (registerPlugin) => {
   registerPlugin(dialog);
   registerPlugin(expansionPanel);
   registerPlugin(fab);
+  registerPlugin(fade);
   registerPlugin(fieldset);
   registerPlugin(fileUpload);
   registerPlugin(focus);

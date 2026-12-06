@@ -167,6 +167,7 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 | Breakpoint Listener | Creates a listener that triggers actions when the viewport reaches specified breakpoint. | [breakpoint-listener](references/breakpoint-listener.md) |
 | Chart Export | Utility functions for exporting a chart as an image. | [chart-export](references/chart-export.md) |
 | Date Format | A behavior-only directive that renders a date value as a locale-aware date string into the element's text content, plus a `$dateFormat` magic that exposes the same formatting engine for use directly in Alpine expressions. | [date-format](references/date-format.md) |
+| Fade | A behavior-only directive that fades the edges of a scrolling area to show that there is more content to scroll to. | [fade](references/fade.md) |
 | Focus | A behavior-only directive that programmatically sets focus on an element based on a specified condition. | [focus](references/focus.md) |
 | Include | The include directive makes it easy to fetch and insert an external HTML fragment inside an element. | [include](references/include.md) |
 | Native Notifications | Utility functions for showing operating system notifications through the browser's Notification API. | [native-notifications](references/native-notifications.md) |

@@ -171,11 +171,12 @@ If you add, rename, or remove a CSS variable in `globals.css`, mirror the change
 
 ### Floating panels
 
-A menu, popover, select list, picker popup or tooltip is positioned next to its trigger with [floating-ui](https://floating-ui.com/) and kept in place with `autoUpdate`. Panels use floating-ui's default `absolute` strategy. Menus are the exception and use `fixed`, because they also open at pointer coordinates as context menus. Three things to keep in mind:
+A menu, popover, select list, picker popup or tooltip is positioned next to its trigger with [floating-ui](https://floating-ui.com/) and kept in place with `autoUpdate`. Panels use floating-ui's default `absolute` strategy. Menus are the exception and use `fixed`, because they also open at pointer coordinates as context menus. Four things to keep in mind:
 
 - **Do not move a panel that moves focus into itself to `fixed`.** `focus()` and `scrollIntoView()` scroll every scrollable ancestor to reveal the element, and a fixed panel does not follow, so the page scrolled away from under the input while the popup stayed put. That is why the date and time picker popups went from `fixed` to `absolute` in version 0.9.1 (commit `8736297`), and the calendar overflow popover showed the same symptom when it went back to `fixed` (issue #132).
 - **Keep the ancestors of a panel unpositioned.** An `absolute` panel anchors to the nearest positioned ancestor and is clipped by any `overflow` container between the two. The select root is deliberately not positioned for this reason.
 - **A transform counts as positioning.** Any `transform`, `translate` or `filter` on an ancestor creates a containing block and a stacking context for the panel. The `transform-gpu` class on form fields once trapped every dropdown inside its own field (v2.3.1).
+- **Never mask an element that can hold a panel.** A mask (`mask-image`, the `fade-*` classes) hides everything inside the element past its edges, a panel opened from inside it too, whatever its positioning. Fade the edges of such an element with the overlay fade in `src/common/edge-fade.js`, which `x-h-fade`, the tab list and the breadcrumb share.
 
 ### Data slots
 
