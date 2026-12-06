@@ -317,6 +317,19 @@ describe('h-dialog-overlay focus containment', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  // Alpine writes a bound data-open again whenever its expression re-runs, even
+  // while it stays true, and the observer reports that write too.
+  it('keeps focus and the opener when data-open is written again while open', async () => {
+    await open();
+    last.focus();
+    el.setAttribute('data-open', 'true');
+    await flush();
+    expect(document.activeElement).toBe(last);
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
   // A component that keeps a native field behind its own UI (the OTP does) marks
   // it aria-hidden and takes it out of the tab order. Focusing it on open left
   // the user on a control they could not see.

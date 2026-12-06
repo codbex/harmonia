@@ -79,7 +79,7 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 | Audio Player | An accessible player for a single audio source with a play/pause button, a seek slider and an elapsed/total time readout. | [audio-player](references/audio-player.md) |
 | Avatar | Represents a person, entity, or object using an image, icon, or text, such as a user photo, initials, or symbolic graphic. | [avatar](references/avatar.md) |
 | Backdrop | A full-screen overlay that dims the page and animates its content in and out. | [backdrop](references/backdrop.md) |
-| Badge | Displays a short label used to convey the semantic status of an object. | [badge](references/badge.md) |
+| Badge | Displays a short label for the status, category or count of an item, with an optional icon. | [badge](references/badge.md) |
 | Bottom Navigation | A bar of top-level destinations along the bottom of the screen, each an icon over a short label, with the current one highlighted. | [bottom-nav](references/bottom-nav.md) |
 | Breadcrumb | Displays the current page's location within a navigational hierarchy, helping users understand where they are and navigate back to parent pages. | [breadcrumb](references/breadcrumb.md) |
 | Bubble | A chat message bubble with left and right alignment, semantic color variants, and optional previews for image, audio, file and link attachments. | [bubble](references/bubble.md) |

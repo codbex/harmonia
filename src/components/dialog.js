@@ -31,8 +31,14 @@ export default function (Alpine) {
       }
     });
 
+    // Alpine writes a bound data-open again whenever its expression re-runs, even while it stays true, so only a change opens or closes the dialog.
+    let shown = false;
+
     const update = () => {
-      if (el.getAttribute('data-open') === 'true') {
+      const open = el.getAttribute('data-open') === 'true';
+      if (open === shown) return;
+      shown = open;
+      if (open) {
         closer.cancel();
         // Before the autofocus cascade below, which would otherwise be recorded
         // as the opener the dialog has to hand focus back to.

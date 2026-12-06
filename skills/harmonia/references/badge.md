@@ -1,12 +1,12 @@
 # Badge
 
-Displays a short label used to convey the semantic status of an object. Badges use color and, optionally, an icon to provide quick visual cues and reinforce meaning at a glance.
+Displays a short label for the status, category or count of an item, with an optional icon. A badge indicator puts a count or a dot on the corner of a button or an avatar.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
 ## Usage
 
-Use badges to highlight status, category, or state in a compact and non-intrusive way. Select the appropriate semantic variant to match the context and intent. Avoid overusing badges or relying on color alone and ensure the meaning remains clear through text or iconography. The outline variant can be used when a more subtle visual emphasis is required.
+Use a badge to make a status, a category or a count stand out at a glance. Use a badge indicator to flag something new on a button or an avatar, such as unread notifications. Keep the meaning clear through text or an icon, not color alone.
 
 ## Directives
 
@@ -21,10 +21,10 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-badge
 
-| Attribute    | Type                                                                                                      | Required | Description                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
-| data-variant | `default`<br />`primary`<br />`positive`<br />`negative`<br />`warning`<br />`information`<br />`outline` | false    | Semantic color (defaults to `default`, a neutral color)                                 |
-| data-size    | `default`<br />`sm`                                                                                       | false    | Badge size (defaults to `default`). `sm` is a compact badge for a count beside a label. |
+| Attribute    | Type                                                                                                      | Required | Description                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------- |
+| data-variant | `default`<br />`primary`<br />`positive`<br />`negative`<br />`warning`<br />`information`<br />`outline` | false    | Semantic color (defaults to `default`, a neutral color) |
+| data-size    | `default`<br />`sm`                                                                                       | false    | Badge size                                              |
 
 #### x-h-badge-indicator
 
@@ -33,14 +33,14 @@ These directives make up one component. Arrange them as the Examples show:
 | data-variant  | `primary`<br />`positive`<br />`negative`<br />`warning`<br />`information` | false    | Semantic color (defaults to `primary`)                                |
 | data-size     | `default`<br />`sm`                                                         | false    | Indicator size (defaults to `default`)                                |
 | data-position | `top-right`<br />`top-left`<br />`bottom-left`<br />`bottom-right`          | false    | Corner of the host the indicator anchors to (defaults to `top-right`) |
-| data-dot      | `true`                                                                      | false    | Renders a small dot without content instead of a labelled badge       |
+| data-dot      | `true`                                                                      | false    | Renders a small dot without content instead of a labeled badge        |
 | data-ping     | `true`                                                                      | false    | Adds a pulsing ping animation behind the indicator                    |
 
 ### CSS Variables
 
-| Variable     | Default             | Description                                                                                                                                             |
-| ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| --badge-ring | `var(--background)` | The color of the gap ring around the indicator. Set it inline on the indicator when the badge sits on a surface the automatic detection does not cover. |
+| Variable     | Default             | Description                                                                                                                                                                                                              |
+| ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| --badge-ring | `var(--background)` | The color of the ring between the indicator and its host. Most Harmonia surfaces, such as cards, popovers, sidebars and toolbars, set it to their background. Elsewhere, set it on the indicator to the color behind it. |
 
 ### Data Slots
 
@@ -48,6 +48,10 @@ These directives make up one component. Arrange them as the Examples show:
 | ----------------- | --------------------- |
 | `badge`           | `x-h-badge`           |
 | `badge-indicator` | `x-h-badge-indicator` |
+
+## Accessibility
+
+A badge indicator is read as part of its host's name, such as "Tasks 4". An `aria-label` on the host replaces that name, so include what the indicator shows in the label, such as "121 notifications" or "New notifications".
 
 ## Examples
 
@@ -66,7 +70,7 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Small Badge
 
-`data-size="sm"` renders a compact badge for a count beside a label. A single digit renders as a circle.
+A small badge suits a count beside a label, such as in a tab, where it does not make the tab taller. A single digit shows as a circle.
 
 ```html
 <span x-h-badge data-size="sm">3</span>
@@ -76,12 +80,12 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Badge Indicator
 
-The badge indicator can be used on any element as long as it that element's position is relative (or has the `relative` class).
+Place a badge indicator inside an element with the `relative` class, and it sits in a corner of that element.
 
 - Button badge with text
 
 ```html
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Icon button with badge">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="121 notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator>121</span>
 </button>
@@ -90,7 +94,7 @@ The badge indicator can be used on any element as long as it that element's posi
 - Button badge as dot
 
 ```html
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Icon button with badge dot">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-dot="true"></span>
 </button>
@@ -119,7 +123,7 @@ The badge indicator can be used on any element as long as it that element's posi
 - Dot badge with ping animation
 
 ```html
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Icon button with badge dot ping">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-dot="true" data-ping="true"></span>
 </button>
@@ -136,14 +140,14 @@ The badge indicator can be used on any element as long as it that element's posi
 
 - Small size
 
-The `data-size="sm"` variant renders a more compact indicator, both for labelled badges and dots.
+`data-size="sm"` makes the indicator smaller, both with text and as a dot.
 
 ```html
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Icon button with small badge">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="9 notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-size="sm">9</span>
 </button>
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Icon button with small badge dot">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-size="sm" data-dot="true"></span>
 </button>
@@ -154,19 +158,19 @@ The `data-size="sm"` variant renders a more compact indicator, both for labelled
 Use `data-position` to anchor the indicator to any corner of the host.
 
 ```html
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Badge top-right">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-position="top-right" data-dot="true"></span>
 </button>
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Badge top-left">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-position="top-left" data-dot="true"></span>
 </button>
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Badge bottom-left">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-position="bottom-left" data-dot="true"></span>
 </button>
-<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="Badge bottom-right">
+<button class="relative" x-h-button data-variant="outline" data-size="icon" aria-label="New notifications">
   <svg x-h-icon data-icon="bell" role="presentation"></svg>
   <span x-h-badge-indicator data-position="bottom-right" data-dot="true"></span>
 </button>

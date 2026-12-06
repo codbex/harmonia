@@ -221,8 +221,9 @@
       </main>
     </div>
 
-    <!-- Command palette. The backdrop only handles the scrim and the animation,
-         so dismissal and focus are wired here and on the body element. -->
+    <!-- Command palette. The backdrop moves focus to the search field, keeps it
+         inside and holds the page scroll, so only dismissal is wired here and on
+         the body element. -->
     <div x-h-backdrop :data-open="searchOpen" @click.self="closeSearch()" role="dialog" aria-modal="true" aria-label="Search documentation" class="vbox items-center gap-4 p-4 sm:p-12">
       <div class="w-full max-w-xl" x-h-backdrop-item>
         <div x-h-input-group>
@@ -231,17 +232,7 @@
                this keydown is still being processed. Left to run, the browser
                finishes the keystroke on that button and its activation click
                reopens the palette. -->
-          <input
-            x-h-input.group
-            x-ref="searchInput"
-            type="text"
-            placeholder="Search documentation..."
-            aria-label="Search documentation"
-            :aria-expanded="searchOpen"
-            x-model="searchQuery"
-            x-h-focus="searchOpen"
-            @keydown.enter.prevent="pickFirst()"
-          />
+          <input x-h-input.group x-ref="searchInput" type="text" placeholder="Search documentation..." aria-label="Search documentation" :aria-expanded="searchOpen" x-model="searchQuery" @keydown.enter.prevent="pickFirst()" />
           <div x-h-input-group-addon data-align="inline-start">
             <svg x-h-lucide role="presentation" data-lucide="search"></svg>
           </div>

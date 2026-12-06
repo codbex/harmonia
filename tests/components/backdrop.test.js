@@ -27,6 +27,8 @@ describe('h-backdrop', () => {
     expect(el.classList.contains('bg-black/60')).toBe(true);
     expect(el.classList.contains('opacity-0')).toBe(true);
     expect(el.classList.contains('*:scale-95')).toBe(true);
+    // It takes focus itself when it has nothing focusable inside.
+    expect(el.classList.contains('outline-none')).toBe(true);
   });
 
   it('sets tabindex="-1"', () => {
@@ -319,6 +321,19 @@ describe('h-backdrop focus containment', () => {
   it('returns focus to whatever opened it', async () => {
     await open();
     first.focus();
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  // Alpine writes a bound data-open again whenever its expression re-runs, even
+  // while it stays true, and the observer reports that write too.
+  it('keeps focus and the opener when data-open is written again while open', async () => {
+    await open();
+    last.focus();
+    el.setAttribute('data-open', 'true');
+    await flush();
+    expect(document.activeElement).toBe(last);
     el.setAttribute('data-open', 'false');
     await flush();
     expect(document.activeElement).toBe(opener);

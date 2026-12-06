@@ -4,7 +4,7 @@ import { transitionClose } from '../common/transition-close';
 
 export default function (Alpine) {
   Alpine.directive('h-backdrop', (el, _, { cleanup }) => {
-    el.classList.add('hidden', 'fixed', 'inset-0', 'z-50', 'bg-black/60', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out', 'opacity-0', '*:scale-95');
+    el.classList.add('hidden', 'fixed', 'inset-0', 'z-50', 'bg-black/60', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out', 'opacity-0', '*:scale-95');
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'backdrop');
 
@@ -27,8 +27,14 @@ export default function (Alpine) {
       }
     });
 
+    // Alpine writes a bound data-open again whenever its expression re-runs, even while it stays true, so only a change opens or closes the backdrop.
+    let shown = false;
+
     const update = () => {
-      if (el.getAttribute('data-open') === 'true') {
+      const open = el.getAttribute('data-open') === 'true';
+      if (open === shown) return;
+      shown = open;
+      if (open) {
         closer.cancel();
         trap.trap();
         scroll.hold();

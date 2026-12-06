@@ -17,6 +17,10 @@ export function activeElement() {
   return active;
 }
 
+// The traps that are open, newest last.
+// Only the newest handles Tab, so a dialog opened over a backdrop is not pulled back and forth between the two.
+const openTraps = [];
+
 /**
  * Keeps keyboard focus inside an element while it is open.
  *
@@ -34,8 +38,13 @@ export function focusTrap(el, fallback = () => el) {
   // close instead of dropping the user at the top of the document.
   let opener = null;
 
+  function leave() {
+    const index = openTraps.indexOf(controls);
+    if (index !== -1) openTraps.splice(index, 1);
+  }
+
   function onKeyDown(event) {
-    if (event.key !== 'Tab') return;
+    if (event.key !== 'Tab' || openTraps[openTraps.length - 1] !== controls) return;
     const focusable = getFocusable(el);
     if (!focusable.length) {
       // Nothing inside to hold focus, so the fallback is the element itself.
@@ -61,9 +70,11 @@ export function focusTrap(el, fallback = () => el) {
     }
   }
 
-  return {
+  const controls = {
     trap() {
       opener = activeElement();
+      leave();
+      openTraps.push(controls);
       // On the document rather than the element, so Tab is caught even when
       // focus never entered it in the first place.
       document.addEventListener('keydown', onKeyDown);
@@ -89,6 +100,7 @@ export function focusTrap(el, fallback = () => el) {
       target.focus();
     },
     release() {
+      leave();
       document.removeEventListener('keydown', onKeyDown);
       // Restored now rather than after the fade, so the user is not left
       // waiting on a transition to get their place back.
@@ -97,7 +109,9 @@ export function focusTrap(el, fallback = () => el) {
     },
     dispose() {
       // Teardown does not steal focus, so the opener is deliberately left alone.
+      leave();
       document.removeEventListener('keydown', onKeyDown);
     },
   };
+  return controls;
 }

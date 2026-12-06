@@ -169,6 +169,75 @@ describe('focusTrap', () => {
   });
 });
 
+// Two surfaces can be open at once, such as a confirm dialog over a backdrop.
+// Every trap listens on the document, so each would pull focus back to itself
+// in turn and Tab would never move in the one on top.
+describe('focusTrap under a newer trap', () => {
+  let lowerFirst;
+  let upperFirst;
+  let upperLast;
+  let lowerTrap;
+  let upperTrap;
+
+  const tab = (shiftKey = false) => {
+    const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(event);
+    return event;
+  };
+
+  const surface = () => {
+    const el = document.createElement('div');
+    el.setAttribute('tabindex', '-1');
+    el.append(document.createElement('input'), document.createElement('button'));
+    document.body.appendChild(el);
+    return el;
+  };
+
+  beforeEach(() => {
+    const lower = surface();
+    const upper = surface();
+    lowerFirst = lower.firstElementChild;
+    upperFirst = upper.firstElementChild;
+    upperLast = upper.lastElementChild;
+    lowerTrap = focusTrap(lower);
+    upperTrap = focusTrap(upper);
+    lowerTrap.trap();
+    upperTrap.trap();
+  });
+
+  afterEach(() => {
+    lowerTrap.dispose();
+    upperTrap.dispose();
+    document.body.innerHTML = '';
+  });
+
+  it('leaves Tab between two elements of the newer trap to the browser', () => {
+    upperFirst.focus();
+    expect(tab().defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(upperFirst);
+  });
+
+  it('wraps within the newer trap', () => {
+    upperLast.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(upperFirst);
+  });
+
+  it('hands Tab back to the older trap once the newer one is released', () => {
+    upperTrap.release();
+    upperFirst.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(lowerFirst);
+  });
+
+  it('hands Tab back to the older trap once the newer one is disposed', () => {
+    upperTrap.dispose();
+    upperFirst.focus();
+    expect(tab().defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(lowerFirst);
+  });
+});
+
 // document.activeElement stops at the shadow host, so a trap that reads it
 // directly sees every Tab as focus arriving from outside and pins focus to the
 // first or last element instead of letting it move.
