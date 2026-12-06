@@ -126,8 +126,6 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Action Menu
 
-`data-align="bottom-end"` on the menu lines it up with the right edge of the icon button.
-
 ```html
 <div x-h-card class="w-full max-w-sm">
   <div x-h-card-header>
@@ -137,7 +135,7 @@ These directives make up one component. Arrange them as the Examples show:
       <button x-h-button x-h-menu-trigger.dropdown data-variant="transparent" data-size="icon" aria-label="Report actions">
         <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
       </button>
-      <ul x-h-menu data-align="bottom-end">
+      <ul x-h-menu>
         <li x-h-menu-item>Rename</li>
         <li x-h-menu-item>Duplicate</li>
         <div x-h-menu-separator></div>

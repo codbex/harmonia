@@ -8,7 +8,7 @@ export default function (Alpine) {
     if (look !== 'inline') el.classList.add('px-3', 'py-2');
     if (look === 'default' || look === 'pronounced') el.classList.add('rounded-lg', 'bg-card', 'border');
     if (look === 'strip') {
-      el.classList.add('data-[border=left]:border-l', 'data-[border=right]:border-r', 'data-[border=top]:border-t', 'data-[border=bottom]:border-b', 'data-[border=vertical]:border-y', 'data-[border=horizontal]:border-x');
+      el.classList.add('data-[border=left]:border-l', 'data-[border=right]:border-r', 'data-[border=top]:border-t', 'data-[border=bottom]:border-b', 'data-[border=horizontal]:border-y', 'data-[border=vertical]:border-x');
     }
     if (modifiers.includes('floating')) {
       el.classList.add('shadow-lg');

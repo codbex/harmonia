@@ -8,7 +8,11 @@ Use alerts to surface timely or important information that impacts the user’s 
 
 ## Behavior
 
-An alert is as wide as the element it is placed in. A `w-` class on the alert replaces that width, and a class with a breakpoint, such as `md:w-1/2`, applies from its breakpoint up and keeps the full width below it.
+An alert fills the width of the element it is placed in. A width class on the alert, such as `w-auto` or `w-1/2`, sets a different width, and a width class for larger screens only, such as `md:w-1/2`, keeps the full width on smaller screens. The title stays on one line and is cut off with an ellipsis when it is too long.
+
+## Accessibility
+
+Screen readers read out an alert that is added to the page or shown later right away, interrupting what the user is doing. For a message that does not need that, such as a notice that stays on the page, set `role="note"` on the alert, as the first strip alert below does.
 
 ## API Reference
 
@@ -25,27 +29,27 @@ x-h-alert-actions
 
 #### x-h-alert
 
-| Attribute    | Type                                                                           | Required | Description                                             |
-| ------------ | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------- |
-| data-variant | `positive`<br />`negative`<br />`warning`<br />`information`                   | false    | Semantic color state                                    |
-| data-border  | `left`<br />`right`<br />`top`<br />`bottom`<br />`vertical`<br />`horizontal` | false    | Edges that get a border, only with the `strip` modifier |
+| Attribute    | Type                                                                           | Required | Description                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-variant | `positive`<br />`negative`<br />`warning`<br />`information`                   | false    | Semantic color state                                                                                                                          |
+| data-border  | `left`<br />`right`<br />`top`<br />`bottom`<br />`horizontal`<br />`vertical` | false    | Which edges get a border. `horizontal` is the top and bottom edges, `vertical` the left and right ones. Works only with the `strip` modifier. |
 
 #### x-h-alert-actions
 
-| Attribute     | Type     | Required | Description                                                                          |
-| ------------- | -------- | -------- | ------------------------------------------------------------------------------------ |
-| data-position | `bottom` | false    | Places the actions on a row of their own under the text instead of beside the title. |
+| Attribute     | Type                    | Required | Description                                                                                                                                       |
+| ------------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-position | `default`<br />`bottom` | false    | `bottom` puts the actions on a row of their own instead of beside the title. Place the actions after the description to show them under the text. |
 
 ### Modifiers
 
 #### x-h-alert
 
-| Modifier        | Description                                                                                                                |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| pronounced      | Tints the background and the border in the variant color and keeps the rounded corners of the regular alert.               |
-| strip           | Shows the alert as a flat, full-width banner with a tinted background and a border on the edges chosen with `data-border`. |
-| inline          | Drops the border, the rounded corners, the padding and the background, so the alert sits inside a card or beside a form.   |
-| <s>floating</s> | Deprecated. Will be removed in the next major version.                                                                     |
+| Modifier        | Description                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pronounced      | Gives the alert a light background and a border in the variant color, and keeps the rounded corners of the regular alert.                                         |
+| strip           | Shows the alert as a flat banner with square corners and a light background in the variant color, with a border only on the edges chosen with `data-border`.      |
+| inline          | Removes the border, the rounded corners, the padding and the background, so only the icon and the text remain and the alert fits inside a card or next to a form. |
+| <s>floating</s> | Deprecated. Will be removed in the next major version.                                                                                                            |
 
 ### Data Slots
 
@@ -60,7 +64,7 @@ x-h-alert-actions
 
 ### Alert with icon, title and actions
 
-Actions beside the title hold icon buttons or a button with one short word, such as OK. Longer text takes width away from the title and the description and cuts a longer title short, so place such buttons under the text with `data-position="bottom"`.
+Next to the title, use icon buttons or a button with one short word, such as OK. Longer buttons squeeze the title and the description, so place them under the text with `data-position="bottom"`.
 
 <LiveExample>
 
@@ -94,7 +98,7 @@ Actions beside the title hold icon buttons or a button with one short word, such
 
 ### Actions under the text
 
-`data-position="bottom"` places the actions on a row of their own under the text, where buttons with longer text have room. Write the actions after the description, so they are read and reached with `Tab` in the order they are shown.
+With `data-position="bottom"` the actions get a row of their own, where buttons with longer text fit. The actions are shown where they are written, so write them after the description to place them under the text.
 
 <LiveExample>
 
@@ -137,9 +141,9 @@ An alert can hold two groups of actions, such as a close button beside the title
 
 </LiveExample>
 
-### Description with inline markup
+### Description with bold text and a link
 
-The description places its content inline.
+The description wraps like a normal paragraph, so bold text and links stay inside the sentence.
 
 <LiveExample>
 
@@ -211,7 +215,7 @@ The description places its content inline.
 
 ### Pronounced alert
 
-A pronounced alert keeps the shape of the regular alert and fills it with the variant color, for a message that must stand out from the content around it.
+Use a pronounced alert for a message that must stand out from the content around it.
 
 <LiveExample>
 
@@ -234,7 +238,7 @@ A pronounced alert keeps the shape of the regular alert and fills it with the va
 
 ### Strip alert
 
-A strip alert can be used as a banner that sits on top of the page or inside a section. Set `role="note"` for a message that does not need to interrupt the user.
+A strip alert works as a banner across the top of a page or a section.
 
 <LiveExample>
 
@@ -257,7 +261,7 @@ A strip alert can be used as a banner that sits on top of the page or inside a s
 
 ### Inline alert
 
-An inline alert has no box of its own, so it sits inside a card or beside a form without competing with them.
+An inline alert has no frame of its own, so it fits inside a card or next to a form without looking like a second card.
 
 <LiveExample>
 
@@ -283,7 +287,7 @@ An inline alert has no box of its own, so it sits inside a card or beside a form
 
 ### Alert with a margin
 
-With `w-auto` the alert takes its width from the layout, so a margin such as `ml-4` insets it from the edges of its column.
+A margin on an alert, such as `ml-4`, needs `w-auto` as well. Without it the alert keeps the full width and the margin pushes it past the edge of the element it is placed in.
 
 <LiveExample>
 

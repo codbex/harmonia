@@ -163,8 +163,8 @@ describe('h-alert', () => {
     ['right', 'border-r'],
     ['top', 'border-t'],
     ['bottom', 'border-b'],
-    ['vertical', 'border-y'],
-    ['horizontal', 'border-x'],
+    ['horizontal', 'border-y'],
+    ['vertical', 'border-x'],
   ];
 
   it.each(edges)('strip data-border="%s" draws %s', (value, cls) => {
