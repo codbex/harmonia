@@ -14,6 +14,8 @@ The card itself has no padding. The header, the content and the footer do. By de
 
 Add and remove an optional part with `x-if`. A part hidden with `x-show` or the `hidden` attribute can still affect the spacing of the parts around it.
 
+`x-h-card-action` holds a single item, which is one icon button or link, one button or link with a short text, or one small indicator such as a badge, a tag or a short value. The action always sits beside the title and the description and never moves under them, so keep it short, and put two or more actions either in a menu opened from an icon button or in the footer.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:
@@ -118,6 +120,33 @@ These directives make up one component. Arrange them as the Examples show:
   <div x-h-card-footer class="flex-col gap-2">
     <button x-h-button data-variant="primary" type="submit" class="w-full">Login</button>
     <button x-h-button class="w-full">Login with Harmonia</button>
+  </div>
+</div>
+```
+
+### Action Menu
+
+`data-align="bottom-end"` on the menu lines it up with the right edge of the icon button.
+
+```html
+<div x-h-card class="w-full max-w-sm">
+  <div x-h-card-header>
+    <div x-h-card-title>Quarterly report</div>
+    <div x-h-card-description>Shared with the finance team</div>
+    <div x-h-card-action>
+      <button x-h-button x-h-menu-trigger.dropdown data-variant="transparent" data-size="icon" aria-label="Report actions">
+        <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+      </button>
+      <ul x-h-menu data-align="bottom-end">
+        <li x-h-menu-item>Rename</li>
+        <li x-h-menu-item>Duplicate</li>
+        <div x-h-menu-separator></div>
+        <li x-h-menu-item data-variant="negative">Delete</li>
+      </ul>
+    </div>
+  </div>
+  <div x-h-card-content>
+    <p x-h-text.sm>Revenue grew 12% over the previous quarter, led by the new subscription plans.</p>
   </div>
 </div>
 ```
