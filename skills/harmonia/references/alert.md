@@ -66,7 +66,7 @@ Screen readers read out an alert that is added to the page or shown later right 
 
 ### Alert with icon, title and actions
 
-Beside the title, use icon buttons or a button with one short word, such as OK. Longer buttons squeeze the title and the description, so place them under the text with `data-position="bottom"`.
+Next to the title, use icon buttons or a button with one short word, such as OK. Longer buttons squeeze the title and the description, so place them under the text with `data-position="bottom"`.
 
 ```html
 <div x-h-alert>

@@ -4,7 +4,7 @@ Represents a person, entity, or object using an image, icon, or text, such as a 
 
 ## Usage
 
-Use avatars to visually identify users or related entities in lists, profiles, or collaborative features. Choose the appropriate variant based on available data - images for personal recognition, initials or icons as fallbacks.
+Use avatars to visually identify users or related entities in lists, profiles, or collaborative features. Show a photo when one is available, and initials or an icon otherwise.
 
 ## API Reference
 
@@ -50,13 +50,13 @@ x-h-avatar-fallback
 
 ### Fallback
 
-When the image link does not return an image, the fallback text is shown.
+The fallback is shown when the image fails to load.
 
 <LiveExample data-class="flex flex-col items-center" data-exclude="generator">
 
 ```html
 <div x-h-avatar>
-  <img x-h-avatar-image src="/harmonia/logo/non-existant.svg" alt="@harmonia" />
+  <img x-h-avatar-image src="/harmonia/logo/missing.svg" alt="@harmonia" />
   <div x-h-avatar-fallback>HM</div>
 </div>
 ```
@@ -106,8 +106,8 @@ You can change the avatar shape by using the `rounded-` classes.
 <LiveExample data-class="flex flex-col items-center">
 
 ```html
-<div x-h-avatar aria-label="user">
-  <svg x-h-icon data-icon="circle-user" role="presentaion"></svg>
+<div x-h-avatar>
+  <svg x-h-icon data-icon="circle-user" role="img" aria-label="User"></svg>
 </div>
 ```
 
@@ -155,7 +155,7 @@ Inside an active [sidebar menu button or menu nav](/components/sidebar), a varia
 
 ### Colors
 
-Use `data-color` to fill the avatar with one of Harmonia's standard palette colors. This is independent of the semantic `data-variant` and is well suited to color-coded initials.
+Use `data-color` to fill the avatar with a standard palette color, such as for color-coded initials.
 
 <LiveExample data-class="grid grid-cols-6 justify-items-center gap-4">
 
@@ -178,7 +178,7 @@ Use `data-color` to fill the avatar with one of Harmonia's standard palette colo
 
 ### Interactive
 
-To make an avatar interactive, write it as a `button` or an `a` element instead of a `div`. Use a `button` when the avatar acts on the page, and an `a` with an `href` when it leads somewhere. The element itself then carries the role, the tab stop and the keyboard behavior. On any other tag the avatar is never given a role or a `tabindex`.
+To make an avatar interactive, write it as a `button` when it acts on the page, or as an `a` with an `href` when it leads somewhere. An avatar on any other element is not interactive.
 
 <LiveExample data-class="flex items-center justify-center gap-4">
 

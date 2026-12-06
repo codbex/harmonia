@@ -40,6 +40,16 @@ test('removing the src shows the fallback', async ({ page }) => {
   await expect(page.locator('#photo [data-slot=avatar-image]')).toBeHidden();
 });
 
+// An empty src fires error, not load.
+test('emptying the src shows the fallback', async ({ page }) => {
+  await gotoFixture(page, 'avatar');
+  await setPhoto(page, '/docs/public/logo/harmonia-square.jpg');
+  await expect(page.locator('#photo [data-slot=avatar-image]')).toBeVisible();
+  await setPhoto(page, '');
+  await expect(page.locator('#photo [data-slot=avatar-fallback]')).toBeVisible();
+  await expect(page.locator('#photo [data-slot=avatar-image]')).toBeHidden();
+});
+
 test('a lazy image below the fold runs no timer and shows once scrolled into view', async ({ page }) => {
   await gotoFixture(page, 'avatar');
   expect(await naturalHeight(page, 'lazy')).toBe(0);
