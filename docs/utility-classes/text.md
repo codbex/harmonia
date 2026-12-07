@@ -85,7 +85,11 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | wrap-break-word     | Breaks long words onto the next line to prevent overflow (`overflow-wrap: break-word`).                                              |
 | wrap-anywhere       | Allows a break at any character to prevent overflow, also within intrinsic sizing (`overflow-wrap: anywhere`).                       |
 | select-none         | Prevents the text from being selected (`user-select: none`).                                                                         |
-| line-clamp-`1-6`    | Truncates text to the given number of lines (1 to 6) with an ellipsis.                                                               |
+
+| Class            | Description                                                            | `!` support |
+| ---------------- | ---------------------------------------------------------------------- | ----------- |
+| line-clamp-`1-6` | Truncates text to the given number of lines (1 to 6) with an ellipsis. | No          |
+| line-clamp-none  | Removes a line clamp, so the text shows all its lines.                 | Yes         |
 
 ## Examples
 

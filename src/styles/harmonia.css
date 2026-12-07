@@ -139,6 +139,7 @@
 @source inline("leading-{none,normal,snug,relaxed}{!,}");
 @source inline("leading-{4..8}{!,}");
 @source inline("line-clamp-{1..6}");
+@source inline("line-clamp-none{!,}");
 .leading-tight {
   line-height: var(--leading-tight);
 }
