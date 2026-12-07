@@ -280,7 +280,7 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
         <td x-h-table-cell>Deliver to the side entrance before noon</td>
         <td x-h-table-cell data-sticky="end">
           <button x-h-table-cell-button class="justify-center" aria-label="row actions">
-            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+            <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
           </button>
         </td>
       </tr>
@@ -290,7 +290,7 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
         <td x-h-table-cell>Keep refrigerated during transport</td>
         <td x-h-table-cell data-sticky="end">
           <button x-h-table-cell-button class="justify-center" aria-label="row actions">
-            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+            <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
           </button>
         </td>
       </tr>
@@ -300,7 +300,7 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
         <td x-h-table-cell>Call the site manager on arrival</td>
         <td x-h-table-cell data-sticky="end">
           <button x-h-table-cell-button class="justify-center" aria-label="row actions">
-            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+            <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
           </button>
         </td>
       </tr>

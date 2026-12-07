@@ -29,50 +29,51 @@ Use it for small interface symbols or for a full SVG illustration. Pair an icon 
 
 Set `data-icon` to one of these names instead of using `data-link`.
 
-| Name           | Description                            |
-| -------------- | -------------------------------------- |
-| calendar       | Calendar icon                          |
-| check          | Check icon                             |
-| chevron-down   | Chevron down icon                      |
-| chevron-left   | Chevron left icon                      |
-| chevron-right  | Chevron right icon                     |
-| chevrons-left  | Chevrons left icon                     |
-| chevrons-right | Chevrons right icon                    |
-| clock          | Clock icon                             |
-| search         | Search icon                            |
-| eye            | Show/Eye icon                          |
-| eye-off        | Hide/Eye off icon                      |
-| ellipsis       | Ellipsis icon                          |
-| minus          | Minus icon                             |
-| plus           | Plus icon                              |
-| close          | Close/Cancel icon                      |
-| bell           | Bell icon                              |
-| trash          | Delete/Trash icon                      |
-| mail           | Mail icon                              |
-| inbox          | Inbox icon                             |
-| send           | Send icon                              |
-| export         | Export/Download icon                   |
-| download       | Alias of `export`                      |
-| import         | Import/Upload icon                     |
-| upload         | Alias of `import`                      |
-| file           | File icon                              |
-| link           | Link icon                              |
-| edit           | Edit icon                              |
-| menu           | Menu icon                              |
-| reply          | Reply icon                             |
-| refresh        | Refresh icon                           |
-| play           | Play icon                              |
-| pause          | Pause icon                             |
-| circle-info    | Information icon in a circle           |
-| circle-warning | Warning icon in a circle               |
-| circle-error   | Error icon in a circle                 |
-| circle-success | Success icon in a circle               |
-| circle-unknown | Unknown/Question mark icon in a circle |
-| circle-user    | User icon in a circle                  |
-| home           | Home icon                              |
-| star           | Filled star icon                       |
-| star-hollow    | Hollow/outline star icon               |
-| star-half      | Half-filled star icon                  |
+| Name              | Description                            |
+| ----------------- | -------------------------------------- |
+| calendar          | Calendar icon                          |
+| check             | Check icon                             |
+| chevron-down      | Chevron down icon                      |
+| chevron-left      | Chevron left icon                      |
+| chevron-right     | Chevron right icon                     |
+| chevrons-left     | Chevrons left icon                     |
+| chevrons-right    | Chevrons right icon                    |
+| clock             | Clock icon                             |
+| search            | Search icon                            |
+| eye               | Show/Eye icon                          |
+| eye-off           | Hide/Eye off icon                      |
+| ellipsis          | Ellipsis icon                          |
+| ellipsis-vertical | Vertical ellipsis icon                 |
+| minus             | Minus icon                             |
+| plus              | Plus icon                              |
+| close             | Close/Cancel icon                      |
+| bell              | Bell icon                              |
+| trash             | Delete/Trash icon                      |
+| mail              | Mail icon                              |
+| inbox             | Inbox icon                             |
+| send              | Send icon                              |
+| export            | Export/Download icon                   |
+| download          | Alias of `export`                      |
+| import            | Import/Upload icon                     |
+| upload            | Alias of `import`                      |
+| file              | File icon                              |
+| link              | Link icon                              |
+| edit              | Edit icon                              |
+| menu              | Menu icon                              |
+| reply             | Reply icon                             |
+| refresh           | Refresh icon                           |
+| play              | Play icon                              |
+| pause             | Pause icon                             |
+| circle-info       | Information icon in a circle           |
+| circle-warning    | Warning icon in a circle               |
+| circle-error      | Error icon in a circle                 |
+| circle-success    | Success icon in a circle               |
+| circle-unknown    | Unknown/Question mark icon in a circle |
+| circle-user       | User icon in a circle                  |
+| home              | Home icon                              |
+| star              | Filled star icon                       |
+| star-hollow       | Hollow/outline star icon               |
+| star-half         | Half-filled star icon                  |
 
 ### Data Slots
 
@@ -120,6 +121,7 @@ The icons below ship with Harmonia. Reference one by its name with `data-icon`, 
 <svg x-h-icon data-icon="eye" role="img" aria-label="eye"></svg>
 <svg x-h-icon data-icon="eye-off" role="img" aria-label="eye off"></svg>
 <svg x-h-icon data-icon="ellipsis" role="img" aria-label="ellipsis"></svg>
+<svg x-h-icon data-icon="ellipsis-vertical" role="img" aria-label="ellipsis vertical"></svg>
 <svg x-h-icon data-icon="minus" role="img" aria-label="minus"></svg>
 <svg x-h-icon data-icon="plus" role="img" aria-label="plus"></svg>
 <svg x-h-icon data-icon="close" role="img" aria-label="close"></svg>

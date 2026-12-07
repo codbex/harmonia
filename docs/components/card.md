@@ -143,7 +143,7 @@ Put two or more actions in a menu opened from an icon button, or in the footer.
     <div x-h-card-description>Shared with the finance team</div>
     <div x-h-card-action>
       <button x-h-button x-h-menu-trigger.dropdown data-variant="transparent" data-size="icon" aria-label="Report actions">
-        <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+        <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
       </button>
       <ul x-h-menu data-align="bottom-end">
         <li x-h-menu-item>Rename</li>
