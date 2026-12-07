@@ -107,17 +107,25 @@ export function nextFocusDate(date, key) {
       d.setDate(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate());
       return d;
     case 'PageUp':
-    case 'PageDown': {
-      // The same day of the other month, or its last day when that month is shorter.
-      const day = d.getDate();
-      d.setDate(1);
-      d.setMonth(d.getMonth() + (key === 'PageUp' ? -1 : 1));
-      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
-      return d;
-    }
+      return addMonths(d, -1);
+    case 'PageDown':
+      return addMonths(d, 1);
     default:
       return null;
   }
+}
+
+/**
+ * The same day `months` months later, or earlier for a negative count.
+ * When that month is shorter, the result is its last day, so 31st of January plus one month ismoved to 28th of February instead of rolling over into March.
+ */
+export function addMonths(date, months) {
+  const d = new Date(date);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return d;
 }
 
 // The header aria-labels createCalendarWidget reads off the element it builds into (the

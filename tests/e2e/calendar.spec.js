@@ -95,7 +95,7 @@ test('Tab and Shift+Tab cycle within the open all-day overflow popover', async (
 
 // The grid holds 24 hours at 60px each in a 600px host, so it scrolls and is a
 // tab stop of its own after the toolbar. Grown past its content, it leaves the
-// tab order again.
+// tab order again, and keeps the focus it holds.
 test('the time grid is a tab stop that scrolls with the keyboard while it overflows', async ({ page }) => {
   const grid = page.locator('#visible [data-slot="calendar-time-grid"]');
   await expect(grid).toHaveAttribute('tabindex', '0');
@@ -110,6 +110,10 @@ test('the time grid is a tab stop that scrolls with the keyboard while it overfl
   await page.keyboard.press('ArrowDown');
   await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
   await page.locator('#visible').evaluate((el) => (el.style.height = '1700px'));
+  await expect(grid).toHaveAttribute('tabindex', '-1');
+  await expect(grid).toBeFocused();
+  await page.locator('#visible').getByRole('button', { name: 'Week' }).focus();
+  await page.locator('#visible').evaluate((el) => (el.style.height = '1701px'));
   await expect(grid).not.toHaveAttribute('tabindex');
 });
 
@@ -193,4 +197,49 @@ test('an events refresh and an applied drop keep the time grid where the user sc
   await expect(page.locator('#drag [role="group"][aria-label^="Wednesday"] [aria-label^="Retro"]')).toHaveCount(1);
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   expect(await grid.evaluate((el) => el.scrollTop)).toBe(800);
+});
+
+// Alpine drops an assignment of the value a property already holds. The calendar
+// keeps `view` and `date` on what it shows, so the opening ones are new values again.
+test('the calendar writes the view and the date back, and returns to the ones the page set before', async ({ page }) => {
+  const calendar = page.locator('#sync');
+  const shown = page.locator('#sync-shown');
+  await calendar.scrollIntoViewIfNeeded();
+  await expect(shown).toHaveText('month 2025-06-15');
+  await calendar.getByRole('button', { name: 'Next' }).click();
+  await expect(calendar.locator('h2')).toHaveText('July 2025');
+  await expect(shown).toHaveText('month 2025-07-15');
+  await calendar.getByRole('button', { name: 'Month' }).click();
+  await calendar.getByRole('menuitem', { name: 'Week' }).click();
+  await expect(shown).toHaveText('week 2025-07-15');
+  await page.locator('#sync-back').click();
+  await expect(calendar.locator('h2')).toHaveText('June 2025');
+  await expect(calendar.locator('[role="grid"]')).toHaveCount(1);
+  await expect(shown).toHaveText('month 2025-06-15');
+});
+
+// The move writes the view and the date to a configuration the page reads, which
+// re-runs it. A render that drew the move before that re-run would build the view twice.
+test('a move builds the view once', async ({ page }) => {
+  const view = page.locator('#sync [data-slot="calendar-view"]');
+  await view.evaluate((area) => {
+    area.built = 0;
+    new MutationObserver((records) => records.forEach((record) => (area.built += record.addedNodes.length))).observe(area, { childList: true });
+  });
+  await page.locator('#sync').getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('#sync h2')).toHaveText('July 2025');
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await view.evaluate((area) => area.built)).toBe(1);
+});
+
+// With a reactive configuration the move is drawn when Alpine re-runs it, a microtask later.
+test('an arrow key in the month view moves focus to the next day and writes it back', async ({ page }) => {
+  const day = (date) => page.locator(`#sync [role="gridcell"]:has(time[datetime="${date}"])`);
+  await day('2025-06-15').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(day('2025-06-16')).toBeFocused();
+  await expect(page.locator('#sync-shown')).toHaveText('month 2025-06-16');
+  await page.keyboard.press('ArrowDown');
+  await expect(day('2025-06-23')).toBeFocused();
+  await expect(page.locator('#sync-shown')).toHaveText('month 2025-06-23');
 });

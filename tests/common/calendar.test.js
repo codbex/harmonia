@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCalendarWidget, dateOrderMap, forwardCalendarNavAria, isDisabled, isoWeekParts, mondayOfIsoWeek, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../../src/common/calendar';
+import { addMonths, createCalendarWidget, dateOrderMap, forwardCalendarNavAria, isDisabled, isoWeekParts, mondayOfIsoWeek, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../../src/common/calendar';
 import { createMockAlpine } from '../test-utils.js';
 
 const noop = () => {};
@@ -54,6 +54,30 @@ describe('nextFocusDate', () => {
   it('does not mutate the input date', () => {
     nextFocusDate(base, 'ArrowRight');
     expect(toDateString(base)).toBe('2026-06-15');
+  });
+});
+
+describe('addMonths', () => {
+  const shift = (y, m, d, months) => toDateString(addMonths(new Date(y, m - 1, d), months));
+
+  it('keeps the day of the month', () => {
+    expect(shift(2026, 6, 15, 1)).toBe('2026-07-15');
+    expect(shift(2026, 6, 15, -1)).toBe('2026-05-15');
+    expect(shift(2026, 6, 15, 12)).toBe('2027-06-15');
+  });
+
+  it('lands on the last day of a shorter month', () => {
+    expect(shift(2026, 1, 31, 1)).toBe('2026-02-28');
+    expect(shift(2026, 3, 31, -1)).toBe('2026-02-28');
+    expect(shift(2028, 2, 29, 12)).toBe('2029-02-28');
+    expect(shift(2028, 2, 29, -12)).toBe('2027-02-28');
+    expect(shift(2026, 12, 31, 1)).toBe('2027-01-31');
+  });
+
+  it('does not mutate the input date', () => {
+    const date = new Date(2026, 0, 31);
+    addMonths(date, 1);
+    expect(toDateString(date)).toBe('2026-01-31');
   });
 });
 

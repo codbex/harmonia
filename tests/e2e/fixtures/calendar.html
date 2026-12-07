@@ -78,5 +78,12 @@
     >
       <div id="drag-month" x-h-calendar="cal" style="height: 600px" @event-drop="log.push($event.detail.event.id + ' ' + $event.detail.start + ' rev ' + ($event.detail.event.rev ?? 1))"></div>
     </div>
+
+    <!-- Two-way view and date: the line reads them from the configuration, and the button assigns the opening ones again. -->
+    <div x-data="{ cal: { view: 'month', date: '2025-06-15', events: [] } }">
+      <div id="sync" x-h-calendar="cal" style="height: 600px"></div>
+      <p id="sync-shown" x-text="cal.view + ' ' + cal.date"></p>
+      <button id="sync-back" x-h-button @click="cal.view = 'month'; cal.date = '2025-06-15'">Back</button>
+    </div>
   </body>
 </html>

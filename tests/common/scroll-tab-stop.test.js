@@ -38,4 +38,23 @@ describe('syncScrollTabStop', () => {
     syncScrollTabStop(area);
     expect(area.hasAttribute('tabindex')).toBe(false);
   });
+
+  // Without a tabindex the area could no longer hold focus, and the browser would drop it to the page.
+  it('keeps focus on an area that fits once it holds it, out of the tab order', () => {
+    document.body.appendChild(area);
+    try {
+      box({ scrollHeight: 900 });
+      syncScrollTabStop(area);
+      area.focus();
+      box({ scrollHeight: 300 });
+      syncScrollTabStop(area);
+      expect(area.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(area);
+      area.blur();
+      syncScrollTabStop(area);
+      expect(area.hasAttribute('tabindex')).toBe(false);
+    } finally {
+      area.remove();
+    }
+  });
 });

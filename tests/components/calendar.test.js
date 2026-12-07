@@ -1060,6 +1060,31 @@ describe('h-calendar', () => {
       expect(tabStop()).toBe('2026-02-28');
     });
 
+    it('Previous and Next in the month view keep the day of the month, or land on the last day of a shorter month', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-01-31', locale: 'en-US' }) });
+      const period = () => el.querySelector('h2').textContent;
+      const click = (label) => el.querySelector(`button[aria-label="${label}"]`).click();
+      click('Next');
+      expect(period()).toBe('February 2026');
+      click('Next');
+      expect(period()).toBe('March 2026');
+      click('Previous');
+      click('Previous');
+      click('Previous');
+      expect(period()).toBe('December 2025');
+    });
+
+    it('Next in the year view from 29 February keeps February for the month view', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2028-02-29', locale: 'en-US' }) });
+      const period = () => el.querySelector('h2').textContent;
+      el.querySelector('button[aria-label="Next"]').click();
+      expect(period()).toBe('2029');
+      Array.from(el.querySelectorAll('ul li'))
+        .find((i) => i.textContent.trim() === 'Month')
+        .click();
+      expect(period()).toBe('February 2029');
+    });
+
     it('makes a day that takes focus the tab stop the arrow keys start from', () => {
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18' }) });
       const cellOf = (date) => el.querySelector(`[role="gridcell"] time[datetime="${date}"]`).parentElement;
@@ -1122,24 +1147,38 @@ describe('h-calendar', () => {
       return el.querySelector(`[role="grid"][aria-labelledby="${title.id}"]`);
     };
 
-    it('year view: every month groups its days into rows of a week', () => {
+    it('year view: every month groups its days into rows of a week under a row of weekday headers', () => {
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
       const grids = Array.from(el.querySelectorAll('[role="grid"]'));
       expect(grids.length).toBe(12);
+      const roles = (row) => Array.from(row.children).map((c) => c.getAttribute('role'));
       grids.forEach((grid) => {
-        const rows = Array.from(grid.children);
-        expect([5, 6]).toContain(rows.length);
-        rows.forEach((row) => {
+        const [header, ...weeks] = Array.from(grid.children);
+        expect(header.getAttribute('role')).toBe('row');
+        expect(roles(header)).toEqual(Array(7).fill('columnheader'));
+        expect([5, 6]).toContain(weeks.length);
+        weeks.forEach((row) => {
           expect(row.getAttribute('role')).toBe('row');
-          expect(Array.from(row.children).map((c) => c.getAttribute('role'))).toEqual(Array(7).fill('gridcell'));
+          expect(roles(row)).toEqual(Array(7).fill('gridcell'));
         });
       });
       expect(el.querySelector('[role="gridcell"][aria-hidden]')).toBeNull();
     });
 
+    it('year view: the weekday names are the column headers of every month, named in full', () => {
+      mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US', firstDay: 1 }) });
+      const header = monthGrid('March 2026').firstElementChild;
+      expect(header.hasAttribute('aria-hidden')).toBe(false);
+      const cells = Array.from(header.children);
+      expect(cells.map((c) => c.getAttribute('aria-label'))).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+      expect(cells.map((c) => c.textContent)).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+      // Nothing outside the grids repeats the weekday names.
+      expect(el.querySelector('[aria-hidden="true"].grid-cols-7')).toBeNull();
+    });
+
     it('year view: a day of another month is an empty cell in its weekday column', () => {
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
-      const cells = Array.from(monthGrid('July 2026').firstElementChild.children);
+      const cells = Array.from(monthGrid('July 2026').children[1].children);
       cells.slice(0, 3).forEach((cell, i) => {
         expect(cell.hasAttribute('aria-label')).toBe(false);
         expect(cell.hasAttribute('tabindex')).toBe(false);
@@ -1150,7 +1189,10 @@ describe('h-calendar', () => {
 
     it('year view: a week that holds no day of the month is hidden', () => {
       mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'year', date: '2026-01-01', locale: 'en-US' }) });
-      const hidden = (label) => Array.from(monthGrid(label).children).map((row) => row.getAttribute('aria-hidden'));
+      const hidden = (label) =>
+        Array.from(monthGrid(label).children)
+          .slice(1)
+          .map((row) => row.getAttribute('aria-hidden'));
       expect(hidden('February 2026')).toEqual([null, null, null, null, 'true']);
       expect(hidden('July 2026')).toEqual([null, null, null, null, null]);
     });
@@ -1630,6 +1672,117 @@ describe('h-calendar', () => {
       expect(period()).toBe('2024');
     });
 
+    describe('two-way view and date', () => {
+      // The configuration object itself is reactive here, as one held in x-data is.
+      function mountBound(initial) {
+        const config = createMockAlpine().reactive(initial);
+        mount('calConfig', { evaluateLater: () => (cb) => cb(config) });
+        return config;
+      }
+      const button = (label) => el.querySelector(`button[aria-label="${label}"]`);
+      const todayButton = () => Array.from(el.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Today');
+      const cellOf = (date) => el.querySelector(`[role="gridcell"] time[datetime="${date}"]`).parentElement;
+
+      it('returns to a date the configuration held before, once the user has navigated away', () => {
+        const config = mountBound({ view: 'month', date: '2026-06-18' });
+        next();
+        next();
+        expect(period()).toBe('August 2026');
+        config.date = '2026-06-18';
+        expect(period()).toBe('June 2026');
+      });
+
+      it('returns to a view the configuration held before, once the user has switched views', () => {
+        const config = mountBound({ view: 'month', date: '2026-06-18' });
+        viewItem('Week').click();
+        expect(activeView()).toBe('Week');
+        config.view = 'month';
+        expect(activeView()).toBe('Month');
+      });
+
+      it('writes the date back on next, previous and today', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(2026, 5, 22, 12, 0, 0));
+        try {
+          const config = mountBound({ view: 'week', date: '2026-06-18' });
+          next();
+          expect(config.date).toBe('2026-06-25');
+          button('Previous').click();
+          expect(config.date).toBe('2026-06-18');
+          todayButton().click();
+          expect(config.date).toBe('2026-06-22');
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('writes the day an arrow key moves to in the month view and keeps focus on it', () => {
+        const config = mountBound({ view: 'month', date: '2026-06-18' });
+        cellOf('2026-06-18').focus();
+        cellOf('2026-06-18').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        expect(config.date).toBe('2026-06-19');
+        expect(document.activeElement).toBe(cellOf('2026-06-19'));
+      });
+
+      it('writes the view from the switcher, and the view and the date from the year view', () => {
+        const config = mountBound({ view: 'year', date: '2026-06-18', locale: 'en-US' });
+        button('March 2026').click();
+        expect(config).toMatchObject({ view: 'month', date: '2026-03-01' });
+        viewItem('Year').click();
+        expect(config.view).toBe('year');
+        el.querySelector('[role="gridcell"][aria-label="Friday, May 15, 2026"]').click();
+        expect(config).toMatchObject({ view: 'day', date: '2026-05-15' });
+      });
+
+      it('gives a configuration without a view and a date the ones shown', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(2026, 5, 22, 12, 0, 0));
+        try {
+          const config = mountBound({ events: [] });
+          expect(config).toMatchObject({ view: 'month', date: '2026-06-22' });
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('writes to a configuration that is not reactive and still renders the move', () => {
+        const config = { view: 'month', date: '2026-06-18' };
+        mount('calConfig', { evaluateLater: () => (cb) => cb(config) });
+        next();
+        expect(period()).toBe('July 2026');
+        expect(config.date).toBe('2026-07-18');
+      });
+
+      it('leaves a frozen configuration alone and still moves', () => {
+        const config = Object.freeze({ view: 'month', date: '2026-06-18' });
+        mount('calConfig', { evaluateLater: () => (cb) => cb(config) });
+        expect(() => next()).not.toThrow();
+        expect(period()).toBe('July 2026');
+        expect(config.date).toBe('2026-06-18');
+      });
+
+      // Real Alpine no longer follows the old object, so a write to it would leave the move undrawn.
+      it('stops writing to a configuration the expression no longer returns', () => {
+        const held = createMockAlpine().reactive({ view: 'month', date: '2026-06-18' });
+        const cfg = mountReactive(held);
+        cfg.value = null;
+        next();
+        expect(held.date).toBe('2026-06-18');
+        expect(period()).toBe('July 2026');
+      });
+
+      it('keeps the view and the period for a new configuration that repeats the last ones the page set, and gives it the ones shown', () => {
+        const cfg = mountReactive({ view: 'month', date: '2026-06-18', events: [] });
+        viewItem('Week').click();
+        next();
+        const reloaded = { view: 'month', date: '2026-06-18', events: [] };
+        cfg.value = reloaded;
+        expect(activeView()).toBe('Week');
+        expect(period()).toContain('June 21');
+        expect(reloaded).toMatchObject({ view: 'week', date: '2026-06-25' });
+      });
+    });
+
     describe('time grid scroll', () => {
       // The grid gets a layout box, so the initial scroll settles as in a browser,
       // and every rAF runs at once.
@@ -1646,10 +1799,11 @@ describe('h-calendar', () => {
 
       const grid = () => el.querySelector('[data-slot="calendar-time-grid"]');
       const standup = { id: 'e1', title: 'Standup', start: '2026-06-18T10:00' };
+      // Copied for every mount, since the calendar writes the date it shows back to it.
       const config = { view: 'week', date: '2026-06-18', scrollTo: 'first-event', events: [standup] };
 
       it('keeps the scroll the user chose when the configuration reloads the events', () => {
-        const cfg = mountReactive(config);
+        const cfg = mountReactive({ ...config });
         expect(grid().scrollTop).toBe(592);
         grid().scrollTop = 900;
         const old = grid();
@@ -1659,18 +1813,27 @@ describe('h-calendar', () => {
       });
 
       it('scrolls to the scrollTo target again when the period changes', () => {
-        const cfg = mountReactive(config);
+        const cfg = mountReactive({ ...config });
         grid().scrollTop = 900;
         next();
         expect(grid().scrollTop).toBe(8 * 60);
         grid().scrollTop = 900;
-        cfg.value = { ...config, date: '2026-06-25', events: [{ ...standup, start: '2026-06-25T10:00' }] };
+        cfg.value = { ...config, date: '2026-07-02', events: [{ ...standup, start: '2026-07-02T10:00' }] };
         expect(grid().scrollTop).toBe(592);
+      });
+
+      // The calendar wrote the day it shows back to `date`, so a configuration naming it is no move.
+      it('keeps the scroll for a new configuration that names the day the calendar shows', () => {
+        const cfg = mountReactive({ ...config });
+        next();
+        grid().scrollTop = 900;
+        cfg.value = { ...config, date: '2026-06-25', events: [{ ...standup, start: '2026-06-25T10:00' }] };
+        expect(grid().scrollTop).toBe(900);
       });
 
       it('scrolls a grid that never had a box to the target of the reloaded events', () => {
         boxHeight.mockReturnValue(0);
-        const cfg = mountReactive(config);
+        const cfg = mountReactive({ ...config });
         cfg.value = { ...config, events: [{ ...standup, start: '2026-06-18T12:00' }] };
         expect(grid().scrollTop).toBe(712);
       });

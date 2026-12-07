@@ -1,5 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-import { createCalendarWidget, isToday, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../common/calendar';
+import { addMonths, createCalendarWidget, isToday, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../common/calendar';
 import { attachDayDrag, capturePointer, DRAG_THRESHOLD, releasePointer } from '../common/drag';
 import { colorClasses } from '../common/event-colors';
 import { activeElement, focusTrap } from '../common/focus-trap';
@@ -84,9 +84,17 @@ export default function (Alpine) {
     let resumeDrag = null;
     // The time grid's scroll position a render keeps instead of applying `scrollTo`.
     let keptScroll = null;
-    // The last `view` and `date` the configuration applied.
+    // The last `view` and `date` the page set.
     let appliedView = null;
     let appliedDate = null;
+    // `view` and `date` are two-way.
+    // The calendar writes the view and the day the user moved to back to them (see writeBack).
+    // The configuration object last applied, and the `view` and `date` it holds as last read or written.
+    let boundConfig = null;
+    let heldView = null;
+    let heldDate = null;
+    // Set while a move the user made, waits for the configuration to re-run for the view and date it wrote.
+    let userMoved = false;
     // The day the last render marked as today, the hook that moves the week and day views' current-time line, and the timer that follows the clock.
     let markedDay = null;
     let currentNowLine = null;
@@ -732,6 +740,11 @@ export default function (Alpine) {
     }
 
     function setConfig(config) {
+      // A configuration that is gone is no longer written to, so a move the user makes renders directly.
+      if (!config) {
+        boundConfig = null;
+        return;
+      }
       locale = resolveLocale(config.locale);
       if (config.firstDay !== undefined) firstDay = config.firstDay;
       if (config.showNowIndicator !== undefined) showNowIndicator = config.showNowIndicator;
@@ -743,45 +756,87 @@ export default function (Alpine) {
         viewSwitcher.classList.toggle('hidden', !showViewSwitcher);
       }
       events = (config.events || []).map(normalizeEvent);
-      // Only a new `view` or `date` moves the calendar, so a configuration that repeats them (an events reload) keeps the view, the period and the time grid's scroll the user chose.
+      // `view` and `date` hold what the calendar shows, so a value that differs is one the page set.
+      // A new configuration object that repeats the page's last `view` or `date` (an events reload) keeps the view, the period and the time grid's scroll the user chose.
+      const reload = config !== boundConfig;
       let moved = false;
-      if (config.view !== appliedView && ['month', 'week', 'day', 'year'].includes(config.view)) {
+      if (config.view !== heldView && ['month', 'week', 'day', 'year'].includes(config.view) && !(reload && config.view === appliedView)) {
         appliedView = config.view;
         view = config.view;
         moved = true;
       }
+      heldView = config.view ?? null;
       const m = config.date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(config.date) : null;
-      if (m && m[0] !== appliedDate) {
-        appliedDate = m[0];
+      const key = m ? m[0] : null;
+      if (key && key !== heldDate && !(reload && key === appliedDate)) {
+        appliedDate = key;
         focusDate = new Date(+m[1], +m[2] - 1, +m[3]);
         focusDate.setHours(0, 0, 0, 0);
         focusedDay = new Date(focusDate);
         moved = true;
       }
-      render(!moved);
+      heldDate = key;
+      boundConfig = config;
+      // A move the user made draws as a move, also when this run is the configuration answering the view and date it wrote.
+      const asMove = moved || userMoved;
+      userMoved = false;
+      // A missing `view` or `date`, or one a reload repeated, is not what the calendar shows.
+      // A running effect never re-runs for its own write, so the view is still built once.
+      writeBack();
+      render(!asMove);
+    }
+
+    // Writes the view and the day the user moved to into the configuration's `view` and `date`.
+    // The page reads them there, and a value it assigns later is a new one even when the configuration held it before.
+    // Each held value is set before its own write, so an effect that re-runs at once never reads a half-written configuration.
+    // `Reflect.set` leaves a frozen configuration alone instead of throwing.
+    // True when the configuration is reactive, so it re-runs for the write and draws the move.
+    function writeBack() {
+      const config = boundConfig;
+      if (!config) return false;
+      let wrote = false;
+      if (view !== heldView) {
+        heldView = view;
+        wrote = Reflect.set(config, 'view', view) || wrote;
+      }
+      const date = toDateString(focusDate);
+      if (date !== heldDate) {
+        heldDate = date;
+        wrote = Reflect.set(config, 'date', date) || wrote;
+      }
+      return wrote && Alpine.raw(config) !== config;
+    }
+
+    // Ends a move the user made. With a reactive configuration the view is built once, by the configuration effect the write re-runs.
+    function showMove() {
+      userMoved = true;
+      if (writeBack()) return;
+      userMoved = false;
+      render();
     }
 
     function navigate(dir) {
-      const d = new Date(focusDate);
+      let d = new Date(focusDate);
       if (view === 'day') d.setDate(d.getDate() + dir);
       else if (view === 'week') d.setDate(d.getDate() + dir * 7);
-      else if (view === 'month') d.setMonth(d.getMonth() + dir);
-      else d.setFullYear(d.getFullYear() + dir);
+      // The same day of the other month or year, or the last day of a shorter month.
+      else if (view === 'month') d = addMonths(d, dir);
+      else d = addMonths(d, dir * 12);
       focusDate = d;
       focusedDay = new Date(d);
-      render();
+      showMove();
     }
 
     function goToToday() {
       focusDate = new Date();
       focusDate.setHours(0, 0, 0, 0);
       focusedDay = new Date(focusDate);
-      render();
+      showMove();
     }
 
     function switchView(v) {
       view = v;
-      render();
+      showMove();
     }
 
     function updateViewSwitcher() {
@@ -986,7 +1041,7 @@ export default function (Alpine) {
       focusDate = new Date(target);
       focusDate.setHours(0, 0, 0, 0);
       pendingFocus = true;
-      render();
+      showMove();
     }
 
     function renderTimeGrid(days) {
@@ -1329,20 +1384,25 @@ export default function (Alpine) {
       });
       wrap.appendChild(title);
 
-      const hdr = document.createElement('div');
-      hdr.classList.add('grid', 'grid-cols-7', 'text-xs', 'text-center', 'text-muted-foreground');
-      hdr.setAttribute('aria-hidden', 'true');
-      getLocalizedWeekdayNames('narrow').forEach((n) => {
-        const c = document.createElement('div');
-        c.textContent = n;
-        hdr.appendChild(c);
-      });
-      wrap.appendChild(hdr);
-
       const daysGrid = document.createElement('div');
       daysGrid.classList.add('vbox', 'gap-0.5', 'text-xs', 'text-center');
       daysGrid.setAttribute('role', 'grid');
       daysGrid.setAttribute('aria-labelledby', titleId);
+
+      // The weekday letters are the grid's column headers, named in full as in the month view.
+      // With the grid's gap, its padding keeps the 0.25rem above the first week the row had outside the grid.
+      const hdr = document.createElement('div');
+      hdr.classList.add('grid', 'grid-cols-7', 'pb-0.5', 'text-muted-foreground');
+      hdr.setAttribute('role', 'row');
+      const fullNames = getLocalizedWeekdayNames('long');
+      getLocalizedWeekdayNames('narrow').forEach((n, idx) => {
+        const c = document.createElement('div');
+        c.setAttribute('role', 'columnheader');
+        c.setAttribute('aria-label', fullNames[idx]);
+        c.textContent = n;
+        hdr.appendChild(c);
+      });
+      daysGrid.appendChild(hdr);
       const firstOfMonth = new Date(year, month, 1);
       const gridStart = getWeekStart(firstOfMonth);
       const dayLabelFmt = dtf(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -1468,11 +1528,7 @@ export default function (Alpine) {
 
     if (expression) {
       const getConfig = evaluateLater(expression);
-      effect(() =>
-        getConfig((cfg) => {
-          if (cfg) setConfig(cfg);
-        })
-      );
+      effect(() => getConfig((cfg) => setConfig(cfg)));
     } else {
       setConfig({});
     }

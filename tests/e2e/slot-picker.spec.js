@@ -208,7 +208,7 @@ test('slots assigned in a range-change handler render when the date changes in t
 
 // Seven days in 22rem overflow sideways, so the grid is a tab stop of its own
 // ahead of its slots. Given room for every column and slot, it leaves the tab
-// order again.
+// order again, and keeps the focus it holds.
 test('the day grid is a tab stop that scrolls with the keyboard while it overflows', async ({ page }) => {
   const grid = page.locator('#week [data-slot="slot-picker-day-grid"]');
   await expect(grid).toHaveAttribute('tabindex', '0');
@@ -225,6 +225,10 @@ test('the day grid is a tab stop that scrolls with the keyboard while it overflo
     el.style.width = '80rem';
     el.style.height = '60rem';
   });
+  await expect(grid).toHaveAttribute('tabindex', '-1');
+  await expect(grid).toBeFocused();
+  await weekCell(page, '2025-06-16T09:00').focus();
+  await page.locator('#week').evaluate((el) => (el.style.height = '61rem'));
   await expect(grid).not.toHaveAttribute('tabindex');
 });
 
