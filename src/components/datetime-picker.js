@@ -215,7 +215,9 @@ export default function (Alpine) {
     let orderedSegments = [];
 
     function hourRange() {
-      return is12Hour ? [1, 12] : [0, 23];
+      if (!is12Hour) return [0, 23];
+      // A locale whose 12-hour clock counts from 0, such as ja-JP, runs 0-11.
+      return periods.h11 ? [0, 11] : [1, 12];
     }
 
     function makeNumberSegment(type, label) {
@@ -375,6 +377,15 @@ export default function (Alpine) {
       typeBuffers[type] = '';
     }
 
+    // Fills the segments from a 24-hour time, in the clock now shown.
+    function seedTime(time24) {
+      const seeded = getSelectedTime(time24, is12Hour, periods.h11);
+      parts.hour = seeded.hour;
+      parts.minute = seeded.minute;
+      parts.second = seconds ? (seeded.second ?? '00') : null;
+      parts.period = is12Hour ? seeded.period : null;
+    }
+
     function currentTime24() {
       if (parts.hour == null || parts.minute == null) return null;
       if (is12Hour && parts.period == null) return null;
@@ -512,11 +523,7 @@ export default function (Alpine) {
 
     function onNow() {
       const today = new Date();
-      const seeded = getSelectedTime(getSystemTime({ seconds }), is12Hour);
-      parts.hour = seeded.hour;
-      parts.minute = seeded.minute;
-      parts.second = seconds ? (seeded.second ?? '00') : null;
-      parts.period = is12Hour ? seeded.period : null;
+      seedTime(getSystemTime({ seconds }));
       renderSegments();
       widget.setSelectedAndSync(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
       widget.render();
@@ -534,6 +541,12 @@ export default function (Alpine) {
       if (cfg.seconds !== undefined) {
         secondsExplicit = true;
         seconds = !!cfg.seconds;
+      }
+      // A bound locale or clock that changes shows the value in the new one, as the date and time pickers do.
+      const tIndex = lastModelValue.indexOf('T');
+      if (tIndex >= 0) {
+        seedTime(lastModelValue.slice(tIndex + 1));
+        input.value = mainDisplay(widget.getSelected(), currentTime24());
       }
       buildSegments();
     }
@@ -569,13 +582,7 @@ export default function (Alpine) {
         buildSegments();
       }
 
-      if (timePart) {
-        const seeded = getSelectedTime(timePart, is12Hour);
-        parts.hour = seeded.hour;
-        parts.minute = seeded.minute;
-        parts.second = seconds ? (seeded.second ?? '00') : null;
-        parts.period = is12Hour ? seeded.period : null;
-      }
+      if (timePart) seedTime(timePart);
       renderSegments();
 
       if (datePart) {
@@ -583,6 +590,10 @@ export default function (Alpine) {
         if (!isNaN(date)) {
           widget.setSelectedAndSync(date);
           widget.render();
+        } else {
+          // Refused like the date picker refuses it, so the day picked before is not shown with the new time.
+          console.error(`${original}: input value is not a valid date - ${incoming}`);
+          widget.clearSelected();
         }
       }
 

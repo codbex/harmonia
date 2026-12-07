@@ -98,7 +98,7 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
   el.setAttribute('data-slot', slot);
 
   // The popup names itself after the trigger, which it reaches through this registration and refers to by id.
-  if (!el.hasAttribute('id')) el.setAttribute('id', `hpt${uuidv4()}`);
+  const stopFollowingId = followId(el, `hpt${uuidv4()}`, () => {});
   pickerState.trigger = el;
 
   el.appendChild(
@@ -158,6 +158,7 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
   el.addEventListener('click', handler);
 
   cleanup(() => {
+    stopFollowingId();
     if (lockedObserver) lockedObserver.disconnect();
     el.removeEventListener('click', handler);
     removeDismiss(el, 'click', close);

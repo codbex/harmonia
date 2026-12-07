@@ -1,14 +1,23 @@
+// Whether the locale's 12-hour clock counts the hours from 0 to 11 instead of 1 to 12.
+function countsFrom0(locale) {
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true }).resolvedOptions().hourCycle === 'h11';
+}
+
 /**
  * The locale's words for the two day periods, as its own 12-hour clock writes
- * them (`AM`/`PM` in en-US, `午前`/`午後` in ja-JP), and `first` when the
- * locale writes the day period before the hour.
+ * them (`AM`/`PM` in en-US, `午前`/`午後` in ja-JP), `first` when the
+ * locale writes the day period before the hour, and `h11` when its 12-hour
+ * clock counts the hours from 0 to 11 (`午前 00:05` in ja-JP).
  */
 export function dayPeriods(locale) {
   const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true });
   const parts = (hour) => format.formatToParts(new Date(2000, 0, 1, hour));
   const word = (hour) => parts(hour).find((part) => part.type === 'dayPeriod').value;
   const types = parts(10).map((part) => part.type);
-  return { am: word(10), pm: word(14), first: types.indexOf('dayPeriod') < types.indexOf('hour') };
+  // Engines on the rule before ECMA-402 2024 (Chrome and Edge before 124) count every locale with a 24-hour clock from 0.
+  // Such an engine says so for en-GB too, which counts from 1, so its answer is not taken.
+  const h11 = countsFrom0(locale) && !countsFrom0('en-GB');
+  return { am: word(10), pm: word(14), first: types.indexOf('dayPeriod') < types.indexOf('hour'), h11 };
 }
 
 // Zero-pad a number to two digits (e.g. 5 -> "05").
@@ -42,10 +51,11 @@ export function formatDuration(seconds) {
 
 /**
  * Parse a 24-hour "HH:mm" / "HH:mm:ss" string into its parts. When
- * `convertTo12` is true the hour is converted to 12-hour form and a `period`
- * (`am` or `pm`) is produced. Returns null parts for an empty input.
+ * `convertTo12` is true the hour is converted to 12-hour form, 1-12 or with
+ * `h11` 0-11, and a `period` (`am` or `pm`) is produced. Returns null parts
+ * for an empty input.
  */
-export function getSelectedTime(rawTime, convertTo12) {
+export function getSelectedTime(rawTime, convertTo12, h11 = false) {
   let hour = null;
   let minute = null;
   let second = null;
@@ -59,7 +69,7 @@ export function getSelectedTime(rawTime, convertTo12) {
     }
     if (convertTo12) {
       period = h24 >= 12 ? 'pm' : 'am';
-      const h12 = h24 % 12 || 12;
+      const h12 = h11 ? h24 % 12 : h24 % 12 || 12;
       hour = h12 < 10 ? `0${h12}` : h12.toString();
     } else {
       hour = h24 < 10 ? `0${h24}` : h24.toString();
@@ -70,7 +80,7 @@ export function getSelectedTime(rawTime, convertTo12) {
 
 /**
  * Convert selected time parts back to a 24-hour "HH:mm" / "HH:mm:ss" string.
- * The hour is interpreted as 12-hour (with `parts.period`) when `is12Hour`.
+ * The hour is interpreted as 12-hour (with `parts.period`) when `is12Hour`, counted from 1 or from 0 alike.
  * Assumes the required parts are present.
  */
 export function partsToValue24(parts, { is12Hour = false, seconds = false } = {}) {
@@ -97,7 +107,7 @@ export function partsToValue24(parts, { is12Hour = false, seconds = false } = {}
 export function formatTimeDisplay(value24h, { is12Hour = false, seconds = false, periods } = {}) {
   if (!value24h) return '';
   if (is12Hour) {
-    const { hour, minute, second, period } = getSelectedTime(value24h, true);
+    const { hour, minute, second, period } = getSelectedTime(value24h, true, periods.h11);
     const time = seconds ? `${hour}:${minute}:${second ?? '00'}` : `${hour}:${minute}`;
     return periods.first ? `${periods[period]} ${time}` : `${time} ${periods[period]}`;
   }

@@ -10,6 +10,8 @@ Use the Date Time Picker when a single value needs both a calendar date and a ti
 
 The popover stays open while both the date and the time are adjusted, and closes on `Esc` or a click outside.
 
+The calendar always opens on the month of the value, with focus on its day. With no value, it shows the current month, or the nearest month inside `min` and `max`.
+
 ## Keyboard Handling
 
 In the calendar grid:
@@ -17,7 +19,7 @@ In the calendar grid:
 - `Up` / `Down` / `Left` / `Right` - Move the focused day.
 - `Enter` / `Space` - Select the focused day. Pressing it on the already selected day deselects it.
 - `Home` / `End` - First / last day of the month.
-- `PageUp` / `PageDown` - Previous / next month.
+- `PageUp` / `PageDown` - Same or closest day of the previous / next month.
 
 In the month and year selection grids:
 
@@ -42,7 +44,7 @@ In the time editor:
 
 ## Accessibility
 
-The calendar is exposed as an ARIA date grid (see the [Inline Calendar](/components/calendar) accessibility notes). Its month and year are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. Each time segment is a `spinbutton` with its own label and `aria-valuemin` / `aria-valuemax` / `aria-valuenow` / `aria-valuetext`, so assistive technology announces it and its current value. The trigger advertises `aria-haspopup="dialog"` and its expanded state. The popup is a modal `dialog` that takes its accessible name from the trigger, so the trigger's label is what a screen reader announces when it opens. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+The popup is a modal `dialog` holding the same ARIA date grid as the [Inline Calendar](/components/inline-calendar#accessibility), including its month and year toggle buttons and grids. It takes its name from the trigger's label, unless it carries an `aria-label` or `aria-labelledby` of its own. Each time segment is a `spinbutton` with its own label, so screen readers announce what it sets and its current value.
 
 ## API Reference
 
@@ -110,10 +112,10 @@ There is no need to use `$watch` to react to user selection - listen for `change
 
 You can pass a configuration object to the popup as an expression or as a value. It accepts every [Date Picker](/components/date-picker) calendar key (`locale`, `firstDay`, `min`, `max`, `options`, `delimiter`, `order`) plus the time keys below.
 
-| Key      | Description                                                                                                                                                                                                                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment. The day periods are written in the words of the locale, such as `AM` and `PM` in `en-US` or `午前` and `午後` in `ja-JP`, and the input and the time editor put them before or after the time as the locale does. |
-| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset.                                                                                                                                                                                                |
+| Key      | Description                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment. The hours and the day periods follow the locale, such as `12:05 AM` in `en-US` and `午前 00:05` in `ja-JP`. |
+| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset.                                                                                          |
 
 ### Validation timing
 

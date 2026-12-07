@@ -180,11 +180,11 @@ export default function (Alpine) {
 
     // The trigger stands in for the input in the accessibility tree, so what the
     // user writes on the hidden input has to be applied to the trigger instead.
-    // A field label is only the fallback, since an explicit aria-labelledby says
-    // more about what the user meant.
+    // A field label is only the fallback, since an explicit aria-labelledby or
+    // aria-label says more about what the user meant.
     function applyLabel() {
-      const labelledby = el.getAttribute('aria-labelledby') || select._h_select.fieldLabelId;
       const ariaLabel = el.getAttribute('aria-label');
+      const labelledby = el.getAttribute('aria-labelledby') || (ariaLabel ? undefined : select._h_select.fieldLabelId);
       select._h_select.ariaLabelledby = labelledby;
       select._h_select.ariaLabel = ariaLabel;
       if (labelledby) fakeTrigger.setAttribute('aria-labelledby', labelledby);

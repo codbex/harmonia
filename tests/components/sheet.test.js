@@ -50,6 +50,8 @@ describe('h-sheet', () => {
     const overlay = document.createElement('div');
     overlay._h_sheet_overlay = {
       state: { open: false },
+      register: vi.fn(),
+      unregister: vi.fn(),
     };
     const sheet = document.createElement('div');
     if (side) sheet.setAttribute('data-align', side);
@@ -175,6 +177,14 @@ describe('h-sheet', () => {
     const { ctx } = mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
     expect(ctx.cleanup).toHaveBeenCalled();
   });
+
+  it('registers with its overlay and unregisters on cleanup', () => {
+    const { overlay, sheet } = createSheetSetup();
+    const { ctx } = mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(overlay._h_sheet_overlay.register).toHaveBeenCalledWith('sheet', sheet);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(overlay._h_sheet_overlay.unregister).toHaveBeenCalledWith('sheet', sheet);
+  });
 });
 
 describe('sheet open and close', () => {
@@ -203,7 +213,7 @@ describe('sheet open and close', () => {
 
   function mountPanel() {
     const overlay = document.createElement('div');
-    overlay._h_sheet_overlay = { state: createMockAlpine().reactive({ open: false }) };
+    overlay._h_sheet_overlay = { state: createMockAlpine().reactive({ open: false }), register: vi.fn(), unregister: vi.fn() };
     const sheet = document.createElement('div');
     sheet.setAttribute('data-align', 'right');
     overlay.appendChild(sheet);
@@ -338,8 +348,11 @@ describe('h-sheet-overlay focus containment', () => {
   });
 
   // Focus moves in from a microtask, once the panel's own effect has shown it.
-  async function open() {
+  // The panel and a sidebar register as h-sheet and h-sidebar do in a page.
+  async function open(sidebar) {
     mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
+    el._h_sheet_overlay.register('sheet', panel);
+    if (sidebar) el._h_sheet_overlay.register('sidebar', sidebar);
     opener.focus();
     el._h_sheet_overlay.state.open = true;
     await flush();
@@ -447,30 +460,64 @@ describe('h-sheet-overlay focus containment', () => {
   it("starts on the sidebar's current item", async () => {
     const home = navItem();
     const docs = navItem('button', true);
-    panel.replaceChildren(sidebarWith(home, docs));
-    await open();
+    const sidebar = sidebarWith(home, docs);
+    panel.replaceChildren(sidebar);
+    await open(sidebar);
     expect(document.activeElement).toBe(docs);
   });
 
   it("starts on the sidebar's first item when none is current, link or button alike", async () => {
     const link = navItem('a');
     const button = navItem();
-    panel.replaceChildren(sidebarWith(link, button));
-    await open();
+    const sidebar = sidebarWith(link, button);
+    panel.replaceChildren(sidebar);
+    await open(sidebar);
     expect(document.activeElement).toBe(link);
   });
 
   it('passes over a control placed before the sidebar', async () => {
     const close = document.createElement('button');
     const home = navItem();
-    panel.replaceChildren(close, sidebarWith(home));
-    await open();
+    const sidebar = sidebarWith(home);
+    panel.replaceChildren(close, sidebar);
+    await open(sidebar);
     expect(document.activeElement).toBe(home);
   });
 
   it('falls back to the general order when the sidebar holds nothing focusable', async () => {
-    panel.replaceChildren(sidebarWith(document.createElement('p')), first, last);
-    await open();
+    const sidebar = sidebarWith(document.createElement('p'));
+    panel.replaceChildren(sidebar, first, last);
+    await open(sidebar);
     expect(document.activeElement).toBe(first);
+  });
+
+  it('forgets a sidebar that unregistered', async () => {
+    const close = document.createElement('button');
+    const home = navItem();
+    const sidebar = sidebarWith(home);
+    panel.replaceChildren(close, sidebar);
+    mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
+    el._h_sheet_overlay.register('sheet', panel);
+    el._h_sheet_overlay.register('sidebar', sidebar);
+    el._h_sheet_overlay.unregister('sidebar', sidebar);
+    el._h_sheet_overlay.state.open = true;
+    await flush();
+    expect(document.activeElement).toBe(close);
+  });
+
+  // An x-if swap can mount the new panel before it removes the old one.
+  it('keeps a panel that registered before the one it replaces unregistered', async () => {
+    const next = document.createElement('div');
+    next.setAttribute('tabindex', '-1');
+    panel.replaceChildren();
+    el.appendChild(next);
+    mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'false' });
+    el._h_sheet_overlay.register('sheet', panel);
+    el._h_sheet_overlay.register('sheet', next);
+    el._h_sheet_overlay.unregister('sheet', panel);
+    panel.remove();
+    el._h_sheet_overlay.state.open = true;
+    await flush();
+    expect(document.activeElement).toBe(next);
   });
 });

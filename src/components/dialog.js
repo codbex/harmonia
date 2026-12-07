@@ -1,3 +1,4 @@
+import { findAncestorState } from '../common/ancestor';
 import { classListStartsWith } from '../common/class-list';
 import { focusTrap } from '../common/focus-trap';
 import { scrollLock } from '../common/scroll-lock';
@@ -9,12 +10,21 @@ export default function (Alpine) {
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'dialog-overlay');
 
-    // The dialog inside, which takes focus when nothing in it is focusable. Looked up lazily, since the child directive initialises after the overlay.
-    const dialog = () => el.querySelector('[role="dialog"]') ?? el;
+    // The dialog inside registers itself here. It takes focus when nothing in it is focusable.
+    let dialog;
+    el._h_dialog_overlay = {
+      register(part) {
+        dialog = part;
+      },
+      unregister(part) {
+        // A dialog that an x-if swaps in can register before the one it replaces unregisters.
+        if (dialog === part) dialog = undefined;
+      },
+    };
 
     // Tab and Shift+Tab cycle within the dialog rather than walking out into
     // the page behind it, which is inert to the eye but not to the keyboard.
-    const trap = focusTrap(el, dialog);
+    const trap = focusTrap(el, () => dialog ?? el);
 
     // The page behind it must not scroll.
     const scroll = scrollLock();
@@ -75,7 +85,7 @@ export default function (Alpine) {
 
     // A bound data-open is applied before this directive runs, so one that is
     // already true never changes afterwards. Deferred until the children have
-    // initialised, since the open path looks for the dialog and focuses a control.
+    // initialised, since the dialog registers then and the open path focuses a control.
     if (el.getAttribute('data-open') === 'true') queueMicrotask(update);
 
     cleanup(() => {
@@ -86,11 +96,16 @@ export default function (Alpine) {
     });
   });
 
-  Alpine.directive('h-dialog', (el, _, { cleanup }) => {
+  Alpine.directive('h-dialog', (el, { original }, { cleanup }) => {
+    const overlay = findAncestorState(Alpine, el, '_h_dialog_overlay');
+    if (!overlay) {
+      throw new Error(`${original} must be placed inside a dialog overlay`);
+    }
     const customWidth = classListStartsWith(el.classList, 'max-w-');
 
     el.classList.add('bg-background', '[--fade-color:var(--background)]', 'fixed', 'z-50', 'vbox', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
-    el.setAttribute('role', 'dialog');
+    // A role the user set, such as alertdialog, is kept.
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
     // Always modal, so assistive technologies treat the page behind as inert too.
     el.setAttribute('aria-modal', 'true');
     // So the dialog can take focus itself when it has nothing focusable inside.
@@ -98,7 +113,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'dialog');
 
     // 'inset-0' gives the fullscreen surface a definite height, which the
-    // scrolling 'dialog-content' slot needs, and 'max-w-none!' outranks an `max-w-*` class the end user set, so it still fills the viewport.
+    // scrolling 'dialog-content' slot needs, and 'max-w-none!' outranks a `max-w-` class the user set, so it still fills the viewport.
     // 'position-center' is removed rather than overridden, since it applies the centering transforms.
     const getModeClasses = (fullscreen) =>
       fullscreen ? ['inset-0', 'w-full', 'max-w-none!'] : ['position-center', 'w-[calc(100%-2rem)]', 'max-h-[calc(100%-2rem)]', ...(customWidth ? [] : ['sm:max-w-lg']), 'rounded-lg', 'border', 'shadow-xl'];
@@ -121,8 +136,11 @@ export default function (Alpine) {
     setMode(el.getAttribute('data-fullscreen') === 'true');
     observer.observe(el, { attributes: true, attributeFilter: ['data-fullscreen'] });
 
+    overlay._h_dialog_overlay.register(el);
+
     cleanup(() => {
       observer.disconnect();
+      overlay._h_dialog_overlay.unregister(el);
     });
   });
 
@@ -134,7 +152,7 @@ export default function (Alpine) {
   Alpine.directive('h-dialog-title', (el, _, { Alpine }) => {
     el.classList.add('order-1', 'text-lg', 'leading-none', 'font-semibold');
     el.setAttribute('data-slot', 'dialog-title');
-    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('role') === 'dialog');
+    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'dialog');
     if (dialog && !dialog.hasAttribute('aria-labelledby') && !dialog.hasAttribute('aria-label')) {
       if (!el.hasAttribute('id')) {
         const id = `dht${uuidv4()}`;
@@ -167,7 +185,7 @@ export default function (Alpine) {
   Alpine.directive('h-dialog-description', (el, _, { Alpine }) => {
     el.classList.add('order-3', 'col-span-full', 'text-muted-foreground', 'text-sm');
     el.setAttribute('data-slot', 'dialog-description');
-    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('role') === 'dialog');
+    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'dialog');
     if (dialog && !dialog.hasAttribute('aria-describedby') && !dialog.hasAttribute('aria-description')) {
       if (!el.hasAttribute('id')) {
         const id = `dhd${uuidv4()}`;

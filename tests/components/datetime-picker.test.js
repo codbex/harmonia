@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datetimePlugin from '../../src/components/datetime-picker.js';
-import { mountDirective } from '../test-utils.js';
+import { createMockAlpine, mountDirective } from '../test-utils.js';
 
 function createWrapperEl() {
   const el = document.createElement('div');
@@ -120,6 +120,15 @@ describe('h-datetime-picker-trigger', () => {
     expect(() => mountDirective(datetimePlugin, 'h-datetime-picker-trigger', div, { original: 'h-datetime-picker-trigger' })).toThrow();
   });
 
+  it('keeps an id written on the trigger, and gives it one back when a bound id is removed', async () => {
+    triggerEl.setAttribute('id', 'own');
+    mountDirective(datetimePlugin, 'h-datetime-picker-trigger', triggerEl, { original: 'h-datetime-picker-trigger' });
+    expect(triggerEl.id).toBe('own');
+    triggerEl.removeAttribute('id');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(triggerEl.id).not.toBe('');
+  });
+
   it('readonly input: a click does not open the popover and the trigger is aria-disabled', () => {
     const input = document.createElement('input');
     input.setAttribute('readonly', '');
@@ -150,7 +159,8 @@ describe('h-datetime-picker-trigger', () => {
 });
 
 describe('h-datetime-picker-popup', () => {
-  function createPopup({ config = {}, model, attrs = {} } = {}) {
+  // `config` may be a function, and `scope` a mock reactive object holding the model in `dt`, so a test can change either after mounting.
+  function createPopup({ config = {}, model, attrs = {}, scope } = {}) {
     const wrapper = document.createElement('div');
     const input = document.createElement('input');
     wrapper.appendChild(input);
@@ -164,14 +174,22 @@ describe('h-datetime-picker-popup', () => {
     document.body.appendChild(wrapper);
 
     let modelValue = model;
-    if (model !== undefined) {
+    const getValue = () => (scope ? scope.dt : modelValue);
+    const setValue = (v) => (scope ? (scope.dt = v) : (modelValue = v));
+    if (model !== undefined || scope) {
       Object.defineProperty(popupEl, '_x_model', {
-        value: { get: () => modelValue, set: (v) => (modelValue = v) },
+        value: { get: getValue, set: setValue },
         configurable: true,
       });
     }
 
-    const { ctx } = mountDirective(datetimePlugin, 'h-datetime-picker-popup', popupEl, { original: 'h-datetime-picker-popup', expression: 'config' }, { evaluateLater: (expr) => (cb) => cb(expr === 'dt' ? modelValue : config) });
+    const { ctx } = mountDirective(
+      datetimePlugin,
+      'h-datetime-picker-popup',
+      popupEl,
+      { original: 'h-datetime-picker-popup', expression: 'config' },
+      { evaluateLater: (expr) => (cb) => cb(expr === 'dt' ? getValue() : typeof config === 'function' ? config() : config) }
+    );
 
     const seg = (type) => popupEl.querySelector(`[role="spinbutton"][data-part="${type}"]`);
     const disp = (type) => {
@@ -185,7 +203,7 @@ describe('h-datetime-picker-popup', () => {
         target.dispatchEvent(new InputEvent('beforeinput', { data: ch, inputType: 'insertText', bubbles: true, cancelable: true }));
       }
     };
-    return { wrapper, popupEl, input, seg, disp, dayCell, key, type, ctx, changeEvents, getModel: () => modelValue };
+    return { wrapper, popupEl, input, seg, disp, dayCell, key, type, ctx, changeEvents, getModel: getValue };
   }
 
   it('sets data-slot="datetime-picker-calendar"', () => {
@@ -400,16 +418,66 @@ describe('h-datetime-picker-popup', () => {
     }
   });
 
-  it('writes the day period in the words of the locale, after the time', () => {
+  it('writes the day period after the time where the locale does', () => {
     const now = new Date();
     const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15`;
-    const { seg, disp, input, key, getModel } = createPopup({ config: { locale: 'bg-BG', is12Hour: true }, model: `${day}T14:30` });
-    expect(disp('period')).toBe('pm');
-    expect(seg('period').getAttribute('aria-valuetext')).toBe('pm');
-    expect(input.value.endsWith(' 02:30 pm')).toBe(true);
+    const { seg, disp, input, key, getModel } = createPopup({ config: { locale: 'en-US', is12Hour: true }, model: `${day}T14:30` });
+    expect(disp('period')).toBe('PM');
+    expect(seg('period').getAttribute('aria-valuetext')).toBe('PM');
+    expect(input.value.endsWith(' 02:30 PM')).toBe(true);
     key(seg('period'), 'a');
-    expect(disp('period')).toBe('am');
+    expect(disp('period')).toBe('AM');
     expect(getModel()).toBe(`${day}T02:30`);
+  });
+
+  it('counts the hours from 0 where the locale does', () => {
+    const now = new Date();
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15`;
+    const { seg, disp, input, key, getModel } = createPopup({ config: { locale: 'ja-JP', is12Hour: true }, model: `${day}T00:05` });
+    expect(disp('hour')).toBe('00');
+    expect(seg('hour').getAttribute('aria-valuemin')).toBe('0');
+    expect(seg('hour').getAttribute('aria-valuemax')).toBe('11');
+    expect(input.value.endsWith(' 午前 00:05')).toBe(true);
+    key(seg('hour'), 'ArrowDown');
+    expect(disp('hour')).toBe('11');
+    key(seg('hour'), 'ArrowUp');
+    expect(disp('hour')).toBe('00');
+    expect(getModel()).toBe(`${day}T00:05`);
+
+    const noon = createPopup({ config: { locale: 'ja-JP', is12Hour: true }, model: `${day}T12:30` });
+    expect(noon.disp('hour')).toBe('00');
+    expect(noon.disp('period')).toBe('午後');
+    expect(noon.getModel()).toBe(`${day}T12:30`);
+  });
+
+  it('shows the value in a bound locale and clock that change', () => {
+    const now = new Date();
+    const scope = createMockAlpine().reactive({ locale: 'en-US', is12Hour: true });
+    const { seg, input } = createPopup({
+      config: () => ({ locale: scope.locale, is12Hour: scope.is12Hour }),
+      model: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15T14:30`,
+    });
+    expect(input.value).toBe(`${now.getMonth() + 1}/15/${now.getFullYear()} 02:30 PM`);
+    scope.locale = 'ja-JP';
+    expect(input.value).toBe(`${now.getFullYear()}/${now.getMonth() + 1}/15 午後 02:30`);
+    scope.is12Hour = false;
+    expect(input.value).toBe(`${now.getFullYear()}/${now.getMonth() + 1}/15 14:30`);
+    expect(seg('hour').value).toBe('14');
+    expect(seg('period')).toBeNull();
+  });
+
+  it('clears the day of a model whose date is not valid', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const now = new Date();
+    const scope = createMockAlpine().reactive({ dt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15T14:30` });
+    const { popupEl, input, getModel } = createPopup({ config: { locale: 'en-US' }, scope });
+    expect(popupEl.querySelector('td[aria-selected="true"]')).not.toBeNull();
+    scope.dt = '2026-02-31T15:00';
+    expect(popupEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    expect(input.value).toBe('15:00');
+    expect(getModel()).toBe('2026-02-31T15:00');
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('2026-02-31T15:00'));
+    error.mockRestore();
   });
 
   it('writes the day period before the time where the locale does', () => {

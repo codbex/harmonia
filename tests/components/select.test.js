@@ -378,6 +378,17 @@ describe('h-select-input', () => {
     expect(selectEl._h_select.trigger.getAttribute('aria-labelledby')).toBe('my-label');
   });
 
+  it('prefers an author aria-label over the field label', () => {
+    const { input, selectEl } = createSelectInputSetup({ field: true });
+    input.setAttribute('aria-label', 'Country');
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    expect(selectEl._h_select.trigger.getAttribute('aria-label')).toBe('Country');
+    expect(selectEl._h_select.trigger.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
   it('takes a field label that mounts after it, and gives it up when the label leaves', () => {
     const { container, input, selectEl } = createSelectInputSetup({ field: true, label: false });
     mountDirective(selectPlugin, 'h-select-input', input, {

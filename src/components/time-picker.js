@@ -196,7 +196,7 @@ export default function (Alpine) {
     timepicker._h_time.setDisplay = updateDisplay;
 
     const seedParts = (rawTime) => {
-      const { hour, minute, second, period } = getSelectedTime(rawTime, timepicker._h_timepicker.is12Hour);
+      const { hour, minute, second, period } = getSelectedTime(rawTime, timepicker._h_timepicker.is12Hour, timepicker._h_timepicker.periods.h11);
 
       if (timepicker._h_timepicker.seconds === undefined) {
         timepicker._h_timepicker.seconds = !!second;
@@ -210,6 +210,10 @@ export default function (Alpine) {
       timepicker._h_time.parts.period = period;
     };
 
+    // The hours the clock counts, which a bound locale or is12Hour can change while the value stays.
+    const clock = () => (timepicker._h_timepicker.is12Hour ? (timepicker._h_timepicker.periods.h11 ? 'h11' : 'h12') : 'h23');
+    let lastClock = clock();
+
     if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
       timepicker._h_time.model = el._x_model;
       effect(() => {
@@ -218,8 +222,10 @@ export default function (Alpine) {
         // A model write must also re-seed the selected parts, or the popup
         // keeps the old selection and the next pick recombines with it. The
         // guard stops a pick committed through updateModel from re-entering.
-        if (value === timepicker._h_time.lastModelValue) return;
+        // A new clock re-seeds them too, so the hour list selects the same time.
+        if (value === timepicker._h_time.lastModelValue && clock() === lastClock) return;
         timepicker._h_time.lastModelValue = value;
+        lastClock = clock();
         if (!value) {
           timepicker._h_time.parts.hour = null;
           timepicker._h_time.parts.minute = null;
@@ -361,7 +367,7 @@ export default function (Alpine) {
       let hour = date.getHours();
       timepicker._h_time.parts.period = hour >= 12 ? 'pm' : 'am';
       if (timepicker._h_timepicker.is12Hour) {
-        hour = date.getHours() % 12 || 12;
+        hour = timepicker._h_timepicker.periods.h11 ? date.getHours() % 12 : date.getHours() % 12 || 12;
       }
       let minute = date.getMinutes();
       timepicker._h_time.parts.hour = hour < 10 ? `0${hour}` : hour.toString();
@@ -373,6 +379,12 @@ export default function (Alpine) {
       updateModel();
       timepicker._h_timepicker.close();
     };
+
+    // The first and last hour option shown. 1-12, 0-11 where the locale's 12-hour clock counts from 0 (ja-JP), or 0-23.
+    function hourRange() {
+      if (!timepicker._h_timepicker.is12Hour) return [0, 23];
+      return timepicker._h_timepicker.periods.h11 ? [0, 11] : [1, 12];
+    }
 
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -397,11 +409,7 @@ export default function (Alpine) {
             event.target.setAttribute('tabindex', '-1');
             let prevElem = event.target.previousElementSibling;
             if (prevElem === null || prevElem.classList.contains('hidden')) {
-              if (inHoursList && timepicker._h_timepicker.is12Hour) {
-                prevElem = list.children[12];
-              } else {
-                prevElem = list.lastChild;
-              }
+              prevElem = inHoursList ? list.children[hourRange()[1]] : list.lastChild;
             }
             prevElem.setAttribute('tabindex', '0');
             prevElem.focus();
@@ -412,11 +420,7 @@ export default function (Alpine) {
             event.target.setAttribute('tabindex', '-1');
             let nextElem = event.target.nextElementSibling;
             if (nextElem === null || nextElem.classList.contains('hidden')) {
-              if (inHoursList && timepicker._h_timepicker.is12Hour) {
-                nextElem = list.children[1];
-              } else {
-                nextElem = list.firstChild;
-              }
+              nextElem = inHoursList ? list.children[hourRange()[0]] : list.firstChild;
             }
             nextElem.setAttribute('tabindex', '0');
             nextElem.focus();
@@ -424,18 +428,8 @@ export default function (Alpine) {
           }
           case 'Home':
           case 'PageUp': {
-            let firstChild;
-            if (list.firstChild === event.target) {
-              break;
-            } else if (inHoursList && timepicker._h_timepicker.is12Hour) {
-              if (list.children[1] === event.target) {
-                break;
-              } else {
-                firstChild = list.children[1];
-              }
-            } else {
-              firstChild = list.firstChild;
-            }
+            const firstChild = inHoursList ? list.children[hourRange()[0]] : list.firstChild;
+            if (firstChild === event.target) break;
             event.target.setAttribute('tabindex', '-1');
             firstChild.setAttribute('tabindex', '0');
             firstChild.focus();
@@ -443,18 +437,8 @@ export default function (Alpine) {
           }
           case 'End':
           case 'PageDown': {
-            let lastElem;
-            if (list.lastChild === event.target) {
-              break;
-            } else if (inHoursList && timepicker._h_timepicker.is12Hour) {
-              if (list.children[12] !== event.target) {
-                lastElem = list.children[12];
-              } else {
-                break;
-              }
-            } else {
-              lastElem = list.lastChild;
-            }
+            const lastElem = inHoursList ? list.children[hourRange()[1]] : list.lastChild;
+            if (lastElem === event.target) break;
             event.target.setAttribute('tabindex', '-1');
             lastElem.setAttribute('tabindex', '0');
             lastElem.focus();
@@ -640,38 +624,22 @@ export default function (Alpine) {
       selectedMinute = undefined;
       selectedSecond = undefined;
       selectedPeriod = undefined;
-      if (timepicker._h_timepicker.is12Hour) {
-        hoursList.firstChild.classList.add('hidden');
-        for (let h = 1; h < 13; h++) {
-          if (hoursList.children[h].innerText === timepicker._h_time.parts.hour) {
-            hoursList.children[h].setAttribute('tabindex', '0');
-            hoursList.children[h].setAttribute('aria-selected', true);
-            selectedHour = hoursList.children[h];
-          } else {
-            hoursList.children[h].setAttribute('tabindex', '-1');
-            hoursList.children[h].setAttribute('aria-selected', false);
-          }
-        }
-        for (let h = 13; h < hoursList.children.length; h++) {
-          hoursList.children[h].classList.add('hidden');
-          hoursList.children[h].setAttribute('tabindex', '-1');
-          hoursList.children[h].setAttribute('aria-selected', false);
-        }
-      } else {
-        for (let h = 0; h < hoursList.children.length; h++) {
-          hoursList.children[h].classList.remove('hidden');
-          if (hoursList.children[h].innerText === timepicker._h_time.parts.hour) {
-            hoursList.children[h].setAttribute('tabindex', '0');
-            hoursList.children[h].setAttribute('aria-selected', true);
-            selectedHour = hoursList.children[h];
-          } else {
-            hoursList.children[h].setAttribute('tabindex', '-1');
-            hoursList.children[h].setAttribute('aria-selected', false);
-          }
+      const [firstHour, lastHour] = hourRange();
+      for (let h = 0; h < hoursList.children.length; h++) {
+        const option = hoursList.children[h];
+        const shown = h >= firstHour && h <= lastHour;
+        option.classList.toggle('hidden', !shown);
+        if (shown && option.innerText === timepicker._h_time.parts.hour) {
+          option.setAttribute('tabindex', '0');
+          option.setAttribute('aria-selected', true);
+          selectedHour = option;
+        } else {
+          option.setAttribute('tabindex', '-1');
+          option.setAttribute('aria-selected', false);
         }
       }
       if (!selectedHour) {
-        hoursList.children[timepicker._h_timepicker.is12Hour ? 1 : 0].setAttribute('tabindex', '0');
+        hoursList.children[firstHour].setAttribute('tabindex', '0');
       }
 
       for (let m = 0; m < minutesList.children.length; m++) {
@@ -779,7 +747,7 @@ export default function (Alpine) {
             } else if (selectedHour) {
               selectedHour.focus();
             } else {
-              hoursList.children[timepicker._h_timepicker.is12Hour ? 1 : 0].focus();
+              hoursList.children[hourRange()[0]].focus();
             }
           });
         }

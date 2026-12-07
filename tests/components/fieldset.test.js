@@ -641,6 +641,12 @@ describe('h-field-description', () => {
     expect(el.getAttribute('data-slot')).toBe('field-description');
   });
 
+  it('balances its lines only in a horizontal field', () => {
+    mountDirective(fieldsetPlugin, 'h-field-description', el);
+    expect(el.classList.contains('group-data-[orientation=horizontal]/field:text-balance')).toBe(true);
+    expect([...el.classList].some((cls) => cls.startsWith('group-has-[[data-orientation'))).toBe(false);
+  });
+
   it('adds deferred + immediate hide-on-error classes when data-hide-on-error="true"', () => {
     el.setAttribute('data-hide-on-error', 'true');
     mountDirective(fieldsetPlugin, 'h-field-description', el);
@@ -684,6 +690,12 @@ describe('h-field-error', () => {
   it('sets data-slot="field-error"', () => {
     mountDirective(fieldsetPlugin, 'h-field-error', el);
     expect(el.getAttribute('data-slot')).toBe('field-error');
+  });
+
+  it('balances its lines only in a horizontal field', () => {
+    mountDirective(fieldsetPlugin, 'h-field-error', el);
+    expect(el.classList.contains('group-data-[orientation=horizontal]/field:text-balance')).toBe(true);
+    expect([...el.classList].some((cls) => cls.startsWith('group-has-[[data-orientation'))).toBe(false);
   });
 
   it('adds deferred + immediate block classes for invalid states', () => {

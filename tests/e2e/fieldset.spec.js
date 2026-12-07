@@ -355,6 +355,17 @@ test('immediate validation set on the field itself colors its label', async ({ p
   await expect.poll(() => color(page, '#p-instant label')).toBe(negative);
 });
 
+test('a horizontal field balances the lines of its description, a field holding a range does not', async ({ page }) => {
+  await gotoFixture(page, 'fieldset');
+  const wrap = (selector) =>
+    page.locator(selector).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.getPropertyValue('text-wrap-style') || style.getPropertyValue('text-wrap');
+    });
+  expect(await wrap('#p-digest-hint')).toContain('balance');
+  expect(await wrap('#p-brightness-hint')).not.toContain('balance');
+});
+
 test('a label in a list row, with no field around it, opens the select it points to', async ({ page }) => {
   await gotoFixture(page, 'fieldset');
   const trigger = page.locator('#p-row-trigger');

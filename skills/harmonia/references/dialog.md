@@ -10,13 +10,15 @@ Use dialogs to capture critical decisions, confirmations, or inputs that demand 
 
 ## Behavior
 
-A dialog is a centered window that never grows past the viewport, in width or in height. From the `sm` breakpoint up it is 32rem wide. A `max-w-` class on the dialog replaces that width, except while the dialog is fullscreen, and a class with a breakpoint, such as `md:max-w-3xl` from the extended utility classes, applies from its breakpoint up and keeps the default width below it.
+A dialog is a centered window that never grows past the screen, in width or in height. From the `sm` breakpoint up it is 32rem wide.
 
-Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. A body taller than the screen scrolls the same way, as the dialog is capped to the viewport rather than growing with its content. Without `x-h-dialog-content` the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen.
+Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. Without it the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen.
 
-The footer stacks its actions on a narrow screen and lines them up in a row at its end on a wider one, where actions that do not fit in one row wrap onto the next.
+The footer stacks its actions on a narrow screen. On a wider one it lines them up at its end and wraps the ones that do not fit in one row.
 
-While a dialog is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the dialog's own scrolling content leaves the page where it was, and scrolling returns once the dialog has closed.
+Add and remove an optional part with `x-if`. A part that is only hidden, such as with `x-show`, can still affect the spacing of the parts around it.
+
+While a dialog is open, the page behind it does not scroll, not even when a scroll inside the dialog reaches its end.
 
 ## Directives
 
@@ -64,11 +66,13 @@ These directives make up one component. Arrange them as the Examples show:
 
 ## Accessibility
 
-The dialog is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. When a dialog opens, focus moves to a control inside it. Focus goes to the control marked with `autofocus` if there is one. Otherwise it goes to the first field or widget in the tab order, such as an input, a select, a listbox or a rating, then to the first button, then to the first link. Fields that a component keeps behind its own interface are passed over, so an OTP in a dialog starts on its first cell rather than on the native field it hides. A dialog with nothing focusable inside, such as one that only shows progress, takes focus itself, so a screen reader announces its title and no key press reaches the page behind.
+The dialog is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. A `role` you set on it is kept, such as `alertdialog` for a dialog that asks the user to confirm an action.
 
-While it is open the dialog keeps focus inside itself - `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought back in. Closing hands focus back to whatever had it when the dialog opened, so a keyboard user returns to the button they came from.
+When a dialog opens, focus moves to the control inside it marked with `autofocus`. Without one, focus goes to the first field or widget, or to the first button when there is none, or to the first link when there is neither. A dialog with nothing focusable inside, such as one that only shows progress, takes focus itself, so a screen reader announces its title and a key press cannot reach the control that opened it.
 
-Because the surrounding component owns the open state, wire up your own dismissal, for example closing on `Esc`, to match your use case.
+While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Closing it returns focus to the control that had it before, usually the button that opened it.
+
+The dialog does not close itself, so close it from your page, for example on `Esc`.
 
 ## Examples
 
@@ -112,7 +116,7 @@ A `border-b` on the header and a `border-t` on the footer draw a line between th
   <button x-h-button @click="showDialog = !showDialog">Show bordered</button>
 
   <div x-h-dialog-overlay :data-open="showDialog">
-    <div x-h-dialog style="max-height: 24rem">
+    <div x-h-dialog style="max-height: min(24rem, 100% - 2rem)">
       <div x-h-dialog-header class="border-b">
         <h2 x-h-dialog-title>Lorem Ipsum</h2>
         <p x-h-dialog-description>The dialog body scrolls.</p>
@@ -140,7 +144,7 @@ A `border-b` on the header and a `border-t` on the footer draw a line between th
 
 ### Wide dialog
 
-A dialog holding a table, an editor or fields side by side takes a wider `max-w-` class, here `max-w-3xl`. The table goes in a `flush` body so it spans the dialog from edge to edge, and on a narrow screen it scrolls sideways while the dialog keeps its margin to the screen edges.
+A `max-w-` class replaces the default width, here `max-w-3xl` for a table, except while the dialog is fullscreen. A class with a breakpoint, such as `md:max-w-3xl` from the extended utility classes, widens the dialog from that breakpoint up. The table sits in a `flush` body, so it spans the dialog from edge to edge and scrolls sideways on a narrow screen.
 
 ```html
 <div x-data="{ showDialog: false }">

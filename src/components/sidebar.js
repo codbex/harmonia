@@ -69,6 +69,13 @@ export default function (Alpine) {
     cleanup(() => {
       observer.disconnect();
     });
+
+    // A sheet around the sidebar starts focus on the sidebar's items when it opens.
+    const sheet = findAncestorState(Alpine, el, '_h_sheet_overlay');
+    if (sheet) {
+      sheet._h_sheet_overlay.register('sidebar', el);
+      cleanup(() => sheet._h_sheet_overlay.unregister('sidebar', el));
+    }
   });
 
   Alpine.directive('h-sidebar-header', (el) => {

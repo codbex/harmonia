@@ -32,6 +32,12 @@
         <div x-h-time-picker-popup></div>
       </div>
 
+      <!-- A locale whose 12-hour clock counts the hours from 0, shown at midnight. -->
+      <div id="ja" x-data="{ midnight: '00:05' }" x-h-time-picker="{ locale: 'ja-JP', is12Hour: true }">
+        <input type="text" aria-label="ja-JP, 12 hours" x-model="midnight" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
       <!-- An explicit is12Hour decides over the locale. -->
       <div id="override" x-h-time-picker="{ locale: 'en-US', is12Hour: false }">
         <input type="text" aria-label="en-US, 24 hours" x-model="time" x-h-time-picker-input />

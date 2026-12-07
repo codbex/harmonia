@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import sidebarPlugin from '../../src/components/sidebar.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -96,6 +96,18 @@ describe('h-sidebar', () => {
     const el = document.createElement('aside');
     const { ctx } = mountDirective(sidebarPlugin, 'h-sidebar', el, { modifiers: [] });
     expect(ctx.cleanup).toHaveBeenCalled();
+  });
+
+  // The sheet starts focus on the items of a sidebar inside it.
+  it('registers with a sheet around it and unregisters on cleanup', () => {
+    const sheet = document.createElement('div');
+    sheet._h_sheet_overlay = { register: vi.fn(), unregister: vi.fn() };
+    const el = document.createElement('aside');
+    sheet.appendChild(el);
+    const { ctx } = mountDirective(sidebarPlugin, 'h-sidebar', el, { modifiers: [] });
+    expect(sheet._h_sheet_overlay.register).toHaveBeenCalledWith('sidebar', el);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(sheet._h_sheet_overlay.unregister).toHaveBeenCalledWith('sidebar', el);
   });
 });
 

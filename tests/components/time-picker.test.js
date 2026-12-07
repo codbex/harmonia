@@ -723,6 +723,7 @@ describe('h-time-picker-popup', () => {
 // The words of the day periods and their side come from the locale. ko-KR is
 // left to the e2e suite, since Node's locale data has no Korean words for them.
 describe('day periods', () => {
+  // `config` may be a function, so a test can bind it to a mock reactive object and change it after mounting.
   function mountPicker(config, value) {
     const root = document.createElement('div');
     const input = document.createElement('input');
@@ -731,7 +732,7 @@ describe('day periods', () => {
     const popup = document.createElement('div');
     root.append(input, popup);
     document.body.appendChild(root);
-    mountDirective(timepickerPlugin, 'h-time-picker', root, { modifiers: [], expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+    mountDirective(timepickerPlugin, 'h-time-picker', root, { modifiers: [], expression: 'config' }, { evaluateLater: () => (cb) => cb(typeof config === 'function' ? config() : config) });
     mountDirective(timepickerPlugin, 'h-time-picker-input', input, { original: 'x-h-time-picker-input' });
     mountDirective(timepickerPlugin, 'h-time-picker-popup', popup, { original: 'x-h-time-picker-popup' });
     root._h_timepicker.expanded = true;
@@ -809,5 +810,50 @@ describe('day periods', () => {
     expect(document.activeElement.textContent).toBe('午後');
     press(document.activeElement, 'ArrowRight');
     expect(document.activeElement).toBe(hour);
+  });
+
+  const shownHours = (popup) => [...column(popup, 'hours').children].filter((option) => !option.classList.contains('hidden')).map((option) => option.textContent);
+  const selectedHour = (popup) => column(popup, 'hours').querySelector('[aria-selected="true"]')?.textContent;
+  const hourNames = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i).padStart(2, '0'));
+
+  it('lists the hours from 0 to 11 where the locale counts its 12-hour clock from 0', () => {
+    const { input, popup, store, root } = mountPicker({ locale: 'ja-JP', is12Hour: true }, '00:05');
+    expect(input.value).toBe('午前 00:05');
+    expect(shownHours(popup)).toEqual(hourNames(0, 11));
+    expect(selectedHour(popup)).toBe('00');
+    // Noon is 0 in the afternoon, and picking it keeps the 24-hour value.
+    column(popup, 'hours').children[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    root.querySelector('[data-type="period"]').children[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(store.value).toBe('12:05');
+    expect(input.value).toBe('午後 00:05');
+  });
+
+  it('lists the hours from 1 to 12 elsewhere', () => {
+    const { popup } = mountPicker({ locale: 'en-US', is12Hour: true }, '00:05');
+    expect(shownHours(popup)).toEqual(hourNames(1, 12));
+    expect(selectedHour(popup)).toBe('12');
+  });
+
+  it('wraps and jumps within the hours 0 to 11', () => {
+    const { popup } = mountPicker({ locale: 'ja-JP', is12Hour: true }, '00:05');
+    const hour = column(popup, 'hours').querySelector('[aria-selected="true"]');
+    hour.focus();
+    press(hour, 'ArrowUp');
+    expect(document.activeElement.textContent).toBe('11');
+    press(document.activeElement, 'ArrowDown');
+    expect(document.activeElement.textContent).toBe('00');
+    press(document.activeElement, 'End');
+    expect(document.activeElement.textContent).toBe('11');
+    press(document.activeElement, 'Home');
+    expect(document.activeElement.textContent).toBe('00');
+  });
+
+  it('selects the hour again when a bound locale changes where the clock starts', () => {
+    const scope = createMockAlpine().reactive({ locale: 'en-US' });
+    const { popup } = mountPicker(() => ({ locale: scope.locale, is12Hour: true }), '00:05');
+    expect(selectedHour(popup)).toBe('12');
+    scope.locale = 'ja-JP';
+    expect(shownHours(popup)).toEqual(hourNames(0, 11));
+    expect(selectedHour(popup)).toBe('00');
   });
 });

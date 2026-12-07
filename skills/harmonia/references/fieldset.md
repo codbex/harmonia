@@ -14,7 +14,7 @@ A field holds at most one label, one description and one error. By default a fie
 
 A field can work on its own, with no fieldset, field group or form around it. Only the responsive orientation needs a field group, whose width it follows.
 
-A field error is shown only inside a field, and only while a control in that field is invalid (marked with `aria-invalid="true"`, or failing a native constraint at the moment the validation timing below sets). Anywhere else it stays hidden whatever it holds, so an error that belongs to no single control goes in a fieldset error.
+A field error shows only inside a field, and only while a control in that field is invalid. A control is invalid when it has `aria-invalid="true"`, or when it fails a native constraint such as `required` (see Validation timing). For an error about several fields or the whole form, use a fieldset error.
 
 ## Directives
 
@@ -35,7 +35,7 @@ These directives make up one component. Arrange them as the Examples show:
 ### Attributes
 
 > **Warning:**
-> `x-h-field-title` is deprecated and will be removed in the next major version.
+> `x-h-field-title` is deprecated and will be removed in the next major version. Use `x-h-label` instead.
 
 #### x-h-field-group
 
@@ -73,7 +73,7 @@ By default a control with a failing native constraint (for example a `required` 
 | `interaction` | Default. Invalid styling appears only after user interaction or a submit attempt.           |
 | `immediate`   | Invalid styling appears immediately, including on page load, while the constraint is unmet. |
 
-`data-validate` is read from an ancestor, so put it on `x-h-fieldset`, `x-h-field`, or any wrapping element to control every control inside it:
+Put `data-validate` on a field, a fieldset or any element around them, and it applies to every control inside:
 
 ```html
 <fieldset x-h-fieldset data-validate="immediate">
@@ -99,11 +99,11 @@ This affects only native constraint validation (`:invalid`). Setting `aria-inval
 
 ## Accessibility
 
-A field links its shown description and error to its control through `aria-describedby`, so screen readers read them with the label, and keeps any other ids the attribute holds. A description hidden while the error shows drops out of it. The control is the one the field's label points to with `for`. A Select, a One-Time Password Input and a Range need no `for`: the field links them on its own, and its label names them unless they carry a name of their own.
+Screen readers read a field's description and error with its control, but only while they are shown. The control is the one the field's label points to with `for`. A Select, a One-Time Password Input and a Range need no `for`, and the field's label names them unless they have a name of their own. Ids you add to the control's `aria-describedby` yourself are kept.
 
-A description outside a field, such as the one under a legend, is not linked to the fieldset. Optionally, name its `id` in the fieldset's `aria-describedby`, so screen readers can read it with the legend.
+A description outside a field, such as one under a legend, is not linked to anything. To have screen readers read it with the legend, add its `id` to the fieldset's `aria-describedby`.
 
-A field error is not announced when it appears. When a submit attempt fails a native constraint, the browser moves focus to the first invalid control and its error is read with it. A fieldset error takes `role="alert"` unless it has a role of its own, so screen readers announce it when it appears.
+A field error is not announced when it appears. It is read when its control takes focus, for example after a failed submit, when the browser moves focus to the first invalid control. A fieldset error has `role="alert"` unless you set another role, so screen readers announce it when it appears.
 
 ## Examples
 
@@ -270,7 +270,7 @@ When you type something in the input below, the error message will disappear and
 
 ### Error about several fields
 
-A fieldset error carries a message about several fields or the whole form, such as a check across two fields or an answer from the server. It is always shown, so add and remove it with `x-if`. Point the controls it is about at it with `aria-describedby`, so screen readers read it with each of them. Lower the minimum below the maximum and the error disappears.
+A fieldset error holds a message about several fields or the whole form, such as a check across two fields or an answer from the server. It is always shown, so add and remove it with `x-if`. Add its `id` to the `aria-describedby` of each control it is about, so screen readers read it with them. Lower the minimum below the maximum and the error disappears.
 
 ```html
 <form

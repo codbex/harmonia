@@ -4,7 +4,7 @@ Allows users to enter a date either by typing it directly or by selecting it fro
 
 ## Usage
 
-Use the Date Picker when users need to input a specific date while providing both manual entry and visual selection options. For scenarios requiring only simple date selection, a [Calendar Inline](/components/calendar) alone may suffice.
+Use the Date Picker when users need to input a specific date while providing both manual entry and visual selection options. For scenarios requiring only simple date selection, an [Inline Calendar](/components/inline-calendar) alone may suffice.
 
 ## Behavior
 

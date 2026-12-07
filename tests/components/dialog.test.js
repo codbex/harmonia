@@ -259,8 +259,10 @@ describe('h-dialog-overlay focus containment', () => {
     expect(document.documentElement.style.overflow).toBe('');
   });
 
-  async function open() {
+  // A dialog passed in initialises after the overlay and registers with it, as in a page.
+  async function open(dialog) {
     mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    if (dialog) mountDirective(dialogPlugin, 'h-dialog', dialog, { original: 'x-h-dialog' });
     opener.focus();
     el.setAttribute('data-open', 'true');
     await flush();
@@ -424,25 +426,45 @@ describe('h-dialog-overlay focus containment', () => {
   // action again behind the scrim.
   it('takes focus on the dialog itself when it has nothing focusable inside', async () => {
     const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('tabindex', '-1');
     el.replaceChildren(dialog);
-    await open();
+    await open(dialog);
     expect(document.activeElement).toBe(dialog);
     el.setAttribute('data-open', 'false');
     await flush();
     expect(document.activeElement).toBe(opener);
   });
 
+  it('takes focus on an alertdialog itself when it has nothing focusable inside', async () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'alertdialog');
+    el.replaceChildren(dialog);
+    await open(dialog);
+    expect(document.activeElement).toBe(dialog);
+  });
+
   it('brings Tab back to the dialog itself when it has nothing focusable inside', async () => {
     const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('tabindex', '-1');
     el.replaceChildren(dialog);
-    await open();
+    await open(dialog);
     opener.focus();
     expect(tab().defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(dialog);
+  });
+
+  // An x-if swap can mount the new dialog before it removes the old one.
+  it('keeps a dialog that registered before the one it replaces unregistered', async () => {
+    const old = document.createElement('div');
+    const next = document.createElement('div');
+    el.replaceChildren(old, next);
+    mounted = mountDirective(dialogPlugin, 'h-dialog-overlay', el);
+    const leaving = mountDirective(dialogPlugin, 'h-dialog', old, { original: 'x-h-dialog' });
+    mountDirective(dialogPlugin, 'h-dialog', next, { original: 'x-h-dialog' });
+    leaving.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    old.remove();
+    opener.focus();
+    el.setAttribute('data-open', 'true');
+    await flush();
+    expect(document.activeElement).toBe(next);
   });
 
   // The overlay focuses a control of its own on open, so the opener has to be
@@ -491,12 +513,35 @@ describe('h-dialog-overlay focus containment', () => {
   });
 });
 
+// The overlay a dialog registers with, as h-dialog-overlay leaves it.
+const fakeOverlay = (el) => {
+  const overlay = document.createElement('div');
+  overlay._h_dialog_overlay = { register: vi.fn(), unregister: vi.fn() };
+  overlay.appendChild(el);
+  document.body.appendChild(overlay);
+  return overlay;
+};
+
 describe('h-dialog', () => {
   let el;
+  let overlay;
 
   beforeEach(() => {
     el = document.createElement('div');
-    document.body.appendChild(el);
+    overlay = fakeOverlay(el);
+  });
+
+  it('throws if not placed inside a dialog overlay', () => {
+    const lone = document.createElement('div');
+    document.body.appendChild(lone);
+    expect(() => mountDirective(dialogPlugin, 'h-dialog', lone, { original: 'x-h-dialog' })).toThrow('x-h-dialog must be placed inside a dialog overlay');
+  });
+
+  it('registers with its overlay and unregisters on cleanup', () => {
+    const { ctx } = mountDirective(dialogPlugin, 'h-dialog', el);
+    expect(overlay._h_dialog_overlay.register).toHaveBeenCalledWith(el);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(overlay._h_dialog_overlay.unregister).toHaveBeenCalledWith(el);
   });
 
   it('adds base positioning and layout classes', () => {
@@ -521,6 +566,12 @@ describe('h-dialog', () => {
   it('sets role="dialog"', () => {
     mountDirective(dialogPlugin, 'h-dialog', el);
     expect(el.getAttribute('role')).toBe('dialog');
+  });
+
+  it('keeps a role the user set', () => {
+    el.setAttribute('role', 'alertdialog');
+    mountDirective(dialogPlugin, 'h-dialog', el);
+    expect(el.getAttribute('role')).toBe('alertdialog');
   });
 
   it('sets aria-modal="true"', () => {
@@ -549,7 +600,7 @@ describe('h-dialog fullscreen', () => {
 
   beforeEach(() => {
     el = document.createElement('div');
-    document.body.appendChild(el);
+    fakeOverlay(el);
   });
 
   // MutationObserver callbacks need a task turn to be delivered.
@@ -734,6 +785,7 @@ describe('h-dialog-title', () => {
   beforeEach(() => {
     dialogEl = document.createElement('div');
     dialogEl.setAttribute('role', 'dialog');
+    dialogEl.setAttribute('data-slot', 'dialog');
 
     titleEl = document.createElement('h2');
     dialogEl.appendChild(titleEl);
@@ -756,6 +808,13 @@ describe('h-dialog-title', () => {
     expect(dialogEl.hasAttribute('aria-labelledby')).toBe(true);
     const labelledById = dialogEl.getAttribute('aria-labelledby');
     expect(titleEl.getAttribute('id')).toBe(labelledById);
+  });
+
+  it('labels a dialog whose role the user set', () => {
+    dialogEl.setAttribute('role', 'alertdialog');
+    mountDirective(dialogPlugin, 'h-dialog-title', titleEl);
+    expect(dialogEl.hasAttribute('aria-labelledby')).toBe(true);
+    expect(dialogEl.getAttribute('aria-labelledby')).toBe(titleEl.getAttribute('id'));
   });
 
   it('does not set aria-labelledby when dialog already has aria-labelledby', () => {
@@ -809,6 +868,7 @@ describe('h-dialog-description', () => {
   beforeEach(() => {
     dialogEl = document.createElement('div');
     dialogEl.setAttribute('role', 'dialog');
+    dialogEl.setAttribute('data-slot', 'dialog');
 
     descEl = document.createElement('p');
     dialogEl.appendChild(descEl);
@@ -831,6 +891,13 @@ describe('h-dialog-description', () => {
     expect(dialogEl.hasAttribute('aria-describedby')).toBe(true);
     const describedById = dialogEl.getAttribute('aria-describedby');
     expect(descEl.getAttribute('id')).toBe(describedById);
+  });
+
+  it('describes a dialog whose role the user set', () => {
+    dialogEl.setAttribute('role', 'alertdialog');
+    mountDirective(dialogPlugin, 'h-dialog-description', descEl);
+    expect(dialogEl.hasAttribute('aria-describedby')).toBe(true);
+    expect(dialogEl.getAttribute('aria-describedby')).toBe(descEl.getAttribute('id'));
   });
 
   it('does not set aria-describedby when dialog already has aria-describedby', () => {

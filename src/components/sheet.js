@@ -6,24 +6,30 @@ import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 export default function (Alpine) {
   Alpine.directive('h-sheet-overlay', (el, { expression }, { effect, evaluate, evaluateLater, cleanup }) => {
+    // The panel and a sidebar inside it register themselves here.
+    const parts = { sheet: undefined, sidebar: undefined };
     el._h_sheet_overlay = {
       showSheet: undefined,
       hideSheet: undefined,
       state: Alpine.reactive({
         open: evaluate(expression || 'false'),
       }),
+      register(name, part) {
+        parts[name] = part;
+      },
+      unregister(name, part) {
+        // A part that an x-if swaps in can register before the one it replaces unregisters.
+        if (parts[name] === part) parts[name] = undefined;
+      },
     };
     el.classList.add('hidden', 'fixed', 'inset-0', 'z-50', 'bg-black/50', 'transition-opacity', 'motion-reduce:transition-none', 'duration-200', 'ease-out', 'opacity-0');
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'sheet-overlay');
 
-    // The panel inside, which takes focus when nothing in it is focusable. Looked
-    // up lazily, since the child directive initialises after the overlay.
-    const sheet = () => el.querySelector('[role="dialog"]') ?? el;
-
     // Tab and Shift+Tab cycle within the sheet rather than walking out into the
-    // page behind it, which is inert to the eye but not to the keyboard.
-    const trap = focusTrap(el, sheet);
+    // page behind it, which is inert to the eye but not to the keyboard. The
+    // panel takes focus when nothing in it is focusable.
+    const trap = focusTrap(el, () => parts.sheet ?? el);
 
     const getIsOpen = evaluateLater(expression);
 
@@ -85,8 +91,7 @@ export default function (Alpine) {
           // drawer. Its items are what the user came for, so focus goes to the
           // one marked current, or else to the first of them in document order,
           // link or button alike, rather than to a button ranked above the links.
-          const sidebar = el.querySelector('[data-slot="sidebar"]');
-          const items = sidebar ? getFocusTargets(sidebar) : [];
+          const items = parts.sidebar ? getFocusTargets(parts.sidebar) : [];
           const item = items.find((control) => control.matches('[aria-current]:not([aria-current="false"])')) ?? items[0];
           if (item) item.focus();
           else trap.enter();
@@ -197,9 +202,12 @@ export default function (Alpine) {
 
     observer.observe(el, { attributes: true, attributeFilter: ['data-align'] });
 
+    overlay._h_sheet_overlay.register('sheet', el);
+
     cleanup(() => {
       observer.disconnect();
       closer.dispose();
+      overlay._h_sheet_overlay.unregister('sheet', el);
     });
   });
 }

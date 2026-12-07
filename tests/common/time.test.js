@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dayPeriods, formatDuration, formatTimeDisplay, getSelectedTime, getSystemTime, localeUses12Hour, partsToValue24 } from '../../src/common/time';
 
 describe('formatDuration', () => {
@@ -39,12 +39,30 @@ describe('localeUses12Hour', () => {
 
 describe('dayPeriods', () => {
   it('takes the words of the locale, written after the hour', () => {
-    expect(dayPeriods('en-US')).toEqual({ am: 'AM', pm: 'PM', first: false });
-    expect(dayPeriods('bg-BG')).toEqual({ am: 'am', pm: 'pm', first: false });
+    expect(dayPeriods('en-US')).toEqual({ am: 'AM', pm: 'PM', first: false, h11: false });
+    expect(dayPeriods('bg-BG')).toEqual({ am: 'am', pm: 'pm', first: false, h11: false });
   });
 
   it('marks a locale that writes the day period before the hour', () => {
-    expect(dayPeriods('ja-JP')).toEqual({ am: '午前', pm: '午後', first: true });
+    expect(dayPeriods('ja-JP')).toEqual({ am: '午前', pm: '午後', first: true, h11: true });
+  });
+
+  it('marks a locale whose 12-hour clock counts from 0', () => {
+    expect(dayPeriods('ja-JP').h11).toBe(true);
+    expect(dayPeriods('en-US').h11).toBe(false);
+    expect(dayPeriods('en-GB').h11).toBe(false);
+  });
+
+  it('counts from 1 in every locale on an engine that counts every 24-hour locale from 0', () => {
+    const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function () {
+      return { ...resolved.call(this), hourCycle: 'h11' };
+    });
+    try {
+      expect(dayPeriods('ja-JP').h11).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 
@@ -61,6 +79,12 @@ describe('getSelectedTime', () => {
     expect(getSelectedTime('14:30', true)).toEqual({ hour: '02', minute: '30', second: null, period: 'pm' });
     expect(getSelectedTime('00:15', true)).toEqual({ hour: '12', minute: '15', second: null, period: 'am' });
     expect(getSelectedTime('12:00', true)).toEqual({ hour: '12', minute: '00', second: null, period: 'pm' });
+  });
+
+  it('counts the 12-hour clock from 0 with h11', () => {
+    expect(getSelectedTime('00:05', true, true)).toEqual({ hour: '00', minute: '05', second: null, period: 'am' });
+    expect(getSelectedTime('12:30', true, true)).toEqual({ hour: '00', minute: '30', second: null, period: 'pm' });
+    expect(getSelectedTime('23:00', true, true)).toEqual({ hour: '11', minute: '00', second: null, period: 'pm' });
   });
 
   it('returns nulls for an empty value', () => {
@@ -83,6 +107,12 @@ describe('partsToValue24', () => {
     expect(partsToValue24({ hour: '12', minute: '00', period: 'am' }, { is12Hour: true })).toBe('00:00');
     expect(partsToValue24({ hour: '12', minute: '00', period: 'pm' }, { is12Hour: true })).toBe('12:00');
   });
+
+  it('converts a 12-hour clock counted from 0 to 24-hour', () => {
+    expect(partsToValue24({ hour: '00', minute: '05', period: 'am' }, { is12Hour: true })).toBe('00:05');
+    expect(partsToValue24({ hour: '00', minute: '30', period: 'pm' }, { is12Hour: true })).toBe('12:30');
+    expect(partsToValue24({ hour: '11', minute: '00', period: 'pm' }, { is12Hour: true })).toBe('23:00');
+  });
 });
 
 describe('formatTimeDisplay', () => {
@@ -97,6 +127,11 @@ describe('formatTimeDisplay', () => {
 
   it('writes the day period before the time where the locale does', () => {
     expect(formatTimeDisplay('14:30', { is12Hour: true, periods: dayPeriods('ja-JP') })).toBe('午後 02:30');
+  });
+
+  it('counts the hours from 0 where the locale does', () => {
+    expect(formatTimeDisplay('00:05', { is12Hour: true, periods: dayPeriods('ja-JP') })).toBe('午前 00:05');
+    expect(formatTimeDisplay('00:05', { is12Hour: true, periods: dayPeriods('en-US') })).toBe('12:05 AM');
   });
 
   it('includes seconds when enabled', () => {

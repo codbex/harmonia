@@ -93,3 +93,14 @@ test('the popup lists day periods only for a 12-hour locale', async ({ page }) =
     await expect(popup(page, id)).toBeHidden();
   }
 });
+
+test('a locale whose 12-hour clock counts from 0 lists the hours 00 to 11', async ({ page }) => {
+  await expect(input(page, 'ja')).toHaveValue('午前 00:05');
+  await input(page, 'ja').click();
+  await expect(popup(page, 'ja').locator('[role=option]:focus')).toHaveCount(1);
+  const hours = popup(page, 'ja').locator('[data-type=hours] [role=option]:visible');
+  await expect(hours).toHaveText(Array.from({ length: 12 }, (_, h) => String(h).padStart(2, '0')));
+  await expect(popup(page, 'ja').locator('[data-type=hours] [aria-selected=true]')).toHaveText('00');
+  await page.keyboard.press('Escape');
+  await expect(popup(page, 'ja')).toBeHidden();
+});
