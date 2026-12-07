@@ -2,6 +2,7 @@ import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/d
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
 import { activeElement, focusTrap } from './focus-trap';
+import { followId } from './follow-id';
 import { Calendar, createSvg } from './icons';
 import { transitionClose } from './transition-close';
 
@@ -165,6 +166,18 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
 }
 
 /**
+ * Gives a picker popup its id through `followId` and points the trigger's `aria-controls` at it.
+ * `pickerState.controls` holds the generated id, used when the user gave the popup none, and then the id in use, so a trigger that starts later reads it.
+ * Returns the function that stops following.
+ */
+export function followPopupId(el, pickerState) {
+  return followId(el, pickerState.controls, (id) => {
+    pickerState.controls = id;
+    pickerState.trigger?.setAttribute('aria-controls', id);
+  });
+}
+
+/**
  * Releases a picker popover's focus trap on close. Focus still inside the
  * closing popover (Escape, a pick) goes back to whatever opened it, while a
  * click elsewhere keeps the focus it moved.
@@ -178,7 +191,7 @@ export function releasePickerTrap(el, trap) {
  * Wire up the popover container: shared classes, the show/hide + floating-ui
  * positioning effect (driven by `pickerState.state.expanded`), the focus trap
  * of the modal dialog it is, and the transition-end hide. While it is open the
- * dialog is named after `pickerState.trigger`, unless the author named the
+ * dialog is named after `pickerState.trigger`, unless the user named the
  * popup. `onOpen` runs after the popover is shown (e.g. to move focus). The
  * caller still sets role / aria / data-slot and the content.
  */
@@ -189,7 +202,7 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
   const trap = focusTrap(el);
 
   // True while the popup carries a name written here.
-  // The name is taken back on close, so a closed popup holds only what the author
+  // The name is taken back on close, so a closed popup holds only what the user
   // wrote and every open can tell the two apart by a plain look at the attributes.
   let named = false;
 

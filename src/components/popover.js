@@ -1,12 +1,13 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
+import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
   Alpine.directive('h-popover-trigger', (el, { expression, modifiers }, { effect, evaluate, evaluateLater, Alpine, cleanup }) => {
-    // The trigger is fully MANUAL only when the author both binds a variable AND
-    // wires their own click handler: they then drive open/close entirely through
+    // The trigger is fully MANUAL only when the user both binds a variable AND
+    // wires their own click handler. They then drive open/close entirely through
     // that variable. In every other case the directive handles opening and
     // closing AUTOMATICALLY (toggle on trigger click, dismiss on outside click);
     // and when a variable is bound it is kept in sync two-way, so setting it
@@ -32,7 +33,7 @@ export default function (Alpine) {
       el._h_popover.id = `hp${uuidv4()}`;
       el.setAttribute('id', el._h_popover.id);
     }
-    el.setAttribute('aria-controls', el._h_popover.controls);
+    effect(() => el.setAttribute('aria-controls', el._h_popover.controls));
     el.setAttribute('aria-haspopup', 'dialog');
 
     const setAttributes = () => {
@@ -129,7 +130,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'popover');
     el.setAttribute('role', 'dialog');
     el.setAttribute('tabindex', '-1');
-    el.setAttribute('id', popover._h_popover.controls);
+    cleanup(followId(el, popover._h_popover.controls, (id) => (popover._h_popover.controls = id)));
     el.setAttribute('aria-labelledby', popover._h_popover.id);
 
     const noScroll = modifiers.includes('no-scroll');

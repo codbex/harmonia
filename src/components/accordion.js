@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 import { ChevronDown, createSvg } from './../common/icons';
@@ -103,7 +104,7 @@ export default function (Alpine) {
     });
 
     button.setAttribute('id', accordionItem._h_accordionItem.id);
-    button.setAttribute('aria-controls', accordionItem._h_accordionItem.controls);
+    effect(() => button.setAttribute('aria-controls', accordionItem._h_accordionItem.controls));
 
     const setAttributes = () => {
       button.setAttribute('aria-expanded', accordionItem._h_accordionItem.expanded);
@@ -141,7 +142,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'accordion-content');
     const parent = findAncestorState(Alpine, el, '_h_accordionItem');
     if (parent) {
-      el.setAttribute('id', parent._h_accordionItem.controls);
+      cleanup(followId(el, parent._h_accordionItem.controls, (id) => (parent._h_accordionItem.controls = id)));
       el.setAttribute('aria-labelledby', parent._h_accordionItem.id);
       // Guarded on the live state, not a class snapshot, so a late transitionend
       // from an abandoned collapse cannot hide content reopened mid-fade.

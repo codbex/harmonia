@@ -44,6 +44,12 @@ describe('h-calendar', () => {
     expect(el.getAttribute('data-slot')).toBe('calendar');
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    el.setAttribute('dir', 'rtl');
+    mount();
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('paints the page background under the views and leaves the toolbar to the surface behind it', () => {
     mount();
     const view = el.querySelector(':scope > [data-slot="calendar-view"]');

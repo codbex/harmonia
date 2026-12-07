@@ -43,6 +43,13 @@ describe('h-date-picker', () => {
     expect(el.getAttribute('data-slot')).toBe('date-picker');
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = createDatePickerEl();
+    el.setAttribute('dir', 'rtl');
+    mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('sets data-slot="cell-input-date" with table modifier', () => {
     const el = createDatePickerEl();
     mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker', modifiers: ['table'] });
@@ -406,11 +413,34 @@ describe('h-date-picker-popup', () => {
     expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
   });
 
-  it('replaces an id written on the popup, so the trigger still names it', () => {
-    const { wrapper, calEl } = createPopupSetup();
-    calEl.setAttribute('id', 'own');
-    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });
-    expect(calEl.getAttribute('id')).toBe(wrapper._h_datepicker.controls);
+  function mountTriggerAndPopup(popupId) {
+    const el = createDatePickerEl();
+    mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date');
+    const popup = document.createElement('div');
+    if (popupId) popup.setAttribute('id', popupId);
+    el.append(trigger, popup);
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', trigger, { original: 'h-date-picker-trigger' });
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', popup, { original: 'h-date-picker-popup', expression: '' });
+    return { trigger, popup };
+  }
+
+  it('keeps an id written on the popup, and the trigger names it', () => {
+    const { trigger, popup } = mountTriggerAndPopup('own');
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(trigger.getAttribute('aria-controls')).toBe('own');
+  });
+
+  it('follows a bound id on the popup that arrives or changes later', async () => {
+    const { trigger, popup } = mountTriggerAndPopup();
+    popup.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(trigger.getAttribute('aria-controls')).toBe('bound');
+    // A bound id set back to null leaves the popup with its own id again.
+    popup.removeAttribute('id');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
   });
 
   // The dialog's name comes from the shared picker popover helper

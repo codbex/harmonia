@@ -1,9 +1,10 @@
 import { arrow, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
+import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
-  Alpine.directive('h-tooltip-trigger', (el, { modifiers }, { Alpine, cleanup }) => {
+  Alpine.directive('h-tooltip-trigger', (el, { modifiers }, { Alpine, effect, cleanup }) => {
     const truncated = modifiers.includes('truncated');
     el._h_tooltip = Alpine.reactive({
       id: undefined,
@@ -18,7 +19,7 @@ export default function (Alpine) {
       el.setAttribute('id', el._h_tooltip.id);
     }
     // A truncated trigger's tooltip repeats the trigger's text, which screen readers already read in full, so linking it would read it twice.
-    if (!truncated && !el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', el._h_tooltip.controls);
+    if (!truncated && !el.hasAttribute('aria-describedby')) effect(() => el.setAttribute('aria-describedby', el._h_tooltip.controls));
 
     function isTruncated() {
       const range = document.createRange();
@@ -98,7 +99,7 @@ export default function (Alpine) {
     );
     el.setAttribute('data-slot', 'tooltip');
     el.setAttribute('role', 'tooltip');
-    el.setAttribute('id', tooltip._h_tooltip.controls);
+    cleanup(followId(el, tooltip._h_tooltip.controls, (id) => (tooltip._h_tooltip.controls = id)));
 
     const arrowEl = document.createElement('span');
     arrowEl.classList.add('absolute', 'bg-foreground', 'size-2.5', 'rotate-45');

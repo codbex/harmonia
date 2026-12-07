@@ -3,7 +3,7 @@ import { isoWeekParts, mondayOfIsoWeek } from '../common/calendar';
 import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
-import { setupPopover, setupTrigger } from '../common/picker-popover';
+import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { pad2 } from '../common/time';
 import { resolveLocale } from '../utils/language';
@@ -91,6 +91,8 @@ export default function (Alpine) {
     }
 
     applyFrameClasses(el, el._h_weekpicker.input, el._h_weekpicker.inTable);
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     const observer = sizeObserver(el);
     cleanup(() => observer.disconnect());
@@ -125,7 +127,7 @@ export default function (Alpine) {
     const invalidMessage = () => el.getAttribute('data-invalid-label') || 'Input value is not a valid week.';
     const displayRe = new RegExp(`^${escapeRegExp(weekLabel)}\\s+(\\d{1,2}),\\s*(\\d{4})$`, 'i');
 
-    el.setAttribute('id', picker._h_weekpicker.controls);
+    cleanup(followPopupId(el, picker._h_weekpicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

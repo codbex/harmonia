@@ -199,6 +199,22 @@ describe('h-sidebar-group-content', () => {
     mountDirective(sidebarPlugin, 'h-sidebar-group-content', el, { original: 'x-h-sidebar-group-content' });
     expect(el.getAttribute('data-slot')).toBe('sidebar-group-content');
   });
+
+  it("keeps an id written on a collapsible group's content, follows a bound one, and the label points at it", async () => {
+    const group = document.createElement('div');
+    mountDirective(sidebarPlugin, 'h-sidebar-group', group, { modifiers: ['collapsed'], expression: 'false' });
+    const label = document.createElement('div');
+    const el = document.createElement('div');
+    el.setAttribute('id', 'own');
+    group.append(label, el);
+    mountDirective(sidebarPlugin, 'h-sidebar-group-label', label, { original: 'x-h-sidebar-group-label' });
+    mountDirective(sidebarPlugin, 'h-sidebar-group-content', el, { original: 'x-h-sidebar-group-content' });
+    expect(el.getAttribute('id')).toBe('own');
+    expect(label.getAttribute('aria-controls')).toBe('own');
+    el.setAttribute('id', 'bound');
+    await flush();
+    expect(label.getAttribute('aria-controls')).toBe('bound');
+  });
 });
 
 describe('h-sidebar-group', () => {
@@ -240,8 +256,7 @@ describe('h-sidebar-group-label', () => {
     group._h_sidebar_group = {
       collapsable,
       controlId: undefined,
-      controls: undefined,
-      state: reactive({ collapsed }),
+      state: reactive({ collapsed, controls: 'sgc-test' }),
     };
     group.appendChild(el);
     const mounted = mountDirective(sidebarPlugin, 'h-sidebar-group-label', el, { original: 'x-h-sidebar-group-label' });
@@ -518,7 +533,6 @@ describe('h-sidebar-menu-button', () => {
       isSub: true,
       collapsable: false,
       controlId: undefined,
-      controls: undefined,
       state: reactive({ collapsed: false }),
     };
     const el = document.createElement('button');
@@ -631,8 +645,7 @@ describe('h-sidebar-menu-button', () => {
         isSub: false,
         collapsable: true,
         controlId: undefined,
-        controls: undefined,
-        state: reactive({ collapsed }),
+        state: reactive({ collapsed, controls: 'sgc-test' }),
       };
       const el = document.createElement('button');
       item.appendChild(el);
@@ -681,7 +694,6 @@ describe('h-sidebar-menu-nav', () => {
       isSub: true,
       collapsable: false,
       controlId: undefined,
-      controls: undefined,
       state: reactive({ collapsed: false }),
     };
     const el = document.createElement('a');
@@ -748,6 +760,22 @@ describe('h-sidebar-menu-sub', () => {
     item.appendChild(el);
     mountDirective(sidebarPlugin, 'h-sidebar-menu-sub', el, { original: 'x-h-sidebar-menu-sub' });
     expect(el.getAttribute('data-slot')).toBe('sidebar-menu-sub');
+  });
+
+  it('keeps an id written on a collapsible sub menu, follows a bound one, and the button points at it', async () => {
+    const item = document.createElement('li');
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-item', item, { original: 'x-h-sidebar-menu-item', modifiers: ['collapsed'], expression: '' });
+    const button = document.createElement('button');
+    const el = document.createElement('ul');
+    el.setAttribute('id', 'own');
+    item.append(button, el);
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-button', button, { original: 'x-h-sidebar-menu-button', modifiers: [] });
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-sub', el, { original: 'x-h-sidebar-menu-sub' });
+    expect(el.getAttribute('id')).toBe('own');
+    expect(button.getAttribute('aria-controls')).toBe('own');
+    el.setAttribute('id', 'bound');
+    await flush();
+    expect(button.getAttribute('aria-controls')).toBe('bound');
   });
 });
 

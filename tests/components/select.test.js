@@ -966,6 +966,18 @@ describe('h-select-content', () => {
 describe('h-select-list', () => {
   const mountList = (list) => mountDirective(selectPlugin, 'h-select-list', list, { original: 'x-h-select-list' });
 
+  it('keeps an id written on the list, follows a bound one that changes, and registers itself', async () => {
+    const { list, selectEl } = createSelectPopupSetup();
+    list.setAttribute('id', '1st.list');
+    mountList(list);
+    expect(list.getAttribute('id')).toBe('1st.list');
+    expect(selectEl._h_select.controls).toBe('1st.list');
+    expect(selectEl._h_select.list).toBe(list);
+    list.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(selectEl._h_select.controls).toBe('bound');
+  });
+
   it('is the listbox and the scroll container', () => {
     const { list, selectEl } = createSelectPopupSetup();
     mountList(list);
@@ -1036,6 +1048,34 @@ describe('h-select-group', () => {
     // Without the role the listbox owns a generic element and the group label is
     // dropped.
     expect(el.getAttribute('role')).toBe('group');
+  });
+
+  function mountGroupWithLabel({ groupAttrs = {}, labelId } = {}) {
+    const group = document.createElement('div');
+    for (const [name, value] of Object.entries(groupAttrs)) group.setAttribute(name, value);
+    document.body.appendChild(group);
+    mountDirective(selectPlugin, 'h-select-group', group);
+    const label = document.createElement('div');
+    if (labelId) label.setAttribute('id', labelId);
+    group.appendChild(label);
+    mountDirective(selectPlugin, 'h-select-label', label);
+    return { group, label };
+  }
+
+  it('is named by its label, keeping an id written on the label and following a bound one', async () => {
+    const { group, label } = mountGroupWithLabel({ labelId: 'own' });
+    expect(label.getAttribute('id')).toBe('own');
+    expect(group.getAttribute('aria-labelledby')).toBe('own');
+    label.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(group.getAttribute('aria-labelledby')).toBe('bound');
+  });
+
+  it('keeps a name written on the group', () => {
+    expect(mountGroupWithLabel({ groupAttrs: { 'aria-labelledby': 'heading' } }).group.getAttribute('aria-labelledby')).toBe('heading');
+    const { group } = mountGroupWithLabel({ groupAttrs: { 'aria-label': 'Fruits' } });
+    expect(group.getAttribute('aria-label')).toBe('Fruits');
+    expect(group.hasAttribute('aria-labelledby')).toBe(false);
   });
 });
 
@@ -1256,6 +1296,12 @@ describe('h-select-search', () => {
 
   // The combobox has to be the focusable input. On the wrapper the role sat on an
   // element no keyboard user could reach.
+  it("follows the list's id in aria-controls", () => {
+    const { host, input } = mountSearch();
+    host._h_select.controls = 'own';
+    expect(input.getAttribute('aria-controls')).toBe('own');
+  });
+
   it('puts the combobox semantics on the input, not on the row', () => {
     const { host, search, input } = mountSearch();
     expect(input.getAttribute('role')).toBe('combobox');

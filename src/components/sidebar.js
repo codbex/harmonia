@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { followId } from '../common/follow-id';
 import { disabledControlClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
@@ -122,14 +123,16 @@ export default function (Alpine) {
     el._h_sidebar_group = {
       collapsable: modifiers.includes('collapsed'),
       controlId: undefined,
-      controls: undefined,
       state: Alpine.reactive({
         collapsed: evaluate(expression || 'false'),
+        // The content's id, which the label's aria-controls follows.
+        controls: `sgc${uuidv4()}`,
       }),
     };
     if (expression) {
       el._h_sidebar_group.state = Alpine.reactive({
         collapsed: evaluate(expression || 'false'),
+        controls: el._h_sidebar_group.state.controls,
       });
       const getCollapsed = evaluateLater(expression);
       effect(() => {
@@ -188,8 +191,7 @@ export default function (Alpine) {
         group._h_sidebar_group.controlId = `sgl${uuidv4()}`;
         el.setAttribute('id', group._h_sidebar_group.controlId);
       }
-      group._h_sidebar_group.controls = `sgc${uuidv4()}`;
-      el.setAttribute('aria-controls', group._h_sidebar_group.controls);
+      effect(() => el.setAttribute('aria-controls', group._h_sidebar_group.state.controls));
 
       // Written through an effect rather than once, since a bound expression can
       // collapse the group without the click handler ever running. The arrow
@@ -276,7 +278,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-group-action');
   });
 
-  Alpine.directive('h-sidebar-group-content', (el, { original }, { effect }) => {
+  Alpine.directive('h-sidebar-group-content', (el, { original }, { effect, cleanup }) => {
     const group = findAncestorState(Alpine, el, '_h_sidebar_group');
     if (!group) {
       throw new Error(`${original} must be placed inside a sidebar group`);
@@ -285,7 +287,8 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-group-content');
 
     if (group._h_sidebar_group.collapsable) {
-      el.setAttribute('id', group._h_sidebar_group.controls);
+      const { state } = group._h_sidebar_group;
+      cleanup(followId(el, state.controls, (id) => (state.controls = id)));
       el.setAttribute('aria-labelledby', group._h_sidebar_group.controlId);
       el.setAttribute('data-collapsed', group._h_sidebar_group.state.collapsed);
       effect(() => {
@@ -310,9 +313,10 @@ export default function (Alpine) {
       isSub: false,
       collapsable: modifiers.includes('collapsed'),
       controlId: undefined,
-      controls: undefined,
       state: Alpine.reactive({
         collapsed: evaluate(expression || 'false'),
+        // The sub menu's id, which the button's aria-controls follows.
+        controls: `sgc${uuidv4()}`,
       }),
     };
     let parent = el.parentElement;
@@ -467,8 +471,7 @@ export default function (Alpine) {
           menuItem._h_sidebar_menu_item.controlId = `sgl${uuidv4()}`;
           el.setAttribute('id', menuItem._h_sidebar_menu_item.controlId);
         }
-        menuItem._h_sidebar_menu_item.controls = `sgc${uuidv4()}`;
-        el.setAttribute('aria-controls', menuItem._h_sidebar_menu_item.controls);
+        effect(() => el.setAttribute('aria-controls', menuItem._h_sidebar_menu_item.state.controls));
 
         // Written through an effect rather than once, since a bound expression can
         // collapse the item without the click handler ever running. The arrow
@@ -581,7 +584,7 @@ export default function (Alpine) {
     el.setAttribute('role', 'none');
   });
 
-  Alpine.directive('h-sidebar-menu-sub', (el, { original }, { effect, Alpine }) => {
+  Alpine.directive('h-sidebar-menu-sub', (el, { original }, { effect, cleanup, Alpine }) => {
     if (el.tagName !== 'UL') {
       throw new Error(`${original} must be an ul element`);
     }
@@ -596,7 +599,8 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-menu-sub');
 
     if (menuItem._h_sidebar_menu_item.collapsable) {
-      el.setAttribute('id', menuItem._h_sidebar_menu_item.controls);
+      const { state } = menuItem._h_sidebar_menu_item;
+      cleanup(followId(el, state.controls, (id) => (state.controls = id)));
       el.setAttribute('aria-labelledby', menuItem._h_sidebar_menu_item.controlId);
       el.setAttribute('data-collapsed', menuItem._h_sidebar_menu_item.state.collapsed);
       effect(() => {

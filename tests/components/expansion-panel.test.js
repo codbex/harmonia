@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import expansionPanelPlugin from '../../src/components/expansion-panel.js';
-import { mountDirective } from '../test-utils.js';
+import { createMockAlpine, mountDirective } from '../test-utils.js';
 
 describe('h-exp-panel', () => {
   let el;
@@ -244,5 +244,22 @@ describe('h-exp-panel-content', () => {
     mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
     expect(el.getAttribute('id')).toBe('content-1');
     expect(el.getAttribute('aria-labelledby')).toBe('item-1');
+  });
+
+  it("keeps an id written on the content, follows a bound one that changes, and the trigger's aria-controls points at it", async () => {
+    const itemEl = document.createElement('div');
+    itemEl._h_expPanelItem = createMockAlpine().reactive({ id: 'item-1', controls: 'content-1', expanded: false });
+    const triggerEl = document.createElement('h2');
+    itemEl.append(triggerEl, el);
+    document.body.appendChild(itemEl);
+    el.setAttribute('id', 'own');
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+    const button = triggerEl.querySelector('button');
+    expect(el.getAttribute('id')).toBe('own');
+    expect(button.getAttribute('aria-controls')).toBe('own');
+    el.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(button.getAttribute('aria-controls')).toBe('bound');
   });
 });

@@ -11,6 +11,7 @@ Documents version 3.8.0 (Alpine.js ^3.17.5).
 - [Theme Customization](references/custom-themes.md): Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).
 - [Testing](references/testing.md): Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets.
 - [Extend Utility Classes](references/extend-utility-classes.md): Compiling any Tailwind class Harmonia does not ship, breakpoint and state variants of shipped classes included, with `harmonia-extend.css` in your own Tailwind CSS v4 build.
+- [RTL Support](references/rtl-support.md): Right-to-left languages are not officially supported yet.
 
 ## Components
 

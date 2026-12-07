@@ -86,6 +86,13 @@ describe('h-week-picker', () => {
     expect(el.querySelector('input').getAttribute('type')).toBe('text');
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = createWrapper();
+    el.setAttribute('dir', 'rtl');
+    mountDirective(weekPickerPlugin, 'h-week-picker', el, { original: 'h-week-picker' });
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('sets data-slot="cell-input-week" with the table modifier', () => {
     const el = createWrapper();
     mountDirective(weekPickerPlugin, 'h-week-picker', el, { original: 'h-week-picker', modifiers: ['table'] });
@@ -175,6 +182,20 @@ describe('h-week-picker-popup', () => {
     mountDirective(weekPickerPlugin, 'h-week-picker-trigger', trigger, { original: 'h-week-picker-trigger' });
     mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
     expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  it('keeps an id written on the popup, and the trigger names it', () => {
+    const el = createWrapper();
+    mountDirective(weekPickerPlugin, 'h-week-picker', el, { original: 'h-week-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose week');
+    const popup = document.createElement('div');
+    popup.setAttribute('id', 'own');
+    el.append(trigger, popup);
+    mountDirective(weekPickerPlugin, 'h-week-picker-trigger', trigger, { original: 'h-week-picker-trigger' });
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(trigger.getAttribute('aria-controls')).toBe('own');
   });
 
   it('is named after its trigger while it is open', () => {

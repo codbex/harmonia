@@ -73,6 +73,7 @@ const GUIDES = [
   { slug: 'custom-themes', summary: 'Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).' },
   { slug: 'testing', summary: 'Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets.' },
   { slug: 'extend-utility-classes', summary: 'Compiling any Tailwind class Harmonia does not ship, breakpoint and state variants of shipped classes included, with `harmonia-extend.css` in your own Tailwind CSS v4 build.' },
+  { slug: 'rtl-support', summary: 'Right-to-left languages are not officially supported yet.' },
 ];
 
 // docs/utility-classes/*.md explain what each class does, Harmonia-only ones

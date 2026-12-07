@@ -33,6 +33,13 @@ describe('h-tooltip-trigger', () => {
     expect(el.getAttribute('aria-describedby')).toBe(el._h_tooltip.controls);
   });
 
+  it("follows the tooltip's id in aria-describedby", () => {
+    const el = document.createElement('button');
+    mountDirective(tooltipPlugin, 'h-tooltip-trigger', el);
+    el._h_tooltip.controls = 'own';
+    expect(el.getAttribute('aria-describedby')).toBe('own');
+  });
+
   it('assigns existing id to _h_tooltip.id', () => {
     const el = document.createElement('button');
     el.setAttribute('id', 'my-trigger');
@@ -172,6 +179,17 @@ describe('h-tooltip', () => {
     mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
     expect(tooltipEl.classList.contains('whitespace-pre-line')).toBe(true);
     expect(tooltipEl.classList.contains('whitespace-normal')).toBe(false);
+  });
+
+  it('keeps an id written on the tooltip, and follows a bound one that changes', async () => {
+    const { tooltipEl, trigger } = createTooltipSetup();
+    tooltipEl.setAttribute('id', 'own');
+    mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
+    expect(tooltipEl.getAttribute('id')).toBe('own');
+    expect(trigger._h_tooltip.controls).toBe('own');
+    tooltipEl.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(trigger._h_tooltip.controls).toBe('bound');
   });
 
   it('sets data-slot, role, and id attributes', () => {

@@ -237,6 +237,27 @@ describe('h-accordion-content', () => {
     expect(contentEl.getAttribute('aria-labelledby')).toBe('item-1');
   });
 
+  it('keeps an id written on the content, and follows a bound one that changes', async () => {
+    contentEl.setAttribute('id', 'own');
+    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    expect(contentEl.getAttribute('id')).toBe('own');
+    expect(itemEl._h_accordionItem.controls).toBe('own');
+    contentEl.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(itemEl._h_accordionItem.controls).toBe('bound');
+  });
+
+  it("points the trigger's aria-controls at the content's id", () => {
+    contentEl.setAttribute('id', 'own');
+    itemEl._h_accordionItem = createMockAlpine().reactive({ ...itemEl._h_accordionItem });
+    const triggerEl = document.createElement('h2');
+    itemEl.prepend(triggerEl);
+    rootEl._h_accordion = { single: false };
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: '' });
+    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    expect(triggerEl.querySelector('button').getAttribute('aria-controls')).toBe('own');
+  });
+
   it('calls cleanup', () => {
     const { ctx } = mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
     expect(ctx.cleanup).toHaveBeenCalled();

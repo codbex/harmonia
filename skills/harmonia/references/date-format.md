@@ -116,7 +116,7 @@ Use `$dateFormat` when you need a formatted date inside an expression rather tha
 
 ### Parse input with the magic factory
 
-`$dateFormat.with(config)` returns a reusable formatter, so you can format a date and parse the string back into a `Date`. `parse` accepts the display format, with the locale's own text around the date and the spaces of its separators left out, or an ISO `YYYY-MM-DD` date, and returns an invalid `Date` for anything else. A format that writes the month as a word is parsed by the browser's `Date` constructor instead.
+`$dateFormat.with(config)` returns a reusable formatter, so you can format a date and parse the string back into a `Date`. `parse` reads the display format, with or without the locale's own text around the date or the spaces in its separators. It can also read an ISO `YYYY-MM-DD` date. It returns an invalid `Date` for anything else and for a day that does not exist, such as February 31st. A format that writes the month as a word is read by the browser's `Date` constructor instead.
 
 ```html
 <div x-data="{ formatter: $dateFormat.with({ order: 'DMY', delimiter: '/' }) }" class="vbox gap-2">

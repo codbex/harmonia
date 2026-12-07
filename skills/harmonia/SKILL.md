@@ -68,6 +68,7 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 | Theme Customization | Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity). | [custom-themes](references/custom-themes.md) |
 | Testing | Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets. | [testing](references/testing.md) |
 | Extend Utility Classes | Compiling any Tailwind class Harmonia does not ship, breakpoint and state variants of shipped classes included, with `harmonia-extend.css` in your own Tailwind CSS v4 build. | [extend-utility-classes](references/extend-utility-classes.md) |
+| RTL Support | Right-to-left languages are not officially supported yet. | [rtl-support](references/rtl-support.md) |
 
 ### Components
 

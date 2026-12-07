@@ -23,6 +23,13 @@ describe('h-popover-trigger', () => {
     expect(el._h_popover.id).toBe('my-popover-trigger');
   });
 
+  it("follows the popover's id in aria-controls", () => {
+    const el = document.createElement('button');
+    mountDirective(popoverPlugin, 'h-popover-trigger', el, { modifiers: [], expression: '' });
+    el._h_popover.controls = 'own';
+    expect(el.getAttribute('aria-controls')).toBe('own');
+  });
+
   it('sets type=button attribute', () => {
     const el = document.createElement('button');
     mountDirective(popoverPlugin, 'h-popover-trigger', el, { modifiers: [], expression: '' });
@@ -149,6 +156,17 @@ describe('h-popover', () => {
     // x-if template beside the toolbar does not cost it its corner.
     expect(popoverEl.classList.contains('[&>[data-slot=toolbar]]:first-rendered:rounded-t-md')).toBe(true);
     expect(popoverEl.classList.contains('[&>[data-slot=toolbar]]:last-rendered:rounded-b-md')).toBe(true);
+  });
+
+  it('keeps an id written on the popover, and follows a bound one that changes', async () => {
+    const { popoverEl, trigger } = createPopoverSetup();
+    popoverEl.setAttribute('id', 'own');
+    mountDirective(popoverPlugin, 'h-popover', popoverEl, { original: 'x-h-popover', modifiers: [] });
+    expect(popoverEl.getAttribute('id')).toBe('own');
+    expect(trigger._h_popover.controls).toBe('own');
+    popoverEl.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(trigger._h_popover.controls).toBe('bound');
   });
 
   it('sets role, tabindex, data-slot and id attributes', () => {

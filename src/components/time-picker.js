@@ -1,6 +1,7 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
 import { focusTrap } from '../common/focus-trap';
+import { followId } from '../common/follow-id';
 import { releasePickerTrap } from '../common/picker-popover';
 import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, userInvalidInputClasses } from '../common/shared-classes';
 import { dayPeriods, formatTimeDisplay, getSelectedTime, localeUses12Hour, partsToValue24 } from '../common/time';
@@ -255,7 +256,7 @@ export default function (Alpine) {
       'truncate'
     );
     el.setAttribute('aria-autocomplete', 'none');
-    el.setAttribute('aria-controls', timepicker._h_timepicker.controls);
+    effect(() => el.setAttribute('aria-controls', timepicker._h_timepicker.controls));
     el.setAttribute('aria-expanded', 'false');
     el.setAttribute('aria-haspopup', 'dialog');
     el.setAttribute('type', 'text');
@@ -317,7 +318,7 @@ export default function (Alpine) {
       'opacity-0',
       'scale-95'
     );
-    el.setAttribute('id', timepicker._h_timepicker.controls);
+    cleanup(followId(el, timepicker._h_timepicker.controls, (id) => (timepicker._h_timepicker.controls = id)));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
@@ -801,7 +802,7 @@ export default function (Alpine) {
     const trap = focusTrap(el);
 
     // The attribute written here while the popup is open. It is taken back on
-    // close, so a closed popup holds only what the author wrote and every open
+    // close, so a closed popup holds only what the user wrote and every open
     // can tell the two apart by a plain look at the attributes.
     let named;
 

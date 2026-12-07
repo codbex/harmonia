@@ -208,6 +208,13 @@ describe('createCalendarWidget', () => {
     expect(el.querySelector('table')).toBeTruthy();
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = makeEl();
+    el.setAttribute('dir', 'rtl');
+    createCalendarWidget('test', el, defaultCallbacks);
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('creates 4 navigation buttons and 2 view toggles', () => {
     const el = makeEl();
     createCalendarWidget('test', el, defaultCallbacks);
@@ -843,6 +850,15 @@ describe('createCalendarWidget month and year selection', () => {
       widget.focusDay();
       expect(ui.heading.textContent).toBe('September 2026');
       expect(document.activeElement).toBe(ui.day(24));
+    });
+
+    it('focusDay with a model that is not a date shows the current month and focuses today', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { widget, ui } = setup({ model: '2026-02-31' });
+      widget.focusDay();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(24));
+      consoleSpy.mockRestore();
     });
   });
 

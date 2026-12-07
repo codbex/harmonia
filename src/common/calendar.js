@@ -117,7 +117,7 @@ export function nextFocusDate(date, key) {
 
 /**
  * The same day `months` months later, or earlier for a negative count.
- * When that month is shorter, the result is its last day, so 31st of January plus one month ismoved to 28th of February instead of rolling over into March.
+ * When that month is shorter, the result is its last day, so January 31st plus one month is February 28th instead of March 3rd.
  */
 export function addMonths(date, months) {
   const d = new Date(date);
@@ -131,7 +131,7 @@ export function addMonths(date, months) {
 // The header aria-labels createCalendarWidget reads off the element it builds into (the
 // previous/next month and year buttons and the month/year view toggles). Components that build
 // the widget into an internal element rather than a consumer-supplied one (slot-picker,
-// datetime-picker) forward these from the element the author sets them on, so the buttons
+// datetime-picker) forward these from the element the user sets them on, so the buttons
 // localize instead of using their English defaults.
 export function forwardCalendarNavAria(from, to) {
   for (const attr of ['data-aria-prev-year', 'data-aria-prev-month', 'data-aria-next-month', 'data-aria-next-year', 'data-aria-choose-month', 'data-aria-choose-year']) {
@@ -225,11 +225,13 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       }
       return;
     }
-    selected = parseDateValue(value);
-    if (isNaN(selected)) {
+    const parsed = parseDateValue(value);
+    if (isNaN(parsed)) {
+      selected = undefined;
       console.error(`${directiveName}: input value is not a valid date - ${value}`);
       callbacks.onInvalidModel(value);
     } else {
+      selected = parsed;
       date = new Date(selected);
       callbacks.onModelValid(selected);
     }
@@ -269,6 +271,9 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   }
 
   // --- DOM construction ---
+
+  // Right-to-left is not supported yet, so the calendar keeps its left-to-right layout on such a page.
+  el.setAttribute('dir', 'ltr');
 
   const header = document.createElement('div');
   header.classList.add('hbox', 'gap-2', 'items-center', 'justify-between', 'overflow-visible');

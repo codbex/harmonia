@@ -38,3 +38,17 @@ for (const id of ['light', 'dark']) {
     expect(shadow.startsWith(`${background} -4px `)).toBe(true);
   });
 }
+
+// Right-to-left is not supported yet, so the calendar keeps its left-to-right layout there.
+test('a calendar on a right-to-left page lays out left to right', async ({ page }) => {
+  const x = async (locator) => (await locator.boundingBox()).x;
+  expect(await x(page.locator('#rtl button[aria-label="previous month"]'))).toBeLessThan(await x(page.locator('#rtl button[aria-label="next month"]')));
+  const weekdays = page.locator('#rtl thead th');
+  expect(await x(weekdays.first())).toBeLessThan(await x(weekdays.last()));
+
+  const stop = page.locator('#rtl td[tabindex="0"]');
+  await expect(stop).toHaveAttribute('data-day', '10');
+  await stop.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await page.evaluate(() => document.activeElement.getAttribute('data-day'))).toBe('11');
+});

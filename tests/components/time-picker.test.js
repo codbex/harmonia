@@ -226,6 +226,14 @@ describe('h-time-picker-input', () => {
     expect(input.classList.contains('outline-none')).toBe(true);
   });
 
+  it("follows the popup's id in aria-controls", () => {
+    const { input, timepicker } = createTimePickerInputSetup();
+    timepicker._h_timepicker = createMockAlpine().reactive(timepicker._h_timepicker);
+    mountDirective(timepickerPlugin, 'h-time-picker-input', input, { original: 'x-h-time-picker-input' });
+    timepicker._h_timepicker.controls = 'own';
+    expect(input.getAttribute('aria-controls')).toBe('own');
+  });
+
   it('sets ARIA attributes', () => {
     const { input, timepicker } = createTimePickerInputSetup();
     mountDirective(timepickerPlugin, 'h-time-picker-input', input, {
@@ -430,6 +438,17 @@ describe('h-time-picker-popup', () => {
     expect(popup.classList.contains('absolute')).toBe(true);
     expect(popup.classList.contains('bg-popover')).toBe(true);
     expect(popup.classList.contains('hidden')).toBe(true);
+  });
+
+  it('keeps an id written on the popup, and follows a bound one that changes', async () => {
+    const { popup, timepicker } = createTimepickerPopupSetup();
+    popup.setAttribute('id', 'own');
+    mountDirective(timepickerPlugin, 'h-time-picker-popup', popup, {});
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(timepicker._h_timepicker.controls).toBe('own');
+    popup.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(timepicker._h_timepicker.controls).toBe('bound');
   });
 
   it('sets role, aria-modal, tabindex, data-slot, and id attributes', () => {

@@ -1,6 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, parseDateValue, toDateString } from '../common/calendar';
-import { eventInsidePicker, setupPopover, setupTrigger } from '../common/picker-popover';
+import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, pad2, partsToValue24 } from '../common/time';
 import { resolveLocale } from '../utils/language';
@@ -83,6 +83,8 @@ export default function (Alpine) {
       el.classList.add(...pickerFieldWrapperClasses);
       el.setAttribute('data-slot', 'datetime-picker');
     }
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     el._h_datetimepicker.input.classList.add(
       'bg-transparent',
@@ -152,7 +154,7 @@ export default function (Alpine) {
     const { input } = picker._h_datetimepicker;
     const model = Object.prototype.hasOwnProperty.call(el, '_x_model') ? el._x_model : null;
 
-    el.setAttribute('id', picker._h_datetimepicker.controls);
+    cleanup(followPopupId(el, picker._h_datetimepicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

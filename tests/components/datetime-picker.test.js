@@ -39,6 +39,13 @@ describe('h-datetime-picker', () => {
     expect(el.classList.contains('items-center')).toBe(true);
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = createWrapperEl();
+    el.setAttribute('dir', 'rtl');
+    mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('sets data-slot="cell-input-datetime" with table modifier', () => {
     const el = createWrapperEl();
     mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker', modifiers: ['table'] });
@@ -196,6 +203,20 @@ describe('h-datetime-picker-popup', () => {
     mountDirective(datetimePlugin, 'h-datetime-picker-trigger', trigger, { original: 'h-datetime-picker-trigger' });
     mountDirective(datetimePlugin, 'h-datetime-picker-popup', popup, { original: 'h-datetime-picker-popup' });
     expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  it('keeps an id written on the popup, and the trigger names it', () => {
+    const el = createWrapperEl();
+    mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date and time');
+    const popup = document.createElement('div');
+    popup.setAttribute('id', 'own');
+    el.append(trigger, popup);
+    mountDirective(datetimePlugin, 'h-datetime-picker-trigger', trigger, { original: 'h-datetime-picker-trigger' });
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', popup, { original: 'h-datetime-picker-popup' });
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(trigger.getAttribute('aria-controls')).toBe('own');
   });
 
   it('is named after its trigger while it is open', () => {

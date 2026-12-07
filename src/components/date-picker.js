@@ -1,7 +1,7 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget } from '../common/calendar';
 import { findModelAttribute } from '../common/model';
-import { eventInsidePicker, setupPopover, setupTrigger } from '../common/picker-popover';
+import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
@@ -39,6 +39,8 @@ export default function (Alpine) {
       el.classList.add(...pickerFieldWrapperClasses);
       el.setAttribute('data-slot', 'date-picker');
     }
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     el._h_datepicker.input.classList.add(
       'bg-transparent',
@@ -100,7 +102,7 @@ export default function (Alpine) {
 
     const { input } = datepicker._h_datepicker;
 
-    el.setAttribute('id', datepicker._h_datepicker.controls);
+    cleanup(followPopupId(el, datepicker._h_datepicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

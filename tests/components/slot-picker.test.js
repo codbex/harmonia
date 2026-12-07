@@ -958,6 +958,13 @@ describe('h-slot-picker', () => {
       expect(popover.classList.contains('hidden')).toBe(true);
     });
 
+    it('lays the dialog out left to right even on a right-to-left page', () => {
+      el.setAttribute('dir', 'rtl');
+      mount('config', withConfig({ date: FIXED_DATE }));
+      mountCalendar({ 'aria-label': 'Choose date' });
+      expect(el.querySelector('[data-slot="slot-picker-calendar"]').getAttribute('dir')).toBe('ltr');
+    });
+
     it('names the dialog via aria-labelledby pointing at the trigger, generating an id when absent', () => {
       mount('config', withConfig({ date: FIXED_DATE }));
       const btn = mountCalendar({ 'aria-label': 'Pick a start day' });

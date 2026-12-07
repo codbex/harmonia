@@ -104,6 +104,8 @@ export default function (Alpine) {
     // The grid's sticky header paints above any outline on the grid itself.
     el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden', 'outline-ring/50', '[&:has([data-slot=calendar-time-grid]:focus-visible)]:outline-[--spacing(0.75)]');
     el.setAttribute('data-slot', 'calendar');
+    // Right-to-left is not supported yet, so the calendar keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
     el.setAttribute('role', 'group');
     if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Calendar');
 

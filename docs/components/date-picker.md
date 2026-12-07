@@ -14,16 +14,16 @@ The month and the year in the calendar header are buttons. Pressing the month sh
 - While the year list is shown, they are replaced by back/forward year buttons.
 - Picking a month or a year shows its days and keeps the calendar open. It changes only the displayed month, never the selected date.
 - The year list runs 100 years either side of the current year.
-- The calendar always opens on the days. With no value, it shows the current month, or the nearest month inside `min` and `max`.
+- The calendar always opens on the days, on the month of the value or of a range's start, with focus on that day. With no value, it shows the current month, or the nearest month inside `min` and `max`.
 
 ## Keyboard Handling
 
-The user can use the following keyboard shortcuts in order to navigate trough the date picker:
+The user can use the following keyboard shortcuts in order to navigate through the date picker:
 
 - `Up` / `Down` - Moves focus to the day above/below the current day.
 - `Right` - Moves focus to the next day.
 - `Left` - Moves focus to the previous day.
-- `Enter` / `Space` - Shows and moves focus the calendar. If already shown, selects the focused day. Pressing it on the already selected day deselects it and clears the value (single date mode).
+- `Enter` / `Space` - Opens the calendar and moves focus into it. If already shown, selects the focused day. Pressing it on the already selected day deselects it and clears the value (single date mode).
 - `Home` - Moves focus to the first day of the month.
 - `End` - Moves focus to the last day of the month.
 - `PageUp` - Moves focus to the same or closest day of the previous month.
@@ -43,7 +43,7 @@ In the month and year grids:
 
 ## Accessibility
 
-The calendar popup is a modal `dialog` holding the same ARIA date grid as the [Inline Calendar](/components/inline-calendar#accessibility), including its month and year toggle buttons and grids. It takes its accessible name from the trigger, so the trigger's label is what a screen reader announces when the calendar opens. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+The calendar popup is a modal `dialog` holding the same ARIA date grid as the [Inline Calendar](/components/inline-calendar#accessibility), including its month and year toggle buttons and grids. It takes its name from the trigger's label, unless it carries an `aria-label` or `aria-labelledby` of its own.
 
 ## API Reference
 
@@ -125,7 +125,7 @@ By default the input displays the date using the user's locale. To customise it,
 </div>
 ```
 
-Manual input typed by the user is parsed using the configured display format, and an ISO `YYYY-MM-DD` date is accepted as well. The locale's own text around the date, such as the ` г.` after a `bg-BG` date, and the spaces of its separators may be left out. A value in neither form is refused as not a valid date and the model is left as it was. For formats where the month appears as a word rather than a number, parsing falls back to the browser's native `Date` constructor.
+Typed text is read in the display format or as an ISO `YYYY-MM-DD` date. The locale's own text around the date, such as the ` г.` after a `bg-BG` date, and the spaces in its separators can be left out. Anything else, or a day that does not exist such as 31 February, is refused as not a valid date, and the model keeps its value. A format that writes the month as a word is read by the browser instead.
 
 ### Range selection
 

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
 import { createMonthGrid, monthGridStep } from '../common/month-grid';
-import { setupPopover, setupTrigger } from '../common/picker-popover';
+import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { pad2 } from '../common/time';
 import { resolveLocale } from '../utils/language';
@@ -76,6 +76,8 @@ export default function (Alpine) {
     }
 
     applyFrameClasses(el, el._h_monthpicker.input, el._h_monthpicker.inTable);
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     const observer = sizeObserver(el);
     cleanup(() => observer.disconnect());
@@ -107,7 +109,7 @@ export default function (Alpine) {
     const dtf = createDateTimeFormatCache();
     const invalidMessage = () => el.getAttribute('data-invalid-label') || 'Input value is not a valid month.';
 
-    el.setAttribute('id', picker._h_monthpicker.controls);
+    cleanup(followPopupId(el, picker._h_monthpicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

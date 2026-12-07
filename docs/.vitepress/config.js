@@ -37,6 +37,7 @@ export default defineConfig({
           { text: 'Testing', link: '/testing' },
           { text: 'Coding Agents', link: '/agent-skill' },
           { text: 'Versioning and Support', link: '/versioning-and-support' },
+          { text: 'RTL Support', link: '/rtl-support' },
         ],
       },
       {

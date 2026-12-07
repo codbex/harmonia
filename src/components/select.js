@@ -1,6 +1,7 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
+import { followId } from '../common/follow-id';
 import { findModelAttribute } from '../common/model';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
 import { handFocus, joinField } from '../common/stand-in';
@@ -42,6 +43,7 @@ export default function (Alpine) {
       ariaLabel: undefined,
       trigger: undefined,
       controls: `hsc${uuidv4()}`,
+      list: undefined,
       expanded: false,
       multiple: false,
       label: [],
@@ -306,7 +308,7 @@ export default function (Alpine) {
     });
 
     fakeTrigger.setAttribute('data-slot', 'select-input');
-    fakeTrigger.setAttribute('aria-controls', select._h_select.controls);
+    effect(() => fakeTrigger.setAttribute('aria-controls', select._h_select.controls));
     fakeTrigger.setAttribute('aria-haspopup', 'listbox');
     fakeTrigger.setAttribute('role', 'combobox');
 
@@ -446,7 +448,7 @@ export default function (Alpine) {
     const onClick = () => {
       select._h_select.expanded = !select._h_select.expanded;
       if (select._h_select.expanded && !list) {
-        list = select.querySelector(`#${select._h_select.controls}`);
+        list = select._h_select.list;
       }
       Alpine.nextTick(() => {
         if (select._h_select.expanded) {
@@ -629,7 +631,7 @@ export default function (Alpine) {
     });
   });
 
-  Alpine.directive('h-select-list', (el, { original }, { effect, Alpine }) => {
+  Alpine.directive('h-select-list', (el, { original }, { effect, cleanup, Alpine }) => {
     const select = findAncestorState(Alpine, el, '_h_select');
     if (!select) {
       throw new Error(`${original} must be inside a select element`);
@@ -640,8 +642,14 @@ export default function (Alpine) {
     el.classList.add('p-1', 'min-h-0', 'overflow-x-hidden', 'overflow-y-auto', '[&:has(~[data-slot=select-action])]:border-b');
     el.setAttribute('data-slot', 'select-list');
     el.setAttribute('role', 'listbox');
-    el.setAttribute('id', select._h_select.controls);
+    cleanup(followId(el, select._h_select.controls, (id) => (select._h_select.controls = id)));
     el.setAttribute('tabindex', '-1');
+
+    // The select reaches its list through this registration, whatever its id.
+    select._h_select.list = el;
+    cleanup(() => {
+      if (select._h_select.list === el) select._h_select.list = undefined;
+    });
 
     // The listbox carries the same name as the trigger, so it has to be left
     // nameless when there is none. Writing the missing value would point
@@ -679,7 +687,7 @@ export default function (Alpine) {
     searchInput.setAttribute('data-slot', 'select-search-input');
     searchInput.setAttribute('aria-label', el.getAttribute('aria-label') || 'Search');
     searchInput.setAttribute('aria-autocomplete', select._h_select.filterType === FilterType.none ? 'both' : 'list');
-    searchInput.setAttribute('aria-controls', select._h_select.controls);
+    effect(() => searchInput.setAttribute('aria-controls', select._h_select.controls));
     searchInput.setAttribute('aria-haspopup', 'listbox');
     searchInput.setAttribute('role', 'combobox');
     searchInput.setAttribute('autocomplete', 'off');
@@ -785,7 +793,7 @@ export default function (Alpine) {
       // here. Left alone, focus would drop to the body and strand the keyboard
       // with the list open. The listbox keeps the arrow keys and Escape working.
       if (document.activeElement === el) {
-        select.querySelector(`#${select._h_select.controls}`)?.focus();
+        select._h_select.list?.focus();
       }
     });
   });
@@ -797,22 +805,23 @@ export default function (Alpine) {
       labelledby: undefined,
     });
 
-    effect(() => {
-      if (el._h_selectGroup.labelledby) {
-        el.setAttribute('aria-labelledby', el._h_selectGroup.labelledby);
-      }
-    });
+    // A name the user gave the group is kept.
+    if (!el.hasAttribute('aria-labelledby') && !el.hasAttribute('aria-label')) {
+      effect(() => {
+        if (el._h_selectGroup.labelledby) {
+          el.setAttribute('aria-labelledby', el._h_selectGroup.labelledby);
+        }
+      });
+    }
   });
 
-  Alpine.directive('h-select-label', (el) => {
+  Alpine.directive('h-select-label', (el, _, { cleanup }) => {
     el.classList.add('text-muted-foreground', 'px-2', 'py-1.5', 'text-xs');
     el.setAttribute('data-slot', 'select-label');
 
     const selectGroup = findAncestorState(Alpine, el, '_h_selectGroup');
     if (selectGroup) {
-      const id = `hsl${uuidv4()}`;
-      el.setAttribute('id', id);
-      selectGroup._h_selectGroup.labelledby = id;
+      cleanup(followId(el, `hsl${uuidv4()}`, (id) => (selectGroup._h_selectGroup.labelledby = id)));
     }
   });
 
