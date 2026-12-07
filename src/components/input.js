@@ -1,3 +1,4 @@
+import { followId } from '../common/follow-id';
 import { disabledControlClasses, invalidControlClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { Minus, Plus, createSvg } from './../common/icons';
@@ -254,17 +255,11 @@ export default function (Alpine) {
       throw new Error(`${original} must contain an input of type 'number'`);
     }
     if (!input.hasAttribute('inputmode')) input.setAttribute('inputmode', 'decimal');
-    if (!input.hasAttribute('aria-roledescription')) {
-      input.setAttribute('aria-roledescription', 'Number field');
-    }
 
-    if (!input.hasAttribute('id')) {
-      input.setAttribute('id', `in${uuidv4()}`);
-    }
     input.setAttribute('tabindex', '0');
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('autocorrect', 'off');
-    input.setAttribute('spellcheck', 'off');
+    input.setAttribute('spellcheck', 'false');
     input.setAttribute('data-slot', 'input-number-control');
     input.classList.add('size-full', 'px-3', 'py-1', 'outline-none');
     if (inTable) input.classList.add('min-w-0', 'flex-1');
@@ -373,7 +368,6 @@ export default function (Alpine) {
       btn.setAttribute('type', 'button');
       btn.setAttribute('tabIndex', '-1');
       btn.setAttribute('aria-label', label);
-      btn.setAttribute('aria-controls', input.getAttribute('id'));
       btn.appendChild(
         createSvg({
           icon,
@@ -412,6 +406,12 @@ export default function (Alpine) {
     stepDown.setAttribute('data-slot', 'step-down-trigger');
     const stepUp = buildStepButton(Plus, el.getAttribute('data-increase-label') || 'Increase');
     stepUp.setAttribute('data-slot', 'step-up-trigger');
+
+    // The input keeps an id the user wrote or bound, also one that changes, and both buttons point at it.
+    const stopFollowingId = followId(input, `in${uuidv4()}`, (id) => {
+      stepDown.setAttribute('aria-controls', id);
+      stepUp.setAttribute('aria-controls', id);
+    });
 
     if (inTable) {
       // Stack the steppers into a single narrow column so they never overlap the
@@ -483,6 +483,7 @@ export default function (Alpine) {
       input.removeEventListener('input', onInput);
       if (form) form.removeEventListener('reset', onFormReset);
       observer.disconnect();
+      stopFollowingId();
       stepDown.removeEventListener('click', onStepDown);
       stepUp.removeEventListener('click', onStepUp);
     });

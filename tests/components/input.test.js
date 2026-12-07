@@ -307,6 +307,39 @@ describe('h-input-number', () => {
     expect(el.querySelector('[data-slot="step-up-trigger"]').getAttribute('aria-label')).toBe('Увеличи');
   });
 
+  it('sets no aria-roledescription on the input', () => {
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('input').hasAttribute('aria-roledescription')).toBe(false);
+  });
+
+  it('sets spellcheck="false" on the input', () => {
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('input').getAttribute('spellcheck')).toBe('false');
+  });
+
+  it("points the step buttons' aria-controls at an id written on the input", () => {
+    el.querySelector('input').setAttribute('id', 'qty');
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('input').id).toBe('qty');
+    for (const button of el.querySelectorAll('button')) {
+      expect(button.getAttribute('aria-controls')).toBe('qty');
+    }
+  });
+
+  it('follows an input id bound after the directive, and one that changes', async () => {
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    const input = el.querySelector('input');
+    const buttons = el.querySelectorAll('button');
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-controls')).toBe(input.id);
+    }
+    input.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-controls')).toBe('bound');
+    }
+  });
+
   it('sets inputmode="decimal" on the input', () => {
     mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
     const input = el.querySelector('input');
