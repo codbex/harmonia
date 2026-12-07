@@ -151,7 +151,19 @@ export default function (Alpine) {
     if (!chip) {
       throw new Error(`${original} must be inside a ${Alpine.prefixed('h-chip')} element`);
     }
-    el.classList.add(...chipControlClasses, 'gap-1.5', 'px-2.5', 'has-[>svg]:pl-1.5', 'has-[>[data-slot=spinner]]:px-2', 'min-w-0', 'truncate', 'first:rounded-l-full', 'last:rounded-r-full');
+    el.classList.add(
+      ...chipControlClasses,
+      'gap-1.5',
+      'px-2.5',
+      'has-[>svg]:pl-1.5',
+      'has-[>[data-slot=spinner]]:px-2',
+      'min-w-0',
+      'truncate',
+      'first:rounded-l-full',
+      'rounded-r-full',
+      'has-[~[data-slot=chip-button]]:rounded-r-none',
+      'has-[~[data-slot=chip-close]]:rounded-r-none'
+    );
     el.setAttribute('data-slot', 'chip-button');
     // A chip inside a form can be its submit, so an author-set type wins.
     if (!el.hasAttribute('type')) {

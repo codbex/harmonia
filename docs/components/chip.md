@@ -8,17 +8,17 @@ Use chips to display user-generated input or active selections that can be revie
 
 ## Behavior
 
-A chip is a container that holds its own controls, so it goes on an element that is not itself interactive, such as a `<div>`, a `<span>` or an `<li>`. Without controls it is a plain label. Everything about the interaction (`@click`, `aria-pressed` and `disabled`) belongs on its buttons.
+A chip is a container for its own buttons, so it goes on an element that is not interactive, such as a `<div>`, a `<span>` or an `<li>`. Without buttons it is a plain label. Put `@click`, `aria-pressed` and `disabled` on its buttons, not on the chip.
 
 ## Keyboard Handling
 
-A chip's controls are ordinary buttons, so `Tab` reaches each of them in the order they appear and `Enter` / `Space` activates the one that has focus. A dismissible chip is therefore two tab stops, and a `disabled` control is skipped like any other.
+`Tab` moves through a chip's buttons in order, and `Enter` or `Space` presses the focused one. A chip with both a button and a close button is two tab stops. A `disabled` button is skipped.
 
 ## Accessibility
 
-The chip itself takes no role, since it is a container rather than a control, which leaves its buttons to be announced as buttons.
+The chip itself has no role. Only its buttons are announced as controls.
 
-The close button holds nothing but an icon, so it needs its own `aria-label` or `aria-labelledby`. Name the thing being removed rather than the chip, so "Remove Marketing" instead of "Remove", which is what a screen reader user hears out of context.
+The close button shows only an icon, so give it an `aria-label` or `aria-labelledby` that names what it removes, such as "Remove Marketing" rather than "Remove".
 
 A chip that toggles something carries `aria-pressed` on its button, which is announced as a pressed state and is styled for you.
 
@@ -76,7 +76,7 @@ x-h-chip-close
 
 ### Truncate Text
 
-Give the element holding the label a `truncate` class, since only that element can end the text with an ellipsis.
+Put a `truncate` class on the element that holds the label, so a long label ends with an ellipsis.
 
 <LiveExample data-exclude="generator">
 
@@ -103,7 +103,7 @@ Give the element holding the label a `truncate` class, since only that element c
 
 ### Clickable
 
-Put `x-h-chip-button` on a `<button>` inside the chip. A chip that toggles something carries `aria-pressed`.
+Put `x-h-chip-button` on a `<button>` inside the chip.
 
 <LiveExample>
 
@@ -119,7 +119,7 @@ Put `x-h-chip-button` on a `<button>` inside the chip. A chip that toggles somet
 
 ### Icon, Text & Close Button
 
-A chip that can be dismissed adds `x-h-chip-close` on a `<button>` of its own.
+To make a chip dismissible, put `x-h-chip-close` on a `<button>` inside it.
 
 <LiveExample data-exclude="generator">
 

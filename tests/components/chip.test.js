@@ -202,7 +202,11 @@ describe('h-chip-button', () => {
   it('rounds only the ends of the pill it reaches', () => {
     mountDirective(chipPlugin, 'h-chip-button', el, { original: 'h-chip-button' });
     expect(el.classList.contains('first:rounded-l-full')).toBe(true);
-    expect(el.classList.contains('last:rounded-r-full')).toBe(true);
+    expect(el.classList.contains('rounded-r-full')).toBe(true);
+    expect(el.classList.contains('has-[~[data-slot=chip-button]]:rounded-r-none')).toBe(true);
+    expect(el.classList.contains('has-[~[data-slot=chip-close]]:rounded-r-none')).toBe(true);
+    // A popover after the button would keep `last:` from ever matching.
+    expect(el.classList.contains('last:rounded-r-full')).toBe(false);
   });
 
   it('sets data-slot="chip-button"', () => {

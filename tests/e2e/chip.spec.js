@@ -26,3 +26,13 @@ test('a popover inside a chip is painted over a later positioned sibling', async
   expect(result.popover.top).toBeGreaterThanOrEqual(result.trigger.bottom);
   expect(Math.abs(result.popover.left - result.trigger.left)).toBeLessThanOrEqual(1);
 });
+
+// A popover after the button must not keep the button from rounding the end of
+// the pill, or its hover color and open ring stick out past the chip's curve.
+test('a chip button rounds the end of the pill unless a control follows it', async ({ page }) => {
+  await gotoFixture(page, 'chip');
+  const radius = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).borderTopRightRadius);
+  expect(await radius('#trigger')).not.toBe('0px');
+  expect(await radius('#dismissible [data-slot=chip-button]')).toBe('0px');
+  expect(await radius('#dismissible [data-slot=chip-close]')).not.toBe('0px');
+});
