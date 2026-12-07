@@ -860,6 +860,77 @@ describe('createCalendarWidget month and year selection', () => {
       expect(document.activeElement).toBe(ui.day(24));
       consoleSpy.mockRestore();
     });
+
+    // A value the page sets after the first render, such as one loaded from a server.
+    it('gives a value set later in the shown month the tab stop', () => {
+      const { el, widget } = setup({ model: '' });
+      expect(stops(el)).toEqual(['24']);
+      el._x_model.set('2026-09-10');
+      widget.applyModel('2026-09-10');
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    // Alpine reads the configuration again on a model change, before the model's own update.
+    it('gives a value set later the tab stop when the configuration is read again first', () => {
+      const { el, widget } = setup({ model: '' });
+      el._x_model.set('2026-09-10');
+      widget.setConfig({ locale: 'en-US' });
+      widget.applyModel('2026-09-10');
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    it('gives a range set later in the shown month the tab stop on its start', () => {
+      const { el, widget } = setup({ model: { start: '2026-09-10', end: '2026-09-12' }, config: { range: true } });
+      expect(stops(el)).toEqual(['10']);
+      const range = { start: '2026-09-20', end: '2026-09-22' };
+      el._x_model.set(range);
+      widget.applyModel(range);
+      expect(stops(el)).toEqual(['20']);
+    });
+
+    it('clears the range when the model holds a range that is not valid', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { el, widget } = setup({ model: { start: '2026-09-10', end: '2026-09-12' }, config: { range: true } });
+      const invalid = { start: 'not a date', end: '2026-09-12' };
+      el._x_model.set(invalid);
+      widget.applyModel(invalid);
+      expect(el.querySelectorAll('td[aria-selected="true"]').length).toBe(0);
+      expect(widget.getSelected()).toEqual({ start: undefined, end: undefined });
+      expect(stops(el)).toEqual(['24']);
+      consoleSpy.mockRestore();
+    });
+
+    it('gives today the tab stop when the page clears the value', () => {
+      const { el, widget } = setup({ model: '2026-09-10' });
+      el._x_model.set('');
+      widget.applyModel('');
+      expect(stops(el)).toEqual(['24']);
+    });
+
+    it('keeps the tab stop on a focused day when the page sets a value', () => {
+      const { el, widget, ui } = setup({ model: '' });
+      ui.day(24).focus();
+      el._x_model.set('2026-09-10');
+      widget.applyModel('2026-09-10');
+      expect(stops(el)).toEqual(['24']);
+      expect(document.activeElement).toBe(ui.day(24));
+    });
+
+    it('a month pick focuses the min day instead of a day before it', () => {
+      const { ui } = setup({ model: '2026-10-05', config: { min: '2026-09-10' } });
+      ui.monthToggle().click();
+      ui.month(8).click();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(10));
+    });
+
+    it('a year pick focuses the max day instead of a day after it', () => {
+      const { ui } = setup({ model: '2026-03-25', config: { max: '2027-03-20' } });
+      ui.yearToggle().click();
+      ui.year(2027).click();
+      expect(ui.heading.textContent).toBe('March 2027');
+      expect(document.activeElement).toBe(ui.day(20));
+    });
   });
 
   describe('view toggles', () => {

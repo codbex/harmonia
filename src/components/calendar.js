@@ -14,7 +14,7 @@ import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
   Alpine.directive('h-calendar-inline', (el, { original, expression }, { effect, evaluateLater, cleanup }) => {
     rejectModelEventModifiers(Alpine, el, original);
-    el.classList.add('gap-2', 'p-2', 'overflow-visible', 'data-[invalid=true]:inset-ring-negative/20', 'dark:data-[invalid=true]:inset-ring-negative/40');
+    el.classList.add('gap-2', 'p-2', 'overflow-visible', 'data-[invalid=true]:inset-ring-[calc(var(--spacing)*0.75)]', 'data-[invalid=true]:inset-ring-negative/20', 'dark:data-[invalid=true]:inset-ring-negative/40');
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'calendar-inline');
 
@@ -23,7 +23,7 @@ export default function (Alpine) {
       onSelectionChanged: () => el.setAttribute('data-invalid', 'false'),
       onEscape: () => {},
       onInvalidModel: () => el.setAttribute('data-invalid', 'true'),
-      onModelValid: () => {},
+      onModelValid: () => el.setAttribute('data-invalid', 'false'),
       stopNavPropagation: false,
       tableFullWidth: true,
     });
@@ -44,7 +44,10 @@ export default function (Alpine) {
       const evaluateModel = evaluateLater(modelExpression);
 
       effect(() => {
-        evaluateModel((value) => widget.applyModel(value));
+        evaluateModel((value) => {
+          // An emptied model is valid too.
+          if (widget.applyModel(value)) el.setAttribute('data-invalid', 'false');
+        });
       });
     }
 

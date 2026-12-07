@@ -731,6 +731,28 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  // Like Alpine, the mock reads the configuration again on a model change, before the model's own update.
+  it('makes the input valid again once a model that was not a date holds a date', () => {
+    const wrapper = document.createElement('div');
+    const input = { addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(), value: '', setCustomValidity: vi.fn() };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    calEl.setAttribute('x-model', 'date');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+    const state = createMockAlpine().reactive({ date: 'not a date' });
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => state.date, set: (v) => (state.date = v) }, configurable: true });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'date' ? state.date : { locale: 'en-US' }) });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Input value is not a valid date.');
+
+    state.date = '2026-06-10';
+    expect(input.value).toBe('6/10/2026');
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('');
+    consoleSpy.mockRestore();
+  });
+
   it('refuses a typed date that does not match the display format (de-DE "06/09/2026")', () => {
     const wrapper = document.createElement('div');
     let inputChangeHandler;

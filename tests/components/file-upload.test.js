@@ -480,7 +480,7 @@ describe('h-file-upload-trigger', () => {
   });
 
   describe('in a field', () => {
-    function inField({ ariaLabel } = {}) {
+    function inField({ ariaLabel, id } = {}) {
       const fieldEl = document.createElement('div');
       document.body.appendChild(fieldEl);
       mountDirective(fieldsetPlugin, 'h-field', fieldEl);
@@ -491,6 +491,7 @@ describe('h-file-upload-trigger', () => {
       mountDirective(labelPlugin, 'h-label', label);
       const built = build({ inGroup: false, withTagGroup: false, parent: fieldEl });
       if (ariaLabel) built.browse.setAttribute('aria-label', ariaLabel);
+      if (id) built.browse.id = id;
       const mounted = mount(built.group);
       const triggerCtx = mountTrigger(mounted.alpine, built.browse);
       const [, control] = register.mock.calls.find(([name]) => name === 'control');
@@ -502,6 +503,20 @@ describe('h-file-upload-trigger', () => {
       expect(label.id).toBeTruthy();
       expect(trigger.id).toBeTruthy();
       expect(trigger.getAttribute('aria-labelledby')).toBe(`${label.id} ${trigger.id}`);
+    });
+
+    // The trigger's id can be bound, and change after the trigger was named.
+    it('follows a change of its own id', async () => {
+      const { label, trigger } = inField();
+      trigger.id = 'resume-trigger';
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(trigger.getAttribute('aria-labelledby')).toBe(`${label.id} resume-trigger`);
+    });
+
+    it('keeps an id the user gave it', () => {
+      const { label, trigger } = inField({ id: 'own-trigger' });
+      expect(trigger.id).toBe('own-trigger');
+      expect(trigger.getAttribute('aria-labelledby')).toBe(`${label.id} own-trigger`);
     });
 
     it('keeps a name the author gave it', () => {
@@ -689,6 +704,22 @@ describe('h-file-upload clicks', () => {
     click(icon);
     click(link);
     click(caption);
+    expect(clickSpy).not.toHaveBeenCalled();
+  });
+
+  // The parts of a select, a menu or a popover are elements with a tabindex, not native controls.
+  it('lets a part of a component inside the zone, such as a select option, do its own job', () => {
+    const { row, clickSpy, click } = zoneWithRow();
+    const option = document.createElement('div');
+    option.setAttribute('role', 'option');
+    option.setAttribute('tabindex', '-1');
+    const text = document.createElement('span');
+    option.appendChild(text);
+    const editor = document.createElement('div');
+    editor.setAttribute('contenteditable', 'true');
+    row.append(option, editor);
+    click(text);
+    click(editor);
     expect(clickSpy).not.toHaveBeenCalled();
   });
 

@@ -135,6 +135,22 @@ test('a disabled upload disables its trigger and dims it once', async ({ page })
   await expect(page.locator('#contracts-trigger')).toBeEnabled();
 });
 
+// The options of a select are not native controls, and a click on one must not reach the picker.
+test('a select inside the zone picks an option without opening the picker', async ({ page }) => {
+  await gotoFixture(page, 'file-upload');
+  let choosers = 0;
+  page.on('filechooser', () => choosers++);
+  await page.locator('#sorted [role=combobox]').click();
+  await page.getByRole('option', { name: 'Receipt' }).click();
+  await expect(page.locator('#sorted-kind')).toHaveValue('receipt');
+
+  // Choosers arrive in order, so one the option opened is counted before the one the zone's text opens.
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#sorted-text').click();
+  await chooser;
+  expect(choosers).toBe(1);
+});
+
 // The attach button's input sits in the composer's input group, hidden behind the button.
 test('a click beside the attach button focuses the text area of the composer', async ({ page }) => {
   await gotoFixture(page, 'file-upload');

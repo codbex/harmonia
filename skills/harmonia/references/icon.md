@@ -1,12 +1,12 @@
 # Icon
 
-Renders an SVG graphic, either from a link or a set of built-in icons, that can represent an action, status, or decorative element. By default, it applies the fill-current class, allowing the icon to inherit the current text color.
+Renders an SVG icon or image, loaded from a link or taken from a set of built-in icons. Its fill follows the text color unless it has a `fill-` class.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
 ## Usage
 
-Icons work best when paired with clear labels or context, and should not be the sole method of conveying information. They can be used as small interface symbols or full SVG illustrations, depending on the design needs.
+Use it for small interface symbols or for a full SVG illustration. Pair an icon with a label or clear context rather than letting it carry meaning alone.
 
 ## Directive
 
@@ -16,18 +16,18 @@ Icons work best when paired with clear labels or context, and should not be the 
 
 ### Attributes
 
-| Attribute | Type                     | Required | Description                                                                                                                                                                                                                                                                                                                                                                     |
-| --------- | ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-icon | string                   | false    | Name of a built-in icon to render (see the list below). Reactive, can be binded with `:data-icon` and the rendered icon updates whenever the value changes. Ignored when `data-link` is set.                                                                                                                                                                                    |
-| data-link | url                      | false    | URL to the svg icon. Reactive, can be binded with `:data-link` and the icon is fetched again and replaced whenever the value changes.                                                                                                                                                                                                                                           |
-| role      | `img`<br/>`presentation` | true     | The role of the icon. This is required as it affects the accessibility.<br />The `presentation` role excludes the icon from being visible to assistive technologies.<br />When using the `img` role, either `aria-label` or `aria-labelledby` attribute must also be provided. If not, assistive technologies will have trouble conveying to the user what the icon represents. |
+| Attribute | Type                     | Required | Description                                                                                                                                                                                   |
+| --------- | ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-icon | string                   | false    | Name of a built-in icon (see the list below). Ignored when `data-link` is set. The icon updates when a bound value changes.                                                                   |
+| data-link | url                      | false    | URL of an SVG file to load. Loaded again when a bound value changes. A file that cannot be loaded leaves the icon empty, and an HTTP error, such as a missing file, is logged in the console. |
+| role      | `img`<br/>`presentation` | true     | `presentation` hides a decorative icon from assistive technologies. `img` exposes an icon that carries meaning and needs an `aria-label` or `aria-labelledby`.                                |
 
 > **Note:**
-> Icons do not have a size by default. When placed directly inside components, like button, menu and sidebar, they will automatically have their size set. However, if placed directly inside components like cards, info pages, etc. or `<div>` and `<span>` elements, then it's recommended to use a size class on them (`size-4` being the default recommended one) as they will otherwise be randomly sized.
+> An icon has no fixed size. Inside a button, menu or sidebar it is sized for you. Elsewhere, such as in a card or a plain `<div>` or `<span>`, give it a size class such as `size-4`.
 
 ### Built-in icons
 
-Harmonia includes several built-in icons. Instead of using the `data-link` attribute, set `data-icon` to one of the names below to render it.
+Set `data-icon` to one of these names instead of using `data-link`.
 
 | Name           | Description                            |
 | -------------- | -------------------------------------- |

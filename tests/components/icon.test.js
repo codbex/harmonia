@@ -139,7 +139,7 @@ describe('h-icon', () => {
   it('falls back to data-icon when data-link is removed', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       status: 200,
-      text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>'),
+      text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" stroke="currentColor"><path d="M0 0"/></svg>'),
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -148,11 +148,13 @@ describe('h-icon', () => {
     mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(el.getAttribute('viewBox')).toBeNull();
+    expect(el.getAttribute('stroke')).toBe('currentColor');
 
     el.removeAttribute('data-link');
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(el.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(el.hasAttribute('stroke')).toBe(false);
     expect(el.children.length).toBeGreaterThan(0);
     vi.unstubAllGlobals();
   });
@@ -225,6 +227,188 @@ describe('h-icon', () => {
 
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('does not report a body that is cut short', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 200, text: () => Promise.reject(new TypeError('network error')) }));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    el.setAttribute('data-link', '/icons/pending.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves the icon empty when a new link fails to load', async () => {
+    const loaded = { status: 200, text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" class="from-svg" stroke="currentColor"><path d="M0 0"/></svg>') };
+    const fetchMock = vi.fn((url) => {
+      if (url === '/icons/missing.svg') return Promise.resolve({ status: 404 });
+      if (url === '/icons/offline.svg') return Promise.reject(new TypeError('Failed to fetch'));
+      return Promise.resolve(loaded);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const expectEmpty = () => {
+      expect(el.children.length).toBe(0);
+      expect(el.classList.contains('from-svg')).toBe(false);
+      expect(el.hasAttribute('stroke')).toBe(false);
+    };
+
+    el.setAttribute('data-link', '/icons/one.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBe(1);
+
+    el.setAttribute('data-link', '/icons/missing.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expectEmpty();
+
+    el.setAttribute('data-link', '/icons/one.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBe(1);
+
+    el.setAttribute('data-link', '/icons/offline.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expectEmpty();
+    consoleError.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the newer icon when a replaced link fails to load', async () => {
+    let failSlow;
+    const fetchMock = vi.fn((url) => {
+      if (url === '/icons/slow.svg') return new Promise((resolve, reject) => (failSlow = reject));
+      return Promise.resolve({ status: 200, text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>') });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    el.setAttribute('data-link', '/icons/slow.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    el.setAttribute('data-link', '/icons/fast.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBe(1);
+
+    failSlow(new TypeError('Failed to fetch'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(el.children.length).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('removes the attributes of the previous file', async () => {
+    const fetchMock = vi.fn((url) =>
+      Promise.resolve({
+        status: 200,
+        text: () => Promise.resolve(url === '/icons/one.svg' ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" stroke="currentColor"><path d="M0 0"/></svg>' : '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>'),
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    el.setAttribute('data-link', '/icons/one.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.getAttribute('width')).toBe('24');
+
+    el.setAttribute('data-link', '/icons/two.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(el.hasAttribute('width')).toBe(false);
+    expect(el.hasAttribute('stroke')).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the attributes written on the icon over the file ones', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      status: 200,
+      text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" id="svg1" width="512"><path d="M0 0"/></svg>'),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    el.setAttribute('id', 'user-icon');
+    el.setAttribute('width', '32');
+    el.setAttribute('data-link', '/icons/one.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.getAttribute('id')).toBe('user-icon');
+    expect(el.getAttribute('width')).toBe('32');
+
+    el.setAttribute('data-link', '/icons/two.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(el.getAttribute('id')).toBe('user-icon');
+    expect(el.getAttribute('width')).toBe('32');
+    vi.unstubAllGlobals();
+  });
+
+  it('replaces the attributes of a built-in icon with the file ones', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      status: 200,
+      text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0"/></svg>'),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    el.setAttribute('data-icon', 'calendar');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    expect(el.getAttribute('width')).toBe('100%');
+
+    el.setAttribute('data-link', '/icons/one.svg');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(el.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(el.hasAttribute('width')).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('clears the icon when data-link and data-icon are removed', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      status: 200,
+      text: () => Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" stroke="currentColor"><path d="M0 0"/></svg>'),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    el.setAttribute('data-link', '/icons/one.svg');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBe(1);
+
+    el.removeAttribute('data-link');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBe(0);
+    expect(el.hasAttribute('stroke')).toBe(false);
+
+    el.setAttribute('data-icon', 'calendar');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBeGreaterThan(0);
+
+    el.removeAttribute('data-icon');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.children.length).toBe(0);
+    expect(el.hasAttribute('viewBox')).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('treats an empty data-link as no link', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    el.setAttribute('data-link', '');
+    el.setAttribute('data-icon', 'calendar');
+    mountDirective(iconPlugin, 'h-icon', el, { original: 'h-icon' });
+    expect(el.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(el.children.length).toBeGreaterThan(0);
+
+    const lone = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    lone.setAttribute('role', 'presentation');
+    lone.setAttribute('data-link', '');
+    document.body.appendChild(lone);
+    mountDirective(iconPlugin, 'h-icon', lone, { original: 'h-icon' });
+    expect(lone.children.length).toBe(0);
+
+    expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });

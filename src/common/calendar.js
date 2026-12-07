@@ -207,16 +207,30 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     callbacks.onSelectionChanged(triggerInput);
   }
 
+  // A value the page sets, such as one loaded after the calendar is shown, moves
+  // the tab stop to its day, or to today when empty, unless a day holds focus.
+  // Every caller renders next, which gives the tab stop its new day.
+  function releaseTabStop() {
+    if (view === 'day' && !datesTable.contains(focusedElement())) focusedDay = undefined;
+  }
+
+  // Also runs when the configuration is read again, which with Alpine happens
+  // on every change of the model too, before the model's own update.
   function setFromModel() {
     const value = el._x_model.get();
     if (rangeMode) {
       const start = value && value.start ? parseDateValue(value.start) : undefined;
       const end = value && value.end ? parseDateValue(value.end) : undefined;
       if ((start && isNaN(start)) || (end && isNaN(end))) {
+        // Cleared like a single date that is not valid.
+        releaseTabStop();
+        rangeStart = undefined;
+        rangeEnd = undefined;
         console.error(`${directiveName}: model value is not a valid date range - ${JSON.stringify(value)}`);
         callbacks.onInvalidModel(value);
         return;
       }
+      if (!sameDay(rangeStart, start) || !sameDay(rangeEnd, end)) releaseTabStop();
       rangeStart = start;
       rangeEnd = end;
       if (rangeStart) {
@@ -226,6 +240,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       return;
     }
     const parsed = parseDateValue(value);
+    if (!sameDay(selected, parsed)) releaseTabStop();
     if (isNaN(parsed)) {
       selected = undefined;
       console.error(`${directiveName}: input value is not a valid date - ${value}`);
@@ -682,12 +697,12 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     if (lostFocus && !focusDays) toggle.focus();
   }
 
-  // A pick keeps the same day of the month, or the closest one, as PageUp and
-  // PageDown do, and moves focus onto it.
+  // A pick keeps the same day of the month, or the closest one inside min/max,
+  // as PageUp and PageDown do, and moves focus onto it.
   function showPickedMonth() {
     const base = focusedDay;
     const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    focusedDay = new Date(date.getFullYear(), date.getMonth(), Math.min(base.getDate(), lastDay));
+    focusedDay = clampDay(new Date(date.getFullYear(), date.getMonth(), Math.min(base.getDate(), lastDay)));
     setView('day', true);
   }
 
@@ -1060,6 +1075,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   function applyModel(value) {
     if (rangeMode) {
       if (!value || (!value.start && !value.end)) {
+        releaseTabStop();
         clearSelected();
         return true;
       }
@@ -1072,6 +1088,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       return false;
     }
     if (!value) {
+      releaseTabStop();
       clearSelected();
       return true;
     }

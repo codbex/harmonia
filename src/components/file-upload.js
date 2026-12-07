@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { followId } from '../common/follow-id';
 import { rejectModelEventModifiers } from '../common/model';
 import { handFocus, joinField } from '../common/stand-in';
 import { resolveLocale } from '../utils/language';
@@ -24,7 +25,8 @@ function formatSize(bytes, locale) {
 }
 
 // A control inside an upload that is not its trigger, such as a file's remove button, does its own job.
-const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role=button]';
+// The parts of a component, such as the options of a select, carry a tabindex.
+const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role=button], [tabindex], [contenteditable]';
 
 const same = (a, b) => a.length === b.length && a.every((file, index) => file === b[index]);
 const fileKey = (file) => `${file.name}|${file.size}|${file.lastModified}`;
@@ -367,17 +369,31 @@ export default function (Alpine) {
 
       const releaseFocus = handFocus(fileInput, () => trigger);
       // In a field, the field's label is read before the trigger's own text.
+      // The trigger's id can be bound and change later, so the name follows it.
+      let labelId;
+      let triggerId;
+      let stopFollowing = () => {};
+      const writeName = () => {
+        if (labelId && triggerId) {
+          trigger.setAttribute('aria-labelledby', `${labelId} ${triggerId}`);
+          wroteName = true;
+        } else if (wroteName) {
+          trigger.removeAttribute('aria-labelledby');
+          wroteName = false;
+        }
+      };
       const leaveField = joinField(Alpine, el, {
         targets: () => [trigger],
         named(id) {
           if (authorNamed) return;
-          if (id) {
-            if (!trigger.id) trigger.id = `hfu${uuidv4()}`;
-            trigger.setAttribute('aria-labelledby', `${id} ${trigger.id}`);
-            wroteName = true;
-          } else if (wroteName) {
-            trigger.removeAttribute('aria-labelledby');
-            wroteName = false;
+          labelId = id;
+          if (id && !triggerId) {
+            stopFollowing = followId(trigger, `hfu${uuidv4()}`, (next) => {
+              triggerId = next;
+              writeName();
+            });
+          } else {
+            writeName();
           }
         },
       });
@@ -385,6 +401,7 @@ export default function (Alpine) {
       return () => {
         observer.disconnect();
         releaseFocus();
+        stopFollowing();
         leaveField();
         if (wroteName) trigger.removeAttribute('aria-labelledby');
         fileInput.removeAttribute('tabindex');

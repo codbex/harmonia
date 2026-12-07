@@ -99,8 +99,8 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 | Expansion Panel | The Expansion Panel is a container component that manages multiple collapsible panels within a layout. | [expansion-panel](references/expansion-panel.md) |
 | Floating Action Button | A floating action button presents the single most important action of a screen as a prominent, elevated button that can stay pinned to a bottom corner while the rest of the page scrolls beneath it. | [fab](references/fab.md) |
 | Fieldset | A container that groups related form elements, including labels, controls, and helper text, to create accessible and organized input sections. | [fieldset](references/fieldset.md) |
-| File Upload | Lets users choose one or more files for upload. | [file-upload](references/file-upload.md) |
-| Icon | Renders an SVG graphic, either from a link or a set of built-in icons, that can represent an action, status, or decorative element. | [icon](references/icon.md) |
+| File Upload | Lets users choose files to upload. | [file-upload](references/file-upload.md) |
+| Icon | Renders an SVG icon or image, loaded from a link or taken from a set of built-in icons. | [icon](references/icon.md) |
 | Info Page | Provides a structured layout to display instructional content, messages, or status information, such as empty states or error notifications. | [info-page](references/info-page.md) |
 | Inline Calendar | A compact calendar for selecting a single date or a date range within a monthly context. | [inline-calendar](references/inline-calendar.md) |
 | Input | Provides a single-line field for users to enter text or color values. | [input](references/input.md) |

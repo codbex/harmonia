@@ -39,6 +39,32 @@ for (const id of ['light', 'dark']) {
   });
 }
 
+// A range the page sets after the first render, in the month already shown, takes the tab stop on its start.
+test('a range set by the page takes the tab stop', async ({ page }) => {
+  await expect(page.locator('#light td[tabindex="0"]')).toHaveAttribute('data-day', '10');
+  await page.evaluate(() => {
+    window.Alpine.$data(document.getElementById('light')).range = { start: '2025-06-20', end: '2025-06-22' };
+  });
+  await expect(page.locator('#light td[tabindex="0"]')).toHaveAttribute('data-day', '20');
+});
+
+// A range that is not valid is cleared, and a ring inside the calendar's edge marks it until the model is valid again.
+test('a range that is not valid is cleared and marked until the model is valid again', async ({ page }) => {
+  const light = page.locator('#light');
+  const setRange = (range) => page.evaluate((range) => (window.Alpine.$data(document.getElementById('light')).range = range), range);
+  const shadow = () => light.evaluate((el) => getComputedStyle(el).boxShadow);
+
+  await setRange({ start: 'not a date', end: '2025-06-16' });
+  await expect(light).toHaveAttribute('data-invalid', 'true');
+  await expect(light.locator('td[aria-selected="true"]')).toHaveCount(0);
+  expect(await shadow()).toContain('0px 0px 0px 3px inset');
+
+  await setRange({ start: '2025-06-20', end: '2025-06-22' });
+  await expect(light).toHaveAttribute('data-invalid', 'false');
+  await expect(light.locator('td[aria-selected="true"]')).toHaveCount(3);
+  expect(await shadow()).not.toContain('inset');
+});
+
 // Right-to-left is not supported yet, so the calendar keeps its left-to-right layout there.
 test('a calendar on a right-to-left page lays out left to right', async ({ page }) => {
   const x = async (locator) => (await locator.boundingBox()).x;

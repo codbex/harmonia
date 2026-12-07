@@ -97,6 +97,20 @@
         </div>
         <button id="cv-reset" type="reset">Reset</button>
       </form>
+
+      <div id="sorted" x-h-file-upload.dropzone>
+        <input id="sorted-input" type="file" multiple />
+        <span id="sorted-text">Drop invoices and receipts</span>
+        <div x-h-select>
+          <input id="sorted-kind" x-h-select-input aria-label="Kind" placeholder="Kind" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'Invoice'" data-value="invoice"></div>
+              <div x-h-select-option="'Receipt'" data-value="receipt"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </body>
 </html>

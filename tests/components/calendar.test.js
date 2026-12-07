@@ -1996,6 +1996,28 @@ describe('h-calendar-inline', () => {
     expect(ctx.cleanup).toHaveBeenCalled();
   });
 
+  // Like Alpine, the mock reads the configuration again on a model change, before the model's own update.
+  it('marks a model that is not a date with a ring inside its edge until the model is valid again', () => {
+    const state = createMockAlpine().reactive({ date: '2026-06-10' });
+    el.setAttribute('x-model', 'date');
+    Object.defineProperty(el, '_x_model', { value: { get: () => state.date, set: (v) => (state.date = v) }, configurable: true });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(calendarPlugin, 'h-calendar-inline', el, { original: 'h-calendar-inline', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'date' ? state.date : { locale: 'en-US' }) });
+    expect(el.classList.contains('data-[invalid=true]:inset-ring-[calc(var(--spacing)*0.75)]')).toBe(true);
+
+    state.date = 'not a date';
+    expect(el.getAttribute('data-invalid')).toBe('true');
+    expect(el.querySelectorAll('td[aria-selected="true"]').length).toBe(0);
+    state.date = '2026-06-20';
+    expect(el.getAttribute('data-invalid')).toBe('false');
+
+    state.date = 'not a date';
+    expect(el.getAttribute('data-invalid')).toBe('true');
+    state.date = '';
+    expect(el.getAttribute('data-invalid')).toBe('false');
+    error.mockRestore();
+  });
+
   it('range mode: selecting two days marks the connected range', () => {
     mountDirective(calendarPlugin, 'h-calendar-inline', el, { original: 'h-calendar-inline', expression: 'config' }, { evaluateLater: () => (cb) => cb({ range: true }) });
     const cell = (d) => el.querySelector(`td[data-day="${d}"]`);

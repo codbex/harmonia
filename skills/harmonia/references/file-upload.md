@@ -1,18 +1,18 @@
 # File Upload
 
-Lets users choose one or more files for upload. It looks like a regular input with a "Browse" button on the side, like an area that files can be dropped onto, or like a single button, such as the attach button of a message box. Clicking it opens the native file picker. The input shows the chosen files as tags. A drop zone shows no tags, and a list inside it can show each file with a preview and its size, so that single files can be removed.
+Lets users choose files to upload. It can look like a text field with a Browse button, an area where files can be dropped onto, or a single button, such as the attach button of a message box. Clicking it opens the file picker. The text field shows the chosen files as tags, and a drop zone can list them with a preview, with a size and a remove button.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
 ## Usage
 
-Use the File Upload when a form needs the user to attach files, such as a document, an avatar image, or supporting evidence, and the selection should stay visible. Show it as a drop zone when uploading is the main task of a page or a step, such as handing in several documents, and as a single button where space is tight, as in a chat composer or a toolbar. List the chosen files when the user reviews them before sending, removes some of them, or follows their upload. For a single short text value, use a plain Input instead.
+Use the File Upload when a form asks the user for files, such as a document or an avatar image. Choose the drop zone when uploading is the main task of a page or a step, such as handing in several documents, and the single button where space is tight, as in a chat composer or a toolbar. List the chosen files when the user should review them, remove some or follow their upload.
 
 ## Behavior
 
-The tags and the model always show what the input holds. Emptying it puts the placeholder back, whether that happens through a form reset or by setting the input's `value` to `''` in code, which is how the same file is offered for picking a second time.
+The tags and the model follow every pick, drop and form reset. Setting the input's `value` to `''` in code clears them too, which lets the user pick the same file again.
 
-A drop keeps the files that match `accept`, and a pick keeps the files chosen in the dialog, as a plain file input does. Both leave out files larger than `data-max-size` or past `data-max-files`, and an input without `multiple` keeps the first file. When none fits, the chosen files stay as they were.
+A drop keeps only the files that match `accept`. A pick keeps the files chosen in the dialog, as a plain file input does. An input without `multiple` keeps the first file. When none of the new files can be kept, the files chosen before stay.
 
 ## Directives
 
@@ -29,14 +29,14 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-file-upload
 
-| Attribute        | Values              | Required | Description                                                                                                                                                             |
-| ---------------- | ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-placeholder | string              | false    | Text the tag group shows when no file is selected (default: `"No file chosen"`).                                                                                        |
-| data-selection   | `replace`, `append` | false    | What picked and dropped files do to the files already chosen on an input with `multiple` (default: `replace`). With `append`, a file that is already chosen is skipped. |
-| data-max-size    | string              | false    | Largest size a chosen file may have, as a number of bytes or with a unit, `B`, `KB`, `MB`, `GB` or `TB`, such as `5MB`. 1 MB is 1,000,000 bytes.                        |
-| data-max-files   | number              | false    | Most files an input with `multiple` holds.                                                                                                                              |
+| Attribute        | Values              | Required | Description                                                                                                                                  |
+| ---------------- | ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-placeholder | string              | false    | Text the tag group shows when no file is chosen (default: `"No file chosen"`).                                                               |
+| data-selection   | `replace`, `append` | false    | Whether new files replace the chosen ones (default) or are added to them, on an input with `multiple`. `append` skips a file already chosen. |
+| data-max-size    | string              | false    | Largest size of a file, in bytes or with a unit (`B`, `KB`, `MB`, `GB` or `TB`), such as `5MB`. 1 MB is 1,000,000 bytes.                     |
+| data-max-files   | number              | false    | Most files an input with `multiple` can hold.                                                                                                |
 
-The `<input type="file">` keeps its native attributes - set `multiple`, `accept`, `required`, `name` and `disabled` directly on it. The tags only show the files. To remove a single file, list the files of the model with a remove button each, as in the file list example.
+Set `multiple`, `accept`, `required`, `name` and `disabled` on the `<input type="file">` as usual. Tags cannot be removed one by one. To let users remove a single file, list the files of the model with a remove button each, as in the file list example.
 
 #### x-h-file-size
 
@@ -54,13 +54,13 @@ The `<input type="file">` keeps its native attributes - set `multiple`, `accept`
 
 ### Model
 
-`x-model` holds the chosen files as an array of `File` objects, in the order the input holds them. It follows every pick, drop, reset and clear, and writing an array to it sets the input's files, so `files = files.filter((f) => f !== file)` removes one. A write is taken as it is, without the checks of a pick or a drop, and fires no `change`. Without `x-model`, listen to the input's `change` event and read its `.files`, as with a plain file input.
+`x-model` holds the chosen files as an array of `File` objects, in the input's order, and follows every pick, drop, reset and clear. Writing an array to it sets the input's files, so `files = files.filter((f) => f !== file)` removes one. A write is not checked against `accept` or the limits, and fires no `change`. Without `x-model`, read the input's `files` in its `change` event, as with a plain file input.
 
 ### Events
 
-| Event       | Description                                                                                                                                                                                                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| file-reject | Fired on the `x-h-file-upload` element for each file a pick or a drop leaves out. `event.detail.file` is the file and `event.detail.reason` is `type` (a dropped file does not match `accept`), `size` (it is larger than `data-max-size`) or `count` (it is past `data-max-files`, or past the first file on an input without `multiple`). |
+| Event       | Description                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| file-reject | Fired on the `x-h-file-upload` element for each file a pick or a drop leaves out. `event.detail.file` is the file and `event.detail.reason` is `type` (a dropped file does not match `accept`), `size` (larger than `data-max-size`) or `count` (past `data-max-files`, or past the first file on an input without `multiple`). |
 
 ### Data Slots
 
@@ -73,9 +73,11 @@ The `<input type="file">` keeps its native attributes - set `multiple`, `accept`
 
 ## Accessibility
 
-The tag group announces the chosen files as they change. A drop zone shows no tags, so announce its files with a visually hidden status line, such as "2 files chosen", as the drop zone examples do. A button with `x-h-file-upload-trigger` stands in for the hidden file input: it is the only tab stop, takes the focus the browser gives the input when a submit fails, and is disabled together with the input. Inside a field it is named by the field's label followed by its own text, unless it has an `aria-label` or `aria-labelledby` of its own, and described by the field's description and error. Give an icon-only trigger an `aria-label`. Dropping files needs a pointer, so a drop zone stays usable from the keyboard through its trigger, or through the file input when it has none.
+The tag group announces the chosen files when they change. A drop zone shows no tags, so add a visually hidden status line, such as "2 files chosen", as the drop zone examples do.
 
-In a list of files, name each remove button after its file, such as "Remove site-plan.pdf", since a screen reader user hears it out of context. A preview next to the file's name repeats it, so give the image an empty `alt`. Announce a refused file, as the limits example does with `role="alert"` on its message.
+A button with `x-h-file-upload-trigger` replaces the hidden file input for keyboard and screen reader users. It takes the input's place in the tab order, gets focus when a form submit fails on the upload, and is disabled with the input. In a field, screen readers read the field's label before its own text, unless it has an `aria-label` or `aria-labelledby`, and read the field's description and error with it. Give an icon-only trigger an `aria-label`. Dropping files needs a pointer, so a drop zone stays usable from the keyboard through its trigger, or through the file input when it has none.
+
+In a list of files, name each remove button after its file, such as "Remove site-plan.pdf", since a screen reader user hears it out of context. Give a preview an empty `alt`, since the file's name is next to it. Announce a refused file, as the limits example does with `role="alert"` on its message.
 
 ## Examples
 
@@ -127,7 +129,7 @@ Listen to the native `change` event on the file input to react to the chosen fil
 
 ### Drop zone
 
-The `dropzone` modifier draws the upload as an area that files can be dropped onto, and tints it while files are dragged over it. Dropped files go into the file input like picked ones, so they fire `change`, submit with the form and reach the model. A drop zone shows no tags, so it lists the files of its `x-model`, here with the name and size of each. A drop replaces the files already chosen. A click in the zone opens the picker, and the trigger opens it from the keyboard.
+The `dropzone` modifier draws an area that files can be dropped onto, tinted while files are dragged over it. Dropped files fire `change` and submit with the form, like picked ones. A drop zone shows no tags, so this one lists the files of its `x-model` with their sizes. A new drop replaces the chosen files.
 
 ```html
 <div x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files">
@@ -152,7 +154,7 @@ The `dropzone` modifier draws the upload as an area that files can be dropped on
 
 ### Adding files
 
-With `data-selection="append"`, files picked or dropped on an input with `multiple` join the ones already chosen, so photos from several folders can be gathered one folder at a time. A file that is already chosen is skipped.
+With `data-selection="append"`, new files are added to the ones already chosen, so photos from several folders can be gathered one folder at a time.
 
 ```html
 <div x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files" data-selection="append">
@@ -173,7 +175,7 @@ With `data-selection="append"`, files picked or dropped on an input with `multip
 
 ### File list
 
-Each file's row can show a preview of an image file next to its name and size, and a remove button that writes the array without its file. A button inside the zone, such as a remove button, does not open the picker. On a page with a Content Security Policy, the previews need `blob:` in the policy's `img-src`.
+Each row can show an image preview, the file's name and size, and a remove button that writes the list without its file. On a page with a Content Security Policy, previews need `blob:` in the policy's `img-src`.
 
 ```html
 <div x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files" data-selection="append">
@@ -214,7 +216,7 @@ Each file's row can show a preview of an image file next to its name and size, a
 
 ### Upload progress
 
-The page sends the files itself and keeps the progress of each, here in a `Map` keyed by the file, which `x-h-progress` shows in the file's row. In this example a timer stands in for the upload, where a real page would read the upload `progress` events of an `XMLHttpRequest`. Removing a file stops its upload.
+The page sends the files itself and keeps each file's progress, here in a `Map` keyed by the file, which `x-h-progress` shows in its row. A timer stands in for the upload, where a real page would read the `progress` events of an `XMLHttpRequest` upload. Removing a file stops its upload.
 
 ```html
 <div
@@ -270,7 +272,7 @@ The page sends the files itself and keeps the progress of each, here in a `Map` 
 
 ### Size and file limits
 
-`data-max-size` and `data-max-files` limit the files a pick or a drop keeps, and the upload fires `file-reject` for each file it leaves out, with the reason. Here each refused file is listed with a message of its own until it is dismissed.
+`data-max-size` and `data-max-files` limit the files a pick or a drop keeps, and `file-reject` reports each file left out with the reason. Here each refused file is listed with a message until it is dismissed.
 
 ```html
 <div
@@ -333,7 +335,7 @@ The page sends the files itself and keeps the progress of each, here in a `Map` 
 
 ### Attach button
 
-On a plain wrapper around a trigger, the upload is a single button, here the attach button of a message box. Without a tag group, read the chosen files in the input's `change` event and show them where the layout needs them.
+On a plain element around a trigger, the upload is a single button, here the attach button of a message box. Without a tag group, read the chosen files in the input's `change` event.
 
 ```html
 <div x-h-input-group x-data="{ files: [] }">

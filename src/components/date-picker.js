@@ -127,6 +127,7 @@ export default function (Alpine) {
       onInvalidModel: () => input.setCustomValidity(invalidMessage()),
       onModelValid: () => {
         input.value = widget.formatSelectedDate() ?? '';
+        input.setCustomValidity('');
       },
       stopNavPropagation: true,
       tableFullWidth: false,
