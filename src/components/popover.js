@@ -158,10 +158,10 @@ export default function (Alpine) {
             ? size({
                 apply({ availableWidth, availableHeight, elements }) {
                   const maxW = el.getAttribute('data-max-w');
-                  const available = `${Math.max(0, availableWidth) - 4}px`;
+                  const available = `${Math.max(0, availableWidth - 4)}px`;
                   Object.assign(elements.floating.style, {
                     maxWidth: maxW ? `min(${available}, calc(var(--container-${maxW}) - 4px))` : available,
-                    maxHeight: `${Math.max(0, availableHeight) - 4}px`,
+                    maxHeight: `${Math.max(0, availableHeight - 4)}px`,
                   });
                 },
               })

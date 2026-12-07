@@ -367,8 +367,8 @@ export default function (Alpine) {
               size({
                 apply({ availableWidth, availableHeight, elements }) {
                   Object.assign(elements.floating.style, {
-                    maxWidth: `${Math.max(0, availableWidth) - 4}px`,
-                    maxHeight: `${Math.max(0, availableHeight) - 4}px`,
+                    maxWidth: `${Math.max(0, availableWidth - 4)}px`,
+                    maxHeight: `${Math.max(0, availableHeight - 4)}px`,
                   });
                 },
               }),

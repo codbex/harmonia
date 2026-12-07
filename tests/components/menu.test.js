@@ -12,7 +12,7 @@ vi.mock('@floating-ui/dom', () => ({
   size: vi.fn(),
 }));
 
-import { computePosition } from '@floating-ui/dom';
+import { computePosition, size } from '@floating-ui/dom';
 import menuPlugin from '../../src/components/menu.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -822,6 +822,21 @@ describe('h-menu point mode', () => {
     expect(options.placement).toBe('right-start');
     expect(lastReference()).toEqual({ width: 0, height: 0, x: 100, y: 200, top: 200, left: 100, right: 100, bottom: 200 });
     expect(document.activeElement).toBe(menu);
+  });
+
+  it('limits the menu to the room in view, 4px from the edge', async () => {
+    const { menu, state } = createPointMenuSetup();
+    state.menuAt = { x: 100, y: 200 };
+    await flush();
+    const { apply } = size.mock.calls.at(-1)[0];
+    apply({ availableWidth: 300, availableHeight: 200, elements: { floating: menu } });
+    expect(menu.style.maxWidth).toBe('296px');
+    expect(menu.style.maxHeight).toBe('196px');
+    // Less room than the 4px left to the edge is no room at all, never a
+    // negative size the browser would ignore.
+    apply({ availableWidth: 2, availableHeight: -8, elements: { floating: menu } });
+    expect(menu.style.maxWidth).toBe('0px');
+    expect(menu.style.maxHeight).toBe('0px');
   });
 
   it('throws without aria-label or aria-labelledby, like a context menu', () => {

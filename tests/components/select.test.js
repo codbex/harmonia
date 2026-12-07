@@ -13,6 +13,7 @@ vi.mock('../../src/common/input-size.js', () => ({
   sizeObserver: vi.fn().mockReturnValue({ disconnect: vi.fn() }),
 }));
 
+import { autoUpdate, size } from '@floating-ui/dom';
 import fieldsetPlugin from '../../src/components/fieldset.js';
 import labelPlugin from '../../src/components/label.js';
 import selectPlugin from '../../src/components/select.js';
@@ -943,6 +944,21 @@ describe('h-select-content', () => {
       expect(content.classList.contains('pointer-events-none')).toBe(false);
       content.dispatchEvent(new Event('transitionend'));
       expect(content.classList.contains('hidden')).toBe(false);
+    });
+
+    it('limits the popup to the room in view, 4px from the edge', () => {
+      const { selectEl, content } = mountReactiveContent();
+      selectEl._h_select.expanded = true;
+      autoUpdate.mock.calls.at(-1)[2]();
+      const { apply } = size.mock.calls.at(-1)[0];
+      apply({ availableWidth: 300, availableHeight: 200, elements: { floating: content } });
+      expect(content.style.maxWidth).toBe('296px');
+      expect(content.style.maxHeight).toBe('196px');
+      // Less room than the 4px left to the edge is no room at all, never a
+      // negative size the browser would ignore.
+      apply({ availableWidth: 2, availableHeight: -8, elements: { floating: content } });
+      expect(content.style.maxWidth).toBe('0px');
+      expect(content.style.maxHeight).toBe('0px');
     });
   });
 });

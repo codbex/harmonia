@@ -9,6 +9,7 @@ vi.mock('@floating-ui/dom', () => ({
   size: vi.fn(),
 }));
 
+import { autoUpdate, size } from '@floating-ui/dom';
 import popoverPlugin from '../../src/components/popover.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -278,5 +279,20 @@ describe('h-popover open and close', () => {
     expect(popoverEl.classList.contains('pointer-events-none')).toBe(false);
     popoverEl.dispatchEvent(new Event('transitionend'));
     expect(popoverEl.classList.contains('hidden')).toBe(false);
+  });
+
+  it('limits the popover to the room in view, 4px from the edge', () => {
+    const { trigger, popoverEl } = mountReactivePopover();
+    trigger._h_popover.expanded = true;
+    autoUpdate.mock.calls.at(-1)[2]();
+    const { apply } = size.mock.calls.at(-1)[0];
+    apply({ availableWidth: 300, availableHeight: 200, elements: { floating: popoverEl } });
+    expect(popoverEl.style.maxWidth).toBe('296px');
+    expect(popoverEl.style.maxHeight).toBe('196px');
+    // Less room than the 4px left to the edge is no room at all, never a
+    // negative size the browser would ignore.
+    apply({ availableWidth: 2, availableHeight: -8, elements: { floating: popoverEl } });
+    expect(popoverEl.style.maxWidth).toBe('0px');
+    expect(popoverEl.style.maxHeight).toBe('0px');
   });
 });

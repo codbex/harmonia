@@ -12,7 +12,7 @@
     </script>
   </head>
   <body x-data class="bg-background p-4 text-foreground">
-    <!-- A dropdown panel in a dialog's scrolling content, which must float over the footer. -->
+    <!-- A dropdown panel in a dialog's scrolling content, which must float over the footer. A pick hides it. -->
     <div id="dialog" x-data="{ open: false, query: '' }">
       <button id="dialog-open" x-h-button @click="open = true">Assign the order</button>
       <div x-h-dialog-overlay :data-open="open">
@@ -26,7 +26,7 @@
               <div id="dialog-panel" x-h-combobox="$refs.field" data-variant="dropdown" x-show="query">
                 <ul x-h-list>
                   <template x-for="name in contacts.filter((n) => n.toLowerCase().includes(query.toLowerCase()))" :key="name">
-                    <li x-h-list-item x-text="name"></li>
+                    <li x-h-list-item @click="query = ''" x-text="name"></li>
                   </template>
                 </ul>
               </div>

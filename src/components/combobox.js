@@ -71,8 +71,8 @@ export default function (Alpine) {
               // would size it against the dialog or the page instead.
               Object.assign(elements.floating.style, {
                 width: `${rects.reference.width}px`,
-                maxWidth: `${Math.max(0, availableWidth) - 4}px`,
-                maxHeight: `${Math.max(0, availableHeight) - 4}px`,
+                maxWidth: `${Math.max(0, availableWidth - 4)}px`,
+                maxHeight: `${Math.max(0, availableHeight - 4)}px`,
               });
             },
           }),
@@ -182,12 +182,21 @@ export default function (Alpine) {
     // same unmarked state a first visit gets, which keeps Enter answering to the
     // author's handler until the user has picked something out with the arrows.
     function onFocusOut(event) {
-      // Moving between the field and its own popup stays inside the widget.
-      // Clicking an option really does focus it, since options are focusable.
+      // Moving between the field and its own popup stays inside the widget, such as to a button the author placed in the popup.
       const next = event.relatedTarget;
       if (next === control || el.contains(next)) return;
       setActive(null);
     }
+
+    // Focus belongs to the text field for a pick with the mouse or by touch
+    // too, as it does for one with the keyboard. Options are focusable, so a
+    // click would otherwise move focus onto one, and an author's click handler
+    // that hides the popup would then drop focus to the page.
+    // Options only, so the popup's scrollbar and any other content keep their default.
+    function onMouseDown(event) {
+      if (event.target.closest('[role=option]')) event.preventDefault();
+    }
+    el.addEventListener('mousedown', onMouseDown);
 
     // Re-rendering the results drops the marked option. Leaving the mark behind
     // would point Enter and aria-activedescendant at a row that is gone. No new
@@ -225,6 +234,7 @@ export default function (Alpine) {
       stopPlacing?.();
       stopPlacing = null;
       el.removeEventListener('focusout', onFocusOut);
+      el.removeEventListener('mousedown', onMouseDown);
       control?.removeEventListener('keydown', onKeyDown, true);
       control?.removeEventListener('focusout', onFocusOut);
       // The field outlives this popup, so the one attribute written on it that

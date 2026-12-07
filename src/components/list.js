@@ -59,6 +59,8 @@ export default function (Alpine) {
       '[[data-slot=combobox]>*:last-of-type_&:last-of-type]:rounded-b-control',
       '[[data-slot=combobox][data-variant=popover]>*:first-of-type_&:first-of-type]:rounded-t-md',
       '[[data-slot=combobox][data-variant=popover]>*:last-of-type_&:last-of-type]:rounded-b-md',
+      '[[data-slot=combobox][data-variant=dropdown]>*:first-of-type_&:first-of-type]:rounded-t-md',
+      '[[data-slot=combobox][data-variant=dropdown]>*:last-of-type_&:last-of-type]:rounded-b-md',
       '[[data-slot=combobox][data-variant=inline]>*:first-of-type_&:first-of-type]:rounded-t-none',
       '[[data-slot=combobox][data-variant=inline]>*:last-of-type_&:last-of-type]:rounded-b-none'
     );
@@ -104,6 +106,8 @@ export default function (Alpine) {
         '[[data-slot=combobox]>*:last-of-type_&:last-of-type]:rounded-b-control',
         '[[data-slot=combobox][data-variant=popover]>*:first-of-type_&:first-of-type]:rounded-t-md',
         '[[data-slot=combobox][data-variant=popover]>*:last-of-type_&:last-of-type]:rounded-b-md',
+        '[[data-slot=combobox][data-variant=dropdown]>*:first-of-type_&:first-of-type]:rounded-t-md',
+        '[[data-slot=combobox][data-variant=dropdown]>*:last-of-type_&:last-of-type]:rounded-b-md',
         '[[data-slot=combobox][data-variant=inline]>*:first-of-type_&:first-of-type]:rounded-t-none',
         '[[data-slot=combobox][data-variant=inline]>*:last-of-type_&:last-of-type]:rounded-b-none',
         'aria-disabled:opacity-disabled',

@@ -44,6 +44,23 @@ test('a dropdown panel in a dialog floats over the footer instead of growing the
   expect(result.lastHit).toBe(true);
 });
 
+test('a pick with the mouse keeps focus in the field, so typing goes on there', async ({ page }) => {
+  // The option's click handler hides the panel. Had the click focused the
+  // option, focus would drop to the page with it.
+  await page.locator('#dialog-open').click();
+  await settle(page);
+  const field = page.locator('#dialog-field');
+  await field.fill('b');
+  await settle(page);
+  await page.locator('#dialog-panel [role=option]').first().click();
+  await settle(page);
+  await expect(page.locator('#dialog-panel')).toBeHidden();
+  await expect(field).toBeFocused();
+  await page.keyboard.type('d');
+  await expect(field).toHaveValue('d');
+  await expect(page.locator('#dialog [data-slot=dialog-overlay]')).toHaveAttribute('data-open', 'true');
+});
+
 test('a dropdown panel follows its field when the area around it scrolls', async ({ page }) => {
   const box = page.locator('#scroll-box');
   const before = await box.evaluate((el) => el.scrollHeight);

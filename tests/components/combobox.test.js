@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
   size: vi.fn(),
 }));
 
-import { autoUpdate } from '@floating-ui/dom';
+import { autoUpdate, size } from '@floating-ui/dom';
 import comboboxPlugin from '../../src/components/combobox.js';
 import listPlugin from '../../src/components/list.js';
 import { mountDirective } from '../test-utils.js';
@@ -216,6 +216,22 @@ describe('h-combobox', () => {
       expect(combobox.style.top).toBe('20px');
     });
 
+    it('sizes the panel to its field and to the room in view, 4px from the edge', async () => {
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      autoUpdate.mock.calls[0][2]();
+      const { apply } = size.mock.calls.at(-1)[0];
+      const rects = { reference: { width: 120 } };
+      apply({ availableWidth: 300, availableHeight: 200, rects, elements: { floating: combobox } });
+      expect(combobox.style.width).toBe('120px');
+      expect(combobox.style.maxWidth).toBe('296px');
+      expect(combobox.style.maxHeight).toBe('196px');
+      // Less room than the 4px left to the edge is no room at all, never a
+      // negative size the browser would ignore.
+      apply({ availableWidth: 2, availableHeight: -8, rects, elements: { floating: combobox } });
+      expect(combobox.style.maxWidth).toBe('0px');
+      expect(combobox.style.maxHeight).toBe('0px');
+    });
+
     it('places the panel against the input group that frames its field', async () => {
       const group = document.createElement('div');
       group.setAttribute('data-slot', 'input-group');
@@ -388,8 +404,8 @@ describe('h-combobox', () => {
     });
 
     it('keeps the mark when focus moves into the popup', async () => {
-      // Options are focusable, so clicking one really does take focus off the
-      // field. That is a move within the widget, not a departure.
+      // Focus can still reach the popup, such as a button the author placed
+      // there. That is a move within the widget, not a departure.
       const { control, options, press } = await createCombobox();
       press('ArrowDown');
       leave(control, options[1]);
@@ -424,6 +440,37 @@ describe('h-combobox', () => {
       options[0].setAttribute('data-active', 'true');
       leave(control);
       expect(activeOf(options)).toBe(0);
+    });
+
+    // Pressing the mouse button or a finger on an element moves focus to it,
+    // unless the mousedown is prevented.
+    const mouseDown = (target) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it('keeps focus off an option that is clicked or tapped', async () => {
+      // The author's click handler may hide the popup, which would drop focus
+      // from the option to the page.
+      const { options } = await createCombobox();
+      const label = document.createElement('span');
+      options[1].appendChild(label);
+      expect(mouseDown(options[0]).defaultPrevented).toBe(true);
+      expect(mouseDown(label).defaultPrevented).toBe(true);
+    });
+
+    it('leaves a press on the rest of the popup alone', async () => {
+      // The popup's own box holds its scrollbar.
+      const { combobox, list } = await createCombobox({ hint: true });
+      expect(mouseDown(combobox).defaultPrevented).toBe(false);
+      expect(mouseDown(list.firstElementChild).defaultPrevented).toBe(false);
+    });
+
+    it('stops keeping focus off the options on cleanup', async () => {
+      const { options, ctx } = await createCombobox();
+      ctx.cleanup.mock.calls.at(-1)[0]();
+      expect(mouseDown(options[0]).defaultPrevented).toBe(false);
     });
   });
 
