@@ -8,18 +8,18 @@ Use a carousel to present a small, ordered set of equally important items in a l
 
 ## Keyboard Handling
 
-When the carousel region is focused, it behaves like a set of slides:
+In the carousel, a control or a dot has focus:
 
 - `Left` - Go to the previous slide.
 - `Right` - Go to the next slide.
 - `Home` - Go to the first slide.
 - `End` - Go to the last slide.
 
-The previous/next controls and indicator dots are ordinary buttons and are reachable with `Tab`.
+The previous/next controls and indicator dots are ordinary buttons and are reachable with `Tab`. `Tab` skips the slides that are off screen, and keys pressed inside a slide, such as in a text field, stay with the slide's content. When a slide leaves the screen while it holds focus, focus moves to the carousel.
 
 ## Accessibility
 
-The carousel exposes `role="region"` with a default `aria-roledescription` of "carousel" and a default accessible name of "Carousel", which you can override with your own `aria-roledescription`, `aria-label` or `aria-labelledby`. Each slide is a `role="group"` with a default `aria-roledescription` of "slide", which an `aria-roledescription` on the slide replaces, and a default "N of M" label, and is marked `aria-hidden` while off screen. The controls get default names ("Previous slide" / "Next slide") and the generated indicator dots ("Slide N", localizable with `data-slide-label`). The indicator group is named "Choose slide" by default, which you can override the same way. The active dot carries `aria-current`. Autoplay pauses while the carousel is hovered or focused so users are not rushed. The slide animation is disabled when the user prefers reduced motion.
+The carousel is a `role="region"` named "Carousel" with the role description "carousel". Each slide is a `role="group"` named "N of M" with the role description "slide", and is hidden from assistive technology while off screen. An `aria-label` or `aria-labelledby` written on any part replaces its default name, and an `aria-roledescription` on the carousel or a slide replaces its role description. The controls are named "Previous slide" and "Next slide", the dot group "Choose slide" and each dot "Slide N". The active dot carries `aria-current`. Autoplay pauses while the carousel is hovered or focused, so users are not rushed, and the slide animation is off when the user prefers reduced motion.
 
 ## API Reference
 
@@ -64,13 +64,13 @@ The `x-h-carousel-control` buttons take a default `aria-label` per direction. Ov
 
 ### Model
 
-Bind a number with `x-model` to the zero-based index of the shown slide. The model follows every move, including a slide added or removed before the shown one. Writing to it shows that slide straight away, without the slide animation, so a carousel can open at the photo a user picked. It takes precedence over `data-start`. A value past the last slide shows the last slide and is written back, and a value that is not a whole number is ignored. `x-model`'s event modifiers (`.lazy`, `.change`, `.blur`, `.enter`) are not supported and log an error, the model always updates immediately.
+Bind a number with `x-model` to the zero-based index of the shown slide. The model follows every move, including when a slide before the shown one is added or removed. Writing to it shows that slide straight away, without the slide animation, and takes precedence over `data-start`. A value outside the slides shows the first or last slide and is written back, and a value that is not a whole number is ignored. `x-model`'s event modifiers (`.lazy`, `.change`, `.blur`, `.enter`) are not supported and log an error, the model always updates immediately.
 
 ### Events
 
-| Event  | Description                                                                                                                                                                                                       |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| change | Fired when the index of the active slide changes, by navigation or because slides were added, removed or moved. Not fired when `x-model` moves the carousel. The new zero-based index is in `event.detail.value`. |
+| Event  | Description                                                                                                                                                                                                           |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| change | Fired when the index of the shown slide changes, through navigation or because slides were added, removed or moved. Not fired when the page writes to `x-model`. The new zero-based index is in `event.detail.value`. |
 
 ### Data Slots
 
@@ -197,7 +197,7 @@ The slides can hold any content, not just images.
 
 ### Changing slides
 
-Slides can come from a list that changes, such as an `x-for` over a gallery. The count, the dots and each slide's "N of M" name follow the slides as they are added, removed or moved, and the carousel stays on the slide it shows. Remove the photo on screen and the carousel shows the one that took its place, or the new last one when it was the last.
+Slides can come from an `x-for` over a list that changes. The dots and each slide's "N of M" name follow the slides as they are added, removed or moved, and the carousel stays on the slide it shows. When the shown slide is removed, the one after it takes its place, or the new last one when it was the last.
 
 <LiveExample>
 
@@ -241,7 +241,7 @@ Slides can come from a list that changes, such as an `x-for` over a gallery. The
 
 ### Bound slide
 
-With `x-model`, the page picks the slide and follows the user's moves. The buttons jump to a photo, and the controls move the pressed button.
+With `x-model`, the page can show any slide and always knows which one is shown. The buttons jump to a photo, and the pressed button follows the carousel.
 
 <LiveExample>
 

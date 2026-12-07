@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { activeElement } from '../common/focus-trap';
 import { rejectModelEventModifiers } from '../common/model';
 import { disabledControlClasses } from '../common/shared-classes';
 import { ChevronLeft, ChevronRight, createSvg } from './../common/icons';
@@ -162,16 +163,21 @@ export default function (Alpine) {
       const n = state.count;
       if (n === 0) return;
       const target = loop ? ((i % n) + n) % n : Math.max(0, Math.min(i, n - 1));
-      state.instant = false;
-      state.active = target;
       current = published[target];
-      announce(target);
+      if (target !== state.active) {
+        state.instant = false;
+        state.active = target;
+        announce(target);
+      }
       restartAutoplay();
     };
     state.next = () => state.goTo(state.active + 1);
     state.prev = () => state.goTo(state.active - 1);
 
     const onKeydown = (event) => {
+      // Keys pressed inside a slide belong to its content, such as a text field.
+      const slide = event.target.closest('[data-slot=carousel-item]');
+      if (slide && el.contains(slide)) return;
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
@@ -289,6 +295,10 @@ export default function (Alpine) {
       const index = slides.indexOf(el);
       const isActive = active === index;
       el.setAttribute('aria-hidden', String(!isActive));
+      // Focus left in a slide that goes inert would drop to the page, so it moves to the carousel.
+      if (!isActive && el.contains(activeElement())) root.focus({ preventScroll: true });
+      // Keeps Tab out of a slide that is off screen, which would scroll the carousel to it.
+      el.toggleAttribute('inert', !isActive);
       el.setAttribute('data-active', String(isActive));
       // The count and the order change as slides come, go and move, so the
       // label is rebuilt on every run rather than substituted once.

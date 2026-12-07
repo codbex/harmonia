@@ -144,6 +144,39 @@ describe('h-carousel', () => {
     expect(root._h_carousel.active).toBe(2); // wraps
   });
 
+  it('leaves keys pressed inside a slide to its content', () => {
+    const { root } = makeRoot();
+    const first = addItem(root);
+    addItem(root);
+    const field = document.createElement('input');
+    first.appendChild(field);
+    const control = document.createElement('button');
+    root.appendChild(control);
+
+    const inField = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    field.dispatchEvent(inField);
+    expect(root._h_carousel.active).toBe(0);
+    expect(inField.defaultPrevented).toBe(false);
+
+    control.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(root._h_carousel.active).toBe(1);
+  });
+
+  it('moves a carousel inside a slide of another carousel, not the outer one', () => {
+    const { root: outer } = makeRoot();
+    const slide = addItem(outer);
+    addItem(outer);
+    const inner = document.createElement('div');
+    slide.appendChild(inner);
+    mountDirective(carouselPlugin, 'h-carousel', inner);
+    addItem(inner);
+    addItem(inner);
+
+    inner.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(inner._h_carousel.active).toBe(1);
+    expect(outer._h_carousel.active).toBe(0);
+  });
+
   it('auto-advances when data-autoplay is set and cleans up the timer', () => {
     vi.useFakeTimers();
     const { root, ctx } = makeRoot({ 'data-autoplay': '', 'data-interval': '1000' });
@@ -240,10 +273,39 @@ describe('h-carousel-item', () => {
     const { root } = makeRoot();
     const first = addItem(root);
     const second = addItem(root);
+    expect(first.hasAttribute('inert')).toBe(false);
+    expect(second.hasAttribute('inert')).toBe(true);
     root._h_carousel.active = 1;
     expect(first.getAttribute('aria-hidden')).toBe('true');
     expect(second.getAttribute('aria-hidden')).toBe('false');
     expect(second.getAttribute('data-active')).toBe('true');
+    expect(first.hasAttribute('inert')).toBe(true);
+    expect(second.hasAttribute('inert')).toBe(false);
+  });
+
+  it('moves focus from a slide that leaves the screen to the carousel', () => {
+    const { root } = makeRoot();
+    const first = addItem(root);
+    addItem(root);
+    const step = document.createElement('button');
+    first.appendChild(step);
+    step.focus();
+
+    root._h_carousel.active = 1;
+    expect(document.activeElement).toBe(root);
+    expect(first.hasAttribute('inert')).toBe(true);
+  });
+
+  it('leaves focus outside the carousel where it is', () => {
+    const { root } = makeRoot();
+    addItem(root);
+    addItem(root);
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+
+    root._h_carousel.active = 1;
+    expect(document.activeElement).toBe(outside);
   });
 
   it('throws without a carousel ancestor', () => {
@@ -529,6 +591,26 @@ describe('h-carousel with x-model', () => {
     root._h_carousel.goTo(0);
     expect(model.value).toBe(0);
     expect(seen).toEqual([1, 2, 0]);
+  });
+
+  it('fires no change and leaves the model alone when a move keeps the shown slide', async () => {
+    const { root, set } = makeModelRoot(0, { 'data-loop': 'false' });
+    addItem(root);
+    addItem(root);
+    await settled();
+    const onChange = vi.fn();
+    root.addEventListener('change', onChange);
+
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    root._h_carousel.goTo(0);
+    root._h_carousel.prev();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(set).not.toHaveBeenCalled();
+
+    root._h_carousel.next();
+    root._h_carousel.next(); // already on the last slide
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(set).toHaveBeenCalledTimes(1);
   });
 
   it('jumps to the slide the model names, without a change event', async () => {

@@ -8,7 +8,7 @@ Use Input Groups when you want to attach supplementary actions or indicators to 
 
 ## Behavior
 
-Add and remove an optional addon with `x-if`. An addon hidden with `x-show` or the `hidden` attribute still shapes the group as if it were shown.
+Add and remove an optional addon with `x-if`. An addon that is only hidden, such as with `x-show`, still changes the layout of the group as if it were shown.
 
 ## API Reference
 

@@ -82,6 +82,20 @@ x-h-date-picker-popup
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
 
+### Model
+
+The date picker reads and writes dates as `YYYY-MM-DD` strings (e.g. `"2025-06-09"`), matching the value format of a native `<input type="date">`. The display format shown in the text input is separate and can be customised via the `options` key in the calendar config.
+
+To clear the value, delete the text in the input, click the already selected day in the calendar (single date mode), or set the bound model to an empty string. In range mode a cleared model has both `start` and `end` unset, and clicking a day of an existing range starts a new range instead of deselecting.
+
+### Events
+
+| Event  | Description                                                                                                                                                                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| change | Fired on the inner input when the user picks a date from the calendar or types a valid date. The event bubbles, so a listener can be placed on the `x-h-date-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
+
+There is no need to use `$watch` to react to user selection - listen for `change` instead. See [Listening for changes](#listening-for-changes).
+
 ### Configuration
 
 You can pass a configuration object to the popup as an expression or as a value.
@@ -98,20 +112,6 @@ You can pass a configuration object to the popup as an expression or as a value.
 | range          | When `true`, the picker selects a start-and-end date range instead of a single date. See [Range selection](#range-selection).                                                                                                                                                                                      |
 | rangeSeparator | Text placed between the two dates in the display input when `range` is enabled. Defaults to `" - "`.                                                                                                                                                                                                               |
 | placeholder    | When `true`, shows the display format as the input's placeholder, in the locale's own letters (for example `mm/dd/yyyy`, `TT.MM.JJJJ` or `年/月/日`). In range mode the format shows twice, joined by `rangeSeparator`. A format with a month name has no pattern to show, so the input keeps its own placeholder. |
-
-### Model
-
-The date picker reads and writes dates as `YYYY-MM-DD` strings (e.g. `"2025-06-09"`), matching the value format of a native `<input type="date">`. The display format shown in the text input is separate and can be customised via the `options` key in the calendar config.
-
-To clear the value, delete the text in the input, click the already selected day in the calendar (single date mode), or set the bound model to an empty string. In range mode a cleared model has both `start` and `end` unset, and clicking a day of an existing range starts a new range instead of deselecting.
-
-### Events
-
-| Event  | Description                                                                                                                                                                                                                                                                               |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| change | Fired on the inner input when the user picks a date from the calendar or types a valid date. The event bubbles, so a listener can be placed on the `x-h-date-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
-
-There is no need to use `$watch` to react to user selection - listen for `change` instead. See [Listening for changes](#listening-for-changes).
 
 ### Display format
 

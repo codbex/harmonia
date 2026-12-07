@@ -95,15 +95,22 @@
     </div>
 
     <div x-data="{ step: 1 }" class="flex flex-col gap-2" style="width: 24rem">
-      <output id="form-step" x-text="JSON.stringify(step)"></output>
+      <div class="flex gap-2">
+        <button id="form-start" type="button" @click="step = 0">Start</button>
+        <output id="form-step" x-text="JSON.stringify(step)"></output>
+      </div>
       <div id="form" x-h-carousel x-model="step" class="rounded-lg border">
         <div x-h-carousel-content>
-          <div x-h-carousel-item class="flex items-center justify-center" style="height: 8rem">Start</div>
+          <div x-h-carousel-item class="flex items-center justify-center gap-2" style="height: 8rem">
+            Start
+            <button id="form-next" type="button" @click="step = 1">Next</button>
+          </div>
           <div x-h-carousel-item class="flex items-center justify-center" style="height: 8rem">
             <input id="form-name" x-h-input aria-label="Name" />
           </div>
         </div>
       </div>
+      <button id="form-after" type="button">After</button>
     </div>
   </body>
 </html>

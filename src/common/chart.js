@@ -263,12 +263,12 @@ export function noData(cfg) {
 
 /**
  * A visually-hidden data table that conveys the chart's data to assistive tech.
- * `headers` is the column labels; `rows` is an array of string cell arrays whose
- * first cell is the row header.
+ * `caption` is left out when empty, `headers` is the column labels and `rows` is
+ * an array of string cell arrays whose first cell is the row header.
  */
 export function buildDataTable(caption, headers, rows) {
   const table = make('table', ['sr-only', 'inline-block'], { slot: 'chart-table' });
-  table.appendChild(make('caption', [], { text: caption }));
+  if (caption) table.appendChild(make('caption', [], { text: caption }));
 
   const thead = make('thead');
   const headRow = make('tr');

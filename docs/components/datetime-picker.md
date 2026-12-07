@@ -62,12 +62,6 @@ x-h-datetime-picker-popup
 | --------- | ------------------ | -------- | ----------------------------------------- |
 | data-size | `sm`<br/>`default` | false    | Changes the size of the date time picker. |
 
-#### Modifiers
-
-| Modifier | Description                                                                                         |
-| -------- | --------------------------------------------------------------------------------------------------- |
-| table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
-
 #### x-h-datetime-picker-popup
 
 | Attribute              | Values | Required | Description                                                                                        |
@@ -86,6 +80,12 @@ x-h-datetime-picker-popup
 | data-label-meridiem    | string | false    | `aria-label` for the AM/PM segment (default `"AM/PM"`).                                            |
 | data-label-now         | string | false    | Text label for the Now button (default `"Now"`).                                                   |
 | data-label-empty       | string | false    | `aria-valuetext` of a time segment that holds no value (default `"empty"`).                        |
+
+### Modifiers
+
+| Modifier | Description                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
 
 ### Model
 

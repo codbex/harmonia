@@ -41,16 +41,6 @@ These directives make up one component. Arrange them as the Examples show:
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See Table. |
 
-### Configuration
-
-You can pass a configuration object to the popup as an expression or as a value.
-
-| Key    | Description                                                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| locale | The locale of the month names as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
-
-Some locales, such as `bg-BG`, conventionally abbreviate months numerically, so the popup grid shows numbers there. The text input is unaffected because it uses the full month name.
-
 ### Model
 
 The month picker reads and writes months as `YYYY-MM` strings (e.g. `"2025-06"`). The text input displays the month using the user's locale (e.g. "June 2025"). The model value is unaffected by the display format.
@@ -64,6 +54,16 @@ To clear the value, delete the text in the input, click the already selected mon
 | change | Fired on the inner input when the user picks a month from the popup or types a valid month. The event bubbles, so a listener can be placed on the `x-h-month-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
 
 There is no need to use `$watch` to react to user selection - listen for `change` instead. See Listening for changes.
+
+### Configuration
+
+You can pass a configuration object to the popup as an expression or as a value.
+
+| Key    | Description                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| locale | The locale of the month names as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
+
+Some locales, such as `bg-BG`, conventionally abbreviate months numerically, so the popup grid shows numbers there. The text input is unaffected because it uses the full month name.
 
 ### Validation timing
 

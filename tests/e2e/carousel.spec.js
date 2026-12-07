@@ -145,3 +145,36 @@ test('typing in a field inside a slide keeps the bound index', async ({ page }) 
   await expect(page.locator('#form-step')).toHaveText('1');
   await expect(page.locator('#form [data-slot=carousel-item]').nth(1)).toHaveAttribute('data-active', 'true');
 });
+
+// Focus on a slide that is off screen would scroll the carousel to it, away
+// from the slide it reports as shown.
+test('Tab skips a field on a slide that is off screen', async ({ page }) => {
+  await gotoFixture(page, 'carousel');
+  await page.locator('#form-start').click();
+  await expect(page.locator('#form [data-slot=carousel-item]').nth(0)).toHaveAttribute('data-active', 'true');
+  await settle(page, 600);
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#form')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#form-next')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#form-after')).toBeFocused();
+  expect(await page.locator('#form').evaluate((el) => el.scrollLeft)).toBe(0);
+});
+
+// The slide that held focus turns inert, which would drop focus to the page.
+test('a step button inside the shown slide hands focus to the carousel', async ({ page }) => {
+  await gotoFixture(page, 'carousel');
+  await page.locator('#form-start').click();
+  await expect(page.locator('#form [data-slot=carousel-item]').nth(0)).toHaveAttribute('data-active', 'true');
+  await settle(page, 600);
+
+  await page.locator('#form-next').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#form-step')).toHaveText('1');
+  await expect(page.locator('#form')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#form-name')).toBeFocused();
+  expect(await page.locator('#form').evaluate((el) => el.scrollLeft)).toBe(0);
+});

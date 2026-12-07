@@ -10,6 +10,10 @@ A doughnut reads the same as a [Pie Chart](/charts/pie). Use it when you prefer 
 
 The chart fills its parent, so give the container an explicit height.
 
+## Accessibility
+
+The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its segments and values, so screen-reader users get the underlying numbers (the visual ring and legend are marked decorative). It defaults to the accessible name "Doughnut chart". Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -24,12 +28,16 @@ x-h-chart-doughnut
 | -------------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------- |
 | data-font-size | `xs`<br />`sm`<br />`base`<br />`lg` | false    | Changes the size of all chart text, such as labels, axis ticks, and the legend. Defaults to `xs`. |
 
+### Events
+
+When `tooltip` is enabled, hovering and clicking slices emit bubbling `CustomEvent`s on the chart element. See [the events reference](/charts/pie#events) for the shared `detail` shape.
+
 ### Configuration
 
 | Key             | Type                              | Default                | Description                                                                                             |
 | --------------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
 | `slices`        | `{ label, value, color? }[]`      | required               | The slices to draw. Only positive values are shown. For `color` values, see [Colors](#colors).          |
-| `series`        | `{ data: number[] }[]` + `labels` | required               | Alternative to `slices`. Тhe first series' values become slices, named by `labels`.                     |
+| `series`        | `{ data: number[] }[]` + `labels` | required               | Alternative to `slices`. The first series' values become slices, named by `labels`.                     |
 | `cutout`        | number                            | `0.6`                  | Hole size as a fraction of the radius (clamped to `0.2`-`0.9`).                                         |
 | `legend`        | boolean                           | `true`                 | Show the color/label key.                                                                               |
 | `tooltip`       | boolean                           | `true`                 | Show a tooltip on hover and emit interaction events.                                                    |
@@ -37,20 +45,12 @@ x-h-chart-doughnut
 | `labelPosition` | `'inside'` \| `'outside'`         | `'inside'`             | Place the percentage labels on the ring or just outside the edge.                                       |
 | `valueFormat`   | `(value) => string`               | locale number          | Formats values in tooltips.                                                                             |
 | `palette`       | string[]                          | `color-1` to `color-9` | Chart colors cycled for slices without an explicit `color`. See [Colors](#colors) for more information. |
-| `tableLabels`   | `{ segment?, value? }`            | English defaults       | Column headers of the hidden data table read by screen readers.                                         |
+| `tableLabels`   | `{ segment?, value? }`            | `Segment`, `Value`     | Column headers of the hidden data table read by screen readers.                                         |
 | `emptyLabel`    | string                            | `No data`              | Text shown when there is nothing to draw.                                                               |
 
 #### Colors
 
 A slice `color` (and the `palette` entries) is one of the chart colors `color-1` to `color-12`. They paint with the theme's `--chart-color-1` to `--chart-color-12` variables (see [Theme Customization](/custom-themes#colors)). By default, they map to blue, red, green, orange, purple, teal, pink, indigo, yellow, gray, white and black. The standard color names (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`, `gray`, `white` and `black`) are deprecated. They still work but they will be removed in the next major version.
-
-### Accessibility
-
-The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its segments and values, so screen-reader users get the underlying numbers (the visual ring and legend are marked decorative). It defaults to the accessible name "Doughnut chart". Set an `aria-label` attribute on the element to give it a more meaningful name.
-
-### Events
-
-When `tooltip` is enabled, hovering and clicking slices emit bubbling `CustomEvent`s on the chart element. See [the events reference](/charts/pie#events) for the shared `detail` shape.
 
 ### Data Slots
 

@@ -59,12 +59,20 @@ const NO_DATA_SLOT = new Set([
   'x-h-translate',
 ]);
 
-// The H3 headings inside "## API Reference", in order.
-function apiSubsections(headings) {
+// The fixed sections of "## API Reference", in the order they must appear.
+const API_SECTIONS = ['Component attribute(s)', 'Attributes', 'Modifiers', 'Model', 'Events', 'Configuration', 'CSS Variables', 'Data Slots'];
+
+// Every heading inside "## API Reference", in order.
+function apiHeadings(headings) {
   const start = headings.findIndex((h) => h.level === 2 && h.text === 'API Reference');
   if (start === -1) return [];
   const end = headings.findIndex((h, i) => i > start && h.level <= 2);
-  return headings.slice(start + 1, end === -1 ? undefined : end).filter((h) => h.level === 3);
+  return headings.slice(start + 1, end === -1 ? undefined : end);
+}
+
+// The H3 headings inside "## API Reference", in order.
+function apiSubsections(headings) {
+  return apiHeadings(headings).filter((h) => h.level === 3);
 }
 
 describe('documentation page structure', () => {
@@ -123,6 +131,13 @@ describe('documentation page structure', () => {
       }
     });
 
+    it('keeps Installation, Behavior, Keyboard Handling and Accessibility out of API Reference', () => {
+      const subsections = apiSubsections(headings).map((h) => h.text);
+      for (const section of ['Installation', 'Behavior', 'Keyboard Handling', 'Accessibility']) {
+        expect(subsections, `make "${section}" an H2 section before "## API Reference"`).not.toContain(section);
+      }
+    });
+
     it('uses canonical section names (no "Config", "Component attribute", or "Exampes")', () => {
       const texts = headings.map((h) => h.text);
       expect(texts, 'use "Configuration", not "Config"').not.toContain('Config');
@@ -136,6 +151,18 @@ describe('documentation page structure', () => {
       if (attributes !== -1 && modifiers !== -1) {
         expect(attributes, 'Attributes must come before Modifiers').toBeLessThan(modifiers);
       }
+    });
+
+    it('keeps the API Reference sections at H3, in their fixed order', () => {
+      const order = apiSubsections(headings)
+        .map((h) => API_SECTIONS.indexOf(h.text))
+        .filter((i) => i !== -1);
+      expect(order, `order the API Reference sections as ${API_SECTIONS.join(', ')}`).toEqual([...order].sort((a, b) => a - b));
+      const nested = apiHeadings(headings).filter((h) => h.level > 3 && API_SECTIONS.includes(h.text));
+      expect(
+        nested.map((h) => h.text),
+        'make these API Reference sections H3 headings'
+      ).toEqual([]);
     });
 
     if (doc.requireDirectives) {

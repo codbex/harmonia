@@ -43,14 +43,6 @@ These directives make up one component. Arrange them as the Examples show:
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See Table. |
 
-### Configuration
-
-You can pass a configuration object to the popup as an expression or as a value.
-
-| Key    | Description                                                                                                                                         |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale | The locale of the calendar as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
-
 ### Model
 
 The week picker reads and writes weeks as ISO 8601 `YYYY-Www` strings (e.g. `"2025-W23"`). The week-numbering year follows ISO 8601 (the week containing the year's first Thursday is week 1), so early-January and late-December weeks may carry the neighbouring year. The text input displays the selection as `Week <n>, <year>` by default. The `Week` text can be customised via `data-week-label` on the popup.
@@ -64,6 +56,14 @@ To clear the value, delete the text in the input, click the already selected wee
 | change | Fired on the inner input when the user picks a week from the popup or types a valid week. The event bubbles, so a listener can be placed on the `x-h-week-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
 
 There is no need to use `$watch` to react to user selection - listen for `change` instead. See Listening for changes.
+
+### Configuration
+
+You can pass a configuration object to the popup as an expression or as a value.
+
+| Key    | Description                                                                                                                                         |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale | The locale of the calendar as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
 
 ### Validation timing
 

@@ -20,11 +20,12 @@ import {
 
 // Mark the chart root as a labeled figure for assistive tech. The visual layer
 // (the SVG) is decorative (`aria-hidden`); the real data is exposed via a
-// hidden table. Respect an author-provided `aria-label`, only falling back to
-// the default. Returns the effective label (used as the data table caption).
+// hidden table. Respect an author-provided `aria-label` or `aria-labelledby`,
+// only falling back to the default. Returns the `aria-label` (used as the data
+// table caption), or null when `aria-labelledby` names the chart.
 function labelChart(root, defaultLabel) {
   root.setAttribute('role', 'figure');
-  if (!root.hasAttribute('aria-label')) root.setAttribute('aria-label', defaultLabel);
+  if (!root.hasAttribute('aria-label') && !root.hasAttribute('aria-labelledby')) root.setAttribute('aria-label', defaultLabel);
   return root.getAttribute('aria-label');
 }
 

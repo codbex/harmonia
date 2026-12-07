@@ -12,9 +12,9 @@ Use cards to group related information or actions in a visually distinct contain
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
 
-Add and remove an optional part with `x-if`. A part hidden with `x-show` or the `hidden` attribute can still affect the spacing of the parts around it.
+Add and remove an optional part with `x-if`. A part that is only hidden, such as with `x-show`, can still affect the spacing of the parts around it.
 
-`x-h-card-action` holds a single item, which is one icon button or link, one button or link with a short text, or one small indicator such as a badge, a tag or a short value. The action always sits beside the title and the description and never moves under them, so keep it short, and put two or more actions either in a menu opened from an icon button or in the footer.
+The card action holds one short item, such as an icon button, a button with a short label, a badge or a short value. It always stays beside the title and the description, so a wide action leaves them less room.
 
 ## Directives
 
@@ -126,6 +126,8 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Action Menu
 
+Put two or more actions in a menu opened from an icon button, or in the footer.
+
 ```html
 <div x-h-card class="w-full max-w-sm">
   <div x-h-card-header>
@@ -135,7 +137,7 @@ These directives make up one component. Arrange them as the Examples show:
       <button x-h-button x-h-menu-trigger.dropdown data-variant="transparent" data-size="icon" aria-label="Report actions">
         <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
       </button>
-      <ul x-h-menu>
+      <ul x-h-menu data-align="bottom-end">
         <li x-h-menu-item>Rename</li>
         <li x-h-menu-item>Duplicate</li>
         <div x-h-menu-separator></div>
@@ -144,7 +146,7 @@ These directives make up one component. Arrange them as the Examples show:
     </div>
   </div>
   <div x-h-card-content>
-    <p x-h-text.sm>Revenue grew 12% over the previous quarter, led by the new subscription plans.</p>
+    <p class="text-sm">Revenue grew 12% over the previous quarter, led by the new subscription plans.</p>
   </div>
 </div>
 ```

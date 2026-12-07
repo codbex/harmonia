@@ -10,6 +10,10 @@ Use an area chart to show a trend across an ordered sequence while emphasizing t
 
 The chart fills its parent, so give the container an explicit height. The value axis always includes zero, so the filled region reads as the area under the curve.
 
+## Accessibility
+
+The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its values, so screen-reader users get the underlying numbers (the visual areas, axes, and legend are marked decorative). It defaults to the accessible name "Area chart". Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -23,6 +27,10 @@ x-h-chart-area
 | Attribute      | Type                                 | Required | Description                                                                                       |
 | -------------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------- |
 | data-font-size | `xs`<br />`sm`<br />`base`<br />`lg` | false    | Changes the size of all chart text, such as labels, axis ticks, and the legend. Defaults to `xs`. |
+
+### Events
+
+When `tooltip` is enabled, hovering and clicking points emit bubbling `CustomEvent`s on the chart element - `chart-hover`, `chart-leave`, and `chart-click`. See [the events reference](/charts/pie#events) for the shared `detail` shape.
 
 ### Configuration
 
@@ -39,20 +47,12 @@ x-h-chart-area
 | `valueFormat` | `(value) => string`                   | locale number          | Formats values in tooltips and numeric axis ticks.                                                      |
 | `palette`     | string[]                              | `color-1` to `color-9` | Chart colors cycled for series without an explicit `color`. See [Colors](#colors) for more information. |
 | `seriesLabel` | string                                | `Series {index}`       | Template naming a series that has no `name`. `{index}` is substituted.                                  |
-| `tableLabels` | `{ category? }`                       | English defaults       | Column headers of the hidden data table read by screen readers.                                         |
+| `tableLabels` | `{ category? }`                       | `Category`             | Column headers of the hidden data table read by screen readers.                                         |
 | `emptyLabel`  | string                                | `No data`              | Text shown when there is nothing to draw.                                                               |
 
 #### Colors
 
 A series `color` (and the `palette` entries) is one of the chart colors `color-1` to `color-12`. They paint with the theme's `--chart-color-1` to `--chart-color-12` variables (see [Theme Customization](/custom-themes#colors)). By default, they map to blue, red, green, orange, purple, teal, pink, indigo, yellow, gray, white and black. The standard color names (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`, `gray`, `white` and `black`) are deprecated. They still work but they will be removed in the next major version.
-
-### Accessibility
-
-The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its values, so screen-reader users get the underlying numbers (the visual areas, axes, and legend are marked decorative). It defaults to the accessible name "Area chart". Set an `aria-label` attribute on the element to give it a more meaningful name.
-
-### Events
-
-When `tooltip` is enabled, hovering and clicking points emit bubbling `CustomEvent`s on the chart element - `chart-hover`, `chart-leave`, and `chart-click`. See [the events reference](/charts/pie#events) for the shared `detail` shape.
 
 ### Data Slots
 
