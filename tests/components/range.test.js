@@ -660,6 +660,90 @@ describe('h-range', () => {
     });
   });
 
+  // No label can point at a handle through the id of the input, so the slider passes it on.
+  describe('a label whose for points at the input, with no field', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+    function pointed(attrs = {}, modifiers = []) {
+      const label = document.createElement('label');
+      label.setAttribute('for', 'volume');
+      document.body.appendChild(label);
+      const mounted = createRange(attrs, modifiers, (el) => {
+        withInput({ id: 'volume' })(el);
+        document.body.appendChild(el);
+      });
+      return { label, ...mounted };
+    }
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('names the handle in place of the default', () => {
+      const { handles, label } = pointed();
+      expect(label.id).toMatch(/^hfl/);
+      expect(handles[0].getAttribute('aria-labelledby')).toBe(label.id);
+      expect(handles[0].hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('names the group of a dual slider and leaves the handles their own names', () => {
+      const { el, handles, label } = pointed({}, ['dual']);
+      expect(el.getAttribute('aria-labelledby')).toBe(label.id);
+      expect(el.hasAttribute('aria-label')).toBe(false);
+      expect(handles.map((handle) => handle.getAttribute('aria-label'))).toEqual(['Minimum', 'Maximum']);
+    });
+
+    it('gives way to data-label, and to a name set on a dual slider', () => {
+      const single = pointed({ 'data-label': 'Loudness' });
+      expect(single.handles[0].getAttribute('aria-label')).toBe('Loudness');
+      expect(single.handles[0].hasAttribute('aria-labelledby')).toBe(false);
+      document.body.innerHTML = '';
+
+      const dual = pointed({ 'aria-label': 'Price range' }, ['dual']);
+      expect(dual.el.getAttribute('aria-label')).toBe('Price range');
+      expect(dual.el.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('is not taken from a label around the slider', () => {
+      const around = document.createElement('label');
+      document.body.appendChild(around);
+      const { handles, input } = createRange({}, [], (el) => around.appendChild(el));
+      expect(input.labels.length).toBe(1);
+      expect(handles[0].getAttribute('aria-label')).toBe('Value');
+      expect(handles[0].hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('wins over the label of a field around the slider', () => {
+      const parent = document.createElement('div');
+      document.body.appendChild(parent);
+      mountDirective(fieldsetPlugin, 'h-field', parent);
+      const fieldLabel = document.createElement('label');
+      parent.appendChild(fieldLabel);
+      mountDirective(labelPlugin, 'h-label', fieldLabel);
+      const pointing = document.createElement('label');
+      pointing.setAttribute('for', 'volume');
+      document.body.appendChild(pointing);
+      const { handles } = createRange({}, [], (el) => {
+        withInput({ id: 'volume' })(el);
+        parent.appendChild(el);
+      });
+      expect(handles[0].getAttribute('aria-labelledby')).toBe(pointing.id);
+    });
+
+    it('goes back to the default when the label is removed, and is no longer followed after cleanup', async () => {
+      const { handles, label, ctx } = pointed();
+      label.remove();
+      await flush();
+      expect(handles[0].hasAttribute('aria-labelledby')).toBe(false);
+      expect(handles[0].getAttribute('aria-label')).toBe('Value');
+
+      ctx.cleanup.mock.calls[0][0]();
+      document.body.appendChild(label);
+      await flush();
+      expect(handles[0].hasAttribute('aria-labelledby')).toBe(false);
+    });
+  });
+
   // The browser focuses the native input on a failed submit, and a label pointing at it does too.
   describe('focus on the native input', () => {
     const microtask = () => new Promise((resolve) => queueMicrotask(resolve));
@@ -682,6 +766,46 @@ describe('h-range', () => {
       input.focus();
       await microtask();
       expect(document.activeElement).toBe(input);
+    });
+  });
+
+  // Every click on a slider inside its label is also a click on the label.
+  describe('inside a label', () => {
+    const click = () => new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('keeps a click on the slider from its label, until cleanup', () => {
+      const { el, ctx } = createRange();
+      const answered = click();
+      el.dispatchEvent(answered);
+      expect(answered.defaultPrevented).toBe(true);
+
+      ctx.cleanup.mock.calls[0][0]();
+      const left = click();
+      el.dispatchEvent(left);
+      expect(left.defaultPrevented).toBe(false);
+    });
+
+    it('leaves focus on the handle a press moved, not on the first one', () => {
+      const label = document.createElement('label');
+      document.body.appendChild(label);
+      const { el, handles } = createRange({ 'data-value': '20,80' }, ['dual'], (range) => label.appendChild(range));
+      handles[1].focus();
+      el.dispatchEvent(click());
+      expect(document.activeElement).toBe(handles[1]);
+    });
+
+    it('still takes a click on the text of the label to the first handle', () => {
+      const label = document.createElement('label');
+      const text = document.createElement('span');
+      label.appendChild(text);
+      document.body.appendChild(label);
+      const { handles } = createRange({ 'data-value': '20,80' }, ['dual'], (range) => label.appendChild(range));
+      text.dispatchEvent(click());
+      expect(document.activeElement).toBe(handles[0]);
     });
   });
 

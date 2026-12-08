@@ -1,7 +1,7 @@
 import { findAncestorState } from '../common/ancestor';
 import { activeElement } from '../common/focus-trap';
 import { disabledControlClasses, disabledInputClasses, invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
-import { handFocus, joinField, nameByLabel } from '../common/stand-in';
+import { followName, handFocus, nameByLabel } from '../common/stand-in';
 import { isPrintableCharacter } from '../common/typeahead';
 
 const CHARSETS = {
@@ -109,11 +109,11 @@ export default function (Alpine) {
     el.classList.add('relative', 'flex', 'items-center', 'gap-2', ...disabledInputClasses);
     el.setAttribute('data-slot', 'otp');
     el.setAttribute('role', 'group');
-    // A name the author set stays. Otherwise the label of the field around the
-    // control names the group, and without one a default does.
+    // A name the user set stays. Otherwise a label whose `for` points at the input
+    // names the group, then the label of the field around the control, then the default.
     const authorNamed = el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby');
-    function applyName(labelId) {
-      if (!authorNamed) nameByLabel(el, labelId, 'One-time password');
+    function applyName(labelIds) {
+      if (!authorNamed) nameByLabel(el, labelIds, 'One-time password');
     }
     applyName();
 
@@ -334,7 +334,7 @@ export default function (Alpine) {
     //   makes that cell `entered`, and the field links it as focus arrives.
     //
     // While the code is invalid, every cell is linked, so the error is read on whichever cell has focus.
-    const leaveField = joinField(Alpine, el, {
+    const unfollowName = followName(Alpine, el, input, {
       targets: () => {
         if (shownInvalid) return [...cells];
         const cell = inside && cells.indexOf(entered) !== -1 ? entered : cells[entryIndex()];
@@ -417,7 +417,7 @@ export default function (Alpine) {
       if (formEl) formEl.removeEventListener('reset', onFormReset);
       input.removeEventListener('invalid', onInvalid);
       el.removeEventListener('focusout', onFocusOut);
-      leaveField();
+      unfollowName();
       releaseFocus();
     });
   });

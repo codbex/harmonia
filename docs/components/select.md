@@ -26,9 +26,11 @@ A custom action (`x-h-select-action`) is the last stop in the arrow order. `Down
 
 The select follows the WAI-ARIA listbox pattern. The trigger is a button exposed as a `combobox` that reports its popup state through `aria-haspopup` and `aria-expanded`, the list is a `listbox`, and each option is an `option` whose accessible name comes from its label. A roving tab stop moves between the options while the list is open. Groups are exposed as `role="group"` named by their label, and a multiple select marks the list `aria-multiselectable`.
 
-The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see and everything you set on the input for naming and state is applied to the trigger for you. Give the select a name with `aria-label` or `aria-labelledby` on the `x-h-select-input` input, or place it in an `x-h-field` next to an `x-h-label`, which is picked up automatically. An `aria-label` or `aria-labelledby` on the input wins over the field label. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger as well, so the select is announced as disabled, required or invalid.
+The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see and everything you set on the input for naming and state is applied to the trigger for you. Give the select a name with `aria-label` or `aria-labelledby` on the `x-h-select-input` input, with a `<label for="...">` pointing at the `id` of that input, or by placing it in an `x-h-field` next to an `x-h-label`, which is picked up automatically. An `aria-label` or `aria-labelledby` on the input wins over both labels. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger as well, so the select is announced as disabled, required or invalid.
 
-In an `x-h-field`, the field's description and error are linked to the trigger too. A failed submit, and a click on a `<label for="...">` pointing at the `id` of the native input, move focus to the trigger.
+In an `x-h-field`, the field's description and error are linked to the trigger too.
+
+A failed submit, and a click on a `<label for="...">` pointing at the `id` of the native input, move focus to the trigger.
 
 Use `data-id` when you want to reference the trigger itself, for example from a `<label for="...">`, which additionally lets a click on the label open the list. Prefer `aria-labelledby` for the name, since it is honoured more consistently than a `<label>` pointing at a button.
 

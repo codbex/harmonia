@@ -844,6 +844,8 @@ export default function (Alpine) {
 
     // The dialog is named like the input that opens it, in the order the input takes its own name.
     // Read on every open, so a label, an id or a `for` that is bound and arrives later is followed.
+    // Each label is asked for its control.
+    // `input.labels` is not read, since Firefox and WebKit do not update that list when a `for` or an `id` changed.
     function nameDialog() {
       if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
       const input = timepicker._h_timepicker.input;
@@ -851,7 +853,8 @@ export default function (Alpine) {
       const label = input?.getAttribute('aria-label');
       if (!labelledby && !label && input) {
         const ids = [];
-        for (const part of input.labels) {
+        for (const part of input.getRootNode().querySelectorAll('label')) {
+          if (part.control !== input) continue;
           if (!part.id) part.id = `htpl${uuidv4()}`;
           ids.push(part.id);
         }

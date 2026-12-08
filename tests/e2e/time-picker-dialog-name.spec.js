@@ -72,6 +72,23 @@ test('an id and a for that arrive after load are followed on the next open', asy
   await expect(dialogNamed(page, 'late-input', 'Late label')).toBeVisible();
 });
 
+// Nothing is added to the page or removed from it here, on a clock that writes nothing into the popup either.
+// Firefox then keeps the list of the input's labels it had on the first open, and WebKit does when it is the id that arrived.
+for (const [id, button, name] of [
+  ['late-for', '#late', 'Late for'],
+  ['late-id', '#fill-id', 'Late id'],
+]) {
+  test(`${id}: a for or an id that arrives alone is followed on the next open`, async ({ page }) => {
+    await open(page, id);
+    await expect(dialogNamed(page, id, 'Select time')).toBeVisible();
+    await close(page, id);
+
+    await page.locator(button).click();
+    await open(page, id);
+    await expect(dialogNamed(page, id, name)).toBeVisible();
+  });
+}
+
 test('a label bound on the input is followed on the next open', async ({ page }) => {
   await open(page, 'bound-label');
   await expect(dialogNamed(page, 'bound-label', 'Alarm')).toBeVisible();

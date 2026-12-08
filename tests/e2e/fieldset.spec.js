@@ -39,6 +39,23 @@ test('a responsive field below its breakpoint keeps a checkbox at its own size',
   expect(control.width).toBeLessThan(field.width);
 });
 
+test('a vertical field and a responsive field below its breakpoint keep a vertical range at its own width', async ({ page }) => {
+  await gotoFixture(page, 'fieldset');
+
+  for (const [fieldSelector, rangeSelector] of [
+    ['#vertical-range', '#upright'],
+    ['#responsive-range [data-slot=field]', '#responsive-upright'],
+  ]) {
+    const field = await box(page, fieldSelector);
+    const range = await box(page, rangeSelector);
+    const label = await box(page, `${fieldSelector} label`);
+    // Stacked, so the field really is in its vertical state.
+    expect(range.y, rangeSelector).toBeGreaterThanOrEqual(label.y + label.height);
+    expect(range.width, rangeSelector).toBeLessThan(field.width / 10);
+    expect(range.x, rangeSelector).toBeCloseTo(field.x, 0);
+  }
+});
+
 // A field error is hidden or shown by selectors on its field, so only real CSS shows it.
 test('a field error shows only next to an invalid control, a fieldset error always', async ({ page }) => {
   await gotoFixture(page, 'fieldset');
@@ -269,6 +286,8 @@ const KEPT_NAMES = [
   ['#p-phone [data-slot=select-input]', 'Phone'],
   ['#p-price [data-slot=range-handle][data-index="0"]', 'Minimum'],
   ['#p-price [data-slot=range-handle][data-index="1"]', 'Maximum'],
+  // A label around the slider holds the slider's own text, so it is not used.
+  ['#p-gain [data-slot=range-handle]', 'Value'],
 ];
 
 const GAINED_NAMES = [
@@ -277,6 +296,20 @@ const GAINED_NAMES = [
   ['#p-brightness [data-slot=range-handle]', 'Brightness'],
   ['#p-unlock [data-slot=otp]', 'Unlock code'],
   ['#p-price [data-slot=range]', 'Price'],
+  // No field around these, only a label whose for points at the hidden input.
+  ['#p-contrast [data-slot=range-handle]', 'Contrast'],
+  ['#p-hours [data-slot=range]', 'Hours'],
+  ['#p-backup [data-slot=otp]', 'Backup code'],
+  ['#p-font [data-slot=select-input]', 'Font'],
+  // Its label arrives later.
+  ['#p-zoom [data-slot=range-handle]', 'Zoom'],
+];
+
+// The for of the label, or the id of the input, is bound and arrives later.
+const BOUND_NAMES = [
+  ['#p-tint [data-slot=range-handle]', 'Value', 'Tint'],
+  ['#p-pairing [data-slot=otp]', 'One-time password', 'Pairing code'],
+  ['#p-accent [data-slot=select-input]', '', 'Accent'],
 ];
 
 const DESCRIBED = [
@@ -298,11 +331,27 @@ test('outside a form, a select, an OTP and a range keep the name they had', asyn
   }
 });
 
-test("a field's label names a select before it, a select it joins later, an OTP and a range", async ({ page }) => {
+test('a label names a select, an OTP and a range through their field, or through a for with no field', async ({ page }) => {
   await gotoFixture(page, 'fieldset');
   await page.locator('#show-units').click();
   for (const [selector, name] of GAINED_NAMES) {
     await expect.poll(() => nameOf(page, selector), selector).toBe(name);
+  }
+});
+
+// Nothing is added or removed here. Firefox then keeps the list of an input's labels it had before,
+// and WebKit does when it is the id that arrived, so only a control that asks each label for its control sees the change.
+test('a bound for or id that arrives later names a select, an OTP and a range', async ({ page }) => {
+  await gotoFixture(page, 'fieldset');
+  // A label is added first, after which every control has read its labels as they are.
+  await page.locator('#show-units').click();
+  await expect.poll(() => nameOf(page, '#p-zoom [data-slot=range-handle]')).toBe('Zoom');
+  for (const [selector, before] of BOUND_NAMES) {
+    expect(await nameOf(page, selector), selector).toBe(before);
+  }
+  await page.locator('#bind-names').click();
+  for (const [selector, , after] of BOUND_NAMES) {
+    await expect.poll(() => nameOf(page, selector), selector).toBe(after);
   }
 });
 
@@ -663,4 +712,27 @@ test('a click on a label that points at the hidden input moves focus to the cont
   await page.locator('#p-alias-label').click();
   await expect.poll(() => focusedSlot(page)).toBe('select-input');
   await expect(page.locator('#p-alias [data-slot=select-input]')).toHaveAttribute('aria-expanded', 'false');
+});
+
+// Every click on a slider inside its label is also a click on the label, which answers by focusing the first handle.
+test('a press on a dual range inside its label leaves focus on the handle it moved', async ({ page }) => {
+  await gotoFixture(page, 'fieldset');
+  const range = page.locator('#band');
+  const values = () => range.locator('[data-slot=range-handle]').evaluateAll((handles) => handles.map((handle) => handle.getAttribute('aria-valuenow')));
+
+  // Nearer the upper handle, which the press moves.
+  const { width, height } = await range.boundingBox();
+  await range.click({ position: { x: width * 0.7, y: height / 2 } });
+  expect(await values()).toEqual(['20', '70']);
+  expect(await focused(page)).toEqual({ slot: 'range-handle', index: '1' });
+  await page.keyboard.press('ArrowRight');
+  expect(await values()).toEqual(['20', '71']);
+
+  // On the handle itself.
+  await range.locator('[data-slot=range-handle][data-index="1"]').click();
+  expect(await focused(page)).toEqual({ slot: 'range-handle', index: '1' });
+
+  // The text of the label still answers as a label does.
+  await page.locator('#band-label').click({ position: { x: 4, y: 4 } });
+  await expect.poll(() => focused(page)).toEqual({ slot: 'range-handle', index: '0' });
 });

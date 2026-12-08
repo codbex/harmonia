@@ -29,7 +29,7 @@ Use labels to clearly describe form controls. Each label should be concise and d
 
 ## Accessibility
 
-The label names a control its `for` points to. Inside a field it also names a Select, a One-Time Password Input or a Range in that field without `for`, unless the control has a name of its own.
+The label names the control its `for` points to. For a Select, a One-Time Password Input and a Range, that is the `id` of their inner input, and inside a field the label names them without `for` too. A name the control carries itself wins over the label.
 
 Screen readers do not read the required asterisk. They announce a control as required from its `required` attribute, so set that attribute on the control.
 
@@ -59,6 +59,19 @@ Set `data-indicator` to mark a required field with a red asterisk. The Nickname 
   <div x-h-field>
     <label x-h-label for="indicatorNickname" data-indicator="end">Nickname</label>
     <input x-h-input id="indicatorNickname" name="nickname" placeholder="Vanko" />
+  </div>
+</div>
+```
+
+### Select, One-Time Password Input and Range
+
+These controls hide their native input. Point the label's `for` at the `id` of that input, and the label names the control and moves focus to it on a click.
+
+```html
+<div class="vbox gap-3">
+  <label x-h-label for="labelBrightness">Brightness</label>
+  <div x-h-range data-value="70">
+    <input type="text" id="labelBrightness" name="brightness" />
   </div>
 </div>
 ```

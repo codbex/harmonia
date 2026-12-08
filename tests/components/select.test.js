@@ -59,7 +59,7 @@ describe('h-select-input', () => {
     const container = document.createElement('div');
     const selectEl = document.createElement('div');
     selectEl._h_select = {
-      fieldLabelId: undefined,
+      labelId: undefined,
       ariaLabelledby: undefined,
       ariaLabel: undefined,
       trigger: undefined,
@@ -415,6 +415,53 @@ describe('h-select-input', () => {
     });
     expect(selectEl._h_select.trigger.hasAttribute('aria-labelledby')).toBe(false);
     expect(fieldLabel.hasAttribute('id')).toBe(false);
+  });
+
+  // No label can point at the trigger through the id of the input, so the select passes it on.
+  describe('a label whose for points at the input, with no field', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+    // A label left in the document would still point at the id the next test uses.
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    function pointed({ inputAttrs = {} } = {}) {
+      const { input, selectEl, fieldLabel } = createSelectInputSetup({ label: true });
+      input.id = 'fruit';
+      for (const [name, value] of Object.entries(inputAttrs)) input.setAttribute(name, value);
+      fieldLabel.setAttribute('for', 'fruit');
+      const { ctx } = mountDirective(selectPlugin, 'h-select-input', input, { original: 'x-h-select-input', expression: '' });
+      return { trigger: selectEl._h_select.trigger, label: fieldLabel, ctx };
+    }
+
+    it('names the trigger', () => {
+      const { trigger, label } = pointed();
+      expect(label.id).toMatch(/^hfl/);
+      expect(trigger.getAttribute('aria-labelledby')).toBe(label.id);
+    });
+
+    it('gives way to an aria-label or aria-labelledby on the input', () => {
+      const labelled = pointed({ inputAttrs: { 'aria-label': 'Country' } });
+      expect(labelled.trigger.getAttribute('aria-label')).toBe('Country');
+      expect(labelled.trigger.hasAttribute('aria-labelledby')).toBe(false);
+      document.body.innerHTML = '';
+
+      const referenced = pointed({ inputAttrs: { 'aria-labelledby': 'heading-id' } });
+      expect(referenced.trigger.getAttribute('aria-labelledby')).toBe('heading-id');
+    });
+
+    it('is given up when the label is removed, and no longer followed after cleanup', async () => {
+      const { trigger, label, ctx } = pointed();
+      label.remove();
+      await flush();
+      expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+
+      for (const [cleanup] of ctx.cleanup.mock.calls) cleanup();
+      document.body.appendChild(label);
+      await flush();
+      expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+    });
   });
 
   it('names its trigger as the element a field describes', () => {
@@ -845,7 +892,7 @@ function createSelectPopupSetup(stateOverrides = {}) {
   const selectEl = document.createElement('div');
   const fakeTrigger = document.createElement('button');
   selectEl._h_select = {
-    fieldLabelId: undefined,
+    labelId: undefined,
     ariaLabelledby: undefined,
     ariaLabel: undefined,
     trigger: fakeTrigger,

@@ -8,11 +8,13 @@
     <script src="/dist/harmonia.js"></script>
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
-  <body x-data="{ time: '', lateId: null, inputLabel: 'Alarm', popupLabel: null }" class="bg-background p-4 text-foreground">
+  <body x-data="{ time: '', lateId: null, ownId: null, inputLabel: 'Alarm', popupLabel: null }" class="bg-background p-4 text-foreground">
     <!-- No form and, but for one, no field: a time picker also sits in a settings section. -->
     <div class="flex max-w-3xs flex-col gap-2">
       <button id="set-time" @click="time = '10:30'">Set 10:30</button>
       <button id="late" @click="lateId = 'late-input-id'; inputLabel = 'Wake up'; popupLabel = 'Late popup name'">Fill the late bindings</button>
+      <!-- One id and nothing else. A for that changes anywhere on the page makes WebKit read the labels of every input again. -->
+      <button id="fill-id" @click="ownId = 'late-id-input'">Fill one id</button>
 
       <!-- An input named by a label. -->
       <div id="for">
@@ -102,6 +104,23 @@
         <label x-h-label :for="lateId">Late label</label>
         <div x-h-time-picker>
           <input type="text" :id="lateId" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <!-- Only the for, or only the id, arrives, on a 24-hour clock, where the popup writes nothing into the page when it opens. -->
+      <div id="late-for">
+        <label x-h-label :for="lateId && 'late-for-input'">Late for</label>
+        <div x-h-time-picker="{ is12Hour: false }">
+          <input type="text" id="late-for-input" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+
+      <div id="late-id">
+        <label x-h-label for="late-id-input">Late id</label>
+        <div x-h-time-picker="{ is12Hour: false }">
+          <input type="text" :id="ownId" x-h-time-picker-input />
           <div x-h-time-picker-popup></div>
         </div>
       </div>

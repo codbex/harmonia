@@ -735,6 +735,22 @@ describe('h-time-picker-popup', () => {
       expect(popup.hasAttribute('aria-label')).toBe(false);
     });
 
+    // Firefox and WebKit can keep the list of `input.labels` as it was after a `for` or an `id` changed, which no test DOM shows.
+    it('asks each label for its control, and never the input for its labels', () => {
+      const lists = vi.spyOn(HTMLInputElement.prototype, 'labels', 'get');
+      const { state, popup } = mountPicker({
+        input: { id: 'start' },
+        labels: [
+          { for: 'start', id: 'start-label' },
+          { for: 'other', id: 'other-label' },
+        ],
+      });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('start-label');
+      expect(lists).not.toHaveBeenCalled();
+      lists.mockRestore();
+    });
+
     it('keeps an aria-label written on the popup', () => {
       const { state, popup } = mountPicker({ input: { 'aria-label': 'End time' }, popup: { 'aria-label': 'Pick a start time' } });
       state.expanded = true;

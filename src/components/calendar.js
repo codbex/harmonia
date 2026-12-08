@@ -280,10 +280,10 @@ export default function (Alpine) {
       overflowKeydownHandler = (e) => {
         if (e.key === 'Escape') closeOverflowPopover(true);
       };
-      setTimeout(() => {
-        document.addEventListener('click', overflowOutsideHandler, true);
-        document.addEventListener('keydown', overflowKeydownHandler);
-      }, 0);
+      // Added at once. Focus is already in the list, so a key can arrive before any timer runs.
+      // The click that opened the popover is not taken as one outside it, since the trigger counts as inside.
+      document.addEventListener('click', overflowOutsideHandler, true);
+      document.addEventListener('keydown', overflowKeydownHandler);
     }
 
     // A render builds the "+N more" buttons again, and a trim removes the one of a day that fits again.

@@ -26,11 +26,13 @@ Pasting a code, or picking one from the keyboard's suggestions on a phone, fills
 
 ## Accessibility
 
-The cells are grouped in a `role="group"` labelled "One-time password" by default. Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name, or place it in an `x-h-field`, whose `x-h-label` then names the group. Each cell gets its own label ("Digit 1 of 6") counting across every group, so screen readers announce the position in the whole code, and `data-cell-label` overrides the template. Separators are decorative and hidden from assistive technologies.
+The cells are grouped in a `role="group"` labelled "One-time password" by default. Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name, point a `<label for="...">` at the `id` of the inner input, or place it in an `x-h-field`, whose `x-h-label` then names the group without a `for`. A label that wraps the control does not name it and is not supported. Each cell gets its own label ("Digit 1 of 6") counting across every group, so screen readers announce the position in the whole code, and `data-cell-label` overrides the template. Separators are decorative and hidden from assistive technologies.
 
 The inner input's `disabled`, `readonly`, `required`, and `aria-invalid` states are mirrored onto every cell, so the control announces and styles correctly without duplicating those attributes on the groups.
 
-In an `x-h-field`, the field's description is linked to the cell where focus enters the code, so it is read once, when focus enters, and not again at every cell. While the code is invalid, every cell is linked to the error, and to the description if it still shows, so the error is read wherever focus lands. A failed submit, and a click on a `<label for="...">` pointing at the `id` of the inner input, move focus to the first empty cell, or to the last cell when the code is complete.
+In an `x-h-field`, the field's description is linked to the cell where focus enters the code, so it is read once, when focus enters, and not again at every cell. While the code is invalid, every cell is linked to the error, and to the description if it still shows, so the error is read wherever focus lands.
+
+A failed submit, and a click on a `<label for="...">` pointing at the `id` of the inner input, move focus to the first empty cell, or to the last cell when the code is complete.
 
 ## API Reference
 

@@ -1,5 +1,5 @@
 import { rejectModelEventModifiers } from '../common/model';
-import { handFocus, joinField, nameByLabel } from '../common/stand-in';
+import { followName, handFocus, nameByLabel } from '../common/stand-in';
 
 export default function (Alpine) {
   Alpine.directive('h-range', (el, { original, modifiers }, { Alpine, effect, cleanup }) => {
@@ -287,6 +287,11 @@ export default function (Alpine) {
     el.addEventListener('pointerup', onPointerUp);
     el.addEventListener('pointercancel', onPointerUp);
 
+    // A press on the slider is the slider's own. A label that wraps the slider would
+    // take the click that follows as a click on itself and move focus to the first handle.
+    const onClick = (event) => event.preventDefault();
+    el.addEventListener('click', onClick);
+
     const handleListeners = handles.map((handle, index) => {
       const onKeyDown = (event) => {
         if (isDisabled()) return;
@@ -352,12 +357,13 @@ export default function (Alpine) {
     const stateObserver = new MutationObserver(applyState);
     stateObserver.observe(input, { attributeFilter: ['disabled', 'aria-invalid'] });
 
-    // In a field, the field's label names the slider (the handle, or the group of two)
-    // in place of the default, and its description and error are linked to the handles.
-    const leaveField = joinField(Alpine, el, {
+    // A label whose `for` points at the input names the slider (the handle, or the group of two)
+    // in place of the default, and without one the label of the field around it does.
+    // The description and the error of that field are linked to the handles.
+    const unfollowName = followName(Alpine, el, input, {
       targets: () => handles,
-      named(labelId) {
-        if (!authorNamed) nameByLabel(dual ? el : handles[0], labelId, dual ? 'Range' : 'Value');
+      named(labelIds) {
+        if (!authorNamed) nameByLabel(dual ? el : handles[0], labelIds, dual ? 'Range' : 'Value');
       },
     });
     const releaseFocus = handFocus(input, () => handles[0]);
@@ -434,7 +440,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       stateObserver.disconnect();
-      leaveField();
+      unfollowName();
       releaseFocus();
       clearTimeout(resetTimer);
       if (formEl) formEl.removeEventListener('reset', onFormReset);
@@ -443,6 +449,7 @@ export default function (Alpine) {
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerup', onPointerUp);
       el.removeEventListener('pointercancel', onPointerUp);
+      el.removeEventListener('click', onClick);
       handles.forEach((handle, index) => {
         handle.removeEventListener('keydown', handleListeners[index].onKeyDown);
         if (autoTooltips) {

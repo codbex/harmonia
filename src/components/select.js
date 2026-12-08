@@ -4,7 +4,7 @@ import { isDisabled } from '../common/disabled';
 import { followId } from '../common/follow-id';
 import { findModelAttribute } from '../common/model';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
-import { handFocus, joinField } from '../common/stand-in';
+import { followName, handFocus } from '../common/stand-in';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -38,7 +38,7 @@ function scheduleLabelRefresh(select) {
 export default function (Alpine) {
   Alpine.directive('h-select', (el, { modifiers }, { Alpine, cleanup }) => {
     el._h_select = Alpine.reactive({
-      fieldLabelId: undefined,
+      labelId: undefined,
       ariaLabelledby: undefined,
       ariaLabel: undefined,
       trigger: undefined,
@@ -180,11 +180,11 @@ export default function (Alpine) {
 
     // The trigger stands in for the input in the accessibility tree, so what the
     // user writes on the hidden input has to be applied to the trigger instead.
-    // A field label is only the fallback, since an explicit aria-labelledby or
-    // aria-label says more about what the user meant.
+    // A label whose `for` points at the input, or the label of the field, is only the
+    // fallback, since an explicit aria-labelledby or aria-label says more about what the user meant.
     function applyLabel() {
       const ariaLabel = el.getAttribute('aria-label');
-      const labelledby = el.getAttribute('aria-labelledby') || (ariaLabel ? undefined : select._h_select.fieldLabelId);
+      const labelledby = el.getAttribute('aria-labelledby') || (ariaLabel ? undefined : select._h_select.labelId);
       select._h_select.ariaLabelledby = labelledby;
       select._h_select.ariaLabel = ariaLabel;
       if (labelledby) fakeTrigger.setAttribute('aria-labelledby', labelledby);
@@ -259,11 +259,12 @@ export default function (Alpine) {
     applyId();
     applyState();
 
-    // In a field, the field's label names the trigger and its description and error are linked to it.
-    const leaveField = joinField(Alpine, el, {
+    // A label whose `for` points at the input names the trigger, and without one the label of the
+    // field around it does. The description and the error of that field are linked to the trigger.
+    const unfollowName = followName(Alpine, el, el, {
       targets: () => [fakeTrigger],
-      named(id) {
-        select._h_select.fieldLabelId = id;
+      named(ids) {
+        select._h_select.labelId = ids;
         applyLabel();
       },
     });
@@ -530,7 +531,7 @@ export default function (Alpine) {
       el.removeEventListener('invalid', onInvalid);
       form?.removeEventListener('reset', onReset);
       observer.disconnect();
-      leaveField();
+      unfollowName();
       releaseFocus();
     });
   });

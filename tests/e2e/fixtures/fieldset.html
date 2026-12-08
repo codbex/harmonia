@@ -40,6 +40,20 @@
           <label x-h-label for="responsive-checkbox-input">Urgent</label>
         </div>
       </div>
+      <div x-h-field id="vertical-range">
+        <label x-h-label>Balance</label>
+        <div x-h-range.vertical id="upright" data-value="30" style="height: 6rem">
+          <input type="text" name="balance" />
+        </div>
+      </div>
+      <div x-h-field-group id="responsive-range">
+        <div x-h-field data-orientation="responsive">
+          <label x-h-label>Treble</label>
+          <div x-h-range.vertical id="responsive-upright" data-value="30" style="height: 6rem">
+            <input type="text" name="treble" />
+          </div>
+        </div>
+      </div>
     </div>
     <div class="vbox w-xs gap-4">
       <div>
@@ -205,7 +219,7 @@
       <button x-h-button type="submit" id="taste-submit">Save</button>
     </form>
     <!-- Controls as a settings page holds them: no form, no fieldset, no field group. -->
-    <div id="preferences" class="vbox w-xs gap-4" x-data="{ late: false }">
+    <div id="preferences" class="vbox w-xs gap-4" x-data="{ late: false, bound: false }">
       <div x-h-field id="p-language">
         <label x-h-label>Language</label>
         <div x-h-select>
@@ -387,6 +401,80 @@
         </div>
         <p x-h-field-description id="p-price-hint">Pick a band</p>
       </div>
+      <!-- A label that points at the hidden input with for, and no field around the two. -->
+      <div id="p-contrast">
+        <label x-h-label for="p-contrast-input">Contrast</label>
+        <div x-h-range data-value="40">
+          <input type="text" id="p-contrast-input" name="contrast" />
+        </div>
+      </div>
+      <div id="p-hours">
+        <label x-h-label for="p-hours-input">Hours</label>
+        <div x-h-range.dual data-value="20,80">
+          <input type="text" id="p-hours-input" name="hours" />
+        </div>
+      </div>
+      <div id="p-backup">
+        <label for="p-backup-input">Backup code</label>
+        <div x-h-otp>
+          <input id="p-backup-input" name="backup" />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+      </div>
+      <div id="p-font">
+        <label x-h-label for="p-font-input">Font</label>
+        <div x-h-select>
+          <input x-h-select-input id="p-font-input" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="p-zoom">
+        <template x-if="late">
+          <label for="p-zoom-input">Zoom</label>
+        </template>
+        <div x-h-range data-value="40">
+          <input type="text" id="p-zoom-input" name="zoom" />
+        </div>
+      </div>
+      <!-- A for and an id that are bound and arrive later, with no element added or removed. -->
+      <button x-h-button type="button" id="bind-names" @click="bound = true">Bind the names</button>
+      <div id="p-tint">
+        <label :for="bound ? 'p-tint-input' : null">Tint</label>
+        <div x-h-range data-value="40">
+          <input type="text" id="p-tint-input" name="tint" />
+        </div>
+      </div>
+      <div id="p-pairing">
+        <label for="p-pairing-input">Pairing code</label>
+        <div x-h-otp>
+          <input :id="bound ? 'p-pairing-input' : null" name="pairing" />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+      </div>
+      <div id="p-accent">
+        <label :for="bound ? 'p-accent-input' : null">Accent</label>
+        <div x-h-select>
+          <input x-h-select-input id="p-accent-input" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- A label around the control holds the control's own text, so it does not name it. -->
+      <div id="p-gain">
+        <label>
+          Gain
+          <div x-h-range data-value="40">
+            <input type="text" name="gain" />
+          </div>
+        </label>
+      </div>
       <div x-h-field id="p-solo">
         <label x-h-label for="p-solo-input">Display name</label>
         <input x-h-input id="p-solo-input" required />
@@ -417,6 +505,15 @@
           </div>
         </div>
       </div>
+    </div>
+    <!-- A label around the slider, so every click on the slider is also a click on its label. -->
+    <div class="vbox w-xs gap-4">
+      <label id="band-label">
+        Price band
+        <div x-h-range.dual id="band" data-value="20,80">
+          <input type="text" name="band" />
+        </div>
+      </label>
     </div>
   </body>
 </html>

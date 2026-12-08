@@ -687,6 +687,16 @@ describe('otp', () => {
       expect(el.getAttribute('aria-label')).toBe('One-time password');
     });
 
+    it('takes a label whose for points at the input over the label of its field', () => {
+      const { el: parent, label } = field();
+      const pointing = document.createElement('label');
+      pointing.setAttribute('for', 'code');
+      document.body.appendChild(pointing);
+      const { el } = build({ parent, inputAttrs: { id: 'code' } });
+      expect(el.getAttribute('aria-labelledby')).toBe(pointing.id);
+      expect(pointing.id).not.toBe(label.id);
+    });
+
     // A description on every cell would be read again after each typed digit,
     // so one cell takes it: the one where the code is entered.
     describe('the cell its field describes', () => {
@@ -780,6 +790,43 @@ describe('otp', () => {
   });
 
   // The browser focuses the native input on a failed submit, and a label pointing at it does too.
+  // No label can point at the group through the id of the input, so the control passes it on.
+  describe('a label whose for points at the input, with no field', () => {
+    function pointed(attrs = {}) {
+      const label = document.createElement('label');
+      label.setAttribute('for', 'code');
+      document.body.appendChild(label);
+      return { label, ...build({ attrs, inputAttrs: { id: 'code' } }) };
+    }
+
+    it('names the group in place of the default', () => {
+      const { el, label } = pointed();
+      expect(label.id).toMatch(/^hfl/);
+      expect(el.getAttribute('aria-labelledby')).toBe(label.id);
+      expect(el.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('gives way to a name the user set', () => {
+      const { el, label } = pointed({ 'aria-label': 'PIN' });
+      expect(el.getAttribute('aria-label')).toBe('PIN');
+      expect(el.hasAttribute('aria-labelledby')).toBe(false);
+      expect(label.id).toMatch(/^hfl/);
+    });
+
+    it('goes back to the default when the label is removed, and is no longer followed after cleanup', async () => {
+      const { el, label, ctx } = pointed();
+      label.remove();
+      await flush();
+      expect(el.hasAttribute('aria-labelledby')).toBe(false);
+      expect(el.getAttribute('aria-label')).toBe('One-time password');
+
+      for (const [cleanup] of ctx.cleanup.mock.calls) cleanup();
+      document.body.appendChild(label);
+      await flush();
+      expect(el.hasAttribute('aria-labelledby')).toBe(false);
+    });
+  });
+
   describe('focus on the native input', () => {
     it('moves to the first empty cell', async () => {
       const { el, input } = build({ groups: [4], attrs: { 'data-value': '12' } });

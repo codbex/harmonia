@@ -1461,11 +1461,22 @@ describe('h-calendar', () => {
     const popoverPill = (title) => Array.from(popover().querySelectorAll('button')).find((b) => b.textContent === title);
     const trigger = () => el.querySelector('[data-slot="overflow-more-btn"]');
     const expanded = () => Array.from(el.querySelectorAll('[data-slot="overflow-more-btn"][aria-expanded="true"]'));
-    // The Escape and outside-click listeners are added a task after the popover opens.
-    const open = () => {
-      trigger().click();
-      vi.advanceTimersByTime(1);
-    };
+    const open = () => trigger().click();
+
+    // Focus is in the list as soon as the popover opens, so a key can arrive in the same task.
+    it('closes on Escape and on a click outside right after it opened, with no timer in between', () => {
+      mountReactive(config(events));
+      open();
+      expect(popover().contains(document.activeElement)).toBe(true);
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(popover().classList.contains('hidden')).toBe(true);
+      expect(document.activeElement).toBe(trigger());
+
+      open();
+      expect(popover().classList.contains('hidden')).toBe(false);
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(popover().classList.contains('hidden')).toBe(true);
+    });
 
     it('stays open on the rebuilt button, lists the reloaded events and keeps focus on the same event', () => {
       const cfg = mountReactive(config(events));
@@ -1477,7 +1488,6 @@ describe('h-calendar', () => {
       expect(trigger()).not.toBe(oldTrigger);
       expect(expanded()).toEqual([trigger()]);
       expect(document.activeElement).toBe(popoverPill('Sync 4 moved'));
-      vi.advanceTimersByTime(1);
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       expect(popover().classList.contains('hidden')).toBe(true);
       expect(document.activeElement).toBe(trigger());

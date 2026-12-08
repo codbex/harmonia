@@ -160,9 +160,11 @@ test('a click beside the attach button focuses the text area of the composer', a
 
 // The picker opens on a click on the hidden input, which bubbles up to the addon around the button.
 test('the attach button keeps focus while it opens the picker', async ({ page }) => {
+  // Before the page loads. Playwright starts catching file choosers when the first listener is
+  // added and does not wait for that, so a key sent right after it can open a picker nobody sees.
+  const chooser = page.waitForEvent('filechooser');
   await gotoFixture(page, 'file-upload');
   await page.locator('#composer-trigger').focus();
-  const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
   await chooser;
   expect(await activeId(page)).toBe('composer-trigger');
