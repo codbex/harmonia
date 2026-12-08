@@ -10,7 +10,7 @@
   </head>
   <body x-data class="bg-background p-4 text-foreground">
     <!-- Where focus goes when a popover closes with focus inside it. -->
-    <div x-data="{ renaming: false, filtering: false }" class="flex gap-4 pb-4">
+    <div x-data="{ renaming: false, filtering: false, sharing: false }" class="flex gap-4 pb-4">
       <div>
         <button id="note-trigger" x-h-button x-h-popover-trigger>Note</button>
         <div x-h-popover class="p-3"><p id="note-text">Saved two minutes ago.</p></div>
@@ -29,6 +29,16 @@
       <div x-h-dialog-overlay :data-open="renaming">
         <div x-h-dialog aria-label="Rename the file">
           <button id="rename-close" type="button" @click="renaming = false">Close</button>
+        </div>
+      </div>
+      <!-- Escape in a popover must not reach the dialog around it, which closes on Escape here. -->
+      <button id="share-open" type="button" @click="sharing = true">Share</button>
+      <div id="share-overlay" x-h-dialog-overlay :data-open="sharing" @keydown.escape="sharing = false">
+        <div x-h-dialog aria-label="Share the file">
+          <button id="share-trigger" x-h-button x-h-popover-trigger>Access</button>
+          <div x-h-popover data-innerclicks="true" class="p-3">
+            <input id="share-field" aria-label="Email" />
+          </div>
         </div>
       </div>
     </div>
@@ -53,6 +63,35 @@
             <div x-h-date-picker-popup x-model="date"></div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div class="flex gap-4 pt-4">
+      <!-- A click on the note is a click outside the calendar and the list, but inside the popover that keeps its inner clicks. -->
+      <div id="inner">
+        <button id="inner-trigger" x-h-button x-h-popover-trigger>Inner</button>
+        <div x-h-popover.no-scroll data-innerclicks="true" class="overflow-visible p-3">
+          <p id="inner-note">Pick a day and a fruit.</p>
+          <div x-h-date-picker x-data="{ date: '' }">
+            <input type="text" aria-label="Day" />
+            <button id="inner-date" x-h-date-picker-trigger aria-label="Choose day"></button>
+            <div x-h-date-picker-popup x-model="date"></div>
+          </div>
+          <div x-h-select x-data="{ fruit: '' }">
+            <input x-h-select-input aria-label="Fruit" placeholder="Select" x-model="fruit" />
+            <div x-h-select-content>
+              <div x-h-select-list>
+                <div x-h-select-option="'Apple'" data-value="apple"></div>
+                <div x-h-select-option="'Banana'" data-value="banana"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Wider than 3xs on one line, so only the limit makes it wrap. -->
+      <div id="narrow">
+        <button id="narrow-trigger" x-h-button x-h-popover-trigger>Narrow</button>
+        <div x-h-popover.no-scroll data-max-w="3xs" class="p-3">The export holds every order of the last quarter, one row per order line, with the totals at the end.</div>
       </div>
     </div>
   </body>

@@ -1083,7 +1083,7 @@ A tab can carry several actions, here a menu beside the close button. The popove
         <button x-h-tab-action aria-label="close tab 1">
           <svg x-h-icon data-icon="close" role="presentation"></svg>
         </button>
-        <div class="w-40 p-2" x-h-popover>Tab menu</div>
+        <div class="p-2" style="width: 10rem" x-h-popover>Tab menu</div>
       </div>
       <div x-h-tab-item>
         <button x-h-tab id="mat2" aria-controls="mat2c">Tab 2</button>

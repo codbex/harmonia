@@ -201,7 +201,7 @@ The popover panel goes inside the chip, after the button that opens it.
     <span>Enabled</span>
   </button>
   <button x-h-chip-close aria-label="remove chip"></button>
-  <div class="w-64 p-4" x-h-popover>Chip Popover</div>
+  <div class="w-3xs p-4" x-h-popover>Chip Popover</div>
 </div>
 ```
 
