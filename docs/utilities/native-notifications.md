@@ -10,7 +10,7 @@ Use these functions to notify the user outside the page, for example when a long
 
 Most browsers ignore a permission request that is not triggered by a user gesture such as a button click. The browser remembers the user's decision, so the permission prompt only appears while the permission is in its `default` state. Once denied, notifications can only be re-enabled from the browser's site settings.
 
-Chromium-based browsers on Android show notifications only through a service worker. There these functions use the site's own service worker once it controls the page, and report the browser as unsupported without one. A notification shown through the worker comes back as a `Promise` instead of a `Notification`, and a click on it reaches the worker's `notificationclick` event, not the page. Support is tested before permission is granted, so where the site got the permission another way and no worker controls the page, such a browser is reported as supported and `showNativeNotification` returns `null`.
+Chromium-based browsers on Android show notifications only through a service worker. There these functions use the site's own service worker once it controls the page, and report the browser as unsupported without one. For a notification shown through the worker, `showNativeNotification` returns a `Promise` instead of a `Notification`, and a click on the notification reaches the worker's `notificationclick` event, not the page. Support can be tested only while the permission is not granted. A site that already holds the permission when the page loads, with no worker controlling the page, is therefore reported as supported on such a browser, and `showNativeNotification` returns `null`.
 
 ## API Reference
 

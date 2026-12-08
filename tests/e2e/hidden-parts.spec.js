@@ -17,6 +17,7 @@ const CASES = [
   ['a card title beside an action', '#card-title-width-target', '#card-title-width-part', 'width'],
   ['a dialog header above content', '#dialog-header-padding-target', '#dialog-header-padding-part', 'paddingBottom'],
   ['a list row before the last row', '#list-divider-target', '#list-divider-part', 'borderBottomWidth'],
+  ['a notification before the last one of a list', '#notification-divider-target', '#notification-divider-part', 'borderBottomWidth'],
 ];
 
 const read = (page, target, property) => page.locator(target).evaluate((el, p) => getComputedStyle(el)[p], property);

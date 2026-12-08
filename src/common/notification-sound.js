@@ -54,7 +54,7 @@ export function playNotificationSound(sound) {
     return Promise.resolve(false);
   }
   // Firefox and WebKit create a context suspended and start it a moment later.
-  // Context created before the user's first interaction stays suspended until it is resumed.
+  // A context created before the user's first interaction stays suspended until it is resumed.
   // The chime plays once the context starts, unless it is late.
   const chime = ++waitingChime;
   return new Promise((resolve) => {

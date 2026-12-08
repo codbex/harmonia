@@ -45,6 +45,32 @@ test('a center notification added between lg and xl follows the window both ways
   expect(Math.abs((await center(toast(page))) - 700)).toBeLessThan(2);
 });
 
+// The lg: variant that gives the overlay its left and right lists applies from
+// exactly 1024px. Placed for the narrower layout there, a left notification
+// would sit in the middle of the right half.
+test('at a window exactly as wide as lg, a notification is placed for the lg layout', async ({ page }) => {
+  await resize(page, 1024);
+  await page.evaluate(() => window.Harmonia.notifications.add({ id: 'left', template: 'ask', position: 'top-left', timeout: 0, data: { title: 'Allow notifications?' } }));
+  await settle(page, 400);
+  await expect(toast(page)).toBeVisible();
+  expect(await center(toast(page))).toBeLessThan(512);
+});
+
+// The fade takes 300ms. Removed any sooner, the toast would vanish mid-fade.
+test('a closed notification stays until its fade has ended', async ({ page }) => {
+  await page.locator('#add-right').click();
+  await settle(page, 400);
+  await page.evaluate(() => {
+    const closed = document.querySelector('[data-slot=notification]');
+    window.connectedDuringFade = null;
+    window.Harmonia.notifications.remove('right');
+    setTimeout(() => (window.connectedDuringFade = closed.isConnected), 280);
+  });
+  await settle(page, 500);
+  expect(await page.evaluate(() => window.connectedDuringFade)).toBe(true);
+  await expect(toast(page)).toHaveCount(0);
+});
+
 test('a moved notification keeps its binding and its close button', async ({ page }) => {
   await page.locator('#add-right').click();
   await settle(page, 400);

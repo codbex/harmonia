@@ -2,12 +2,15 @@ import { classListStartsWith } from '../common/class-list';
 import { activeElement } from '../common/focus-trap';
 import { playNotificationSound } from '../common/notification-sound';
 import { transitionClose } from '../common/transition-close';
-import { getBreakpointListener } from '../utils/breakpoint-listener';
 import { getNativeNotificationPermission, isNativeNotificationSupported, requestNativeNotificationPermission, showNativeNotification } from '../utils/native-notifications';
 import uuidv4 from '../utils/uuid';
 
 // The Alpine instance the plugin registered on, so code outside a component can reach the store.
 let registeredAlpine;
+
+// The notifications an overlay has shown. One that is shown again, by an overlay added to the page later, stays silent.
+// One added before any overlay was on the page is not in here yet, so its sound plays when it is first shown.
+const shown = new WeakSet();
 
 function getStore() {
   if (!registeredAlpine) {
@@ -50,12 +53,13 @@ export default function (Alpine) {
     items: [],
     listeners: [],
 
-    push(id = `hn${uuidv4()}`, template, position = 'top-right', timeout = 5000, data = {}, sound) {
+    push(id, template, position = 'top-right', timeout = 5000, data = {}, sound) {
       if (!template) {
         throw new Error('Notification must have a template ID');
       }
+      // An empty id counts as not given, as it does in `update` and `remove`, and gets a generated one.
       // Ids are kept as strings, since the close button reads its id back from the element.
-      id = String(id);
+      id = id == null || id === '' ? `hn${uuidv4()}` : String(id);
       // A notification added under the id of a shown one replaces it, so two elements never share an id.
       if (this.items.some((shown) => shown.id === id)) this.remove(id);
       const item = {
@@ -177,8 +181,11 @@ export default function (Alpine) {
     function playKeptSound() {
       // Escape, a touch before it ends and a scripted event do not let the page play audio.
       if (retrying || !navigator.userActivation.isActive) return;
+      // An audio file that is still loading was allowed to play. Played again here, it would sound twice.
+      const kept = keptSounds.findLast((entry) => !entry.loading);
+      if (!kept) return;
       retrying = true;
-      playNotificationSound(keptSounds[keptSounds.length - 1].sound).then((blocked) => {
+      playNotificationSound(kept.sound).then((blocked) => {
         retrying = false;
         if (!blocked) dropKeptSounds(() => true);
       });
@@ -186,13 +193,16 @@ export default function (Alpine) {
 
     function playSound(id, sound) {
       const waits = soundWaits();
-      const entry = { id, sound };
+      // The browser refuses an audio file at once, so one whose `play()` has not answered yet is loading.
+      // The chime has no such state. Its audio output can take a second to report that it is blocked.
+      const entry = { id, sound, loading: typeof sound === 'string' };
       if (waits) {
         // Kept before the browser answers, so an interaction while it decides still plays the sound.
         if (!keptSounds.length) interactions.forEach((type) => window.addEventListener(type, playKeptSound, true));
         keptSounds.push(entry);
       }
       playNotificationSound(sound).then((blocked) => {
+        entry.loading = false;
         if (waits && !blocked) dropKeptSounds((kept) => kept === entry);
       });
     }
@@ -233,18 +243,22 @@ export default function (Alpine) {
       });
     }
 
-    const lgBreakpointListener = getBreakpointListener((matches) => {
-      isLarge = !matches;
-      placeToasts();
-    }, getComputedStyle(el).getPropertyValue('--breakpoint-lg').trim());
+    // The lists are laid out with the `lg:` and `xl:` variants, which apply from exactly their breakpoint.
+    // These queries are the ones `max-lg:` and `max-xl:` compile to, so the overlay and its layout change at the same width.
+    const belowLarge = window.matchMedia(`(width < ${getComputedStyle(el).getPropertyValue('--breakpoint-lg').trim()})`);
+    const belowExtraLarge = window.matchMedia(`(width < ${getComputedStyle(el).getPropertyValue('--breakpoint-xl').trim()})`);
 
-    const xlBreakpointListener = getBreakpointListener((matches) => {
-      isExtraLarge = !matches;
+    function onBreakpointChange() {
+      isLarge = !belowLarge.matches;
+      isExtraLarge = !belowExtraLarge.matches;
       placeToasts();
-    }, getComputedStyle(el).getPropertyValue('--breakpoint-xl').trim());
+    }
+    belowLarge.addEventListener('change', onBreakpointChange);
+    belowExtraLarge.addEventListener('change', onBreakpointChange);
+    onBreakpointChange();
 
     const listener = {
-      added(item, replay) {
+      added(item) {
         const clone = notificationTemplates[item.template].content.firstElementChild.cloneNode(true);
         clone.classList.add('transform', 'transition-all', 'motion-reduce:transition-none', 'duration-300', 'ease-out', 'opacity-0');
         clone.setAttribute('id', item.id);
@@ -259,7 +273,8 @@ export default function (Alpine) {
           // Reading 'offsetHeight' forces the browser to apply pending styles first.
           // This guarantees that the animation will always happen.
           clone.offsetHeight;
-          clone.classList.remove(clone._h_animation_class, 'opacity-0');
+          // The class the toast entered with. A width change since then may have given it another one to leave with.
+          clone.classList.remove(animationClass, 'opacity-0');
         });
         if (item.timeout > 0) {
           setTimeout(() => {
@@ -267,7 +282,10 @@ export default function (Alpine) {
             if (toasts.get(item.id) === clone) Alpine.store('_h_notifications').remove(item.id);
           }, item.timeout);
         }
-        if (!replay) {
+        // The store hands a replayed item over as a reactive proxy, and a new one as the object itself.
+        const notification = Alpine.raw(item);
+        if (!shown.has(notification)) {
+          shown.add(notification);
           // The per-notification sound wins. Without one, the overlay's
           // data-sound sets the default (empty or 'true' = built-in chime,
           // 'false' = no default, anything else = audio file URL).
@@ -292,6 +310,8 @@ export default function (Alpine) {
           toasts.delete(id);
           // A leaving toast gives up its id, so one added again under it is the only element that carries it.
           element.removeAttribute('id');
+          // A close button that an `x-if` renders into the toast from here on finds no id and has nothing to close.
+          element._h_leaving = true;
           // The isConnected guard makes finish idempotent between the fade's
           // transitionend and the fallback timer, whichever comes second.
           const finish = () => {
@@ -305,7 +325,8 @@ export default function (Alpine) {
             // other click listeners of its button. A microtask would run between two of them.
             setTimeout(finish);
           } else {
-            const closer = transitionClose(element, finish);
+            // The toast fades for 300ms, longer than the fades the default fallback is timed for.
+            const closer = transitionClose(element, finish, 350);
             // pointer-events-none from the first frame of the fade, so the
             // departing toast stops swallowing clicks aimed at the page.
             element.classList.add(element._h_animation_class, 'opacity-0', 'pointer-events-none');
@@ -317,15 +338,15 @@ export default function (Alpine) {
     Alpine.store('_h_notifications').listeners.push(listener);
     if (Alpine.store('_h_notifications').items.length) {
       Alpine.store('_h_notifications').items.forEach((item) => {
-        // Replayed items stay silent. The user already got them once.
-        listener.added(item, true);
+        // One an earlier overlay showed stays silent. The user already got it once.
+        listener.added(item);
       });
     }
 
     cleanup(() => {
       dropKeptSounds(() => true);
-      lgBreakpointListener.remove();
-      xlBreakpointListener.remove();
+      belowLarge.removeEventListener('change', onBreakpointChange);
+      belowExtraLarge.removeEventListener('change', onBreakpointChange);
       const store = Alpine.store('_h_notifications');
       const index = store.listeners.indexOf(listener);
       if (index !== -1) store.listeners.splice(index, 1);
@@ -396,12 +417,14 @@ export default function (Alpine) {
   Alpine.directive('h-notification-close', (el, { original }, { cleanup, Alpine }) => {
     if (!el.hasAttribute('data-slot')) el.setAttribute('data-slot', 'notification-close');
     let nId;
+    let leaving;
     function close() {
       Alpine.store('_h_notifications').remove(nId);
     }
     Alpine.findClosest(el.parentElement, (parent) => {
       if (parent.getAttribute('data-slot') === 'notification') {
         nId = parent.id;
+        leaving = parent._h_leaving;
         return true;
       }
       return false;
@@ -411,7 +434,7 @@ export default function (Alpine) {
       cleanup(() => {
         el.removeEventListener('click', close);
       });
-    } else {
+    } else if (!leaving) {
       console.error(`${original} must be inside a notification with an id`);
     }
   });

@@ -303,21 +303,40 @@ describe('h-notification-overlay sound', () => {
     expect(playNotificationSound).toHaveBeenCalledWith(true);
   });
 
-  it('does not play sound for items replayed on overlay mount', () => {
-    const alpine = makeAlpineWithStore();
-    notificationsPlugin(alpine);
-    const store = alpine.store('_h_notifications');
-    store.push('id1', 'basic', 'top-right', 0, {}, true);
+  function mountOverlay(alpine) {
     const el = document.createElement('section');
-    el.setAttribute('data-sound', 'true');
     const tpl = document.createElement('template');
     tpl.setAttribute('id', 'basic');
     tpl.content.appendChild(document.createElement('li'));
     el.appendChild(tpl);
     document.body.appendChild(el);
     alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
-    expect(el.querySelector('li[id="id1"]')).not.toBeNull();
+    return el;
+  }
+
+  // One added from a store's init(), or before Alpine starts in a module build.
+  it('plays the sound of a notification added before the overlay mounted, when it is first shown', () => {
+    playNotificationSound.mockClear();
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    alpine.store('_h_notifications').push('id1', 'basic', 'top-right', 0, {}, true);
     expect(playNotificationSound).not.toHaveBeenCalled();
+    const el = mountOverlay(alpine);
+    expect(el.querySelector('li[id="id1"]')).not.toBeNull();
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
+    expect(playNotificationSound).toHaveBeenCalledWith(true);
+  });
+
+  it('stays silent for a notification that an earlier overlay already showed', () => {
+    playNotificationSound.mockClear();
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    mountOverlay(alpine);
+    alpine.store('_h_notifications').push('id1', 'basic', 'top-right', 0, {}, true);
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
+    const later = mountOverlay(alpine);
+    expect(later.querySelector('li[id="id1"]')).not.toBeNull();
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -418,6 +437,27 @@ describe('h-notification-overlay data-sound-wait', () => {
     expect(playNotificationSound).toHaveBeenCalledTimes(2);
   });
 
+  // The browser refuses an audio file at once. One whose play() has not
+  // answered is allowed and loading, and a second play() would sound twice.
+  it('does not play an audio file again on an interaction that comes while it is loading', async () => {
+    const { store } = setupOverlay();
+    playNotificationSound.mockReturnValueOnce(new Promise(() => {}));
+    store.push('id1', 'basic', 'top-right', 0, {}, '/audio/ping.mp3');
+    await interact();
+    await interact('keydown');
+    expect(playNotificationSound).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays an older blocked sound while a newer audio file is loading', async () => {
+    const { store } = setupOverlay();
+    await addBlocked(store, 'id1');
+    playNotificationSound.mockReturnValueOnce(new Promise(() => {}));
+    store.push('id2', 'basic', 'top-right', 0, {}, '/audio/ping.mp3');
+    await interact();
+    expect(playNotificationSound).toHaveBeenCalledTimes(3);
+    expect(playNotificationSound).toHaveBeenLastCalledWith(true);
+  });
+
   it('drops a kept sound when its notification leaves', async () => {
     const { store } = setupOverlay();
     await addBlocked(store, 'id1');
@@ -502,7 +542,10 @@ describe('h-notification-overlay toast removal', () => {
     const { alpine, store, show } = setupRemoval();
     const toast = show('toast-1');
     store.remove('toast-1');
-    vi.advanceTimersByTime(250);
+    // The toast fades for 300ms, so the timer waits past it.
+    vi.advanceTimersByTime(300);
+    expect(toast.isConnected).toBe(true);
+    vi.advanceTimersByTime(50);
     expect(toast.isConnected).toBe(false);
     expect(alpine.destroyTree).toHaveBeenCalledTimes(1);
     // The timer and the event are idempotent between each other.
@@ -550,9 +593,35 @@ describe('h-notification-overlay toast removal', () => {
     const toast = show('7', 500);
     vi.advanceTimersByTime(500);
     expect(toast.classList.contains('opacity-0')).toBe(true);
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(350);
     expect(toast.isConnected).toBe(false);
     expect(store.items.length).toBe(0);
+  });
+
+  // update and remove refuse an empty id, so a toast that kept one could never leave.
+  it('gives a notification added with an empty id a generated one, so it leaves on its timeout', () => {
+    vi.useFakeTimers();
+    const { el, store } = setupRemoval();
+    store.push('', 'basic', 'top-right', 500, {});
+    store.push(null, 'basic', 'top-right', 500, {});
+    const [first, second] = store.items.map((item) => item.id);
+    expect(first).toMatch(/^hn./);
+    expect(second).toMatch(/^hn./);
+    expect(second).not.toBe(first);
+    expect(el.querySelectorAll('ol > li').length).toBe(2);
+    vi.advanceTimersByTime(850);
+    expect(el.querySelectorAll('ol > li').length).toBe(0);
+    expect(store.items.length).toBe(0);
+  });
+
+  // A leaving toast has given up its id. The mark tells a close button that an
+  // x-if renders into it during the fade that there is nothing to report.
+  it('marks a toast that is leaving', () => {
+    const { store, show } = setupRemoval();
+    const toast = show('toast-1');
+    expect(toast._h_leaving).toBeUndefined();
+    store.remove('toast-1');
+    expect(toast._h_leaving).toBe(true);
   });
 
   it('ignores a second remove during the fade', () => {
@@ -607,13 +676,13 @@ describe('h-notification-overlay toast removal', () => {
     expect(store.items.length).toBe(1);
 
     // The first toast's timeout elapses during its fade and must not take the second one.
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(350);
     expect(first.isConnected).toBe(false);
     expect(second.classList.contains('opacity-0')).toBe(false);
     expect(store.items.length).toBe(1);
 
     // The second one leaves on its own timeout.
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(150);
     expect(second.classList.contains('opacity-0')).toBe(true);
     expect(store.items.length).toBe(0);
   });
@@ -727,15 +796,37 @@ describe('h-notification-actions', () => {
 });
 
 describe('h-notification-close', () => {
-  function mountClose(el) {
+  function mountClose(el, prepare) {
     const alpine = makeAlpineWithStore();
     notificationsPlugin(alpine);
     const notification = document.createElement('div');
     notification.id = 'n1';
     notification.setAttribute('data-slot', 'notification');
     notification.appendChild(el);
+    if (prepare) prepare(notification);
     alpine._directives['h-notification-close'](el, { modifiers: [], original: 'x-h-notification-close' }, createMockContext(alpine));
   }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reports a notification that has no id', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountClose(document.createElement('button'), (notification) => notification.removeAttribute('id'));
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][0]).toMatch(/must be inside a notification with an id/);
+  });
+
+  // An x-if inside a toast can render a close button while the toast fades out.
+  it('reports nothing in a notification that is leaving', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountClose(document.createElement('button'), (notification) => {
+      notification.removeAttribute('id');
+      notification._h_leaving = true;
+    });
+    expect(error).not.toHaveBeenCalled();
+  });
 
   it('sets data-slot="notification-close"', () => {
     const el = document.createElement('button');
@@ -779,7 +870,7 @@ describe('h-notification-overlay breakpoints', () => {
     function resize(width) {
       window.happyDOM.setViewport({ width });
     }
-    return { el, store, lists, show, resize };
+    return { alpine, el, store, lists, show, resize };
   }
 
   afterEach(() => {
@@ -808,6 +899,31 @@ describe('h-notification-overlay breakpoints', () => {
     const { lists, show } = setupBreakpoints(900);
     expect(show('tr', 'top-right').parentElement).toBe(lists[1]);
     expect(show('bl', 'bottom-left').parentElement).toBe(lists[4]);
+  });
+
+  // The lg: and xl: variants that lay the lists out apply from exactly their breakpoint.
+  it('takes a window exactly as wide as lg as large, and one exactly as wide as xl as extra large', () => {
+    const atLg = setupBreakpoints(1024);
+    expect(atLg.show('tl', 'top-left').parentElement).toBe(atLg.lists[0]);
+    expect(atLg.show('tc', 'top-center').parentElement).toBe(atLg.lists[2]);
+    const atXl = setupBreakpoints(1280);
+    expect(atXl.show('tc', 'top-center').parentElement).toBe(atXl.lists[1]);
+  });
+
+  // A notification added in a resize handler is placed before the breakpoint
+  // change of the same frame moves it, and the move gives it another class to
+  // leave with before the entrance has run.
+  it('drops the class a notification entered with when the window narrows before its entrance runs', () => {
+    const { alpine, lists, show, resize } = setupBreakpoints(1400);
+    const ticks = [];
+    alpine.nextTick = (fn) => ticks.push(fn);
+    const toast = show('tr', 'top-right');
+    expect(toast.classList.contains('translate-x-full')).toBe(true);
+    resize(900);
+    expect(toast.parentElement).toBe(lists[1]);
+    ticks.forEach((fn) => fn());
+    expect([...toast.classList].filter((name) => name.includes('translate-'))).toEqual([]);
+    expect(toast.classList.contains('opacity-0')).toBe(false);
   });
 
   it('moves a shown notification to the center list when the window narrows below lg', () => {

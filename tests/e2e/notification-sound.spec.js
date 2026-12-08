@@ -5,9 +5,12 @@ import { FIXTURES, gotoFixture, settle } from './helpers.js';
 // resolved. `soundsBeforeInteraction` is the count at the first pointerdown.
 // `onLoad` notifications are added once Alpine has started, before the user
 // has interacted with the page, and `wait: false` drops data-sound-wait first.
-async function instrument(page, { onLoad = [], wait = true } = {}) {
+// `early` notifications are added by the fixture on alpine:init, before the
+// overlay is on the page.
+async function instrument(page, { onLoad = [], early = [], wait = true } = {}) {
   await page.addInitScript(
-    ({ onLoad, wait }) => {
+    ({ onLoad, early, wait }) => {
+      window.earlyNotifications = early;
       window.sounds = 0;
       window.soundsBeforeInteraction = null;
       const start = OscillatorNode.prototype.start;
@@ -36,7 +39,7 @@ async function instrument(page, { onLoad = [], wait = true } = {}) {
         onLoad.forEach((options) => window.Harmonia.notifications.add({ template: 'toast', timeout: 0, data: { title: 'On load' }, ...options }));
       });
     },
-    { onLoad, wait }
+    { onLoad, early, wait }
   );
 }
 
@@ -109,6 +112,32 @@ test('with data-sound-wait, several blocked chimes play as one', async ({ page }
   await gotoUntouched(page);
   await click(page, '#elsewhere');
   expectOneSoundAfterInteractionIfBlocked(await counts(page));
+});
+
+// A store's init() adds its notification before the overlay is on the page.
+// The overlay shows it once it mounts, and that is the first time it is shown.
+test('with data-sound-wait, the chime of a notification added before the overlay mounted plays on the first interaction', async ({ page }) => {
+  await instrument(page, { early: [{ sound: true }] });
+  await gotoUntouched(page);
+  await click(page, '#elsewhere');
+  await click(page, '#elsewhere');
+  expectOneSoundAfterInteractionIfBlocked(await counts(page));
+});
+
+// An audio file the browser allows loads before it plays, and its play()
+// answers only then. A key pressed in that time must not start it again. An
+// engine that does not hold the file back plays it once all the same.
+test('with data-sound-wait, a key pressed while an audio file loads does not play it twice', async ({ page }) => {
+  await instrument(page);
+  await page.route('**/audio/chime.wav', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await gotoFixture(page, 'notification-sound');
+  await page.locator('#add-file').click();
+  await page.keyboard.press('a');
+  await settle(page, 1500);
+  expect((await counts(page)).after).toBe(1);
 });
 
 test('with data-sound-wait, a blocked chime leaves with its notification', async ({ page }) => {

@@ -60,14 +60,14 @@ This component does not render any UI. It adds a click listener to the element t
 The `add` function uses object destructuring for its arguments. You will need to call it by passing a single object containing the arguments.
 :::
 
-| Argument | Type                                                                                                      | Required | Description                                                                                                                                                                                                                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| id       | string                                                                                                    | false    | Unique notification ID. It is set as the `id` of the rendered notification element, so it must be unique in the whole document, template IDs included. A number is taken as its string form. Adding a notification with the ID of one that is shown replaces it.                                             |
-| template | string                                                                                                    | true     | Template ID.                                                                                                                                                                                                                                                                                                 |
-| position | `top-left`<br />`top-center`<br />`top-right`<br />`bottom-left`<br />`bottom-center`<br />`bottom-right` | false    | Notification position. On medium-size screens, center notifications will be reassigned to the right top/bottom position. On mobile screens, they will be reassigned to the top and bottom center position. A notification that is already shown moves with the window when it is resized across these sizes. |
-| timeout  | number                                                                                                    | false    | Miliseconds before removing the notification. If the notification should not be removed, use a value of `0`.                                                                                                                                                                                                 |
-| data     | object                                                                                                    | false    | Contains all the properties that will be used to render the notification template.                                                                                                                                                                                                                           |
-| sound    | boolean<br />string (URL)                                                                                 | false    | Plays a sound once, when the notification is shown. `true` plays the built-in chime, a URL string plays that audio file and `false` keeps this notification silent. When omitted, the overlay's `data-sound` default applies.                                                                                |
+| Argument | Type                                                                                                      | Required | Description                                                                                                                                                                                                                                                                                                               |
+| -------- | --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id       | string                                                                                                    | false    | Unique notification ID. When omitted or empty, an ID is generated. It is set as the `id` of the rendered notification element, so it must be unique in the whole document, template IDs included. A number is taken as its string form. Adding a notification with the ID of one that is shown replaces it.               |
+| template | string                                                                                                    | true     | Template ID.                                                                                                                                                                                                                                                                                                              |
+| position | `top-left`<br />`top-center`<br />`top-right`<br />`bottom-left`<br />`bottom-center`<br />`bottom-right` | false    | Notification position. Defaults to `top-right`. On medium-size screens, a center notification is shown at the top or bottom right. On mobile screens, every notification is shown at the top or bottom center. A notification that is already shown moves to its new place when the window is resized across these sizes. |
+| timeout  | number                                                                                                    | false    | Milliseconds before the notification is removed. Defaults to `5000`. Use `0` for a notification that should not be removed automatically.                                                                                                                                                                                 |
+| data     | object                                                                                                    | false    | Contains all the properties that will be used to render the notification template.                                                                                                                                                                                                                                        |
+| sound    | boolean<br />string (URL)                                                                                 | false    | Plays a sound once, when the notification is shown. `true` plays the built-in chime, a URL string plays that audio file and `false` keeps this notification silent. When omitted, the overlay's `data-sound` default applies.                                                                                             |
 
 ```js
 this.$notifications.add({
@@ -153,12 +153,12 @@ this.$notifications.removeListener(listenerRef);
 
 The `native` object bridges to the browser's Notification API for notifications shown by the operating system. It is fully separate from the in-page notifications above, so you decide when a message appears inside the page and when it goes to the system. See the [Native Notifications](/utilities/native-notifications) utility for details, including image support.
 
-| Function          | Arguments          | Returns                                                   | Description                                                                                                                                                                                    |
-| ----------------- | ------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| isSupported       | none               | boolean                                                   | Whether the page can show a native notification.                                                                                                                                               |
-| getPermission     | none               | `granted`<br />`denied`<br />`default`<br />`unsupported` | The current notification permission. `unsupported` is returned when the page cannot show native notifications.                                                                                 |
-| requestPermission | none               | `Promise` resolving to the permission                     | Asks the user for permission to show notifications. Call it from a user gesture.                                                                                                               |
-| show              | title<br />options | `Notification`, `Promise` or `null`                       | Shows a native notification. `options` supports the standard options such as `body`, `icon` and `image`. Returns a `Promise` when the notification is shown through the site's service worker. |
+| Function          | Arguments          | Returns                                                   | Description                                                                                                                                                                                                                                  |
+| ----------------- | ------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isSupported       | none               | boolean                                                   | Whether the page can show a native notification.                                                                                                                                                                                             |
+| getPermission     | none               | `granted`<br />`denied`<br />`default`<br />`unsupported` | The current notification permission. `unsupported` is returned when the page cannot show native notifications.                                                                                                                               |
+| requestPermission | none               | `Promise` resolving to the permission                     | Asks the user for permission to show notifications. Call it from a user gesture.                                                                                                                                                             |
+| show              | title<br />options | `Notification`, `Promise` or `null`                       | Shows a native notification. `options` supports the standard options such as `body`, `icon` and `image`. Returns a `Promise` when the notification is shown through the site's service worker, and `null` when unsupported or not permitted. |
 
 ```js
 if (this.$notifications.native.getPermission() === 'granted') {
@@ -173,7 +173,7 @@ if (this.$notifications.native.getPermission() === 'granted') {
 | Attribute       | Values                              | Required | Description                                                                                                                                                                                                                                                                                                                                                      |
 | --------------- | ----------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | data-sound      | `true`<br />`false`<br />URL string | false    | Sets the default sound for every notification shown by this overlay. `data-sound` or `data-sound="true"` plays the built-in chime, `data-sound="false"` or omitting the attribute keeps notifications silent, and any other value is treated as the URL of an audio file to play. A notification can always override this default with its own `sound` argument. |
-| data-sound-wait | `true`<br />`false`                 | false    | Plays a sound the browser blocked, because the user had not interacted with the page yet, once the user does. Setting this to `false` or omitting the attribute drops such a sound.                                                                                                                                                                              |
+| data-sound-wait | `true`<br />`false`                 | false    | Keeps a sound the browser blocked because the user had not interacted with the page yet, and plays it once the user does. With `false` or without the attribute, such a sound is dropped.                                                                                                                                                                        |
 
 #### x-h-notification
 
@@ -184,9 +184,9 @@ if (this.$notifications.native.getPermission() === 'granted') {
 
 #### x-h-notification-actions
 
-| Attribute        | Values                      | Required | Description                          |
-| ---------------- | --------------------------- | -------- | ------------------------------------ |
-| data-orientation | `vertical`<br/>`horizontal` | false    | Changes the aligment of the actions. |
+| Attribute        | Values                      | Required | Description                           |
+| ---------------- | --------------------------- | -------- | ------------------------------------- |
+| data-orientation | `vertical`<br/>`horizontal` | false    | Changes the alignment of the actions. |
 
 ### Modifiers
 
@@ -292,7 +292,7 @@ The notification item has four inner components but they have no strict structur
 ```html
 <li x-h-notification.floating class="hbox items-center">
   <div x-h-notification-media>
-    <svg x-h-icon data-icon="circle-info" role="presentation" aria-label="Notification icon"></svg>
+    <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
   </div>
   <div x-h-notification-title>Notification</div>
 </li>
@@ -356,7 +356,7 @@ The notification item has four inner components but they have no strict structur
 ```html
 <li x-h-notification.floating class="hbox items-center">
   <div x-h-notification-title>File deleted</div>
-  <div x-h-notification-actions data-orientation="horizontal" data-align="center">
+  <div x-h-notification-actions data-orientation="horizontal">
     <button x-h-button data-size="sm" data-variant="outline">Undo</button>
   </div>
 </li>
@@ -627,7 +627,7 @@ The `$notifications` magic can be used both from inline HTML and from inside a c
 
 ### Add a notification from outside a component
 
-A store, a socket handler or any other script outside a component adds notifications through `Harmonia.notifications`, the same object `$notifications` returns, once Alpine has started. In a module build, import `notifications` from `@codbex/harmonia` instead. Here a store warns that the session has expired.
+A store, a socket handler or any other script outside a component adds notifications through `Harmonia.notifications`, the same object `$notifications` returns, once Alpine has started. A notification added before the overlay is on the page, is shown as soon as the overlay is. In a module build, import `notifications` from `@codbex/harmonia` instead. Here a store warns that the session has expired.
 
 <LiveExample data-exclude="generator">
 
@@ -778,7 +778,7 @@ Browsers only allow audio after the user has interacted with the page. These exa
 
 </LiveExample>
 
-The sound of a notification added before the user has interacted with the page, such as one for a message that arrives right after the page loads, is dropped. With `data-sound-wait` on the overlay, it plays when the user first interacts with the page instead, as long as its notification is still shown. Several sounds kept this way play as one.
+The sound of a notification added before the user has interacted with the page, such as one for a message that arrives right after the page loads, is dropped. With `data-sound-wait` on the overlay, it plays when the user first interacts with the page instead, as long as its notification is still shown. When several sounds were kept, only the newest one plays.
 
 ```html
 <section x-h-notification-overlay data-sound data-sound-wait>
