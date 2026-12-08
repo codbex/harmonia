@@ -87,6 +87,99 @@ test("a sheet holding a sidebar starts on the sidebar's current item", async ({ 
   expect(await activeId(page)).toBe('nav-opener');
 });
 
+// Alpine does not initialise a moved element again, so only a real page shows
+// whether the sheet knows a sidebar that arrived after both were initialised.
+test('a sidebar moved into the sheet after load starts on its current item', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#move-in').click();
+  await page.locator('#moved-opener').click();
+  await expect(page.locator('#moved-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('moved-docs');
+});
+
+// The sidebar is behind the overlay once it has left the sheet, so focus sent
+// to it would leave the open sheet.
+test('a sidebar moved out of the sheet no longer takes focus', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#nav-move-out').click();
+  await page.locator('#nav-opener').click();
+  await expect(page.locator('#nav-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('nav-sheet');
+});
+
+// Chromium sends the click of a press and release on two elements to their
+// common ancestor, which for the sheet and the overlay is the overlay.
+test('a press inside the sheet that is released over the overlay keeps it open', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await openSheet(page);
+  const box = await page.locator('#search').boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(40, y, { steps: 5 });
+  await page.mouse.up();
+  await settle(page);
+  await expect(page.locator('#overlay')).toBeVisible();
+
+  // A press on the overlay itself still closes it.
+  await page.mouse.click(40, y);
+  await expect(page.locator('#overlay')).toBeHidden();
+});
+
+// The dialog's opener is a button in the sheet, which is closing with it.
+test('a dialog that closes together with the sheet it was opened from returns focus to the page', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#details-opener').click();
+  await expect(page.locator('#details-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('details-delete');
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#confirm-overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('confirm-cancel');
+
+  // Closed on its own, the dialog hands focus back into the sheet.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#confirm-overlay')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('details-delete');
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#confirm-overlay')).toBeVisible();
+  await settle(page);
+  await page.locator('#confirm-delete').click();
+  await expect(page.locator('#confirm-overlay')).toBeHidden();
+  await expect(page.locator('#details-overlay')).toBeHidden();
+  await settle(page);
+  expect(await activeId(page)).toBe('details-opener');
+  expect(await rootOverflow(page)).toBe('visible');
+});
+
+// The sheet reads its expression when it is created, so one that is already
+// true opens it without any change to react to.
+test('a sheet that is open when the page loads opens, and opens again later', async ({ page }) => {
+  await gotoFixture(page, 'sheet-open-on-load');
+  await expect(page.locator('#overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('name');
+  expect(await rootOverflow(page)).toBe('hidden');
+  const box = await page.locator('#sheet').boundingBox();
+  expect(Math.round(box.x + box.width)).toBe(page.viewportSize().width);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#overlay')).toBeHidden();
+  await settle(page);
+  expect(await rootOverflow(page)).toBe('visible');
+
+  await page.locator('#opener').click();
+  await expect(page.locator('#overlay')).toBeVisible();
+  await settle(page);
+  expect(await activeId(page)).toBe('name');
+});
+
 // A closed sheet waits off screen on its side, so a side changed while it is
 // closed has to move it, or the next open slides it along the old side.
 test('a side changed while the sheet is closed opens flush to the new edge', async ({ page }) => {
@@ -134,7 +227,7 @@ test('the page behind an open sheet does not scroll', async ({ page }) => {
   expect(await scrollY(page)).toBeGreaterThan(0);
 });
 
-// The default limit and the author's max-w- class meet in the cascade, which
+// The default limit and the user's max-w- class meet in the cascade, which
 // only a real browser resolves.
 test('a max-w- class on a side sheet replaces its default limit', async ({ page }) => {
   await gotoFixture(page, 'sheet');

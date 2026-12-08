@@ -238,6 +238,77 @@ describe('focusTrap under a newer trap', () => {
   });
 });
 
+// A confirm dialog opened from a sheet often closes together with it. The
+// dialog's opener is a button inside the sheet, which is on its way out, so
+// focus handed back to that button is lost once the sheet hides.
+describe('focusTrap closing together with the surface it was opened from', () => {
+  let pageButton;
+  let outerButton;
+  let innerButton;
+  let outerTrap;
+  let innerTrap;
+
+  const surface = () => {
+    const el = document.createElement('div');
+    el.setAttribute('tabindex', '-1');
+    const button = document.createElement('button');
+    el.append(button);
+    document.body.appendChild(el);
+    return { el, button };
+  };
+
+  beforeEach(() => {
+    pageButton = document.createElement('button');
+    document.body.appendChild(pageButton);
+    const outer = surface();
+    const inner = surface();
+    outerButton = outer.button;
+    innerButton = inner.button;
+    outerTrap = focusTrap(outer.el);
+    innerTrap = focusTrap(inner.el);
+    pageButton.focus();
+    outerTrap.trap();
+    outerButton.focus();
+    innerTrap.trap();
+    innerButton.focus();
+  });
+
+  afterEach(() => {
+    outerTrap.dispose();
+    innerTrap.dispose();
+    document.body.innerHTML = '';
+  });
+
+  it('returns focus to the first opener when the outer surface closes first', () => {
+    outerTrap.release();
+    innerTrap.release();
+    expect(document.activeElement).toBe(pageButton);
+  });
+
+  it('returns focus to the first opener when the inner surface closes first', () => {
+    innerTrap.release();
+    outerTrap.release();
+    expect(document.activeElement).toBe(pageButton);
+  });
+
+  it('returns focus into the outer surface when only the inner one closes', () => {
+    innerTrap.release();
+    expect(document.activeElement).toBe(outerButton);
+  });
+
+  it('keeps an opener that is outside the closing surface', () => {
+    innerTrap.release();
+    const other = document.createElement('button');
+    document.body.appendChild(other);
+    other.focus();
+    innerTrap.trap();
+    innerButton.focus();
+    outerTrap.release();
+    innerTrap.release();
+    expect(document.activeElement).toBe(other);
+  });
+});
+
 // document.activeElement stops at the shadow host, so a trap that reads it
 // directly sees every Tab as focus arriving from outside and pins focus to the
 // first or last element instead of letting it move.
@@ -412,5 +483,34 @@ describe('focusTrap enter', () => {
     trap = focusTrap(el, () => inner);
     trap.enter();
     expect(document.activeElement).toBe(inner);
+  });
+
+  // A surface can name a control of its own to start on, such as the current
+  // item of a sidebar in a sheet. It ranks below autofocus and above the rest.
+  it('starts on the preferred control when one is given', () => {
+    const input = make('input');
+    const link = make('a', { href: '#' });
+    el.replaceChildren(input, link);
+    trap = focusTrap(el);
+    trap.enter(() => link);
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('puts autofocus before the preferred control', () => {
+    const link = make('a', { href: '#' });
+    const marked = make('input', { autofocus: '' });
+    el.replaceChildren(link, marked);
+    trap = focusTrap(el);
+    trap.enter(() => link);
+    expect(document.activeElement).toBe(marked);
+  });
+
+  it('keeps the usual order when nothing is preferred', () => {
+    const button = make('button');
+    const input = make('input');
+    el.replaceChildren(button, input);
+    trap = focusTrap(el);
+    trap.enter(() => undefined);
+    expect(document.activeElement).toBe(input);
   });
 });

@@ -71,11 +71,29 @@ export default function (Alpine) {
     });
 
     // A sheet around the sidebar starts focus on the sidebar's items when it opens.
-    const sheet = findAncestorState(Alpine, el, '_h_sheet_overlay');
-    if (sheet) {
-      sheet._h_sheet_overlay.register('sidebar', el);
-      cleanup(() => sheet._h_sheet_overlay.unregister('sidebar', el));
-    }
+    // A page can move the sidebar into a sheet and back out, as a navigation
+    // drawer on a narrow screen does, and Alpine does not initialise a moved
+    // element again, so the sidebar follows its own place in the document.
+    // It registers with the sheet it is in, and leaves the one it was in before.
+    // Each batch of changes costs one walk up its ancestors.
+    let sheet;
+    const followSheet = () => {
+      const next = findAncestorState(Alpine, el, '_h_sheet_overlay');
+      if (next === sheet) return;
+      sheet?._h_sheet_overlay.unregister('sidebar', el);
+      sheet = next;
+      sheet?._h_sheet_overlay.register('sidebar', el);
+    };
+
+    followSheet();
+
+    const moveObserver = new MutationObserver(followSheet);
+    moveObserver.observe(el.getRootNode(), { childList: true, subtree: true });
+
+    cleanup(() => {
+      moveObserver.disconnect();
+      sheet?._h_sheet_overlay.unregister('sidebar', el);
+    });
   });
 
   Alpine.directive('h-sidebar-header', (el) => {

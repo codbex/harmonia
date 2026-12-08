@@ -31,7 +31,7 @@ const openTraps = [];
  *
  * @param {Element} el element to contain focus within.
  * @param {() => Element} [fallback] resolves the element that takes focus when nothing inside is focusable, which is the element itself by default.
- * @returns {{trap: () => void, enter: () => void, release: () => void, dispose: () => void}} the trap controls.
+ * @returns {{trap: () => void, enter: (preferred?: () => Element|undefined) => void, release: () => void, dispose: () => void}} the trap controls.
  */
 export function focusTrap(el, fallback = () => el) {
   // Whatever had focus when the element opened, so it can be handed back on
@@ -81,7 +81,9 @@ export function focusTrap(el, fallback = () => el) {
     },
     // Moves focus into the element. Called once its content is visible.
     // A hidden control is not focusable, so an earlier call would land on the fallback.
-    enter() {
+    // `preferred` resolves a control the surface wants to start on, such as the current item of a sidebar in a sheet.
+    // A control the user marked with autofocus still comes first.
+    enter(preferred = () => undefined) {
       const focusable = getFocusTargets(el);
       // Buttons and links are a surface's actions, so its fields and widgets come first.
       // A form starts on its first field, not on the close button in its header.
@@ -90,6 +92,7 @@ export function focusTrap(el, fallback = () => el) {
       const isAction = (control) => control.matches('button:not([role]), [role="button"], a[href], area[href]');
       const target =
         focusable.find((control) => control.hasAttribute('autofocus')) ??
+        preferred() ??
         focusable.find((control) => !isAction(control)) ??
         focusable.find((control) => control.matches('button, [role="button"]')) ??
         focusable[0] ??
@@ -102,10 +105,21 @@ export function focusTrap(el, fallback = () => el) {
     release() {
       leave();
       document.removeEventListener('keydown', onKeyDown);
+      // A surface opened from inside this one, such as a confirm dialog opened
+      // from a sheet, hands focus back to a control in here when it closes.
+      // When the two close together, that control is on its way out and focus
+      // would be lost with it. So the other surface takes over this one's
+      // opener, and whichever of the two closes last returns focus to the
+      // control that opened the first.
+      for (const other of openTraps) other.inherit(el, opener);
       // Restored now rather than after the fade, so the user is not left
       // waiting on a transition to get their place back.
       if (opener && opener.isConnected) opener.focus();
       opener = null;
+    },
+    // Takes over the opener of a closing surface when its own opener is inside that surface.
+    inherit(surface, replacement) {
+      if (opener && surface.contains(opener)) opener = replacement;
     },
     dispose() {
       // Teardown does not steal focus, so the opener is deliberately left alone.

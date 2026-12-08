@@ -34,10 +34,12 @@
 
     <div x-data="{ showNav: false }" @keydown.escape.window="showNav = false">
       <button id="nav-opener" x-h-button @click="showNav = true">Show navigation</button>
+      <button id="nav-move-out" x-h-button data-variant="outline" @click="$refs.navSlot.appendChild($refs.navSidebar)">Move navigation out</button>
+      <div x-ref="navSlot"></div>
 
       <div id="nav-overlay" x-h-sheet-overlay="showNav">
-        <div x-h-sheet data-align="left" aria-label="Navigation">
-          <div x-h-sidebar>
+        <div id="nav-sheet" x-h-sheet data-align="left" aria-label="Navigation">
+          <div x-h-sidebar x-ref="navSidebar">
             <div x-h-sidebar-content>
               <div x-h-sidebar-group>
                 <div x-h-sidebar-group-label>Application</div>
@@ -79,6 +81,58 @@
       <div id="wide-overlay" x-h-sheet-overlay="showWide">
         <div id="wide-sheet" x-h-sheet data-align="right" class="w-full max-w-lg p-4" aria-label="History">
           <button x-h-button data-variant="outline" @click="showWide = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The sidebar starts in the page and is moved into the sheet, as a page does on a narrow screen. -->
+    <div x-data="{ showMoved: false }" @keydown.escape.window="showMoved = false">
+      <button id="moved-opener" x-h-button @click="showMoved = true">Show moved navigation</button>
+      <button id="move-in" x-h-button data-variant="outline" @click="$refs.movedSheet.appendChild($refs.movedSidebar)">Move navigation in</button>
+
+      <div x-h-sidebar x-ref="movedSidebar">
+        <div x-h-sidebar-content>
+          <div x-h-sidebar-group>
+            <div x-h-sidebar-group-content>
+              <ul x-h-sidebar-menu>
+                <li x-h-sidebar-menu-item>
+                  <a id="moved-home" href="#" x-h-sidebar-menu-nav>Home</a>
+                </li>
+                <li x-h-sidebar-menu-item>
+                  <a id="moved-docs" href="#" x-h-sidebar-menu-nav data-active="true">Documents</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="moved-overlay" x-h-sheet-overlay="showMoved">
+        <div x-h-sheet x-ref="movedSheet" data-align="left" aria-label="Moved navigation">
+          <button id="moved-close" x-h-button data-variant="outline" @click="showMoved = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- A confirmation opened from the sheet, whose second action closes both. -->
+    <div x-data="{ showDetails: false, confirming: false }">
+      <button id="details-opener" x-h-button @click="showDetails = true">Show details</button>
+
+      <div id="details-overlay" x-h-sheet-overlay="showDetails">
+        <div x-h-sheet data-align="right" class="vbox gap-4 p-4" aria-label="Details">
+          <button id="details-delete" x-h-button data-variant="outline" @click="confirming = true">Delete</button>
+        </div>
+      </div>
+
+      <div id="confirm-overlay" x-h-dialog-overlay :data-open="confirming">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Delete the record?</h2>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="confirm-cancel" x-h-button data-variant="outline" @click="confirming = false">Cancel</button>
+            <button id="confirm-delete" x-h-button data-variant="primary" @click="confirming = false; showDetails = false">Delete</button>
+          </div>
         </div>
       </div>
     </div>

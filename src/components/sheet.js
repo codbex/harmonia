@@ -9,10 +9,10 @@ export default function (Alpine) {
     // The panel and a sidebar inside it register themselves here.
     const parts = { sheet: undefined, sidebar: undefined };
     el._h_sheet_overlay = {
-      showSheet: undefined,
-      hideSheet: undefined,
       state: Alpine.reactive({
-        open: evaluate(expression || 'false'),
+        // Kept as a boolean, so an expression that stays truthy while its value
+        // changes, such as `items.length`, is not taken for a new opening.
+        open: !!evaluate(expression || 'false'),
       }),
       register(name, part) {
         parts[name] = part;
@@ -35,7 +35,7 @@ export default function (Alpine) {
 
     effect(() => {
       getIsOpen((isOpen) => {
-        el._h_sheet_overlay.state.open = isOpen;
+        el._h_sheet_overlay.state.open = !!isOpen;
       });
     });
 
@@ -88,25 +88,39 @@ export default function (Alpine) {
         queueMicrotask(() => {
           if (!el._h_sheet_overlay.state.open) return;
           // A sheet often holds a sidebar and nothing else, as a navigation
-          // drawer. Its items are what the user came for, so focus goes to the
-          // one marked current, or else to the first of them in document order,
-          // link or button alike, rather than to a button ranked above the links.
-          const items = parts.sidebar ? getFocusTargets(parts.sidebar) : [];
-          const item = items.find((control) => control.matches('[aria-current]:not([aria-current="false"])')) ?? items[0];
-          if (item) item.focus();
-          else trap.enter();
+          // drawer. Its items are what the user came for, so unless a control
+          // is marked with autofocus, focus goes to the item marked current,
+          // or else to the first control of the sidebar in document order, link
+          // or button alike, rather than to a button ranked above the links.
+          trap.enter(() => {
+            const items = parts.sidebar ? getFocusTargets(parts.sidebar) : [];
+            return items.find((control) => control.matches('[aria-current]:not([aria-current="false"])')) ?? items[0];
+          });
         });
       }
     });
 
+    // A press that starts inside the sheet and is released over the overlay, as
+    // when a text selection is dragged past the sheet's edge, is a click on the
+    // overlay to Chromium and derivates, so the sheet closes only when the press started on
+    // the overlay too.
+    let pressed;
+    const onPointerDown = (event) => {
+      pressed = event.target;
+    };
+
     const onClick = (event) => {
-      if (event.target.getAttribute('data-slot') === 'sheet-overlay') {
+      const startedInside = pressed && pressed !== el;
+      pressed = undefined;
+      if (!startedInside && event.target.getAttribute('data-slot') === 'sheet-overlay') {
         evaluate(`${expression} = false`);
       }
     };
 
+    el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('click', onClick);
     cleanup(() => {
+      el.removeEventListener('pointerdown', onPointerDown);
       el.removeEventListener('click', onClick);
       trap.dispose();
       closer.dispose();
@@ -120,7 +134,7 @@ export default function (Alpine) {
       throw new Error(`${original} must be placed inside a sheet overlay`);
     }
     el.classList.add('hidden', 'bg-background', '[--fade-color:var(--background)]', 'fixed', 'shadow-lg', 'outline-none', 'transform', 'transition-all', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
-    el.setAttribute('role', 'dialog');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
     // Always modal. The overlay scrims the page, holds focus and holds the scroll, so assistive technology must treat the page behind as inert too.
     el.setAttribute('aria-modal', 'true');
     // So the sheet can take focus itself when it has nothing focusable inside.

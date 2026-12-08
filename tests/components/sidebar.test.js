@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import sidebarPlugin from '../../src/components/sidebar.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -97,17 +97,97 @@ describe('h-sidebar', () => {
     const { ctx } = mountDirective(sidebarPlugin, 'h-sidebar', el, { modifiers: [] });
     expect(ctx.cleanup).toHaveBeenCalled();
   });
+});
 
-  // The sheet starts focus on the items of a sidebar inside it.
-  it('registers with a sheet around it and unregisters on cleanup', () => {
-    const sheet = document.createElement('div');
-    sheet._h_sheet_overlay = { register: vi.fn(), unregister: vi.fn() };
+// The sheet starts focus on the items of a sidebar inside it. A page moves its
+// sidebar into a sheet on a narrow screen and back out on a wide one, and
+// Alpine does not initialise a moved element again, so the sidebar follows its
+// own place in the document.
+describe('h-sidebar in a sheet', () => {
+  let mounted;
+
+  afterEach(() => {
+    mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    mounted = null;
+    document.body.innerHTML = '';
+  });
+
+  const sheetOverlay = () => {
+    const overlay = document.createElement('div');
+    overlay._h_sheet_overlay = { register: vi.fn(), unregister: vi.fn() };
+    document.body.appendChild(overlay);
+    return overlay;
+  };
+
+  const mountIn = (parent) => {
     const el = document.createElement('aside');
-    sheet.appendChild(el);
-    const { ctx } = mountDirective(sidebarPlugin, 'h-sidebar', el, { modifiers: [] });
+    parent.appendChild(el);
+    mounted = mountDirective(sidebarPlugin, 'h-sidebar', el, { modifiers: [] });
+    return el;
+  };
+
+  it('registers with a sheet around it and unregisters on cleanup', () => {
+    const sheet = sheetOverlay();
+    const el = mountIn(sheet);
     expect(sheet._h_sheet_overlay.register).toHaveBeenCalledWith('sidebar', el);
-    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     expect(sheet._h_sheet_overlay.unregister).toHaveBeenCalledWith('sidebar', el);
+  });
+
+  it('registers with a sheet it is moved into', async () => {
+    const sheet = sheetOverlay();
+    const el = mountIn(document.body);
+    expect(sheet._h_sheet_overlay.register).not.toHaveBeenCalled();
+    sheet.appendChild(el);
+    await flush();
+    expect(sheet._h_sheet_overlay.register).toHaveBeenCalledWith('sidebar', el);
+  });
+
+  it('unregisters when it is moved out of its sheet', async () => {
+    const sheet = sheetOverlay();
+    const el = mountIn(sheet);
+    document.body.appendChild(el);
+    await flush();
+    expect(sheet._h_sheet_overlay.unregister).toHaveBeenCalledWith('sidebar', el);
+  });
+
+  it('moves its registration when it is moved to another sheet', async () => {
+    const first = sheetOverlay();
+    const second = sheetOverlay();
+    const el = mountIn(first);
+    second.appendChild(el);
+    await flush();
+    expect(first._h_sheet_overlay.unregister).toHaveBeenCalledWith('sidebar', el);
+    expect(second._h_sheet_overlay.register).toHaveBeenCalledWith('sidebar', el);
+  });
+
+  it('follows a move of an element around it', async () => {
+    const sheet = sheetOverlay();
+    const wrapper = document.createElement('div');
+    document.body.appendChild(wrapper);
+    const el = mountIn(wrapper);
+    sheet.appendChild(wrapper);
+    await flush();
+    expect(sheet._h_sheet_overlay.register).toHaveBeenCalledWith('sidebar', el);
+  });
+
+  it('registers once, whatever else changes on the page', async () => {
+    const sheet = sheetOverlay();
+    mountIn(sheet);
+    document.body.appendChild(document.createElement('div'));
+    sheet.appendChild(document.createElement('p'));
+    await flush();
+    expect(sheet._h_sheet_overlay.register).toHaveBeenCalledTimes(1);
+    expect(sheet._h_sheet_overlay.unregister).not.toHaveBeenCalled();
+  });
+
+  it('stops following its place on cleanup', async () => {
+    const sheet = sheetOverlay();
+    const el = mountIn(document.body);
+    mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    sheet.appendChild(el);
+    await flush();
+    expect(sheet._h_sheet_overlay.register).not.toHaveBeenCalled();
   });
 });
 

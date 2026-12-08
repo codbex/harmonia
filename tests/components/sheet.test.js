@@ -44,6 +44,80 @@ describe('h-sheet-overlay', () => {
   });
 });
 
+describe('h-sheet-overlay closing on a click', () => {
+  let el;
+  let panel;
+  let ctx;
+
+  const click = (target) => target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  const press = (target) => target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+  beforeEach(() => {
+    el = document.createElement('div');
+    panel = document.createElement('div');
+    el.appendChild(panel);
+    document.body.appendChild(el);
+    ({ ctx } = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'open' }));
+  });
+
+  afterEach(() => {
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.body.innerHTML = '';
+  });
+
+  it('closes on a click on the overlay', () => {
+    press(el);
+    click(el);
+    expect(ctx.evaluate).toHaveBeenCalledWith('open = false');
+  });
+
+  it('closes on a click that no press came before, as a script sends', () => {
+    click(el);
+    expect(ctx.evaluate).toHaveBeenCalledWith('open = false');
+  });
+
+  it('stays open on a click inside the sheet', () => {
+    press(panel);
+    click(panel);
+    expect(ctx.evaluate).not.toHaveBeenCalledWith('open = false');
+  });
+
+  // A press inside the sheet that is released over the overlay, as when a text
+  // selection is dragged past the sheet's edge, is a click on the overlay to
+  // the browser.
+  it('stays open when the press started inside the sheet', () => {
+    press(panel);
+    click(el);
+    expect(ctx.evaluate).not.toHaveBeenCalledWith('open = false');
+  });
+
+  it('closes on a click on the overlay after such a press', () => {
+    press(panel);
+    click(el);
+    press(el);
+    click(el);
+    expect(ctx.evaluate).toHaveBeenCalledWith('open = false');
+  });
+
+  // The press is forgotten once its click has passed, so it cannot hold back a
+  // later click that comes without one.
+  it('closes on a scripted click after such a press', () => {
+    press(panel);
+    click(el);
+    click(el);
+    expect(ctx.evaluate).toHaveBeenCalledWith('open = false');
+  });
+
+  it('removes its listeners on cleanup', () => {
+    const remove = vi.spyOn(el, 'removeEventListener');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function));
+    press(el);
+    click(el);
+    expect(ctx.evaluate).not.toHaveBeenCalledWith('open = false');
+  });
+});
+
 describe('h-sheet', () => {
   function createSheetSetup(side = 'bottom') {
     const container = document.createElement('div');
@@ -81,6 +155,13 @@ describe('h-sheet', () => {
     const { sheet } = createSheetSetup();
     mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
     expect(sheet.getAttribute('role')).toBe('dialog');
+  });
+
+  it('keeps a role the user set', () => {
+    const { sheet } = createSheetSetup();
+    sheet.setAttribute('role', 'alertdialog');
+    mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
+    expect(sheet.getAttribute('role')).toBe('alertdialog');
   });
 
   it('sets aria-modal="true"', () => {
@@ -124,7 +205,7 @@ describe('h-sheet', () => {
     expect(sheet.classList.contains('sm:max-w-sm')).toBe(true);
   });
 
-  it("leaves the width limit of a side sheet to an author's max-w- class, also after a side change", async () => {
+  it('leaves the width limit of a side sheet to a max-w- class the user set, also after a side change', async () => {
     const { sheet } = createSheetSetup('left');
     sheet.classList.add('max-w-lg');
     mountDirective(sheetPlugin, 'h-sheet', sheet, { original: 'x-h-sheet' });
@@ -201,6 +282,7 @@ describe('sheet open and close', () => {
     mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     document.body.innerHTML = '';
     vi.useRealTimers();
+    vi.restoreAllMocks();
     expect(document.documentElement.style.overflow).toBe('');
   });
 
@@ -256,6 +338,18 @@ describe('sheet open and close', () => {
     // Still held through the fade, so the page does not reflow under it.
     expect(document.documentElement.style.overflow).toBe('hidden');
     el.dispatchEvent(new Event('transitionend'));
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  // With no fade to wait for, the overlay hides and lets the page scroll at once.
+  it('overlay hides and releases the page scroll at once under reduced motion', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+    const el = mountOverlay();
+    el._h_sheet_overlay.state.open = true;
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el._h_sheet_overlay.state.open = false;
+    expect(el.classList.contains('hidden')).toBe(true);
     expect(document.documentElement.style.overflow).toBe('');
   });
 
@@ -482,6 +576,35 @@ describe('h-sheet-overlay focus containment', () => {
     panel.replaceChildren(close, sidebar);
     await open(sidebar);
     expect(document.activeElement).toBe(home);
+  });
+
+  it('starts on a control marked autofocus rather than on the sidebar', async () => {
+    const home = navItem('button', true);
+    const sidebar = sidebarWith(home);
+    const search = document.createElement('input');
+    search.setAttribute('autofocus', '');
+    panel.replaceChildren(sidebar, search);
+    await open(sidebar);
+    expect(document.activeElement).toBe(search);
+  });
+
+  // An expression such as `items.length` stays truthy while its value changes.
+  // Taken as a new opening, each change would send focus back to the first
+  // field and record a control inside the sheet as the one to return to.
+  it('neither moves focus nor forgets its opener while a truthy value changes', async () => {
+    const value = createMockAlpine().reactive({ current: 0 });
+    mounted = mountDirective(sheetPlugin, 'h-sheet-overlay', el, { expression: 'items.length' }, { evaluateLater: () => (callback) => callback(value.current) });
+    el._h_sheet_overlay.register('sheet', panel);
+    opener.focus();
+    value.current = 1;
+    await flush();
+    expect(document.activeElement).toBe(first);
+    last.focus();
+    value.current = 2;
+    await flush();
+    expect(document.activeElement).toBe(last);
+    value.current = 0;
+    expect(document.activeElement).toBe(opener);
   });
 
   it('falls back to the general order when the sidebar holds nothing focusable', async () => {

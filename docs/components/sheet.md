@@ -8,17 +8,19 @@ Use sheets to present supplementary information or interactive content without n
 
 ## Behavior
 
-A sheet on the left or right is as wide as its content, up to 24rem from the `sm` breakpoint up. A `max-w-` class on the sheet replaces that limit, and a class with a breakpoint, such as `md:max-w-lg` from the [extended utility classes](/extend-utility-classes), applies from its breakpoint up and keeps the default limit below it.
+A sheet at the top or bottom spans the width of the screen and is as tall as its content. A sheet on the left or right spans the height of the screen and is as wide as its content, up to 24rem from the `sm` breakpoint up.
 
-While a sheet is open the page behind it does not scroll. A wheel or touch gesture over the overlay, a keyboard scroll, or a gesture that runs past the end of the sheet's own scrolling content leaves the page where it was, and scrolling returns once the sheet has closed.
+While a sheet is open, the page behind it does not scroll, not even when a scroll inside the sheet reaches its end.
 
 ## Accessibility
 
-The sheet is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. Give it a name with `aria-label`, or with `aria-labelledby` pointing at a heading inside it. When a sheet opens, focus moves to a control inside it. A sheet that holds a [Sidebar](/components/sidebar), as a navigation drawer does, starts on the sidebar's current navigation item, an `x-h-sidebar-menu-nav` marked `data-active="true"`, or on its first item when none is current. Any other sheet starts on the control marked with `autofocus` if there is one, otherwise on the first field or widget in the tab order, then on the first button, then on the first link. Fields that a component keeps behind its own interface are passed over. A sheet with nothing focusable inside takes focus itself, so a screen reader announces its name and no key press reaches the page behind.
+The sheet is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. A `role` you set on it is kept. Name the sheet with `aria-label`, or with `aria-labelledby` pointing at a heading inside it.
 
-While it is open the sheet keeps focus inside itself. `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought back in. Closing hands focus back to whatever had it when the sheet opened, so a keyboard user returns to the button they came from.
+When a sheet opens, focus moves to the control inside it marked with `autofocus`. Without one, focus goes to the first field or widget, or to the first button when there is none, or to the first link when there is neither. A sheet with nothing focusable inside takes focus itself, so a screen reader announces its name and a key press cannot reach the control that opened it.
 
-A click on the overlay closes the sheet. Because the surrounding component owns the open state, closing on `Esc` is the page's job, for example with `@keydown.escape.window`.
+While the sheet is open, `Tab` and `Shift+Tab` stay inside it. Closing it returns focus to the control that had it before, usually the button that opened it.
+
+A click on the overlay closes the sheet. `Esc` does not, so close the sheet on `Esc` from your page, as the examples do.
 
 ## API Reference
 
@@ -33,15 +35,15 @@ x-h-sheet-overlay
 
 #### x-h-sheet-overlay
 
-| Attribute | Type    | Required | Description                                                                                                               |
-| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `self`    | boolean | true     | Show/hide the sheet. This is a two-way bind. When the user clicks on the overlay, the sheet will be automatically hidden. |
+| Attribute | Type    | Required | Description                                                                                                            |
+| --------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `self`    | boolean | true     | Expression holding the open state. The sheet is shown while it is true, and a click on the overlay sets it to `false`. |
 
 #### x-h-sheet
 
-| Attribute  | Type                                      | Required | Description                                                    |
-| ---------- | ----------------------------------------- | -------- | -------------------------------------------------------------- |
-| data-align | `top`<br/>`right`<br/>`bottom`<br/>`left` | false    | Aligns the sheet to one side of the screen. Default is bottom. |
+| Attribute  | Type                                      | Required | Description                                                      |
+| ---------- | ----------------------------------------- | -------- | ---------------------------------------------------------------- |
+| data-align | `top`<br/>`right`<br/>`bottom`<br/>`left` | false    | Aligns the sheet to one side of the screen. Default is `bottom`. |
 
 ### Data Slots
 
@@ -52,14 +54,16 @@ x-h-sheet-overlay
 
 ## Examples
 
-### Sheet with Sidebar
+### Sheet with sidebar
+
+A sheet that holds a [Sidebar](/components/sidebar) is a navigation drawer. Without a control marked `autofocus`, it opens with focus on the sidebar's current item, an `x-h-sidebar-menu-nav` with `data-active="true"`, or on the sidebar's first control when no item is current. Pick a destination and open the drawer again to see it start there.
 
 <LiveExample data-exclude="generator">
 
 ```html
-<div x-data="SheetController">
+<div x-data="{ isOpen: false, current: 'home' }" @keydown.escape.window="isOpen = false">
   <div x-h-sheet-overlay="isOpen">
-    <div x-h-sheet :data-align="side" aria-label="Navigation">
+    <div x-h-sheet data-align="left" aria-label="Navigation">
       <div x-h-sidebar>
         <div x-h-sidebar-content>
           <div x-h-sidebar-group>
@@ -67,20 +71,20 @@ x-h-sheet-overlay
             <div x-h-sidebar-group-content>
               <ul x-h-sidebar-menu>
                 <li x-h-sidebar-menu-item>
-                  <button x-h-sidebar-menu-nav data-active="false" @click="isOpen = false">
+                  <button x-h-sidebar-menu-nav :data-active="current === 'home'" @click="current = 'home'; isOpen = false">
                     <svg x-h-lucide role="presentation" data-lucide="house"></svg>
                     <span>Home</span>
                     <span x-h-sidebar-menu-badge>11</span>
                   </button>
                 </li>
                 <li x-h-sidebar-menu-item>
-                  <button x-h-sidebar-menu-nav data-active="false" @click="isOpen = false">
+                  <button x-h-sidebar-menu-nav :data-active="current === 'documents'" @click="current = 'documents'; isOpen = false">
                     <svg x-h-lucide role="presentation" data-lucide="file-text"></svg>
                     <span>Documents</span>
                   </button>
                 </li>
                 <li x-h-sidebar-menu-item>
-                  <button x-h-sidebar-menu-nav data-active="false" @click="isOpen = false">
+                  <button x-h-sidebar-menu-nav :data-active="current === 'extensions'" @click="current = 'extensions'; isOpen = false">
                     <svg x-h-lucide role="presentation" data-lucide="blocks"></svg>
                     <span>Extensions</span>
                   </button>
@@ -93,28 +97,20 @@ x-h-sheet-overlay
     </div>
   </div>
 
-  <button x-h-button @click="openSheet()">Open Sheet</button>
+  <button x-h-button @click="isOpen = true">Open Sheet</button>
 </div>
-
-<script type="text/javascript">
-  Alpine.data('SheetController', () => ({
-    isOpen: false,
-    side: 'left',
-    openSheet() {
-      this.isOpen = true;
-    },
-  }));
-</script>
 ```
 
 </LiveExample>
 
 ### Alignment
 
+`data-align` sets the side. The attribute is reactive, so you can switch the side even while the sheet is open.
+
 <LiveExample>
 
 ```html
-<div x-data="{ isOpen: false, side: 'left' }">
+<div x-data="{ isOpen: false, side: 'left' }" @keydown.escape.window="isOpen = false">
   <div x-h-sheet-overlay="isOpen">
     <div x-h-sheet :data-align="side" aria-label="Alignment">
       <div class="flex flex-col gap-2 p-2">
@@ -135,7 +131,7 @@ x-h-sheet-overlay
 
 ### Wide sheet
 
-A sheet holding a table takes a wider `max-w-` class (`max-w-lg` in this example) and the table spans it from edge to edge between the bordered title and actions. With `w-full` beside it the sheet fills a phone's screen and is exactly that wide on a larger one, so a table wider than the screen scrolls sideways inside it instead of widening the sheet.
+A `max-w-` class replaces the 24rem limit. A class with a breakpoint, such as `md:max-w-lg` from the [extended utility classes](/extend-utility-classes), widens the sheet from that breakpoint up. With `w-full` beside the limit, the sheet is exactly as wide as the limit, or as wide as the screen when the screen is narrower, so a table that needs more room scrolls sideways inside the sheet instead of widening it.
 
 <LiveExample>
 
