@@ -62,6 +62,13 @@ export default function (Alpine) {
     // The cell that took focus when focus last came into the code from outside.
     // Moving between cells does not change it.
     let entered;
+    // Set when a character has just been removed from a cell.
+    // It holds the index of that cell and the value the removal left.
+    // The characters after the removed one have moved up, so the next character typed in that cell is
+    // inserted before them, and removing a wrong character and typing the right one keeps the rest of the code.
+    // Left to overwrite, it would replace the character that moved up, and the code would end one character short.
+    // It ends when focus moves to another cell, and stops applying once the value has changed in any other way (a paste, a model write, a form reset).
+    let gap;
     function entryIndex() {
       const next = readChars().indexOf('');
       return next === -1 ? cells.length - 1 : next;
@@ -211,8 +218,17 @@ export default function (Alpine) {
     }
 
     function setCharAt(index, char) {
-      const chars = readChars();
-      chars[index] = char;
+      const insert = char && gap?.index === index && gap.value === input.value;
+      // The browser may already have written over the character that moved up,
+      // so an insert starts from the value the native input holds, not from the cells.
+      const chars = insert ? charsFromString(input.value) : readChars();
+      if (insert) {
+        chars.splice(index, 0, char);
+        chars.length = cells.length;
+      } else {
+        chars[index] = char;
+      }
+      gap = char ? undefined : { index, value: chars.join('') };
       if (commit(chars)) dispatch('change');
       maybeComplete(chars);
       return chars;
@@ -246,17 +262,18 @@ export default function (Alpine) {
       });
       if (!inside) moveStop(cells[entryIndex()]);
     }
+    function queueLabels() {
+      if (labelsQueued) return;
+      labelsQueued = true;
+      queueMicrotask(labelCells);
+    }
 
     el._h_otp = {
       state,
       type,
       masked,
       cells,
-      queueLabels() {
-        if (labelsQueued) return;
-        labelsQueued = true;
-        queueMicrotask(labelCells);
-      },
+      queueLabels,
       isDisabled,
       isReadonly,
       normalizeChar,
@@ -273,6 +290,9 @@ export default function (Alpine) {
       unregister(cell) {
         const index = cells.indexOf(cell);
         if (index !== -1) cells.splice(index, 1);
+        // The cells that remain are counted again, since their position in the
+        // code, its length and the cell that offers the autofill may have changed.
+        queueLabels();
         // The tab stop left with its cell, and so did focus if it was there.
         if (cell.getAttribute('tabindex') === '0') {
           inside = false;
@@ -286,6 +306,7 @@ export default function (Alpine) {
           focusCell(entryIndex());
           return false;
         }
+        if (cells.indexOf(cell) !== gap?.index) gap = undefined;
         if (!inside) entered = cell;
         inside = true;
         moveStop(cell);
@@ -296,6 +317,7 @@ export default function (Alpine) {
 
     const onFocusOut = (event) => {
       if (el.contains(event.relatedTarget)) return;
+      gap = undefined;
       inside = false;
       moveStop(cells[entryIndex()]);
     };
@@ -503,7 +525,9 @@ export default function (Alpine) {
       let raw = cell.value;
       // A filled cell with a caret rather than a selection takes new text beside its own character. The new text replaces it.
       if (committed && inserted && (raw === committed + inserted || raw === inserted + committed)) raw = inserted;
-      else if (raw.length === 2 && committed && raw.includes(committed)) raw = raw.replace(committed, '');
+      // Only where the browser does not report the text. A reported text of two characters
+      // that replaced a selected one may hold that character too, and both of them count.
+      else if (!inserted && raw.length === 2 && committed && raw.includes(committed)) raw = raw.replace(committed, '');
       if (raw.length > 1) {
         // Autofill or a soft keyboard wrote a whole code into one cell.
         // With no allowed character in it, it is refused like a typed character.

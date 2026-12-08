@@ -342,3 +342,33 @@ test('Tab wraps around the hidden field of a select instead of leaving through i
   await page.keyboard.press('Tab');
   expect(await active()).toMatchObject({ role: 'combobox', hidden: null });
 });
+
+// An OTP keeps its native input out of the tab order too, and moves its one tab
+// stop between its cells, so the first stop of the dialog changes as the code is typed.
+test('Tab wraps around an OTP instead of leaving through it', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#code-opener').click();
+  await expect(page.locator('#code-overlay')).toBeVisible();
+  await settle(page);
+  const active = () => page.evaluate(() => ({ id: document.activeElement.id, slot: document.activeElement.getAttribute('data-slot'), index: document.activeElement.getAttribute('data-index') }));
+  expect(await active()).toMatchObject({ slot: 'otp-cell', index: '0' });
+
+  // Counted as the first stop, the hidden input let this leave for the opener behind the scrim.
+  await page.keyboard.press('Shift+Tab');
+  expect(await active()).toMatchObject({ id: 'code-save' });
+
+  // And this landed on the hidden input.
+  await page.keyboard.press('Tab');
+  expect(await active()).toMatchObject({ slot: 'otp-cell', index: '0' });
+
+  // The stop follows focus, so a cell in the middle of the code is the first stop of the dialog too.
+  await page.keyboard.type('12');
+  await page.keyboard.press('ArrowLeft');
+  expect(await active()).toMatchObject({ slot: 'otp-cell', index: '1' });
+  await page.keyboard.press('Shift+Tab');
+  expect(await active()).toMatchObject({ id: 'code-save' });
+
+  // Focus comes back in where typing continues.
+  await page.keyboard.press('Tab');
+  expect(await active()).toMatchObject({ slot: 'otp-cell', index: '2' });
+});

@@ -197,6 +197,19 @@ describe('otp', () => {
     ).toBe(true);
   });
 
+  it('numbers the cells that remain again when a group is removed', async () => {
+    const { el, groupMounts } = build({ groups: [2, 3] });
+    await flush();
+    // What Alpine does to a group an x-if takes out.
+    groupMounts[0].ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    await flush();
+    const left = el._h_otp.cells;
+    expect(left.map((c) => c.getAttribute('data-index'))).toEqual(['0', '1', '2']);
+    expect(left.map((c) => c.getAttribute('aria-label'))).toEqual(['Digit 1 of 3', 'Digit 2 of 3', 'Digit 3 of 3']);
+    // The first cell that remains offers the code from a text message.
+    expect(left.map((c) => c.getAttribute('autocomplete'))).toEqual(['one-time-code', 'off', 'off']);
+  });
+
   it('types a character, advances, and writes the native input', () => {
     const { el, input } = build();
     key(cells(el)[0], '4');
@@ -358,6 +371,18 @@ describe('otp', () => {
     await flush();
     insert(cells(before.el)[0], '48291', '4829');
     expect(before.input.value).toBe('4829');
+  });
+
+  // The text replaced a selected character that is also in it, so the cell holds
+  // exactly the text and neither of its characters is the old one beside a new one.
+  it('keeps both characters of a text the browser writes over a selected one it holds', async () => {
+    for (const text of ['12', '21', '11']) {
+      const { el, input } = build({ attrs: { 'data-value': '1' } });
+      await flush();
+      insert(cells(el)[0], text, text);
+      expect(input.value, text).toBe(text);
+      expect(values(el).slice(0, 2), text).toEqual([...text]);
+    }
   });
 
   // Firefox fires one more input after compositionend.
@@ -919,6 +944,97 @@ describe('otp', () => {
     });
   });
 
+  // The character after a removed one moves up into its cell. Typed over, it
+  // would be lost, and the code would end one character short.
+  describe('a character typed where one was just removed', () => {
+    const removed = async (removal = 'Backspace') => {
+      const mounted = build({ groups: [2, 2], attrs: { 'data-value': '1234' } });
+      await flush();
+      const boxes = cells(mounted.el);
+      boxes[1].focus();
+      if (removal) key(boxes[1], removal);
+      return { ...mounted, boxes };
+    };
+
+    it('is inserted before the characters that moved up', async () => {
+      for (const removal of ['Delete', 'Backspace']) {
+        const { el, input, boxes } = await removed(removal);
+        key(boxes[1], '9');
+        expect(values(el), removal).toEqual(['1', '9', '3', '4']);
+        expect(input.value, removal).toBe('1934');
+        expect(document.activeElement, removal).toBe(boxes[2]);
+      }
+    });
+
+    it('is inserted once, and the next one replaces the character of its cell', async () => {
+      const { input, boxes } = await removed();
+      key(boxes[1], '9');
+      key(boxes[2], '7');
+      expect(input.value).toBe('1974');
+    });
+
+    it('is inserted after several removals in a row', async () => {
+      const { el, input, boxes } = await removed();
+      key(boxes[1], 'Backspace');
+      expect(input.value).toBe('14');
+      key(boxes[1], '9');
+      expect(values(el)).toEqual(['1', '9', '4', '']);
+      expect(input.value).toBe('194');
+    });
+
+    // A phone's keyboard writes it over the selected character that moved up, or beside it.
+    it('is inserted when the browser writes it into the cell', async () => {
+      const over = await removed();
+      insert(over.boxes[1], '9', '9');
+      expect(over.input.value).toBe('1934');
+
+      const beside = await removed();
+      insert(beside.boxes[1], '93', '9');
+      expect(beside.input.value).toBe('1934');
+    });
+
+    it('is inserted when the browser removed the character', async () => {
+      const { input, boxes } = await removed(null);
+      write(boxes[1], '');
+      expect(input.value).toBe('134');
+      key(boxes[1], '9');
+      expect(input.value).toBe('1934');
+    });
+
+    it('replaces the character of its cell once focus has moved to another cell and back', async () => {
+      const { el, input, boxes } = await removed();
+      key(boxes[1], 'ArrowLeft');
+      key(boxes[0], 'ArrowRight');
+      expect(document.activeElement).toBe(boxes[1]);
+      key(boxes[1], '9');
+      expect(values(el)).toEqual(['1', '9', '4', '']);
+      expect(input.value).toBe('194');
+    });
+
+    it('replaces the character of its cell once focus has left the code', async () => {
+      const { input, boxes } = await removed();
+      boxes[1].dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+      key(boxes[1], '9');
+      expect(input.value).toBe('194');
+    });
+
+    it('leaves a paste to fill forward from the cell', async () => {
+      const { el, input, boxes } = await removed();
+      paste(boxes[1], '78');
+      expect(values(el)).toEqual(['1', '7', '8', '']);
+      expect(input.value).toBe('178');
+    });
+
+    it('fills the last cell of a code that is one character short', async () => {
+      const { el, boxes } = await removed();
+      const completed = vi.fn();
+      el.addEventListener('complete', completed);
+      key(boxes[1], '9');
+      expect(completed).toHaveBeenCalledTimes(1);
+      expect(completed.mock.calls[0][0].detail.value).toBe('1934');
+    });
+  });
+
   describe('x-model bound after the walk', () => {
     // The reactive proxy shares the module-level effect tracking in
     // test-utils, so external writes re-trigger the directive's sync effect.
@@ -984,6 +1100,24 @@ describe('otp', () => {
       data.code = '';
       expect(document.activeElement).toBe(boxes[0]);
       expect(boxes[0].getAttribute('tabindex')).toBe('0');
+    });
+
+    // Focus stays on the cell a character was removed from, so only the value
+    // tells that the code it was removed from is gone.
+    it('replaces a character typed where one was removed before the model changed', async () => {
+      const { data, model } = reactiveModel('482913');
+      const { el, input } = build({ lateModel: model });
+      await flush();
+      const boxes = cells(el);
+      boxes[2].focus();
+      key(boxes[2], 'Backspace');
+      expect(data.code).toBe('48913');
+
+      data.code = '765432';
+      expect(document.activeElement).toBe(boxes[2]);
+      key(boxes[2], '0');
+      expect(values(el)).toEqual(['7', '6', '0', '4', '3', '2']);
+      expect(input.value).toBe('760432');
     });
 
     it('leaves focus alone when the model changes while it is elsewhere', async () => {

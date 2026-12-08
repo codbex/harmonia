@@ -151,6 +151,28 @@
       </div>
     </div>
 
+    <div x-data="{ showCode: false }" @keydown.escape.window="showCode = false">
+      <button id="code-opener" x-h-button @click="showCode = true">Enter a code</button>
+
+      <div id="code-overlay" x-h-dialog-overlay :data-open="showCode">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Enter the code</h2>
+          </div>
+          <div x-h-dialog-content>
+            <div x-h-otp>
+              <input name="code" />
+              <div x-h-otp-group data-length="4"></div>
+            </div>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="code-cancel" x-h-button data-variant="outline" @click="showCode = false">Cancel</button>
+            <button id="code-save" x-h-button data-variant="primary" @click="showCode = false">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div x-data="{ showWide: false }" @keydown.escape.window="showWide = false">
       <button id="wide-opener" x-h-button @click="showWide = !showWide">Show wide</button>
 

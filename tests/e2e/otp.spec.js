@@ -72,3 +72,54 @@ test('a character inserted beside the one a cell holds replaces it', async ({ pa
   await page.keyboard.insertText('7');
   await expect(page.locator('#code-model')).toHaveText('173');
 });
+
+// A selected character that is also in the inserted text is replaced, not kept.
+test('two characters inserted over a selected one both land', async ({ page }) => {
+  for (const text of ['12', '21']) {
+    await gotoFixture(page, 'otp');
+    const cells = page.locator('#code [data-slot=otp-cell]');
+    await cells.first().click();
+    await page.keyboard.type('1');
+    await cells.first().focus();
+    await cells.first().evaluate((cell) => cell.select());
+    await page.keyboard.insertText(text);
+    await expect(page.locator('#code-model'), text).toHaveText(text);
+    await expect(cells.nth(2), text).toBeFocused();
+  }
+});
+
+// Removing a character moves the later ones up, so the wrong character of a code
+// is replaced by removing it and typing the right one.
+test('a character typed where one was just removed is inserted before the later ones', async ({ page }) => {
+  await gotoFixture(page, 'otp');
+  const cells = page.locator('#code [data-slot=otp-cell]');
+  await cells.first().click();
+  await page.keyboard.type('123456');
+  await cells.nth(2).click();
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#code-model')).toHaveText('12456');
+
+  await page.keyboard.type('9');
+  await expect(page.locator('#code-model')).toHaveText('129456');
+  expect(await cells.evaluateAll((list) => list.map((cell) => cell.value))).toEqual(['1', '2', '9', '4', '5', '6']);
+  await expect(cells.nth(3)).toBeFocused();
+
+  // Only that one character is inserted. The next one replaces the character of its cell.
+  await page.keyboard.type('7');
+  await expect(page.locator('#code-model')).toHaveText('129756');
+});
+
+// The same, with the character written by a phone's keyboard over the one that moved up.
+test('a character inserted where one was just removed goes in before the later ones', async ({ page }) => {
+  await gotoFixture(page, 'otp');
+  const cells = page.locator('#code [data-slot=otp-cell]');
+  await cells.first().click();
+  await page.keyboard.type('123456');
+  await cells.nth(2).click();
+  await page.keyboard.press('Delete');
+  await expect(page.locator('#code-model')).toHaveText('12456');
+
+  await page.keyboard.insertText('9');
+  await expect(page.locator('#code-model')).toHaveText('129456');
+  await expect(cells.nth(3)).toBeFocused();
+});
