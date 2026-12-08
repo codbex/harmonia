@@ -18,7 +18,10 @@
             <div id="opt-apple" x-h-select-option="'Apple'" data-value="apple"></div>
             <div id="opt-banana" x-h-select-option="'Banana'" data-value="banana"></div>
           </div>
-          <button id="action" x-h-select-action :aria-busy="busy" @click="busy = true">Load more</button>
+          <button id="action" x-h-select-action :aria-busy="busy" @click="busy = true">
+            <span id="action-spinner" x-h-spinner x-show="busy" aria-hidden="true"></span>
+            Load more
+          </button>
         </div>
       </div>
       <input id="after" x-h-input aria-label="After" />

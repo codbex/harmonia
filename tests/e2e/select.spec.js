@@ -482,6 +482,30 @@ test('a busy action keeps its highlight under keyboard focus and drops it after 
   expect(await background()).toBe(transparent);
 });
 
+// The spinner's own color is the color of that highlight, so in an action it
+// has to follow the text instead.
+test('the spinner of a busy action under keyboard focus has the color of its text', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  await openWithEnter(page, '#select', '#content');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#action')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#action-spinner')).toBeVisible();
+  await settle(page);
+
+  const action = await page.locator('#action').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, background: style.backgroundColor };
+  });
+  const spinner = await page.locator('#action-spinner').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { side: style.borderRightColor, top: style.borderTopColor };
+  });
+  expect(spinner.side).toBe(action.color);
+  expect(spinner.side).not.toBe(action.background);
+  expect(spinner.top).toBe('rgba(0, 0, 0, 0)');
+});
+
 test('the arrow keys walk a list swapped in by x-if', async ({ page }) => {
   await gotoFixture(page, 'select-tab');
   await openWithEnter(page, '#swap-select', '#swap-content');
