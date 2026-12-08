@@ -1355,9 +1355,9 @@ describe('h-select-input keyboard navigation', () => {
     return event;
   }
 
-  // onKeyDown is registered on the select root inside onClick, so the whole
-  // chain has to be mounted and the trigger clicked before keys do anything.
-  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false, action = false } = {}) {
+  // onKeyDown listens on the select root and acts only while the list is open,
+  // so the whole chain has to be mounted and the list opened before keys do anything.
+  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false, action = false, inputContext = {} } = {}) {
     const root = document.createElement('div');
     document.body.appendChild(root);
     mountDirective(selectPlugin, 'h-select', root, { modifiers: [] });
@@ -1365,7 +1365,7 @@ describe('h-select-input keyboard navigation', () => {
     const input = document.createElement('input');
     input.type = 'text';
     root.appendChild(input);
-    mountDirective(selectPlugin, 'h-select-input', input, { original: 'x-h-select-input', expression: '' });
+    const { ctx: inputCtx } = mountDirective(selectPlugin, 'h-select-input', input, { original: 'x-h-select-input', expression: '' }, inputContext);
 
     const content = document.createElement('div');
     root.appendChild(content);
@@ -1408,12 +1408,11 @@ describe('h-select-input keyboard navigation', () => {
       actionCleanup = () => ctx.cleanup.mock.calls[0][0]();
     }
 
-    // Open with Enter on the trigger rather than a click, and without bubbling:
-    // the mock's nextTick is synchronous, so a click would still be propagating
-    // when the outside-dismiss listener lands on the document and would close
-    // the list again, and a bubbling Enter would reach the root's own handler.
+    // Open with Enter on the trigger rather than a click: the mock's nextTick is
+    // synchronous, so a click would still be propagating when the outside-dismiss
+    // listener lands on the document and would close the list again.
     root._h_select.trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-    return { root, content, list, options, input, action: actionEl, actionCleanup, state: root._h_select };
+    return { root, content, list, options, input, inputCtx, action: actionEl, actionCleanup, state: root._h_select };
   }
 
   const tabIndexes = (options) => options.map((option) => option.getAttribute('tabindex'));
@@ -1448,6 +1447,42 @@ describe('h-select-input keyboard navigation', () => {
       expect(document.activeElement).toBe(options[0]);
       keydown(root, 'ArrowUp');
       expect(document.activeElement).toBe(options[2]);
+    });
+  });
+
+  describe('when keys are handled', () => {
+    // Alpine's nextTick runs in a setTimeout, one task after focus has moved into
+    // the list. A nextTick that never runs stands for a key pressed in between.
+    it('handles a key pressed before the next tick', () => {
+      const held = createMockAlpine();
+      held.nextTick = () => {};
+      const { root, options } = createOpenSelect({ count: 3, inputContext: { Alpine: held } });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+    });
+
+    it('keeps the list open after the Enter on the trigger that opened it', () => {
+      const { root, state } = createOpenSelect({ count: 3 });
+      keydown(root, 'Escape');
+      expect(state.expanded).toBe(false);
+      // A bubbling Enter reaches the root after the trigger's own handler opened the list.
+      keydown(state.trigger, 'Enter');
+      expect(state.expanded).toBe(true);
+    });
+
+    it('does nothing while the list is closed', () => {
+      const { root, options, state } = createOpenSelect({ count: 3 });
+      keydown(root, 'Escape');
+      keydown(root, 'ArrowDown');
+      expect(options).not.toContain(document.activeElement);
+      expect(document.activeElement).toBe(state.trigger);
+    });
+
+    it('stops listening on cleanup', () => {
+      const { root, options, inputCtx } = createOpenSelect({ count: 3 });
+      for (const [fn] of inputCtx.cleanup.mock.calls) fn();
+      keydown(root, 'ArrowDown');
+      expect(options).not.toContain(document.activeElement);
     });
   });
 

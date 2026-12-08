@@ -104,3 +104,27 @@ test('a locale whose 12-hour clock counts from 0 lists the hours 00 to 11', asyn
   await page.keyboard.press('Escape');
   await expect(popup(page, 'ja')).toBeHidden();
 });
+
+test('the placeholder follows a bound locale', async ({ page }) => {
+  await expect(input(page, 'bound')).toHaveAttribute('placeholder', '--:--');
+  // ko-KR keeps a 12-hour clock and writes the day period before the time.
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#bound')).lang = 'ko-KR'));
+  await expect(input(page, 'bound')).toHaveAttribute('placeholder', '-- --:--');
+});
+
+test('the picker keeps its left-to-right layout inside a right-to-left block', async ({ page }) => {
+  await input(page, 'rtl').click();
+  await expect(popup(page, 'rtl').locator('[role=option]:focus')).toHaveCount(1);
+  await settle(page);
+  const lists = await popup(page, 'rtl')
+    .locator('ul:visible')
+    .evaluateAll((lists) => lists.map((list) => ({ type: list.getAttribute('data-type'), left: list.getBoundingClientRect().left, border: getComputedStyle(list).borderRightWidth })));
+  // The columns read hours, minutes, day period from the left, and the last one leaves the right edge to the popup's own.
+  expect([...lists].sort((a, b) => a.left - b.left).map((list) => list.type)).toEqual(['hours', 'minutes', 'period']);
+  expect(lists.map((list) => list.border)).toEqual(['1px', '1px', '0px']);
+  // The clock icon stays after the input.
+  const left = (selector) => page.locator(`#rtl ${selector}`).evaluate((el) => el.getBoundingClientRect().left);
+  expect(await left('[data-slot=time-picker-input]')).toBeLessThan(await left('svg'));
+  await page.keyboard.press('Escape');
+  await expect(popup(page, 'rtl')).toBeHidden();
+});

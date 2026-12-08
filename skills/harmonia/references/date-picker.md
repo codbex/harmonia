@@ -59,6 +59,8 @@ These directives make up one component. Arrange them as the Examples show:
 
 The date picker reads and writes dates as `YYYY-MM-DD` strings (e.g. `"2025-06-09"`), matching the value format of a native `<input type="date">`. The display format shown in the text input is separate and can be customised via the `options` key in the calendar config.
 
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `6/9/2025` sends `2025-06-09`. A range is sent as one ISO 8601 interval, such as `2025-06-09/2025-06-15`. Text typed into the input that is not a valid date is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
+
 To clear the value, delete the text in the input, click the already selected day in the calendar (single date mode), or set the bound model to an empty string. In range mode a cleared model has both `start` and `end` unset, and clicking a day of an existing range starts a new range instead of deselecting.
 
 ### Events
@@ -224,7 +226,7 @@ In a locale that writes the year before the month, such as Japanese, Chinese or 
 
 ### With translated labels
 
-Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language, and `data-invalid-label`, the message of a date the input refuses.
+Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language. `data-invalid-label` translates the validation message for a value that is not a valid date.
 
 ```html
 <div

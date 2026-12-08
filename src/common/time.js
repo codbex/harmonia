@@ -3,21 +3,32 @@ function countsFrom0(locale) {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true }).resolvedOptions().hourCycle === 'h11';
 }
 
+// The answers below are kept per locale. Every time picker asks for them when it starts, each one costs
+// several `Intl.DateTimeFormat` objects, and a page can hold many pickers of one locale, such as a table column of times.
+const periodsByLocale = new Map();
+const uses12HourByLocale = new Map();
+
 /**
  * The locale's words for the two day periods, as its own 12-hour clock writes
  * them (`AM`/`PM` in en-US, `午前`/`午後` in ja-JP), `first` when the
  * locale writes the day period before the hour, and `h11` when its 12-hour
  * clock counts the hours from 0 to 11 (`午前 00:05` in ja-JP).
+ * Every caller of one locale gets the same object, which is frozen for that reason.
  */
 export function dayPeriods(locale) {
-  const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true });
-  const parts = (hour) => format.formatToParts(new Date(2000, 0, 1, hour));
-  const word = (hour) => parts(hour).find((part) => part.type === 'dayPeriod').value;
-  const types = parts(10).map((part) => part.type);
-  // Engines on the rule before ECMA-402 2024 (Chrome and Edge before 124) count every locale with a 24-hour clock from 0.
-  // Such an engine says so for en-GB too, which counts from 1, so its answer is not taken.
-  const h11 = countsFrom0(locale) && !countsFrom0('en-GB');
-  return { am: word(10), pm: word(14), first: types.indexOf('dayPeriod') < types.indexOf('hour'), h11 };
+  let periods = periodsByLocale.get(locale);
+  if (!periods) {
+    const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true });
+    const parts = (hour) => format.formatToParts(new Date(2000, 0, 1, hour));
+    const word = (hour) => parts(hour).find((part) => part.type === 'dayPeriod').value;
+    const types = parts(10).map((part) => part.type);
+    // Engines on the rule before ECMA-402 2024 (Chrome and Edge before 124) count every locale with a 24-hour clock from 0.
+    // Such an engine says so for en-GB too, which counts from 1, so its answer is not taken.
+    const h11 = countsFrom0(locale) && !countsFrom0('en-GB');
+    periods = Object.freeze({ am: word(10), pm: word(14), first: types.indexOf('dayPeriod') < types.indexOf('hour'), h11 });
+    periodsByLocale.set(locale, periods);
+  }
+  return periods;
 }
 
 // Zero-pad a number to two digits (e.g. 5 -> "05").
@@ -116,7 +127,12 @@ export function formatTimeDisplay(value24h, { is12Hour = false, seconds = false,
 
 // Whether the locale writes the time with a 12-hour clock (hour cycle h11 or h12).
 export function localeUses12Hour(locale) {
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true;
+  let uses12Hour = uses12HourByLocale.get(locale);
+  if (uses12Hour === undefined) {
+    uses12Hour = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true;
+    uses12HourByLocale.set(locale, uses12Hour);
+  }
+  return uses12Hour;
 }
 
 /**

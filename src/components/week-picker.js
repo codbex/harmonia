@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isoWeekParts, mondayOfIsoWeek } from '../common/calendar';
+import { sendFormValue } from '../common/form-value';
 import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
@@ -318,11 +319,15 @@ export default function (Alpine) {
       renderGrid();
     }
 
+    function modelValue() {
+      return selected ? `${selected.year}-W${pad2(selected.week)}` : '';
+    }
+
     function syncModel(triggerInput) {
       input.value = displayValue();
       input.setCustomValidity('');
       if (el._x_model) {
-        el._x_model.set(selected ? `${selected.year}-W${pad2(selected.week)}` : '');
+        el._x_model.set(modelValue());
       }
       if (triggerInput) {
         input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -527,6 +532,9 @@ export default function (Alpine) {
         if (target) target.focus();
       },
     });
+
+    // A form gets the model value, not the text the input shows.
+    cleanup(sendFormValue(input, () => ({ shown: displayValue(), value: modelValue() })));
 
     cleanup(() => {
       el.removeEventListener('keydown', onKeyDown);

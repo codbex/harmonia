@@ -28,15 +28,15 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-time-picker-popup
 
-| Attribute           | Values                                                                                                                                                                        | Required | Description                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
-| data-label-hours    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the hours list. Default value is `Select hour`.        |
-| data-label-minutes  | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the minutes list. Default value is `Select minute`.    |
-| data-label-seconds  | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the seconds list. Default value is `Select second`.    |
-| data-label-meridiem | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the meridiem list. Default value is `Select meridiem`. |
-| data-label-now      | string                                                                                                                                                                        | false    | Label for the button that sets the current time as selected. Default value is `Now`.             |
-| data-label-ok       | string                                                                                                                                                                        | false    | Label for the button that sets confirms and closes the popup. Default value is `OK`.             |
-| data-align          | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the calendar popover relative to the trigger.                                             |
+| Attribute           | Values                                                                                                                                                                        | Required | Description                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| data-label-hours    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the hours list. Default value is `Select hour`.                  |
+| data-label-minutes  | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the minutes list. Default value is `Select minute`.              |
+| data-label-seconds  | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the seconds list. Default value is `Select second`.              |
+| data-label-meridiem | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the day period (AM/PM) list. Default value is `Select meridiem`. |
+| data-label-now      | string                                                                                                                                                                        | false    | Label for the button that sets the current time as selected. Default value is `Now`.                       |
+| data-label-ok       | string                                                                                                                                                                        | false    | Label for the button that confirms the time and closes the popup. Default value is `OK`.                   |
+| data-align          | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the time picker.                                                              |
 
 ### Modifiers
 
@@ -51,6 +51,10 @@ These directives make up one component. Arrange them as the Examples show:
 When using `x-model` on `x-h-time-picker-input`, the time picker reads and writes times as `HH:MM` strings in 24-hour format (e.g. `"13:30"`). With seconds enabled, the format is `HH:MM:SS` (e.g. `"13:30:45"`).
 
 Whether the picker shows a 12-hour or a 24-hour clock changes only what it displays. The model value is always in 24-hour format.
+
+Without `x-model`, the picker takes its time from the input's `value`, in the same 24-hour format. A bound `:value` that changes and a value set from a script are followed.
+
+In a form, the picker sends its time under the input's `name` in the same 24-hour format, not the text the input shows. An input showing `01:30 PM` sends `13:30`.
 
 Setting the bound model to an empty string clears the picker. The input goes blank and the popup selection is reset.
 
@@ -80,11 +84,11 @@ Example:
 </script>
 ```
 
-| Key      | Values  | Description                                                                                                                                                                                                                                                                |
-| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale   | string  | The locale of the time picker as a BCP 47 language tag. Its clock sets whether the picker shows 12 or 24 hours when `is12Hour` is not set. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                  |
-| seconds  | boolean | Include seconds in the picker.                                                                                                                                                                                                                                             |
-| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The hours and the day periods follow the locale, such as `12:05 AM` in `en-US` and `午前 00:05` in `ja-JP`. The model value remains in 24-hour format. |
+| Key      | Values  | Description                                                                                                                                                                                                                                                                  |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale   | string  | The locale of the time picker as a BCP 47 language tag. It decides whether the picker shows 12 or 24 hours, unless `is12Hour` is set, and gives the words of the day periods. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
+| seconds  | boolean | Include seconds in the picker. When not set, seconds are shown if the picker's first value has them.                                                                                                                                                                         |
+| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The hours and the day periods follow the locale, such as `12:05 AM` in `en-US` and `午前 00:05` in `ja-JP`. The model value remains in 24-hour format.   |
 
 ### Validation timing
 
@@ -103,20 +107,20 @@ By default this control shows native-constraint errors (for example `required`) 
 
 The user can use the following keyboard shortcuts in order to navigate through the time picker:
 
-- `Up` / `Down` - Moves focus to the next/previous column item.
+- `Up` / `Down` - Moves focus to the previous/next item in the column, wrapping at the ends.
 - `Tab` - Moves focus to the next column in the order shown, then to the "Now" and "OK" buttons, looping back to the first column.
-- `Shift` + `Tab` - Moves focus to the previous column or button, looping from the first column to the last button. Focus stays inside the open popover.
+- `Shift` + `Tab` - Moves focus to the previous column or button, looping from the first column to the last button. Focus stays inside the open popup.
 - `Right` - Moves focus to the next column. Focuses the first item or the last focused/selected one.
 - `Left` - Moves focus to the previous column. Focuses the first item or the last focused/selected one.
-- `Enter` - Shows the time picker popover and moves focus into its first column, either to the first or selected item. If already shown, it selects the focused item.
+- `Enter` - Opens the popup and moves focus into its first column, to the selected item or to the first one when none is selected. In the open popup, it selects the focused item.
 - `Space` - Selects the focused item.
-- `PageUp` / `Home` - Selects the first item in the column.
-- `PageDown` / `End` - Selects the last item in the column.
-- `Esc` - Closes the time picker popover and returns focus to the input.
+- `PageUp` / `Home` - Moves focus to the first item in the column.
+- `PageDown` / `End` - Moves focus to the last item in the column.
+- `Esc` - Closes the popup and returns focus to the input.
 
 ## Accessibility
 
-The popup is a modal `dialog` named after the input, whatever time the input holds. It takes the input's `aria-labelledby`, its `aria-label` or the text of its `<label>`, so a screen reader announces the field's name when the popup opens. An input without a label names the dialog `Select time`. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+The popup is a modal `dialog` named after the input, whatever time the input holds. It takes the input's `aria-labelledby`, its `aria-label` or the text of its `<label>`, so a screen reader announces the field's name when the popup opens. When the input has none of them, the dialog is named `Select time`. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
 
 ## Examples
 
@@ -166,11 +170,11 @@ The locale sets a 12-hour or a 24-hour clock and the words and place of the day 
 
 ### With translated labels
 
-The `data-label-*` attributes name the popup's lists for screen readers and set the text of its "Now" and "OK" buttons.
+The `data-label-*` attributes name the popup's lists for screen readers and set the text of its "Now" and "OK" buttons. The popup itself is named after the input, here by its `aria-label`.
 
 ```html
 <div x-data="{ time: '13:33' }" x-h-time-picker="{ locale: 'bg-BG' }">
-  <input type="text" id="tpi-labels" x-model="time" x-h-time-picker-input />
+  <input type="text" id="tpi-labels" aria-label="Начален час" x-model="time" x-h-time-picker-input />
   <div x-h-time-picker-popup data-label-hours="Изберете час" data-label-minutes="Изберете минути" data-label-now="Сега" data-label-ok="Готово"></div>
 </div>
 ```

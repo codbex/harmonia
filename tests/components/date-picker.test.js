@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datepickerPlugin from '../../src/components/date-picker.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
 
 function createDatePickerEl() {
   const el = document.createElement('div');
@@ -918,11 +918,20 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  // A real input in a form, for a test of what the picker hands the form.
+  function formField(name) {
+    const form = document.body.appendChild(document.createElement('form'));
+    const field = form.appendChild(document.createElement('input'));
+    field.name = name;
+    return field;
+  }
+
   // Single-mode popup with a model harness, for the clear paths.
-  function createSingleModelPopup() {
+  // A test that needs a real input hands its own over as `input`.
+  function createSingleModelPopup({ input: field } = {}) {
     const wrapper = document.createElement('div');
     let inputChangeHandler;
-    const input = {
+    const input = field ?? {
       addEventListener: vi.fn((event, handler) => {
         if (event === 'change') inputChangeHandler = handler;
       }),
@@ -1008,10 +1017,10 @@ describe('h-date-picker-popup', () => {
     expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
   });
 
-  function createRangePopup({ attrs = {}, model: initialModel } = {}) {
+  function createRangePopup({ attrs = {}, model: initialModel, input: field } = {}) {
     const wrapper = document.createElement('div');
     let inputChangeHandler;
-    const input = {
+    const input = field ?? {
       addEventListener: vi.fn((event, handler) => {
         if (event === 'change') inputChangeHandler = handler;
       }),
@@ -1040,6 +1049,29 @@ describe('h-date-picker-popup', () => {
     const cell = (day) => calEl.querySelector(`td[data-day="${day}"]`);
     return { calEl, input, state, modelSet, getModel: () => model, getHandler: () => inputChangeHandler, cell };
   }
+
+  // A form gets the date as the model holds it, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const input = formField('due');
+    const { cell, getModel } = createSingleModelPopup({ input });
+    expect(collectForm(input.form)).toEqual([['due', '']]);
+    cell(12).click();
+    expect(getModel()).toMatch(/^\d{4}-\d{2}-12$/);
+    expect(input.value).not.toBe(getModel());
+    expect(collectForm(input.form)).toEqual([['due', getModel()]]);
+  });
+
+  // A range has no single value, so it goes as one ISO 8601 interval, with the end left empty until it is picked.
+  it('range mode: sends one ISO 8601 interval in a form', () => {
+    const input = formField('stay');
+    const { cell, getModel } = createRangePopup({ input });
+    cell(5).click();
+    expect(getModel().start).toMatch(/^\d{4}-\d{2}-05$/);
+    expect(collectForm(input.form)).toEqual([['stay', `${getModel().start}/`]]);
+    cell(9).click();
+    expect(collectForm(input.form)).toEqual([['stay', `${getModel().start}/${getModel().end}`]]);
+    expect(getModel().end).toMatch(/^\d{4}-\d{2}-09$/);
+  });
 
   it('range mode: a partial pick keeps the popover open and writes a partial model', () => {
     const { cell, state, getModel } = createRangePopup();

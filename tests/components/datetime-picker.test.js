@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datetimePlugin from '../../src/components/datetime-picker.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
 
 function createWrapperEl() {
   const el = document.createElement('div');
@@ -160,7 +160,8 @@ describe('h-datetime-picker-trigger', () => {
 
 describe('h-datetime-picker-popup', () => {
   // `config` may be a function, and `scope` a mock reactive object holding the model in `dt`, so a test can change either after mounting.
-  function createPopup({ config = {}, model, attrs = {}, scope } = {}) {
+  // `form` is a form to put the picker in.
+  function createPopup({ config = {}, model, attrs = {}, scope, form } = {}) {
     const wrapper = document.createElement('div');
     const input = document.createElement('input');
     wrapper.appendChild(input);
@@ -171,7 +172,7 @@ describe('h-datetime-picker-popup', () => {
     popupEl.setAttribute('x-model', 'dt');
     Object.entries(attrs).forEach(([k, v]) => popupEl.setAttribute(k, v));
     wrapper.appendChild(popupEl);
-    document.body.appendChild(wrapper);
+    (form ?? document.body).appendChild(wrapper);
 
     let modelValue = model;
     const getValue = () => (scope ? scope.dt : modelValue);
@@ -209,6 +210,26 @@ describe('h-datetime-picker-popup', () => {
   it('sets data-slot="datetime-picker-calendar"', () => {
     const { popupEl } = createPopup();
     expect(popupEl.getAttribute('data-slot')).toBe('datetime-picker-calendar');
+  });
+
+  // A form gets the date and time as the model holds them, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const { input } = createPopup({ model: '2025-06-25T14:30', form });
+    input.name = 'when';
+    expect(input.value).not.toBe('2025-06-25T14:30');
+    expect(collectForm(form)).toEqual([['when', '2025-06-25T14:30']]);
+  });
+
+  // The input already shows the day, and the model is still empty.
+  it('sends nothing in a form until a date and a complete time are chosen', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const { input, dayCell, getModel } = createPopup({ model: '', form });
+    input.name = 'when';
+    dayCell(12).click();
+    expect(input.value).not.toBe('');
+    expect(getModel()).toBe('');
+    expect(collectForm(form)).toEqual([['when', '']]);
   });
 
   it('carries the id the trigger names in aria-controls', () => {

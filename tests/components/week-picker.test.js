@@ -11,7 +11,7 @@ vi.mock('@floating-ui/dom', () => ({
 
 import weekPickerPlugin from '../../src/components/week-picker.js';
 import { resolveLocale } from '../../src/utils/language.js';
-import { mountDirective } from '../test-utils.js';
+import { collectForm, mountDirective } from '../test-utils.js';
 
 function createWrapper() {
   const el = document.createElement('div');
@@ -24,10 +24,11 @@ function createWrapper() {
 // Popup mounted on a hand-built picker state with a fabricated input, so the
 // input's change handler and setCustomValidity calls can be asserted directly
 // (mirrors the date-picker popup tests).
-function createPopupSetup() {
+// A test that needs a real input, such as one in a form, hands its own over as `input`.
+function createPopupSetup({ input: field } = {}) {
   const wrapper = document.createElement('div');
   let inputChangeHandler;
-  const input = {
+  const input = field ?? {
     addEventListener: vi.fn((event, handler) => {
       if (event === 'change') inputChangeHandler = handler;
     }),
@@ -495,6 +496,22 @@ describe('h-week-picker-popup', () => {
     input.value = 'Week 30, 2025';
     getHandler()({ isTrusted: true });
     expect(popup._x_model.value).toBe('2025-W30');
+  });
+
+  // A form gets the week as the model holds it, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const field = form.appendChild(document.createElement('input'));
+    field.name = 'sprint';
+    const { popup } = createPopupSetup({ input: field });
+    withModel(popup);
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+    expect(collectForm(form)).toEqual([['sprint', '']]);
+
+    bodyRows(popup)[2].click();
+    expect(popup._x_model.value).toMatch(/^\d{4}-W\d{2}$/);
+    expect(field.value).toMatch(/^Week \d+, \d{4}$/);
+    expect(collectForm(form)).toEqual([['sprint', popup._x_model.value]]);
   });
 
   it('rejects invalid typed values with a custom validity', () => {

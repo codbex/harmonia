@@ -108,3 +108,19 @@ export function mountDirective(plugin, directiveName, el, bindings = {}, context
   fn(el, { modifiers: [], expression: '', ...bindings }, ctx);
   return { el, ctx, alpine };
 }
+
+/**
+ * The entries a browser would send for `form`, as `[name, value]` pairs.
+ * happy-dom fires no `formdata` event when a form is collected, so this
+ * collects the named, enabled fields itself and dispatches the event on the form.
+ */
+export function collectForm(form) {
+  const formData = new FormData();
+  for (const field of form.elements) {
+    if (field.name && !field.disabled) formData.append(field.name, field.value);
+  }
+  const event = new Event('formdata');
+  event.formData = formData;
+  form.dispatchEvent(event);
+  return [...formData];
+}

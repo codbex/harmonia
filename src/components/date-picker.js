@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
-import { createCalendarWidget } from '../common/calendar';
+import { createCalendarWidget, toDateString } from '../common/calendar';
+import { sendFormValue } from '../common/form-value';
 import { findModelAttribute } from '../common/model';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
@@ -220,6 +221,18 @@ export default function (Alpine) {
       cleanup,
       onOpen: () => widget.focusDay(),
     });
+
+    // A form gets the date as the model holds it.
+    // A range has no single value, so it goes as one ISO 8601 interval, `2026-06-18/2026-06-25`, with the end left empty until it is picked.
+    cleanup(
+      sendFormValue(input, () => {
+        const picked = widget.getSelected();
+        let value;
+        if (widget.isRange()) value = picked.start ? `${toDateString(picked.start)}/${picked.end ? toDateString(picked.end) : ''}` : '';
+        else value = picked ? toDateString(picked) : '';
+        return { shown: widget.formatSelectedDate() ?? '', value };
+      })
+    );
 
     cleanup(() => {
       widget.cleanup();

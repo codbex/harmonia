@@ -45,6 +45,8 @@ These directives make up one component. Arrange them as the Examples show:
 
 The month picker reads and writes months as `YYYY-MM` strings (e.g. `"2025-06"`). The text input displays the month using the user's locale (e.g. "June 2025"). The model value is unaffected by the display format.
 
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `June 2025` sends `2025-06`. Text typed into the input that is not a valid month is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
+
 To clear the value, delete the text in the input, click the already selected month in the popup, or set the bound model to an empty string.
 
 ### Events
@@ -147,7 +149,7 @@ In a locale that writes the year before the month, such as Japanese, Chinese or 
 
 ### With translated labels
 
-Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language, and `data-invalid-label`, the message of a month the input refuses.
+Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language. `data-invalid-label` translates the validation message for a value that is not a valid month.
 
 ```html
 <div x-h-month-picker x-data="{ month: '2026-07' }">

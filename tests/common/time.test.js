@@ -59,7 +59,28 @@ describe('dayPeriods', () => {
       return { ...resolved.call(this), hourCycle: 'h11' };
     });
     try {
-      expect(dayPeriods('ja-JP').h11).toBe(false);
+      // A tag no other test asks for, since the answer of a locale is kept.
+      expect(dayPeriods('ja').h11).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps the answer of a locale, so every picker of that locale shares one object', () => {
+    expect(dayPeriods('en-US')).toBe(dayPeriods('en-US'));
+    expect(Object.isFrozen(dayPeriods('en-US'))).toBe(true);
+  });
+
+  it('asks the engine once per locale', () => {
+    const spy = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      dayPeriods('fr-CA');
+      localeUses12Hour('fr-CA');
+      const asked = spy.mock.calls.length;
+      expect(asked).toBeGreaterThan(0);
+      dayPeriods('fr-CA');
+      localeUses12Hour('fr-CA');
+      expect(spy.mock.calls.length).toBe(asked);
     } finally {
       spy.mockRestore();
     }

@@ -328,7 +328,6 @@ export default function (Alpine) {
     const close = (focusSelect = false) => {
       select._h_select.expanded = false;
       removeDismiss(el, 'click', close);
-      el.parentElement.removeEventListener('keydown', onKeyDown);
       if (focusSelect) fakeTrigger.focus();
     };
 
@@ -376,6 +375,8 @@ export default function (Alpine) {
     }
 
     const onKeyDown = (event) => {
+      // Enter on the trigger is the trigger's own toggle (onPress), so the Enter that opens the list must not go on to close it again here.
+      if (!select._h_select.expanded || (event.target === fakeTrigger && event.key === 'Enter')) return;
       switch (event.key) {
         case 'Down':
         case 'ArrowDown': {
@@ -453,10 +454,8 @@ export default function (Alpine) {
       Alpine.nextTick(() => {
         if (select._h_select.expanded) {
           addDismiss(el, 'click', close);
-          el.parentElement.addEventListener('keydown', onKeyDown);
         } else {
           removeDismiss(el, 'click', close);
-          el.parentElement.removeEventListener('keydown', onKeyDown);
         }
       });
     };
@@ -477,6 +476,10 @@ export default function (Alpine) {
 
     fakeTrigger.addEventListener('keydown', onPress);
     fakeTrigger.addEventListener('click', onClick);
+    // Listens for the select's whole lifecycle and acts only while the list is open.
+    // A listener added on open would be attached in Alpine.nextTick, a setTimeout that runs one task after focus has moved into the list.
+    // A key pressed in between would be lost.
+    el.parentElement.addEventListener('keydown', onKeyDown);
 
     const chevronDown = createSvg({
       icon: ChevronDown,

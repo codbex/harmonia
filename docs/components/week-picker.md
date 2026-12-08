@@ -60,6 +60,8 @@ x-h-week-picker-popup
 
 The week picker reads and writes weeks as ISO 8601 `YYYY-Www` strings (e.g. `"2025-W23"`). The week-numbering year follows ISO 8601 (the week containing the year's first Thursday is week 1), so early-January and late-December weeks may carry the neighbouring year. The text input displays the selection as `Week <n>, <year>` by default. The `Week` text can be customised via `data-week-label` on the popup.
 
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `Week 23, 2025` sends `2025-W23`. Text typed into the input that is not a valid week is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
+
 To clear the value, delete the text in the input, click the already selected week in the popup, or set the bound model to an empty string.
 
 ### Events
@@ -135,7 +137,7 @@ By default this control shows native-constraint errors (for example `required`) 
 
 ### With translated labels
 
-`data-week-label` replaces the word before the week number in the input and on the week rows. `data-week-column-label` and the `data-aria-*` labels name the week number column and the month buttons for screen readers, and `data-invalid-label` is the message of a week the input refuses.
+`data-week-label` replaces the word before the week number in the input and on the week rows. `data-week-column-label` and the `data-aria-*` labels name the week number column and the month buttons for screen readers. `data-invalid-label` translates the validation message for a value that is not a valid week.
 
 <LiveExample data-exclude="generator">
 

@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import monthPickerPlugin from '../../src/components/month-picker.js';
-import { mountDirective } from '../test-utils.js';
+import { collectForm, mountDirective } from '../test-utils.js';
 
 function createWrapper() {
   const el = document.createElement('div');
@@ -22,11 +22,12 @@ function createWrapper() {
 
 // Popup mounted on a hand-built picker state with a fabricated input, so the
 // input's change handler and setCustomValidity calls can be asserted directly
-// (mirrors the date-picker popup tests).
-function createPopupSetup() {
+// (mirrors the date-picker popup tests). A test that needs a real input, such
+// as one in a form, hands its own over as `input`.
+function createPopupSetup({ input: field } = {}) {
   const wrapper = document.createElement('div');
   let inputChangeHandler;
-  const input = {
+  const input = field ?? {
     addEventListener: vi.fn((event, handler) => {
       if (event === 'change') inputChangeHandler = handler;
     }),
@@ -438,6 +439,22 @@ describe('h-month-picker-popup', () => {
 
     expect(popup._x_model.value).toBe('2025-06');
     expect(popup.querySelector('[data-month="5"]').getAttribute('aria-selected')).toBe('true');
+  });
+
+  // A form gets the month as the model holds it, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const field = form.appendChild(document.createElement('input'));
+    field.name = 'period';
+    const { popup } = createPopupSetup({ input: field });
+    withModel(popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    expect(collectForm(form)).toEqual([['period', '']]);
+
+    popup.querySelectorAll('[data-month]')[5].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(popup._x_model.value).toMatch(/^\d{4}-06$/);
+    expect(field.value).toMatch(/^June \d{4}$/);
+    expect(collectForm(form)).toEqual([['period', popup._x_model.value]]);
   });
 
   it('rejects invalid typed values with a custom validity', () => {

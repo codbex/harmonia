@@ -68,6 +68,8 @@ When using `x-model`, the picker reads and writes a single ISO date-time string 
 
 The time is always stored in 24-hour form regardless of the display format. The model is set only when both a date and a complete time have been chosen. Until then it is an empty string. Clicking the selected day in the calendar again deselects it, returning the model to an empty string until a day is picked again.
 
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `6/25/2025 14:30` sends `2025-06-25T14:30`.
+
 ### Events
 
 | Event  | Description                                                                                                                                                                                                                                                                                                                                                                                                    |

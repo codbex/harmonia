@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, parseDateValue, toDateString } from '../common/calendar';
+import { sendFormValue } from '../common/form-value';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, pad2, partsToValue24 } from '../common/time';
@@ -615,6 +616,9 @@ export default function (Alpine) {
       cleanup,
       onOpen: () => widget.focusDay(),
     });
+
+    // A form gets the date and time as the model holds them, which is 'undefined' until a date and a complete time are chosen.
+    cleanup(sendFormValue(input, () => ({ shown: mainDisplay(widget.getSelected(), currentTime24()), value: lastModelValue })));
 
     cleanup(() => {
       widget.cleanup();

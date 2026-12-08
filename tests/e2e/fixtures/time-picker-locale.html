@@ -49,6 +49,20 @@
         <input type="text" aria-label="Page language" x-model="time" x-h-time-picker-input />
         <div x-h-time-picker-popup></div>
       </div>
+
+      <!-- A locale bound to data of the page, and no value, so the input shows its placeholder. -->
+      <div id="bound" x-data="{ lang: 'bg-BG', none: '' }" x-h-time-picker="{ locale: lang }">
+        <input type="text" aria-label="Bound locale" x-model="none" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- Inside a right-to-left block, where the picker keeps its left-to-right layout. -->
+      <div dir="rtl">
+        <div id="rtl" x-h-time-picker="{ locale: 'en-US' }">
+          <input type="text" aria-label="Right to left" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
     </div>
   </body>
 </html>

@@ -88,6 +88,24 @@ test('the full keyboard flow selects an option and returns focus', async ({ page
   expect(focusIsTrigger).toBe(true);
 });
 
+// Focus moves into the list as soon as it opens, so a key pressed at once, as a
+// test script does, must be handled. Alpine's nextTick runs a task later, which
+// only real Alpine shows. No settle here, since waiting is what hides it.
+test('a key pressed right after the list opens is handled', async ({ page }) => {
+  await gotoFixture(page, 'select');
+  await trigger(page).click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#opt-apple')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#content')).toBeHidden();
+
+  // The list keeps Apple as its tab stop, so ArrowDown moves on from it.
+  await trigger(page).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#opt-banana')).toBeFocused();
+});
+
 // A dialog or sheet that closes on an Escape reaching the window must stay
 // open when that Escape only closed the select's list.
 test('an Escape that closes the list stops at the select, and passes through once it is closed', async ({ page }) => {

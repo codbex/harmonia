@@ -2,6 +2,7 @@ import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/d
 import { findAncestorState } from '../common/ancestor';
 import { focusTrap } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
+import { sendFormValue } from '../common/form-value';
 import { releasePickerTrap } from '../common/picker-popover';
 import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, userInvalidInputClasses } from '../common/shared-classes';
 import { dayPeriods, formatTimeDisplay, getSelectedTime, localeUses12Hour, partsToValue24 } from '../common/time';
@@ -113,6 +114,8 @@ export default function (Alpine) {
       );
       el.setAttribute('data-slot', 'time-picker');
     }
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
     el.setAttribute('tabindex', '-1');
     el.appendChild(
       createSvg({
@@ -137,7 +140,9 @@ export default function (Alpine) {
               el._h_timepicker.locale = locale;
               el._h_timepicker.periods = dayPeriods(locale);
             }
-            el._h_timepicker.seconds = config['seconds'];
+            // Written only when the configuration sets it.
+            // Left out, the input takes it from its value, and a configuration read again must not take that back, or the value loses its seconds.
+            if (config['seconds'] !== undefined) el._h_timepicker.seconds = config['seconds'];
             // An explicit `is12Hour` decides, otherwise the locale's own clock does.
             el._h_timepicker.is12Hour = typeof config['is12Hour'] === 'boolean' ? config['is12Hour'] : localeUses12Hour(locale);
           }
@@ -147,10 +152,9 @@ export default function (Alpine) {
 
     const handler = (event) => {
       if (event.type === 'keydown' && event.key !== 'Enter') return;
-      const input = el.querySelector('input');
+      const input = el._h_timepicker.input;
       if (input && (input.readOnly || input.disabled)) return;
       el._h_timepicker.expanded = !el._h_timepicker.expanded;
-      el.setAttribute('aria-expanded', el._h_timepicker.expanded);
       Alpine.nextTick(() => {
         if (el._h_timepicker.expanded) {
           addDismiss(el, 'click', el._h_timepicker.close);
@@ -190,8 +194,14 @@ export default function (Alpine) {
         el.dispatchEvent(new Event('change', { bubbles: true }));
       });
     };
+    // The text the picker last wrote to the input.
+    // When the input holds anything else, somebody else wrote it.
+    let shown;
+    const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     const updateDisplay = (value24h) => {
-      el.value = formatTimeDisplay(value24h, { is12Hour: timepicker._h_timepicker.is12Hour, seconds: timepicker._h_timepicker.seconds, periods: timepicker._h_timepicker.periods });
+      // Through the native setter, past the `value` the input gets below, which is there for what somebody else writes.
+      nativeValue.set.call(el, formatTimeDisplay(value24h, { is12Hour: timepicker._h_timepicker.is12Hour, seconds: timepicker._h_timepicker.seconds, periods: timepicker._h_timepicker.periods }));
+      shown = el.value;
     };
     timepicker._h_time.setDisplay = updateDisplay;
 
@@ -210,22 +220,39 @@ export default function (Alpine) {
       timepicker._h_time.parts.period = period;
     };
 
-    // The hours the clock counts, which a bound locale or is12Hour can change while the value stays.
-    const clock = () => (timepicker._h_timepicker.is12Hour ? (timepicker._h_timepicker.periods.h11 ? 'h11' : 'h12') : 'h23');
+    // The hours the clock counts and whether it has seconds, which a bound locale, `is12Hour` or `seconds` can change while the value stays.
+    const clock = () => (timepicker._h_timepicker.is12Hour ? (timepicker._h_timepicker.periods.h11 ? 'h11' : 'h12') : 'h23') + (timepicker._h_timepicker.seconds ? ':s' : '');
     let lastClock = clock();
 
-    if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+    const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
+    if (bound) {
       timepicker._h_time.model = el._x_model;
-      effect(() => {
-        const value = el._x_model.get() || '';
-        updateDisplay(value);
-        // A model write must also re-seed the selected parts, or the popup
-        // keeps the old selection and the next pick recombines with it. The
-        // guard stops a pick committed through updateModel from re-entering.
-        // A new clock re-seeds them too, so the hour list selects the same time.
-        if (value === timepicker._h_time.lastModelValue && clock() === lastClock) return;
+    } else {
+      // Without `x-model` the input is the only place the time is kept, and its value is the text shown.
+      // The 24-hour value is kept here, so that text can be written again for a new clock.
+      let value24h;
+      timepicker._h_time.model = {
+        get() {
+          // A value somebody else wrote to the input, as a form reset does, is the new 24-hour value.
+          if (el.value !== shown) value24h = el.value;
+          return value24h;
+        },
+        // The text is written by `setDisplay`, which follows every write.
+        set(newValue) {
+          value24h = newValue;
+        },
+      };
+    }
+
+    const sync = () => {
+      const value = timepicker._h_time.model.get() || '';
+      // A model write must also re-seed the selected parts, or the popup
+      // keeps the old selection and the next pick recombines with it. The
+      // guard stops a pick committed through updateModel from re-entering.
+      // A new clock re-seeds them too, so the popup selects the same time,
+      // and so do `seconds` switched on, or it selects no second and writes no pick.
+      if (value !== timepicker._h_time.lastModelValue || clock() !== lastClock) {
         timepicker._h_time.lastModelValue = value;
-        lastClock = clock();
         if (!value) {
           timepicker._h_time.parts.hour = null;
           timepicker._h_time.parts.minute = null;
@@ -234,18 +261,58 @@ export default function (Alpine) {
         } else {
           seedParts(value);
         }
+        // After the parts, since seeding them is what takes `seconds` from a value that has them.
+        lastClock = clock();
         timepicker._h_time.refresh?.();
-      });
-    } else {
-      timepicker._h_time.model = {
+      }
+      // After the parts, for the same reason. Written first, a value with seconds
+      // that arrives after load would be shown without them on a 12-hour clock.
+      updateDisplay(value);
+    };
+    // For a picker without `x-model` too, so its input and its popup follow a bound locale, `is12Hour` or `seconds`.
+    effect(sync);
+
+    // A reset writes the input's default value over the text shown. With `x-model` there is no listener,
+    // since Alpine takes the reset value into the model itself, and the text written first would become that value.
+    const form = bound ? null : el.form;
+    let resetTimer;
+    const onReset = () => {
+      clearTimeout(resetTimer);
+      // The browser resets the input after the event, so the value is read a task later.
+      resetTimer = setTimeout(sync);
+    };
+    form?.addEventListener('reset', onReset);
+
+    // A bound `:value` that changes and a script that sets the value fire no event either.
+    // The value is a property, so seeing the assignment is the only way to follow it,
+    // and the input gets a `value` of its own for that, as the file upload's input does.
+    // Not with `x-model`, where the model is the value and the effect above follows it.
+    let queued = false;
+    let removed = false;
+    if (!bound) {
+      Object.defineProperty(el, 'value', {
+        configurable: true,
+        enumerable: false,
         get() {
-          return el.value;
+          return nativeValue.get.call(this);
         },
-        set(newValue) {
-          el.value = newValue;
+        set(value) {
+          nativeValue.set.call(this, value);
+          if (queued) return;
+          queued = true;
+          // A microtask later. Alpine writes a bound value inside its own effect,
+          // which would then take the picker's clock for its own data, run again
+          // on a new clock and write its old value over a time picked since.
+          queueMicrotask(() => {
+            queued = false;
+            if (!removed) sync();
+          });
         },
-      };
+      });
     }
+
+    // A form gets the time as the model holds it, not the text the input shows.
+    cleanup(sendFormValue(el, () => ({ shown, value: timepicker._h_time.model.get() || '' })));
     el.classList.add(
       'appearance-none',
       'cursor-pointer',
@@ -268,21 +335,15 @@ export default function (Alpine) {
     el.setAttribute('type', 'text');
     el.setAttribute('data-slot', 'time-picker-input');
 
-    const rawTime = timepicker._h_time.model.get();
-
-    if (rawTime) {
-      seedParts(rawTime);
-      updateDisplay(rawTime);
-    }
-
-    const is12Hour = timepicker._h_timepicker.is12Hour;
-    const hasSeconds = timepicker._h_timepicker.seconds;
-    let placeholder = hasSeconds ? '--:--:--' : '--:--';
-    if (is12Hour) {
-      // The day period goes on the side the locale writes it.
-      placeholder = timepicker._h_timepicker.periods.first ? `-- ${placeholder}` : `${placeholder} --`;
-    }
-    el.setAttribute('placeholder', placeholder);
+    // In an effect, so a bound locale, `is12Hour` or `seconds` that changes is followed, as the value shown is.
+    effect(() => {
+      let placeholder = timepicker._h_timepicker.seconds ? '--:--:--' : '--:--';
+      if (timepicker._h_timepicker.is12Hour) {
+        // The day period goes on the side the locale writes it.
+        placeholder = timepicker._h_timepicker.periods.first ? `-- ${placeholder}` : `${placeholder} --`;
+      }
+      el.setAttribute('placeholder', placeholder);
+    });
 
     const preventInput = (event) => {
       event.preventDefault();
@@ -298,12 +359,19 @@ export default function (Alpine) {
     cleanup(() => {
       el.removeEventListener('beforeinput', preventInput);
       el.removeEventListener('paste', preventInput);
+      form?.removeEventListener('reset', onReset);
+      clearTimeout(resetTimer);
+      removed = true;
+      if (!bound) delete el.value;
       if (timepicker._h_timepicker.input === el) timepicker._h_timepicker.input = undefined;
     });
   });
 
-  Alpine.directive('h-time-picker-popup', (el, _, { effect, cleanup, Alpine }) => {
+  Alpine.directive('h-time-picker-popup', (el, { original }, { effect, cleanup, Alpine }) => {
     const timepicker = findAncestorState(Alpine, el, '_h_timepicker');
+    if (!timepicker) {
+      throw new Error(`${original} must be inside a time-picker element`);
+    }
     el.classList.add(
       'overflow-hidden',
       'outline-none',
