@@ -93,7 +93,7 @@ By default the group shows its control's native-constraint errors (for example `
     <button x-h-button.addon x-h-popover-trigger data-size="icon-sm" aria-label="info">
       <svg x-h-lucide role="presentation" data-lucide="info"></svg>
     </button>
-    <div class="p-4" x-h-popover>This is a popover with some info.</div>
+    <div class="p-4" x-h-popover data-innerclicks="true">This is a popover with some info.</div>
   </div>
   <div x-h-input-group-addon data-align="inline-end">
     <button x-h-button.addon>Go</button>

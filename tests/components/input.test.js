@@ -197,6 +197,64 @@ describe('h-input-group-addon', () => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(document.activeElement).toBe(textarea);
   });
+
+  // The attach button opens the picker with a click on its hidden input, which bubbles up to the addon.
+  it('leaves focus alone on a click on an input inside the addon', () => {
+    const group = document.createElement('div');
+    const textarea = document.createElement('textarea');
+    const hidden = document.createElement('input');
+    hidden.setAttribute('type', 'file');
+    hidden.setAttribute('aria-hidden', 'true');
+    el.appendChild(hidden);
+    group.append(textarea, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    hidden.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).not.toBe(textarea);
+  });
+
+  // Menus, menu items and popovers carry a tabindex.
+  it('leaves focus alone on a click inside a menu in the addon', () => {
+    const group = document.createElement('div');
+    const input = document.createElement('input');
+    const menu = document.createElement('ul');
+    menu.setAttribute('tabindex', '-1');
+    const item = document.createElement('li');
+    menu.appendChild(item);
+    el.appendChild(menu);
+    group.append(input, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it('focuses the field when the group sits inside a panel that carries a tabindex', () => {
+    const panel = document.createElement('div');
+    panel.setAttribute('tabindex', '-1');
+    const group = document.createElement('div');
+    const input = document.createElement('input');
+    group.append(input, el);
+    panel.appendChild(group);
+    document.body.appendChild(panel);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('focuses the field of the group, not a checkbox in the addon', () => {
+    const group = document.createElement('div');
+    const textarea = document.createElement('textarea');
+    const checkbox = document.createElement('input');
+    checkbox.setAttribute('type', 'checkbox');
+    const count = document.createElement('span');
+    el.append(checkbox, count);
+    group.append(textarea, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    count.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).toBe(textarea);
+  });
 });
 
 describe('h-input-group-text', () => {

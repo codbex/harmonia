@@ -158,6 +158,16 @@ test('a click beside the attach button focuses the text area of the composer', a
   expect(await activeId(page)).toBe('composer-text');
 });
 
+// The picker opens on a click on the hidden input, which bubbles up to the addon around the button.
+test('the attach button keeps focus while it opens the picker', async ({ page }) => {
+  await gotoFixture(page, 'file-upload');
+  await page.locator('#composer-trigger').focus();
+  const chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await chooser;
+  expect(await activeId(page)).toBe('composer-trigger');
+});
+
 // A 1x1 PNG, so a preview has an image to load.
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const image = (name, buffer = png) => ({ name, mimeType: 'image/png', buffer });

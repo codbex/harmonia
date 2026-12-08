@@ -58,6 +58,10 @@ These directives make up one component. Arrange them as the Examples show:
 | `popover`         | `x-h-popover`                                                                         |
 | `popover-trigger` | `x-h-popover-trigger`, unless another component on the same element sets its own slot |
 
+## Accessibility
+
+When the popover closes with focus inside it, focus goes back to its trigger. A dialog opened by a click that closes the popover hands focus back to the trigger as well.
+
 ## Examples
 
 ### Popover

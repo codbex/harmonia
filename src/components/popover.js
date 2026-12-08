@@ -1,5 +1,6 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
+import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
@@ -142,8 +143,17 @@ export default function (Alpine) {
       event.stopPropagation();
     };
 
+    // A click inside closes an automatic popover.
+    // Focus goes back to the trigger before the click's own handlers run.
+    // When a button inside the popover opens a dialog, the dialog then remembers the trigger and returns focus to it when it closes.
+    const handBack = () => {
+      if (popover._h_popover.auto && popover._h_popover.expanded) popover.focus();
+    };
+
     if (el.getAttribute('data-innerclicks') === 'true') {
       el.addEventListener('click', stopPropagation);
+    } else {
+      el.addEventListener('click', handBack, true);
     }
 
     let autoUpdateCleanup;
@@ -195,6 +205,8 @@ export default function (Alpine) {
         el.classList.remove('hidden', 'pointer-events-none');
         autoUpdateCleanup = autoUpdate(popover, el, updatePosition);
       } else {
+        // Focus left inside would be lost once the popover hides.
+        if (el.contains(activeElement())) popover.focus();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', 'scale-95', 'opacity-0');
           Object.assign(el.style, {
@@ -213,6 +225,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       el.removeEventListener('click', stopPropagation);
+      el.removeEventListener('click', handBack, true);
       closer.dispose();
     });
   });

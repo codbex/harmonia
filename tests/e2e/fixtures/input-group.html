@@ -32,6 +32,17 @@
         </div>
       </div>
 
+      <div id="composer" x-h-input-group>
+        <textarea id="composer-text" x-h-textarea.group aria-label="Message"></textarea>
+        <div x-h-input-group-addon data-align="block-end">
+          <button id="composer-insert" x-h-button.addon x-h-menu-trigger.dropdown data-size="sm">Insert</button>
+          <ul id="composer-menu" x-h-menu>
+            <li id="composer-snippet" x-h-menu-item>Snippet</li>
+          </ul>
+          <span x-h-input-group-text>0/300</span>
+        </div>
+      </div>
+
       <form id="required-form" class="flex flex-col gap-2" onsubmit="event.preventDefault()">
         <div id="required" x-h-input-group>
           <input id="required-input" x-h-input.group type="password" placeholder="Password" required />

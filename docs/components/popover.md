@@ -10,6 +10,10 @@ Use popovers to show contextual help, tips, or additional options related to a s
 
 A popover scrolls when its content is taller than the space available to it. An `overflow-` class on the popover replaces that default.
 
+## Accessibility
+
+When the popover closes with focus inside it, focus goes back to its trigger. A dialog opened by a click that closes the popover hands focus back to the trigger as well.
+
 ## API Reference
 
 ### Component attribute(s)

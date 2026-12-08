@@ -170,12 +170,14 @@ export default function (Alpine) {
     setVariant(el.getAttribute('data-align') ?? 'inline-start');
 
     const handler = (event) => {
-      if (event.target.closest('button')) {
+      // A control in the addon does its own job, and so does an input it clicks, such as the hidden file input of an attach button.
+      // Menus, their items and popovers carry a tabindex.
+      const control = event.target.closest('button, input, [tabindex]');
+      if (control && el.contains(control)) {
         return;
       }
-      // An input hidden behind a stand-in, such as the file input of an attach button, is not the field.
-      let input = event.currentTarget.parentElement?.querySelector('input:not([aria-hidden=true])');
-      if (!input) input = event.currentTarget.parentElement?.querySelector('textarea');
+      // The field is the group's own input or textarea, not a control in an addon or an input hidden behind a stand-in.
+      const input = event.currentTarget.parentElement?.querySelector(':scope > input:not([aria-hidden=true]), :scope > textarea');
       input?.focus();
     };
 

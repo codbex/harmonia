@@ -32,7 +32,7 @@ These directives make up one component. Arrange them as the Examples show:
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `self`           | object                                                                                                                                                                        | false    | Opens the menu at a point without a trigger. Expects a variable holding `{ x, y }` in viewport coordinates, as reported by `clientX` and `clientY`. Setting it opens the menu there, a new point moves the open menu, and `null` closes it. The menu writes `null` back when it closes itself. Requires `aria-label` or `aria-labelledby`. |
 | data-align       | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the menu relative to the cursor or relative to the trigger if in dropdown mode.                                                                                                                                                                                                                                                     |
-| data-innerclicks | boolean                                                                                                                                                                       | false    | Prevents the menu from closing when there is a click inside it.<br/>Enabling or disabling this option on a menu or submenu does not affect its nested submenus. Each menu and submenu can be configured independently.                                                                                                                     |
+| data-innerclicks | boolean                                                                                                                                                                       | false    | Keeps the menu open on a click inside it (or when an item is activated with `Enter` or `Space`).<br/>Each menu and submenu takes its own value, and nested submenus do not inherit it. A pick in a menu without it closes that menu and the menus above it, up to the first one that has it.                                               |
 
 #### x-h-menu-item
 
@@ -117,7 +117,9 @@ The user can use the following keyboard shortcuts in order to navigate through t
 
 ## Accessibility
 
-A dropdown menu takes its accessible name from its trigger. A context menu and a menu opened at a point have no trigger to borrow a name from, so give them an `aria-label` or `aria-labelledby` attribute. A menu opened at a point remembers the element that had focus when it opened and hands focus back to it when it closes.
+A dropdown menu takes its accessible name from its trigger. A context menu and a menu opened at a point have no trigger to borrow a name from, so give them an `aria-label` or `aria-labelledby` attribute.
+
+Picking an item or pressing `Esc` closes the dropdown menu and focus goes back to its trigger. When a pick closes only a submenu, focus goes to the item that opened it. A context menu and a menu opened at a point, hands back focus to the element that had focus when it opened. When an item opens a dialog, focus goes to that same trigger or element once the dialog closes.
 
 ## Examples
 
