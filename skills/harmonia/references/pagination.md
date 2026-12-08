@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use pagination for tables, card grids, lists, or other content-heavy interfaces where displaying all items at once would overwhelm the user. Avoid excessive page counts without additional navigation aids, such as "jump to page" or filtering options.
 
+## Behavior
+
+The label of a previous or next link, written with `x-h-pagination-link-label`, is shown from the `sm` breakpoint up. On a narrower screen these links show only their icon.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:
@@ -31,9 +35,15 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-pagination-link
 
-| Attribute | Type    | Required | Description                                            |
-| --------- | ------- | -------- | ------------------------------------------------------ |
-| `self`    | boolean | false    | Set to true when the link is the currently active one. |
+| Attribute | Type    | Required | Description                                                                                                                       |
+| --------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | boolean | false    | Expression that is true while the link leads to the current page. The link is then highlighted and carries `aria-current="page"`. |
+
+#### x-h-pagination-ellipsis
+
+| Attribute  | Type   | Required | Description                                                                                                   |
+| ---------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------- |
+| aria-label | string | false    | Names the ellipsis for assistive technology. Defaults to `More pages`. `aria-labelledby` can name it instead. |
 
 ### Modifiers
 
@@ -54,6 +64,10 @@ These directives make up one component. Arrange them as the Examples show:
 | `pagination-link`       | `x-h-pagination-link`       |
 | `pagination-link-label` | `x-h-pagination-link-label` |
 | `pagination-ellipsis`   | `x-h-pagination-ellipsis`   |
+
+## Accessibility
+
+The label of a previous or next link names the link for assistive technology even when the text itself is not shown. A previous or next link written without a label needs an `aria-label`. The ellipsis is announced as an image with a name, so a screen reader user hears that pages are left out.
 
 ## Examples
 
@@ -77,6 +91,38 @@ These directives make up one component. Arrange them as the Examples show:
     </li>
     <li x-h-pagination-item>
       <span x-h-pagination-ellipsis></span>
+    </li>
+    <li x-h-pagination-item>
+      <a x-h-pagination-link.next href="#">
+        <span x-h-pagination-link-label>Next</span>
+        <svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg>
+      </a>
+    </li>
+  </ul>
+</nav>
+```
+
+### Disabled link
+
+A link with `aria-disabled="true"` is dimmed and cannot be clicked, such as the previous link on the first page. Write it without `href`, so the keyboard cannot reach it either, and with `role="link"`, so it is still announced as a link. A link written as a `<button>` takes the native `disabled` attribute instead.
+
+```html
+<nav x-h-pagination>
+  <ul x-h-pagination-content>
+    <li x-h-pagination-item>
+      <a x-h-pagination-link.previous role="link" aria-disabled="true">
+        <svg x-h-lucide role="presentation" data-lucide="chevron-left"></svg>
+        <span x-h-pagination-link-label>Previous</span>
+      </a>
+    </li>
+    <li x-h-pagination-item>
+      <a x-h-pagination-link="true" href="#">1</a>
+    </li>
+    <li x-h-pagination-item>
+      <a x-h-pagination-link="false" href="#">2</a>
+    </li>
+    <li x-h-pagination-item>
+      <a x-h-pagination-link="false" href="#">3</a>
     </li>
     <li x-h-pagination-item>
       <a x-h-pagination-link.next href="#">

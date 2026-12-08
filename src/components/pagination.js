@@ -22,6 +22,7 @@ export default function (Alpine) {
 
   Alpine.directive('h-pagination-link', (el, { modifiers, expression }, { effect, evaluateLater }) => {
     el.classList.add(
+      'relative',
       'inline-flex',
       'items-center',
       'justify-center',
@@ -31,7 +32,10 @@ export default function (Alpine) {
       'font-medium',
       'transition-all',
       'motion-reduce:transition-none',
+      'cursor-pointer',
       ...disabledControlClasses,
+      'aria-disabled:pointer-events-none',
+      'aria-disabled:opacity-disabled',
       'svg-defaults',
       'shrink-0',
       'outline-none',
@@ -44,9 +48,11 @@ export default function (Alpine) {
       'active:bg-secondary-active'
     );
     if (modifiers[0]) {
-      el.classList.add('gap-1', 'px-2.5', modifiers[0] === 'previous' ? 'sm:pl-2.5' : 'sm:pr-2.5');
+      el.classList.add('gap-1', 'px-2.5');
     } else {
-      const getActive = evaluateLater(expression);
+      // A link written without a value is never the current page.
+      // Alpine throws on an empty expression, so there is nothing to evaluate for it.
+      const getActive = expression ? evaluateLater(expression) : (callback) => callback(false);
 
       effect(() => {
         getActive((active) => {
@@ -66,12 +72,16 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-pagination-link-label', (el) => {
-    el.classList.add('hidden', 'sm:block');
+    el.classList.add('max-sm:sr-only');
     el.setAttribute('data-slot', 'pagination-link-label');
   });
 
   Alpine.directive('h-pagination-ellipsis', (el) => {
     el.classList.add('flex', 'size-9', 'items-center', 'justify-center');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'img');
+    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+      el.setAttribute('aria-label', 'More pages');
+    }
 
     el.appendChild(
       createSvg({

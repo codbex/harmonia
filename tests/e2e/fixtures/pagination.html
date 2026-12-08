@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pagination fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ page: 2, name: 'Страници', missing: null }" class="flex flex-col gap-8 bg-background p-4 text-foreground">
+    <nav id="pager" x-h-pagination>
+      <ul x-h-pagination-content>
+        <li x-h-pagination-item>
+          <a id="previous" x-h-pagination-link.previous href="#">
+            <svg x-h-icon data-icon="chevron-left" role="presentation"></svg>
+            <span id="previous-label" x-h-pagination-link-label>Previous</span>
+          </a>
+        </li>
+        <li x-h-pagination-item>
+          <a id="first" x-h-pagination-link="page === 1" href="#">1</a>
+        </li>
+        <li x-h-pagination-item>
+          <a id="second" x-h-pagination-link="page === 2" href="#">2</a>
+        </li>
+        <li x-h-pagination-item>
+          <a id="bare" x-h-pagination-link href="#">3</a>
+        </li>
+        <li x-h-pagination-item>
+          <span id="ellipsis" x-h-pagination-ellipsis></span>
+        </li>
+        <li x-h-pagination-item>
+          <button id="next-button" x-h-pagination-link.next>
+            <span x-h-pagination-link-label>Next</span>
+            <svg x-h-icon data-icon="chevron-right" role="presentation"></svg>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <nav id="first-page" x-h-pagination>
+      <ul x-h-pagination-content>
+        <li x-h-pagination-item>
+          <a id="disabled-anchor" x-h-pagination-link.previous role="link" aria-disabled="true">
+            <svg x-h-icon data-icon="chevron-left" role="presentation"></svg>
+            <span x-h-pagination-link-label>Previous</span>
+          </a>
+        </li>
+        <li x-h-pagination-item>
+          <button id="disabled-button" x-h-pagination-link.next disabled>
+            <span x-h-pagination-link-label>Next</span>
+            <svg x-h-icon data-icon="chevron-right" role="presentation"></svg>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <nav id="translated" x-h-pagination :aria-label="name"></nav>
+    <nav id="unnamed" x-h-pagination :aria-label="missing"></nav>
+  </body>
+</html>
