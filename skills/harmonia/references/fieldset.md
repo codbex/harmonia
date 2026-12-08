@@ -115,7 +115,7 @@ A field error is not announced when it appears. It is read when its control take
       <p x-h-field-description>Enter your card and billing information</p>
       <div x-h-field-group>
         <div x-h-field>
-          <label x-h-label for="formCardName" data-state="checked" data-indicator="end">Name on Card</label>
+          <label x-h-label for="formCardName" data-indicator="end">Name on Card</label>
           <input x-h-input id="formCardName" placeholder="John Doe" required />
         </div>
         <div x-h-field>

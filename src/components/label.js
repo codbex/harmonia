@@ -26,7 +26,7 @@ export default function (Alpine) {
     );
     const field = findAncestorState(Alpine, el, '_h_field');
     if (field) {
-      el.classList.add('group/field-label', 'peer/field-label', 'w-fit', 'leading-snug', 'group-data-[disabled=true]/field:opacity-disabled');
+      el.classList.add('w-fit', 'leading-snug', 'group-data-[disabled=true]/field:opacity-disabled');
       el.setAttribute('data-slot', 'field-label');
       field._h_field.register('label', el);
       cleanup(() => field._h_field.unregister('label', el));

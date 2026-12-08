@@ -33,7 +33,7 @@ describe('h-label', () => {
     expect(el.classList.contains('peer-disabled:opacity-disabled')).toBe(true);
   });
 
-  it('sets data-slot="label" without modifier', () => {
+  it('sets data-slot="label" outside a field', () => {
     mountDirective(labelPlugin, 'h-label', el);
     expect(el.getAttribute('data-slot')).toBe('label');
   });
@@ -53,8 +53,6 @@ describe('h-label', () => {
     parent.appendChild(el);
     document.body.appendChild(parent);
     mountDirective(labelPlugin, 'h-label', el);
-    expect(el.classList.contains('group/field-label')).toBe(true);
-    expect(el.classList.contains('peer/field-label')).toBe(true);
     expect(el.classList.contains('w-fit')).toBe(true);
     expect(el.classList.contains('leading-snug')).toBe(true);
   });
@@ -70,7 +68,7 @@ describe('h-label', () => {
     expect(parent._h_field.unregister).toHaveBeenCalledWith('label', el);
   });
 
-  it('does not set data-slot="field-label" without field modifier', () => {
+  it('does not register or set data-slot="field-label" outside a field', () => {
     const { ctx } = mountDirective(labelPlugin, 'h-label', el);
     expect(el.getAttribute('data-slot')).not.toBe('field-label');
     expect(ctx.cleanup).not.toHaveBeenCalled();

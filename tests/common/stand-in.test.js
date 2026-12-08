@@ -244,7 +244,7 @@ describe('joinField', () => {
     expect(named).toHaveBeenLastCalledWith(el.id);
   });
 
-  it('follows a label id that changes or is removed later', async () => {
+  it('follows a label id that changes, and gives the label one again when it is removed', async () => {
     const named = vi.fn();
     joinField(Alpine, control, { targets: () => [], named });
     const el = label('one');
@@ -254,7 +254,8 @@ describe('joinField', () => {
     expect(named).toHaveBeenLastCalledWith('two');
     el.removeAttribute('id');
     await flush();
-    expect(named).toHaveBeenLastCalledWith(undefined);
+    expect(el.id).toMatch(/^hfl/);
+    expect(named).toHaveBeenLastCalledWith(el.id);
   });
 
   it('reports nothing once the label leaves, and stops following it', async () => {

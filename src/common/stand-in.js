@@ -1,6 +1,7 @@
 import uuidv4 from '../utils/uuid';
 import { findAncestorState } from './ancestor';
 import { activeElement } from './focus-trap';
+import { followId } from './follow-id';
 
 // A select, an OTP and a range keep a native input for the form and hide it,
 // and the user works with the elements that stand in for it (a trigger, cells, handles).
@@ -90,25 +91,23 @@ export function joinField(Alpine, el, { targets, named }) {
   if (!field) return () => {};
 
   let label;
-  // The id of a label can be bound, and then arrives or changes later.
-  const observer = new MutationObserver(() => named(label.id || undefined));
+  let stopFollowing = () => {};
   const control = {
     targets,
     label(part) {
       if (part === label) return;
-      observer.disconnect();
+      stopFollowing();
+      stopFollowing = () => {};
       label = part;
-      if (label) {
-        if (!label.id) label.id = `hfl${uuidv4()}`;
-        observer.observe(label, { attributes: true, attributeFilter: ['id'] });
-      }
-      named(label?.id);
+      // The id of a label can be bound, and then arrives, changes or is removed later.
+      if (label) stopFollowing = followId(label, `hfl${uuidv4()}`, named);
+      else named(undefined);
     },
   };
   field._h_field.register('control', control);
 
   return () => {
-    observer.disconnect();
+    stopFollowing();
     field._h_field.unregister('control', control);
   };
 }
