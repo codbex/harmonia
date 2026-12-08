@@ -1,6 +1,7 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
+import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { findModelAttribute } from '../common/model';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
@@ -44,6 +45,8 @@ export default function (Alpine) {
       trigger: undefined,
       controls: `hsc${uuidv4()}`,
       list: undefined,
+      actions: [],
+      sealContent: undefined,
       expanded: false,
       multiple: false,
       label: [],
@@ -328,18 +331,23 @@ export default function (Alpine) {
 
     const close = (focusSelect = false) => {
       select._h_select.expanded = false;
-      removeDismiss(el, 'click', close);
+      removeDismiss(el, 'click', onDismiss);
       if (focusSelect) fakeTrigger.focus();
     };
 
-    let list;
+    // A click inside the select, such as a pick, hands focus back to the trigger.
+    // A click anywhere else has already moved focus to what the user clicked, and it has to stay there.
+    // We read the path rather than the target, which is the host element for a select inside a shadow tree.
+    const onDismiss = (event) => close(event.composedPath().includes(select));
 
     // An option the search has filtered out is not on screen, so the keyboard
     // passes over it. A disabled one is on screen and stays reachable, since
     // aria-disabled announces it as unavailable rather than hiding it, and
     // onActivate is what refuses to act on it. Read per keypress, so options
-    // added or filtered while the list is open are picked up.
+    // added or filtered while the list is open are picked up, and so is a list
+    // that replaced the one the select started with.
     function getFocusableOptions() {
+      const list = select._h_select.list;
       if (!list) return [];
       return Array.from(list.querySelectorAll('[role=option]')).filter((option) => !option.classList.contains('hidden'));
     }
@@ -347,14 +355,16 @@ export default function (Alpine) {
     // A custom action is the last stop of the arrow order, after the options.
     // A natively disabled button cannot take focus and a hidden one is off screen, so neither may swallow a keypress.
     function getActions() {
-      return Array.from(select.querySelectorAll('[data-slot=select-action]')).filter((action) => !action.disabled && (action.checkVisibility?.() ?? true));
+      return select._h_select.actions.filter((action) => !action.disabled && (action.checkVisibility?.() ?? true));
     }
 
     // Options find "the current one" through the roving tabindex, so the stop
     // has to be moved explicitly rather than just followed by focus.
     // It can sit on the custom action too, which lives outside the list.
+    // An option the search hides gives its stop up itself, and an action can
+    // hold it while it is disabled, so every action is asked.
     function clearTabStop() {
-      const current = select.querySelector('[role=option][tabindex="0"], [data-slot=select-action][tabindex="0"]');
+      const current = [...getFocusableOptions(), ...select._h_select.actions].find((stop) => stop.getAttribute('tabindex') === '0');
       if (current) current.setAttribute('tabindex', '-1');
     }
 
@@ -376,8 +386,9 @@ export default function (Alpine) {
     }
 
     const onKeyDown = (event) => {
-      // Enter on the trigger is the trigger's own toggle (onPress), so the Enter that opens the list must not go on to close it again here.
-      if (!select._h_select.expanded || (event.target === fakeTrigger && event.key === 'Enter')) return;
+      // Enter and Space on the trigger are the trigger's own toggle (onPress).
+      // The Enter that opens the list must not go on to close it again here, and a Space that closed it here would be undone by that toggle, which runs a task later.
+      if (!select._h_select.expanded || (event.target === fakeTrigger && (event.key === 'Enter' || event.key === ' '))) return;
       switch (event.key) {
         case 'Down':
         case 'ArrowDown': {
@@ -425,11 +436,16 @@ export default function (Alpine) {
           close(true);
           break;
         case 'Tab':
-          close();
+          // The trigger comes after the popup in the DOM, and the popup stays rendered while it fades out.
+          // Left alone, Tab from an option would land on the trigger, and Shift+Tab from the trigger on the search field or the current option of a popup that is about to disappear.
+          // The popup stops taking focus and the trigger takes it, both before the browser moves focus, and its own Tab goes from the trigger to the control after or before the select.
+          select._h_select.sealContent?.();
+          close(true);
           break;
         case 'Control':
         case 'Shift':
         case 'Alt':
+        case 'Meta':
           break;
         default:
           if (select._h_select.focusSearch) {
@@ -449,14 +465,11 @@ export default function (Alpine) {
 
     const onClick = () => {
       select._h_select.expanded = !select._h_select.expanded;
-      if (select._h_select.expanded && !list) {
-        list = select._h_select.list;
-      }
       Alpine.nextTick(() => {
         if (select._h_select.expanded) {
-          addDismiss(el, 'click', close);
+          addDismiss(el, 'click', onDismiss);
         } else {
-          removeDismiss(el, 'click', close);
+          removeDismiss(el, 'click', onDismiss);
         }
       });
     };
@@ -478,7 +491,7 @@ export default function (Alpine) {
     fakeTrigger.addEventListener('keydown', onPress);
     fakeTrigger.addEventListener('click', onClick);
     // Listens for the select's whole lifecycle and acts only while the list is open.
-    // A listener added on open would be attached in Alpine.nextTick, a setTimeout that runs one task after focus has moved into the list.
+    // A listener added on open would be attached in Alpine.nextTick, a setTimeout that runs a task after the list opened, when focus may already be in its search field.
     // A key pressed in between would be lost.
     el.parentElement.addEventListener('keydown', onKeyDown);
 
@@ -526,7 +539,7 @@ export default function (Alpine) {
       fakeTrigger.removeEventListener('click', onClick);
       fakeTrigger.removeEventListener('keydown', onPress);
       el.parentElement.removeEventListener('keydown', onKeyDown);
-      removeDismiss(el, 'click', close);
+      removeDismiss(el, 'click', onDismiss);
       el.removeEventListener('change', onInputChange);
       el.removeEventListener('invalid', onInvalid);
       form?.removeEventListener('reset', onReset);
@@ -568,6 +581,11 @@ export default function (Alpine) {
     if (!select._h_select.trigger) {
       throw new Error(`${original}: trigger not found`);
     }
+
+    // The popup stays rendered while it fades out, with its search field and its current option still tab stops.
+    // Tab closes the list, so the select calls this before the browser moves focus, and the popup cannot catch it on its way out.
+    const seal = () => el.setAttribute('inert', '');
+    select._h_select.sealContent = seal;
 
     let autoUpdateCleanup;
 
@@ -612,6 +630,7 @@ export default function (Alpine) {
       if (select._h_select.expanded) {
         closer.cancel();
         el.classList.remove('hidden', 'pointer-events-none');
+        el.removeAttribute('inert');
         autoUpdateCleanup = autoUpdate(select._h_select.trigger, el, updatePosition);
       } else {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -632,6 +651,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       closer.dispose();
+      if (select._h_select.sealContent === seal) select._h_select.sealContent = undefined;
     });
   });
 
@@ -705,8 +725,9 @@ export default function (Alpine) {
       searchInput.focus();
     };
 
+    // The keys that act on the list, rather than on the text, go on to the select.
     function onActivate(event) {
-      if (event.type === 'keydown' && (event.key === 'Escape' || event.key === 'ArrowDown' || event.key === 'Down')) return;
+      if (event.type === 'keydown' && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'ArrowDown' || event.key === 'Down')) return;
       event.stopPropagation();
     }
 
@@ -755,8 +776,8 @@ export default function (Alpine) {
       'focus:text-primary-foreground',
       'hover:bg-secondary-hover',
       'hover:text-secondary-foreground',
-      'aria-busy:bg-transparent',
-      'aria-busy:text-foreground',
+      'aria-busy:not-focus-visible:bg-transparent',
+      'aria-busy:not-focus-visible:text-foreground',
       'flex',
       'm-1',
       'cursor-default',
@@ -778,6 +799,9 @@ export default function (Alpine) {
     // Reached with the arrow keys like an option, never a stray tab stop.
     el.setAttribute('tabindex', '-1');
 
+    // The select puts its actions in the arrow order through this registration.
+    select._h_select.actions.push(el);
+
     // A click must not reach the document dismiss, and Enter or Space must
     // activate the button itself rather than close the list, so neither
     // bubbles to the root. Every other key still does.
@@ -792,11 +816,14 @@ export default function (Alpine) {
     cleanup(() => {
       el.removeEventListener('click', onActivate);
       el.removeEventListener('keydown', onActivate);
+      const index = select._h_select.actions.indexOf(el);
+      if (index > -1) select._h_select.actions.splice(index, 1);
       // Alpine destroys a tree before removing it, so an action removed while
       // it holds focus (the last page has loaded) is still the active element
       // here. Left alone, focus would drop to the body and strand the keyboard
       // with the list open. The listbox keeps the arrow keys and Escape working.
-      if (document.activeElement === el) {
+      // Looked up through shadow roots, since document.activeElement stops at the host of a select inside one.
+      if (activeElement() === el) {
         select._h_select.list?.focus();
       }
     });

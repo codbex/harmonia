@@ -71,4 +71,19 @@ describe('getFocusable', () => {
     document.body.appendChild(root);
     expect(getFocusable(root)).toEqual([editor]);
   });
+
+  // inert takes a whole subtree out of the tab order, not only the element that
+  // carries it, as with the field of an off-screen carousel slide.
+  it('leaves out an inert control and a control inside an inert element', () => {
+    const root = document.createElement('div');
+    const area = document.createElement('div');
+    area.setAttribute('inert', '');
+    area.appendChild(document.createElement('input'));
+    const own = document.createElement('button');
+    own.setAttribute('inert', '');
+    const input = document.createElement('input');
+    root.append(area, own, input);
+    document.body.appendChild(root);
+    expect(getFocusable(root)).toEqual([input]);
+  });
 });

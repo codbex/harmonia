@@ -24,6 +24,10 @@ const FOCUSABLE_SELECTOR = [
  * is read from the attribute - the tabIndex property is -1 for a contenteditable
  * element without one, which is in the tab order.
  *
+ * `inert` takes a whole subtree out of the tab order, so an element inside an
+ * inert one is left out too, such as the field of an off-screen carousel slide
+ * or the option of a select list that is closing.
+ *
  * checkVisibility covers `display:none`, `visibility:hidden` and `content-visibility`
  * in one call. Environments without it (such as the test DOM) fall back to
  * treating every match as visible, which is the safe direction: a trap that
@@ -33,7 +37,7 @@ const FOCUSABLE_SELECTOR = [
  * @returns {Element[]} the focusable descendants.
  */
 export function getFocusable(root) {
-  return [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => !el.hasAttribute('inert') && !(el.getAttribute('tabindex') || '').startsWith('-') && (el.checkVisibility?.() ?? true));
+  return [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => !el.closest('[inert]') && !(el.getAttribute('tabindex') || '').startsWith('-') && (el.checkVisibility?.() ?? true));
 }
 
 /**

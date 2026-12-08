@@ -1404,9 +1404,9 @@ describe('h-select-input keyboard navigation', () => {
 
   // onKeyDown listens on the select root and acts only while the list is open,
   // so the whole chain has to be mounted and the list opened before keys do anything.
-  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false, action = false, inputContext = {} } = {}) {
+  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false, action = false, inputContext = {}, parent = document.body } = {}) {
     const root = document.createElement('div');
-    document.body.appendChild(root);
+    parent.appendChild(root);
     mountDirective(selectPlugin, 'h-select', root, { modifiers: [] });
 
     const input = document.createElement('input');
@@ -1495,11 +1495,34 @@ describe('h-select-input keyboard navigation', () => {
       keydown(root, 'ArrowUp');
       expect(document.activeElement).toBe(options[2]);
     });
+
+    // An x-if can swap the list for another one after the select has opened it.
+    it('walks the list that replaced the one it opened with', () => {
+      const { root, content, list, options } = createOpenSelect({ count: 1 });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+
+      const next = document.createElement('div');
+      content.appendChild(next);
+      mountDirective(selectPlugin, 'h-select-list', next, { original: 'x-h-select-list' });
+      const option = document.createElement('div');
+      next.appendChild(option);
+      mountDirective(selectPlugin, 'h-select-option', option, { original: 'x-h-select-option', expression: "'New'" }, { evaluateLater: () => (cb) => cb('New') });
+      list.remove();
+
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(option);
+    });
   });
 
   describe('when keys are handled', () => {
-    // Alpine's nextTick runs in a setTimeout, one task after focus has moved into
-    // the list. A nextTick that never runs stands for a key pressed in between.
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // Alpine's nextTick runs in a setTimeout, a task after the list opened, when
+    // focus may already be in its search field. A nextTick that never runs
+    // stands for a key pressed in between.
     it('handles a key pressed before the next tick', () => {
       const held = createMockAlpine();
       held.nextTick = () => {};
@@ -1517,6 +1540,16 @@ describe('h-select-input keyboard navigation', () => {
       expect(state.expanded).toBe(true);
     });
 
+    // The trigger's own toggle runs a task after the key. A close from the
+    // root handler in between would be undone by it, and the list would stay open.
+    it('closes the list on Space on the trigger', () => {
+      vi.useFakeTimers();
+      const { state } = createOpenSelect({ count: 3 });
+      keydown(state.trigger, ' ');
+      vi.runAllTimers();
+      expect(state.expanded).toBe(false);
+    });
+
     it('does nothing while the list is closed', () => {
       const { root, options, state } = createOpenSelect({ count: 3 });
       keydown(root, 'Escape');
@@ -1530,6 +1563,61 @@ describe('h-select-input keyboard navigation', () => {
       for (const [fn] of inputCtx.cleanup.mock.calls) fn();
       keydown(root, 'ArrowDown');
       expect(options).not.toContain(document.activeElement);
+    });
+  });
+
+  // The trigger comes after the popup in the DOM, and the popup stays rendered
+  // while it fades out. The browser's own Tab has to go on from the trigger,
+  // past a popup that can no longer take focus, so the key is never prevented.
+  describe('Tab', () => {
+    it('closes the list, hands focus to the trigger and takes the popup out of the tab order', () => {
+      const { root, content, options, state } = createOpenSelect({ count: 2 });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+      const event = keydown(options[0], 'Tab');
+      expect(event.defaultPrevented).toBe(false);
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(state.trigger);
+      expect(content.hasAttribute('inert')).toBe(true);
+    });
+
+    it('lets the popup take focus again on its next opening', () => {
+      const { root, content, state } = createOpenSelect({ count: 2 });
+      keydown(root, 'Tab');
+      expect(content.hasAttribute('inert')).toBe(true);
+      keydown(state.trigger, 'Enter');
+      expect(state.expanded).toBe(true);
+      expect(content.hasAttribute('inert')).toBe(false);
+    });
+
+    it('closes the list from the search field', () => {
+      const { content, state } = createOpenSelect({ count: 2, search: true });
+      const search = content.querySelector('[data-slot=select-search-input]');
+      const event = keydown(search, 'Tab');
+      expect(event.defaultPrevented).toBe(false);
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(state.trigger);
+      expect(content.hasAttribute('inert')).toBe(true);
+    });
+  });
+
+  // The document click that closes the list arrives for a pick too.
+  describe('click that closes the list', () => {
+    it('leaves focus where a click outside the select put it', () => {
+      const { state } = createOpenSelect({ count: 1 });
+      const other = document.createElement('input');
+      document.body.appendChild(other);
+      other.focus();
+      other.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(other);
+    });
+
+    it('hands focus back to the trigger after a click inside the select', () => {
+      const { list, state } = createOpenSelect({ count: 1 });
+      list.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(state.trigger);
     });
   });
 
@@ -1712,6 +1800,16 @@ describe('h-select-input keyboard navigation', () => {
       // The stop is released so the search input owns focus.
       expect(tabIndexes(options)).toEqual(['-1', '-1']);
     });
+
+    // A modifier pressed on its own, such as the command key of a shortcut, types nothing.
+    it('leaves focus on the option when a modifier key is pressed', () => {
+      const { root, options } = createOpenSelect({ count: 2, search: true });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+      for (const key of ['Control', 'Shift', 'Alt', 'Meta']) keydown(options[0], key);
+      expect(document.activeElement).toBe(options[0]);
+      expect(tabIndexes(options)).toEqual(['0', '-1']);
+    });
   });
 
   describe('activation guard', () => {
@@ -1804,6 +1902,24 @@ describe('h-select-input keyboard navigation', () => {
       expect(list.classList.contains('[&:has(~[data-slot=select-action])]:border-b')).toBe(true);
     });
 
+    // The highlight is the action's only focus indicator, so the busy look
+    // must not take it from an action that holds keyboard focus.
+    it('goes plain while busy only when it does not hold keyboard focus', () => {
+      const { action } = createOpenSelect({ count: 1, action: true });
+      expect(action.classList.contains('aria-busy:not-focus-visible:bg-transparent')).toBe(true);
+      expect(action.classList.contains('aria-busy:not-focus-visible:text-foreground')).toBe(true);
+      expect(action.classList.contains('aria-busy:bg-transparent')).toBe(false);
+      expect(action.classList.contains('aria-busy:text-foreground')).toBe(false);
+    });
+
+    it('registers with the select and leaves on cleanup', () => {
+      const { action, state, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      expect(state.actions.length).toBe(1);
+      expect(state.actions[0]).toBe(action);
+      actionCleanup();
+      expect(state.actions.length).toBe(0);
+    });
+
     it('a click on the action leaves the list open', () => {
       const { action, list, state } = createOpenSelect({ count: 1, action: true });
       action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1890,6 +2006,20 @@ describe('h-select-input keyboard navigation', () => {
       expect(document.activeElement).toBe(action);
       actionCleanup();
       expect(document.activeElement).toBe(list);
+    });
+
+    // document.activeElement stops at the host of a shadow tree, such as the
+    // one a doc example renders in, so the focused action has to be looked up through it.
+    it('hands focus to the list when removed while focused inside a shadow tree', () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      const { root, list, action, actionCleanup } = createOpenSelect({ count: 1, action: true, parent: shadow });
+      keydown(root, 'ArrowUp');
+      expect(shadow.activeElement).toBe(action);
+      expect(document.activeElement).toBe(host);
+      actionCleanup();
+      expect(shadow.activeElement).toBe(list);
     });
 
     it('leaves focus alone when removed while unfocused', () => {

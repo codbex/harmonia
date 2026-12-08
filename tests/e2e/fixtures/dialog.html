@@ -151,6 +151,26 @@
       </div>
     </div>
 
+    <div x-data="{ showSlides: false }" @keydown.escape.window="showSlides = false">
+      <button id="slides-opener" x-h-button @click="showSlides = true">Show the slides</button>
+
+      <div id="slides-overlay" x-h-dialog-overlay :data-open="showSlides">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Two slides</h2>
+          </div>
+          <div x-h-dialog-content>
+            <div id="slides" x-h-carousel>
+              <div x-h-carousel-content>
+                <div x-h-carousel-item><input id="slide-one-field" x-h-input aria-label="First slide" /></div>
+                <div x-h-carousel-item><input id="slide-two-field" x-h-input aria-label="Second slide" /></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div x-data="{ showCode: false }" @keydown.escape.window="showCode = false">
       <button id="code-opener" x-h-button @click="showCode = true">Enter a code</button>
 

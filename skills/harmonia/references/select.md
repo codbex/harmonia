@@ -64,10 +64,6 @@ To show a leading icon or image, place an `<svg>` or `<img>` element directly in
 | data-filter       | `starts-with`<br />`contains`<br />`contains-each`<br />`none` | false    | Defines the search matching strategy. Use `none` to disable built-in filtering and implement custom search behavior. With the 'contains-each' filter, search terms are separated using space.   |
 | data-include-desc | boolean                                                        | false    | When set to `true`, the option descriptions are also matched against the search. Applies to the `contains` and `contains-each` filters. The `starts-with` filter always matches the label only. |
 
-#### x-h-select-action
-
-Place it on a `<button>` inside `x-h-select-content`, after `x-h-select-list`. It is styled like an option, below a hairline, and stays visible while the options scroll. Activating it leaves the list open, so it can load the next page of a long list or refresh the options. Remove it with `x-if` when there is nothing more to load.
-
 ### Modifiers
 
 #### x-h-select
@@ -78,7 +74,9 @@ Place it on a `<button>` inside `x-h-select-content`, after `x-h-select-list`. I
 
 ### Model
 
-Bind the selected value with `x-model` on the `x-h-select-input` input. The model holds the `data-value` of the chosen option, a string, or an array of them for a multiple select, which the select switches to when the model holds an array. A value is matched to an option by its string form, so a model holding a number, such as a record id from a JSON API, finds the option whose `data-value` is that number. A pick writes the option's `data-value` back as a string, like a native `<select>`. Add `x-model.number` to write it back as a number instead, with the same conversion as Alpine's own modifier - a `data-value` that reads as a number is written as that number, any other stays a string, and a cleared selection is written as `null`.
+Bind the selected value with `x-model` on the `x-h-select-input` input. The model holds the `data-value` of the chosen option. When the model holds an array, the select becomes a multiple select and the array holds the `data-value` of every chosen option.
+
+A model value is matched to an option by its string form, so a model holding a number, such as a record id from a JSON API, finds the option whose `data-value` is that number. A pick is written back as a string, just like a native `<select>` does, and a cleared selection as an empty string. With `x-model.number` a pick is written back as a number instead, with the conversion of Alpine's own modifier - a `data-value` that reads as a number is written as that number, any other stays a string, and a cleared selection is written as `null`.
 
 ### Validation timing
 
@@ -111,7 +109,7 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `End` / `Page Down` - Moves focus to the last option.
 - `Enter` / `Space` - Selects the focused option. If the list is closed, opens it.
 - `Esc` - Closes the list without changing the current selection.
-- `Tab` - Closes the list and moves focus to the next focusable element.
+- `Tab` / `Shift+Tab` - Closes the list and moves focus to the next or previous focusable element.
 - `Character keys (A-Z)` - Moves focus to the next option starting with the typed character, cycling through the matches when the same character is repeated. When the select has a search, the character goes to the search input instead.
 
 Options the search has filtered out are skipped, since they are not on screen. Disabled options stay reachable and are announced as unavailable, but they cannot be chosen.
@@ -122,13 +120,15 @@ A custom action (`x-h-select-action`) is the last stop in the arrow order. `Down
 
 The select follows the WAI-ARIA listbox pattern. The trigger is a button exposed as a `combobox` that reports its popup state through `aria-haspopup` and `aria-expanded`, the list is a `listbox`, and each option is an `option` whose accessible name comes from its label. A roving tab stop moves between the options while the list is open. Groups are exposed as `role="group"` named by their label, and a multiple select marks the list `aria-multiselectable`.
 
-The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see and everything you set on the input for naming and state is applied to the trigger for you. Give the select a name with `aria-label` or `aria-labelledby` on the `x-h-select-input` input, with a `<label for="...">` pointing at the `id` of that input, or by placing it in an `x-h-field` next to an `x-h-label`, which is picked up automatically. An `aria-label` or `aria-labelledby` on the input wins over both labels. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger as well, so the select is announced as disabled, required or invalid.
+The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see, and what you set on the input for naming and state is applied to the trigger for you. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger, so the select is announced as disabled, required or invalid. A failed submit moves focus to the trigger.
 
-In an `x-h-field`, the field's description and error are linked to the trigger too.
+Give the select a name in one of three ways:
 
-A failed submit, and a click on a `<label for="...">` pointing at the `id` of the native input, move focus to the trigger.
+- `aria-label` or `aria-labelledby` on the `x-h-select-input` input. It wins over both labels below.
+- A `<label for="...">` pointing at the `id` of that input. A click on the label moves focus to the trigger.
+- An `x-h-label` in the same `x-h-field`, which needs no `for`. The field's description and error are linked to the trigger too.
 
-Use `data-id` when you want to reference the trigger itself, for example from a `<label for="...">`, which additionally lets a click on the label open the list. Prefer `aria-labelledby` for the name, since it is honoured more consistently than a `<label>` pointing at a button.
+To have a click on a label open the list, set `data-id` on the input and point the label's `for` at that value. `data-id` becomes the `id` of the trigger. Prefer `aria-labelledby` for the name, since it is honoured more consistently than a `<label>` pointing at a button.
 
 The search is its own `combobox`, named "Search" by default. Set an `aria-label` on the `x-h-select-search` element to name it something else.
 
@@ -299,9 +299,9 @@ The input automatically switches modes based on the model. If you want to select
 </script>
 ```
 
-### Number bind
+### With a number model
 
-If your model is numeric, you can use the native `x-model.number` modifier, so the select can write the pick back as a number, instead of a string which is the default.
+A model holding a number shows its option without anything extra. Add `x-model.number` so a pick is written back as a number too, instead of a string.
 
 ```html
 <div x-data="{ locationId: 2, locations: [{ id: 1, name: 'North clinic' }, { id: 2, name: 'South clinic' }] }" class="flex flex-col gap-2">
@@ -318,7 +318,7 @@ If your model is numeric, you can use the native `x-model.number` modifier, so t
       </div>
     </div>
   </div>
-  <p>Model: <span x-text="locationId"></span></p>
+  <p>Model: <span x-text="JSON.stringify(locationId)"></span></p>
 </div>
 ```
 
@@ -409,7 +409,7 @@ Set the native `disabled` attribute on the `x-h-select-input` input to disable t
 
 ### With a custom action
 
-An `x-h-select-action` button below the list can load the next page of a long list, refresh the options or add a new option. It stays visible while the options scroll, and the list stays open when it is activated.
+An `x-h-select-action` on a `<button>` adds a custom action below the options, such as loading the next page of a long list, refreshing the options or adding a new one. Place the button inside `x-h-select-content`, after `x-h-select-list`. It stays in view while the options scroll, and activating it leaves the list open. Remove it with `x-if` when it is not needed, since an action hidden with `x-show` or the `hidden` attribute still leaves its dividing line under the options.
 
 ```html
 <div
@@ -423,7 +423,7 @@ An `x-h-select-action` button below the list can load the next page of a long li
       this.loading = true;
       setTimeout(() => {
         const from = this.items.length;
-        for (let i = from + 1; i <= from + 8; i++) this.items.push({ value: `item-${i}`, label: `Item ${i}` });
+        for (let i = from + 1; i <= from + 6; i++) this.items.push({ value: `item-${i}`, label: `Item ${i}` });
         this.loading = false;
       }, 1000);
     },

@@ -343,6 +343,52 @@ test('Tab wraps around the hidden field of a select instead of leaving through i
   expect(await active()).toMatchObject({ role: 'combobox', hidden: null });
 });
 
+// The list of a select fades out after Tab closed it, and the trigger comes
+// after the list in the DOM. The closing list must be neither a place for focus
+// to land nor a stop the trap counts.
+test('Tab and Shift+Tab from the open list of a select stay in the dialog', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#pick-opener').click();
+  await expect(page.locator('#pick-overlay')).toBeVisible();
+  await settle(page);
+  const list = page.locator('#pick-overlay [data-slot=select-content]');
+  const openList = async () => {
+    await page.locator('#pick-overlay [data-slot=select-input]').focus();
+    await page.keyboard.press('Enter');
+    await expect(list).toBeVisible();
+    await settle(page);
+  };
+
+  await openList();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#pick-cancel')).toBeFocused();
+  await expect(list).toBeHidden();
+
+  // The option keeps the tab stop of the list, in front of the trigger.
+  await openList();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#pick-save')).toBeFocused();
+  await expect(list).toBeHidden();
+  await expect(page.locator('#pick-overlay')).toBeVisible();
+});
+
+// An off-screen carousel slide is inert, so its field cannot take focus.
+// Counted as the last stop of the dialog, it would keep Tab on the real last
+// stop from wrapping, and the browser would move focus on to the page behind.
+test('Tab does not leave a dialog whose last control is in an inert area', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#slides-opener').click();
+  await expect(page.locator('#slides-overlay')).toBeVisible();
+  await settle(page);
+
+  await page.locator('#slide-one-field').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#slides')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#slide-one-field')).toBeFocused();
+});
+
 // An OTP keeps its native input out of the tab order too, and moves its one tab
 // stop between its cells, so the first stop of the dialog changes as the code is typed.
 test('Tab wraps around an OTP instead of leaving through it', async ({ page }) => {
