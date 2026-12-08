@@ -8,7 +8,10 @@
 /* Only a row with something after the control needs an inset at the end. A row
    whose control is on its own would otherwise carry a strip that lights up but
    cannot be clicked. The template Alpine leaves behind for an x-if or an x-for
-   draws nothing, so it is not something after the control. */
+   draws nothing, so it is not something after the control.
+   An action hidden with `x-show` or the hidden attribute still counts, as it does in every check
+   for whether a part is there, so the List page says to add and remove an optional action with x-if.
+   */
 [data-slot="list-item"]:has(> [data-slot="list-item-button"] ~ :not(template)) {
   @apply pe-2;
 }

@@ -112,7 +112,7 @@ The icon and the second line share the `x-h-list-secondary` slot, so both are mu
 
 ### Interactive with a row action
 
-A button for an action on the row, rather than the row itself, is an ordinary `x-h-button` beside `x-h-list-item-button`. It has its own hover, so the two never light up at once.
+A button for an action on the row, rather than the row itself, is an ordinary `x-h-button` beside `x-h-list-item-button`. It has its own hover, so the two never light up at once. Add and remove an optional action with `x-if`. An action that is only hidden, such as with `x-show`, still leaves a strip at the end of the row, which lights up with the row but does not respond to a click.
 
 <LiveExample>
 
