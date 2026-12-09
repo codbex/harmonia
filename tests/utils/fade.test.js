@@ -21,26 +21,29 @@ describe('h-fade directive', () => {
     vi.restoreAllMocks();
   });
 
+  // The class of the mask that fades an overlay out in `direction`, away from the edge it sits on.
+  const mask = (pseudo, direction) => `${pseudo}:mask-[linear-gradient(to_${direction},black,transparent)]`;
+
   it('fades the top and bottom edges by default', () => {
     mountDirective(fadePlugin, 'h-fade', el);
     expect(el.classList.contains('before:sticky')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-b')).toBe(true);
-    expect(el.classList.contains('after:bg-linear-to-t')).toBe(true);
+    expect(el.classList.contains(mask('before', 'bottom'))).toBe(true);
+    expect(el.classList.contains(mask('after', 'top'))).toBe(true);
   });
 
   it('fades the left and right edges when horizontal', () => {
     el.setAttribute('data-orientation', 'horizontal');
     mountDirective(fadePlugin, 'h-fade', el);
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-b')).toBe(false);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(true);
+    expect(el.classList.contains(mask('before', 'bottom'))).toBe(false);
   });
 
   it('follows a data-orientation change', async () => {
     mountDirective(fadePlugin, 'h-fade', el);
     el.setAttribute('data-orientation', 'horizontal');
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-b')).toBe(false);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(true);
+    expect(el.classList.contains(mask('before', 'bottom'))).toBe(false);
   });
 
   it('shows the bottom fade while there is more content below', () => {

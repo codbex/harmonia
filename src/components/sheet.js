@@ -7,6 +7,8 @@ import { transitionClose } from '../common/transition-close';
 export default function (Alpine) {
   Alpine.directive('h-sheet-overlay', (el, { expression }, { effect, evaluate, evaluateLater, cleanup }) => {
     // The panel and a sidebar inside it register themselves here.
+    // Only one sidebar is supported.
+    // With several in a sheet, focus starts in the one that registered last.
     const parts = { sheet: undefined, sidebar: undefined };
     el._h_sheet_overlay = {
       state: Alpine.reactive({

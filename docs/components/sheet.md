@@ -56,7 +56,7 @@ x-h-sheet-overlay
 
 ### Sheet with sidebar
 
-A sheet that holds a [Sidebar](/components/sidebar) is a navigation drawer. Without a control marked `autofocus`, it opens with focus on the sidebar's current item, an `x-h-sidebar-menu-nav` with `data-active="true"`, or on the sidebar's first control when no item is current. Pick a destination and open the drawer again to see it start there.
+A sheet that holds a [Sidebar](/components/sidebar) is a navigation drawer. Without a control marked `autofocus`, it opens with focus on the sidebar's current item, an `x-h-sidebar-menu-nav` with `data-active="true"`, or on the sidebar's first control when no item is current or the current one is hidden in a collapsed group or sub menu. Pick a destination and open the drawer again to see it start there.
 
 <LiveExample data-exclude="generator">
 

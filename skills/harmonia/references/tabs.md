@@ -12,9 +12,9 @@ Use tabs to group related content or functionality, allowing users to switch bet
 
 Every tab lives in its own `x-h-tab-item` wrapper, which draws the tab's surface.
 
-When the tabs outgrow their list, the list scrolls in place with no visible scrollbar, and the edge that hides more tabs fades out to show where the overflow is. The selected tab is brought into view automatically, both when it first renders and when the selection changes.
+When the tabs outgrow their list, the list scrolls in place with no visible scrollbar, and each edge with more tabs beyond it fades out to show where the overflow is. The selected tab is brought into view automatically, both when it first renders and when the selection changes.
 
-A tab bar runs along the edge of the content it sits on, such as the top of a card, a panel or the page. It draws a line along that edge and marks the selected tab with an underline.
+By default a tab bar is docked. It runs along the edge of the content it sits on, such as the top of a card, a panel or the page, draws a line along that edge and marks the selected tab with an underline.
 
 ## Directives
 
@@ -267,7 +267,7 @@ Panels are focusable by default, so Tab moves from the selected tab into its pan
 
 ### Overflowing tabs
 
-When the tabs do not fit, the list scrolls in place and the edge hiding more tabs fades out. Tab 8 starts selected, so the list opens scrolled to it.
+When the tabs do not fit, the list scrolls in place and each edge with more tabs beyond it fades out. Tab 8 starts selected, so the list opens scrolled to it.
 
 ```html
 <div x-h-tabs data-orientation="horizontal" x-data="{ tabs: Array.from({ length: 12 }, (_, i) => `ovh${i + 1}`), activeTabId: 'ovh8' }">

@@ -26,9 +26,22 @@ const tabBarStateClasses = {
   'vertical-floating': ['flex-col'],
 };
 
+// The docked bar draws its line under the tab list, where the list's fade overlays would paint over it.
+// Each overlay therefore repeats the line and fades it together with the tabs, so the values here must stay the same as
+// the inset shadows of tabBarStateClasses above.
+// A floating bar draws a border instead, which lies outside the list, and a list without a bar has no line.
+const tabListFadeLineClasses = {
+  'horizontal-docked': ['before:inset-shadow-[0_-.063rem_var(--border)]', 'after:inset-shadow-[0_-.063rem_var(--border)]'],
+  'vertical-docked': ['before:inset-shadow-[-.063rem_0_var(--border)]', 'after:inset-shadow-[-.063rem_0_var(--border)]'],
+  'horizontal-floating': [],
+  'vertical-floating': [],
+};
+
 // The item owns the tab's surface, so selection reads the inner button's
 // aria-selected through has-. The [data-slot=tab] scope keeps aria-selected
-// inside author-placed content (a popover's listbox) from matching.
+// inside author-placed content (a popover's listbox) from matching. A vertical
+// item carries `shrink-0`, since a list too tall for its container would
+// otherwise squeeze every tab below its height before it starts to scroll.
 const tabItemStateClasses = {
   'horizontal-docked': [
     'border-0',
@@ -43,6 +56,7 @@ const tabItemStateClasses = {
     'px-3',
     'w-full',
     'h-8',
+    'shrink-0',
     'hover:inset-shadow-[-.188rem_0_var(--border)]',
     'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]',
     'hover:has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.188rem_0_var(--primary)]',
@@ -65,6 +79,7 @@ const tabItemStateClasses = {
     'px-2',
     'w-full',
     'h-8',
+    'shrink-0',
     'hover:bg-background',
     'hover:border-border',
     'has-[[data-slot=tab][aria-selected=true]]:bg-background',
@@ -240,6 +255,9 @@ export default function (Alpine) {
       // tab, so neither resize observer target would notice it.
       updateFades();
     });
+
+    // Only a docked bar draws a line for the overlays to repeat, so a list without a bar takes the empty floating set.
+    effect(() => applyStateClasses(el, tabListFadeLineClasses, tabsState.vertical, !bar || bar._h_tab_bar.floating));
 
     // The edge that hides more tabs fades out. Everything that can change the
     // overflow re-checks it: the scroll listener, the two effects above,

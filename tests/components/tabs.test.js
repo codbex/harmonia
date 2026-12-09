@@ -158,8 +158,8 @@ describe('h-tab-bar', () => {
     expect(el.getAttribute('data-slot')).toBe('tab-bar');
   });
 
-  // A transparent bar takes the colour of the surface around it.
-  it('gives the tab list fade the colour of its background in every variant', () => {
+  // A transparent bar takes the color of the surface around it.
+  it('gives the tab list fade the color of its background in every variant', () => {
     const el = document.createElement('div');
     mountDirective(tabsPlugin, 'h-tab-bar', el);
     expect(el.classList.contains('[--fade-color:var(--object-header)]')).toBe(true);
@@ -316,8 +316,10 @@ describe('h-tab-list', () => {
     expect(list.classList.contains('gap-2')).toBe(false);
   });
 
-  it('reads as docked with no tab bar in the chain', () => {
-    expect(createTabs().list.className).toBe(createTabs({ floating: false }).list.className);
+  // A list without a bar has no bar line for its fade to repeat, which is the only difference.
+  it('reads as docked with no tab bar in the chain, apart from the bar line on its fade', () => {
+    const withoutLine = (list) => [...list.classList].filter((cls) => !cls.includes(':inset-shadow-')).join(' ');
+    expect(createTabs().list.className).toBe(withoutLine(createTabs({ floating: false }).list));
   });
 });
 
@@ -381,24 +383,24 @@ describe('h-tab-item', () => {
       orientation: 'horizontal',
       floating: false,
       present: ['border-0', 'px-2', 'h-full', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[0_-.125rem_var(--primary)]', 'hover:inset-shadow-[0_-.188rem_var(--border)]'],
-      absent: ['border', 'rounded-md', 'px-3', 'w-full', 'h-8', 'has-[[data-slot=tab][aria-selected=true]]:bg-background', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]'],
+      absent: ['border', 'rounded-md', 'px-3', 'w-full', 'h-8', 'shrink-0', 'has-[[data-slot=tab][aria-selected=true]]:bg-background', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]'],
     },
     {
       orientation: 'horizontal',
       floating: true,
       present: ['border', 'border-transparent', 'rounded-md', 'px-2', 'h-full', 'has-[[data-slot=tab][aria-selected=true]]:bg-background', 'has-[[data-slot=tab][aria-selected=true]]:border-border'],
-      absent: ['border-0', 'px-3', 'w-full', 'h-8', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[0_-.125rem_var(--primary)]'],
+      absent: ['border-0', 'px-3', 'w-full', 'h-8', 'shrink-0', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[0_-.125rem_var(--primary)]'],
     },
     {
       orientation: 'vertical',
       floating: false,
-      present: ['border-0', 'px-3', 'w-full', 'h-8', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]', 'hover:inset-shadow-[-.188rem_0_var(--border)]'],
+      present: ['border-0', 'px-3', 'w-full', 'h-8', 'shrink-0', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]', 'hover:inset-shadow-[-.188rem_0_var(--border)]'],
       absent: ['border', 'rounded-md', 'px-2', 'h-full', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[0_-.125rem_var(--primary)]'],
     },
     {
       orientation: 'vertical',
       floating: true,
-      present: ['border', 'border-transparent', 'rounded-md', 'px-2', 'w-full', 'h-8', 'has-[[data-slot=tab][aria-selected=true]]:bg-background'],
+      present: ['border', 'border-transparent', 'rounded-md', 'px-2', 'w-full', 'h-8', 'shrink-0', 'has-[[data-slot=tab][aria-selected=true]]:bg-background'],
       absent: ['border-0', 'px-3', 'h-full', 'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]'],
     },
   ])('applies the $orientation floating=$floating class set', ({ orientation, floating, present, absent }) => {
@@ -427,6 +429,15 @@ describe('h-tab-item', () => {
     expect(items[0].classList.contains('border')).toBe(true);
     expect(items[0].classList.contains('border-0')).toBe(false);
     expect(items[0].classList.contains('has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[0_-.125rem_var(--primary)]')).toBe(false);
+  });
+
+  // A vertical list too tall for its container would otherwise squeeze its tabs before it scrolls.
+  it('keeps a vertical item from shrinking, and lets go of that when the list turns horizontal', async () => {
+    const { root, items } = createTabs({ orientation: 'vertical', floating: false, count: 1 });
+    expect(items[0].classList.contains('shrink-0')).toBe(true);
+    root.setAttribute('data-orientation', 'horizontal');
+    await flush();
+    expect(items[0].classList.contains('shrink-0')).toBe(false);
   });
 
   it('reads as docked with no tab bar in the chain', () => {
@@ -478,7 +489,7 @@ describe('h-tab', () => {
     expect(el.getAttribute('data-slot')).toBe('tab');
   });
 
-  // The item owns the surface, the colours and the focus ring, so the tab
+  // The item owns the surface, the colors and the focus ring, so the tab
   // carrying any of them would double them up or fight the item's state maps.
   it('takes none of the item surface or state classes', () => {
     const { tabs } = createTabs({ count: 1 });
@@ -874,6 +885,8 @@ const setRect = (el, rect) => {
 describe('h-tab-list overflow fade', () => {
   // The fade of each edge is drawn by a pseudo-element, hidden with opacity while nothing lies beyond that edge.
   const shown = (list) => ({ start: !list.classList.contains('before:opacity-0'), end: !list.classList.contains('after:opacity-0') });
+  // The class of the mask that fades an overlay out in `direction`, away from the edge it sits on.
+  const mask = (pseudo, direction) => `${pseudo}:mask-[linear-gradient(to_${direction},black,transparent)]`;
   let observers;
   let OriginalResizeObserver;
   let cancelFrame;
@@ -910,6 +923,44 @@ describe('h-tab-list overflow fade', () => {
     expect(list.classList.contains('after:sticky')).toBe(true);
   });
 
+  const horizontalLine = ['before:inset-shadow-[0_-.063rem_var(--border)]', 'after:inset-shadow-[0_-.063rem_var(--border)]'];
+  const verticalLine = ['before:inset-shadow-[-.063rem_0_var(--border)]', 'after:inset-shadow-[-.063rem_0_var(--border)]'];
+  const lineClasses = (list) => [...list.classList].filter((cls) => cls.includes(':inset-shadow-'));
+
+  // The docked bar draws its line under the list, where the overlays would paint
+  // over it, so they repeat the line and fade it together with the tabs.
+  it('repeats the line of a docked bar on its fade overlays, on the side the bar draws it', () => {
+    expect(lineClasses(createTabs({ floating: false }).list)).toEqual(horizontalLine);
+    expect(lineClasses(createTabs({ orientation: 'vertical', floating: false }).list)).toEqual(verticalLine);
+  });
+
+  it.each(['horizontal', 'vertical'])('repeats exactly the line the %s bar draws', (orientation) => {
+    const { bar, list } = createTabs({ orientation, floating: false });
+    const repeated = lineClasses(list);
+    expect(repeated).toHaveLength(2);
+    for (const cls of repeated) expect(bar.classList.contains(cls.replace(/^(before|after):/, '')), cls).toBe(true);
+  });
+
+  it('draws no line on the overlays of a floating bar or of a list without a bar', () => {
+    expect(lineClasses(createTabs({ floating: true }).list)).toEqual([]);
+    expect(lineClasses(createTabs({ orientation: 'vertical', floating: true }).list)).toEqual([]);
+    expect(lineClasses(createTabs().list)).toEqual([]);
+    expect(lineClasses(createTabs({ orientation: 'vertical' }).list)).toEqual([]);
+  });
+
+  it('swaps the overlay line when the orientation or data-floating changes at runtime', async () => {
+    const { root, bar, list } = createTabs({ floating: false });
+    root.setAttribute('data-orientation', 'vertical');
+    await flush();
+    expect(lineClasses(list)).toEqual(verticalLine);
+    bar.setAttribute('data-floating', 'true');
+    await flush();
+    expect(lineClasses(list)).toEqual([]);
+    bar.removeAttribute('data-floating');
+    await flush();
+    expect(lineClasses(list)).toEqual(verticalLine);
+  });
+
   it('shows no fade when the list does not overflow', () => {
     const { list } = createTabs();
     setMetrics(list, { scrollWidth: 200, clientWidth: 200 });
@@ -942,8 +993,8 @@ describe('h-tab-list overflow fade', () => {
 
   it('fades the top and bottom edges when vertical', () => {
     const { list } = createTabs({ orientation: 'vertical' });
-    expect(list.classList.contains('before:bg-linear-to-b')).toBe(true);
-    expect(list.classList.contains('before:bg-linear-to-r')).toBe(false);
+    expect(list.classList.contains(mask('before', 'bottom'))).toBe(true);
+    expect(list.classList.contains(mask('before', 'right'))).toBe(false);
     setMetrics(list, { scrollHeight: 400, clientHeight: 200 });
     list.dispatchEvent(new Event('scroll'));
     expect(shown(list)).toEqual({ start: false, end: true });
@@ -960,12 +1011,12 @@ describe('h-tab-list overflow fade', () => {
     setMetrics(list, { scrollWidth: 400, clientWidth: 200, scrollHeight: 200, clientHeight: 200 });
     list.dispatchEvent(new Event('scroll'));
     expect(shown(list)).toEqual({ start: false, end: true });
-    expect(list.classList.contains('before:bg-linear-to-r')).toBe(true);
+    expect(list.classList.contains(mask('before', 'right'))).toBe(true);
     root.setAttribute('data-orientation', 'vertical');
     await flush();
     expect(shown(list)).toEqual({ start: false, end: false });
-    expect(list.classList.contains('before:bg-linear-to-r')).toBe(false);
-    expect(list.classList.contains('before:bg-linear-to-b')).toBe(true);
+    expect(list.classList.contains(mask('before', 'right'))).toBe(false);
+    expect(list.classList.contains(mask('before', 'bottom'))).toBe(true);
   });
 
   it('updates the fades when a tab registers and when one unregisters', () => {

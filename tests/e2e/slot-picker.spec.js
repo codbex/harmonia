@@ -352,6 +352,59 @@ test('paging still moves the range after the configuration becomes null', async 
   await expect(first).toContainText('June 18');
 });
 
+// `date` is two-way, so a page can bind an input to it, and clearing that input writes an empty value.
+// Only a value that cannot be read as a date is worth a warning.
+test('an empty or impossible date keeps the days in view and takes the day shown back', async ({ page }) => {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'warning' || message.type() === 'error') problems.push(message.text());
+  });
+  const first = page.locator('#sync [data-slot="slot-picker-header"]').first();
+  const date = page.locator('#sync-date');
+  const setDate = (value) => page.evaluate((next) => (window.Alpine.$data(document.querySelector('#sync')).sync.date = next), value);
+  await page.locator('#sync-next').click();
+  await expect(date).toHaveText('2025-06-18');
+  await setDate('');
+  await expect(date).toHaveText('2025-06-18');
+  await expect(first).toContainText('June 18');
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 21');
+  await expect(date).toHaveText('2025-06-21');
+  expect(problems).toEqual([]);
+  await setDate('2025-02-31');
+  await expect(date).toHaveText('2025-06-21');
+  await expect(first).toContainText('June 21');
+  expect(problems).toEqual(['x-h-slot-picker: date is not a valid date - 2025-02-31']);
+  // The picker never rewrites a bound, and every move runs the configuration again. It still warns once.
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#sync')).sync.minDate = '2025-02-31'));
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 24');
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 27');
+  expect(problems).toEqual(['x-h-slot-picker: date is not a valid date - 2025-02-31', 'x-h-slot-picker: minDate is not a valid date - 2025-02-31']);
+});
+
+// A render replaces every node of the day grid, the focused slot included.
+test('a refresh of the slots keeps focus on the focused slot, and on its day once the slot is no longer a button', async ({ page }) => {
+  const booking = cell(page, '2025-06-15T09:00');
+  await booking.focus();
+  const old = await booking.elementHandle();
+  await page.evaluate(() => {
+    const data = window.Alpine.$data(document.querySelector('#picker'));
+    data.config.slots = data.config.slots.map((slot) => ({ ...slot }));
+  });
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(booking).toBeFocused();
+  // The first button of the day is its header, since the headers of this picker are buttons.
+  await page.evaluate(() => {
+    const data = window.Alpine.$data(document.querySelector('#picker'));
+    data.config.slots = data.config.slots.map((slot) => (slot.id === 'b1' ? { ...slot, clickable: false } : slot));
+  });
+  await expect(booking).toHaveJSProperty('tagName', 'DIV');
+  await expect(page.locator('#picker [data-slot="slot-picker-header"]').first()).toBeFocused();
+});
+
 // A rebuild would replace the focused slot and leave focus on the page.
 test('a model changed from outside marks the slots in place and keeps focus', async ({ page }) => {
   const cells = page.locator('#sync [data-slot="slot-picker-cell"]');

@@ -294,27 +294,93 @@ test('a whitespace-normal cell wraps instead of widening the table', async ({ pa
   expect(wrapping.rowHeight).toBeGreaterThan(nowrap.rowHeight);
 });
 
-test('a header cell button fills its cell, also in a header row taller than one line', async ({ page }) => {
+test('a whitespace class bound after initialisation wraps the cell, and removing it restores one line', async ({ page }) => {
   await gotoFixture(page, 'table');
-  const measure = (id) =>
-    page.locator(`#${id}`).evaluate((button) => {
-      const cell = button.parentElement;
-      const style = getComputedStyle(cell);
-      const b = button.getBoundingClientRect();
-      const c = cell.getBoundingClientRect();
-      const border = (side) => parseFloat(style[`border${side}Width`]);
+  const container = page.locator('#late-wrap');
+  const setWrap = (wrap) => container.evaluate((el, value) => (window.Alpine.$data(el).wrap = value), wrap);
+  const measure = () =>
+    container.evaluate((el) => ({
+      cell: getComputedStyle(el.querySelector('tbody [data-slot=table-cell]')).whiteSpace,
+      head: getComputedStyle(el.querySelector('thead [data-slot=table-head]')).whiteSpace,
+      overflows: el.scrollWidth > el.clientWidth,
+    }));
+  expect(await measure()).toEqual({ cell: 'nowrap', head: 'nowrap', overflows: true });
+
+  await setWrap(true);
+  await expect.poll(measure).toEqual({ cell: 'normal', head: 'normal', overflows: false });
+
+  await setWrap(false);
+  await expect.poll(measure).toEqual({ cell: 'nowrap', head: 'nowrap', overflows: true });
+});
+
+test('bound data-borders and data-fixed take effect after initialisation', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#late-borders');
+  const set = (state) => container.evaluate((el, values) => Object.assign(window.Alpine.$data(el), values), state);
+  const measure = () =>
+    container.evaluate((el) => {
+      const cells = [...el.querySelector('tbody tr').children].map((cell) => getComputedStyle(cell));
       return {
-        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-        // The button fills the cell's padding box.
-        gaps: [b.top - c.top - border('Top'), c.right - border('Right') - b.right, c.bottom - border('Bottom') - b.bottom, b.left - c.left - border('Left')],
-        cellHeight: c.height,
+        rowLine: cells[0].borderBottomWidth,
+        columnLine: cells[0].borderInlineEndWidth,
+        // The pinned end cell draws the seam, so the cell before it has no line of its own.
+        beforePinned: cells[1].borderInlineEndWidth,
+        pinnedEdge: cells[2].borderInlineStartWidth,
+        layout: getComputedStyle(el.querySelector('table')).tableLayout,
       };
     });
+  const none = { rowLine: '0px', columnLine: '0px', beforePinned: '0px', pinnedEdge: '0px', layout: 'auto' };
+  expect(await measure()).toEqual(none);
+
+  await set({ lines: 'rows' });
+  await expect.poll(measure).toEqual({ ...none, rowLine: '1px' });
+
+  await set({ lines: 'columns', fixed: true });
+  await expect.poll(measure).toEqual({ rowLine: '0px', columnLine: '1px', beforePinned: '0px', pinnedEdge: '1px', layout: 'fixed' });
+
+  await set({ lines: 'both' });
+  await expect.poll(measure).toEqual({ rowLine: '1px', columnLine: '1px', beforePinned: '0px', pinnedEdge: '1px', layout: 'fixed' });
+
+  await set({ lines: null, fixed: false });
+  await expect.poll(measure).toEqual(none);
+});
+
+// How a header cell button sits in its cell.
+const headButton = (page, id) =>
+  page.locator(`#${id}`).evaluate((button) => {
+    const cell = button.parentElement;
+    const style = getComputedStyle(cell);
+    const b = button.getBoundingClientRect();
+    const c = cell.getBoundingClientRect();
+    const border = (side) => parseFloat(style[`border${side}Width`]);
+    return {
+      padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+      // The button fills the cell's padding box.
+      gaps: [b.top - c.top - border('Top'), c.right - border('Right') - b.right, c.bottom - border('Bottom') - b.bottom, b.left - c.left - border('Left')],
+      cellHeight: c.height,
+      labelFits: button.scrollHeight <= button.clientHeight,
+    };
+  });
+
+test('a header cell button fills its cell, also in a header row taller than one line', async ({ page }) => {
+  await gotoFixture(page, 'table');
   for (const id of ['sort-name', 'sort-stock']) {
-    const { padding, gaps, cellHeight } = await measure(id);
+    const { padding, gaps, cellHeight } = await headButton(page, id);
     expect(padding).toEqual(['0px', '0px', '0px', '0px']);
     // The wrapping header beside it makes the row taller than the 2.5rem default.
     expect(cellHeight).toBeGreaterThan(48);
+    for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+  }
+});
+
+test('a header cell button whose own label wraps grows its row and keeps the label inside', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  // Firefox is the engine that shows it: against a fixed cell height it sizes
+  // the button to that height and the label runs out of the cell.
+  for (const id of ['sort-short', 'sort-wrapping']) {
+    const { gaps, cellHeight, labelFits } = await headButton(page, id);
+    expect(cellHeight).toBeGreaterThan(48);
+    expect(labelFits).toBe(true);
     for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
   }
 });

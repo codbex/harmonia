@@ -10,7 +10,7 @@ Use tables to present datasets, lists, or records where a clear relationship bet
 
 ## Behavior
 
-A cell or header cell keeps its text on one line, so a long value widens its column and the container scrolls sideways. A `whitespace-` class on the cell replaces that default.
+A cell or header cell keeps its text on one line. A long value widens its column, or runs past its cell in a fixed layout, and the container scrolls sideways. A `whitespace-` class on the cell replaces that default.
 
 ## Directives
 
@@ -37,9 +37,9 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-table-container
 
-| Attribute   | Type    | Required | Description                           |
-| ----------- | ------- | -------- | ------------------------------------- |
-| data-border | boolean | false    | Adds a border to the table. Reactive. |
+| Attribute   | Type    | Required | Description                 |
+| ----------- | ------- | -------- | --------------------------- |
+| data-border | boolean | false    | Adds a border to the table. |
 
 #### x-h-table
 
@@ -118,10 +118,10 @@ These directives make up one component. Arrange them as the Examples show:
 
 ## Keyboard Handling
 
-A header button is a native button, and the table adds no keys of its own.
+Header buttons, cell buttons and group buttons are native buttons, and the table adds no keys of its own.
 
-- `Tab` / `Shift+Tab` - Moves focus to the next or previous header button or other control in the table.
-- `Enter` / `Space` - Activates the focused header button.
+- `Tab` / `Shift+Tab` - Moves focus to the next or previous button or other control in the table.
+- `Enter` / `Space` - Activates the focused button. On a group button, it collapses or expands the group.
 
 ## Accessibility
 

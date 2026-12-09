@@ -2,6 +2,7 @@ import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, isToday, parseDateValue, startOfWeek, toDateString } from '../common/calendar';
 import { capturePointer, DRAG_THRESHOLD, releasePointer } from '../common/drag';
 import { colorClasses, EVENT_COLORS, ringClass } from '../common/event-colors';
+import { activeElement } from '../common/focus-trap';
 import { createDateTimeFormatCache } from '../common/intl';
 import { eventInsidePicker, setupPopover } from '../common/picker-popover';
 import { syncScrollTabStop } from '../common/scroll-tab-stop';
@@ -11,7 +12,7 @@ import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
-  Alpine.directive('h-slot-picker', (el, { expression, modifiers }, { effect, evaluateLater, cleanup, Alpine }) => {
+  Alpine.directive('h-slot-picker', (el, { original, expression, modifiers }, { effect, evaluateLater, cleanup, Alpine }) => {
     // The ring for a focused day grid is drawn around the picker.
     // The grid's sticky day headers paint above any outline on the grid itself.
     el.classList.add('relative', 'flex', 'flex-col', 'bg-background', 'text-foreground', 'outline-ring/50', '[&:has([data-slot=slot-picker-day-grid]:focus-visible)]:outline-[--spacing(0.75)]');
@@ -33,7 +34,8 @@ export default function (Alpine) {
     // `date` is two-way. The picker writes the day it was moved to back to it (see writeDate).
     let boundConfig = null;
     let heldDate = null;
-    // The day the window was last moved to - the configured `date`, today or a day picked in the date dialog. Paging moves it along with the window.
+    // The day the window was last moved to, by the configured `date`, the "today" control or a day picked in the date dialog.
+    // Paging moves it along with the window.
     // A week view starts on its week and any other window on the day itself, so a day count that changes keeps it in view.
     let anchorDate = currentDate;
     let dayCount = 3;
@@ -67,12 +69,12 @@ export default function (Alpine) {
     let clickableHeaders = false;
     let dayIcons = {};
     // What the page says about a whole day, by YYYY-MM-DD:
-    // * description: a description
-    // * color: its color
-    // * status: its status style
-    // * icons: markers in the header's top corners
-    // * class: custom class that gets added to the day column
-    // * data: extra `data-*` attributes on the day's column
+    // * `description`: a description
+    // * `color`: its color
+    // * `status`: its status style
+    // * `icons`: markers in the header's top corners
+    // * `class`: custom class that gets added to the day column
+    // * `data`: extra `data-*` attributes on the day's column
     let dayDetails = {};
     // null: the chosen day is the first visible day.
     // A weekday number: the date dialog starts its weeks on it and, with seven visible days, the window is the calendar week holding the chosen day.
@@ -151,10 +153,20 @@ export default function (Alpine) {
       return d;
     }
 
-    function toMidnight(value) {
-      const d = parseDateValue(value);
-      d.setHours(0, 0, 0, 0);
-      return d;
+    // The unreadable value last reported for each key of the configuration.
+    // It is reported once, not on every run of the configuration, and again only after the key held another value.
+    const reported = {};
+
+    // A day of the configuration (`name` is its key) at local midnight, or null when the value is empty or not a real day.
+    // An empty value means "not set" and stays silent.
+    // A value that cannot be read as a date is reported.
+    function toDay(value, name) {
+      const d = value ? parseDateValue(value) : null;
+      d?.setHours(0, 0, 0, 0);
+      const unreadable = d !== null && isNaN(d) ? String(value) : null;
+      if (unreadable !== null && unreadable !== reported[name]) console.warn(`${original}: ${name} is not a valid date - ${unreadable}`);
+      reported[name] = unreadable;
+      return unreadable === null ? d : null;
     }
 
     // A day is out of range when it falls before the start day or after the end
@@ -190,7 +202,7 @@ export default function (Alpine) {
 
     // Writes the day the picker was moved to into the configuration's `date`, in the type it holds.
     // The page reads the day shown from it and a day it assigns later is a new value even when `date` held it before.
-    // Reflect.set leaves a frozen configuration alone instead of throwing.
+    // `Reflect.set` leaves a frozen configuration alone instead of throwing.
     // True when the configuration is reactive, so it re-runs for the write and draws the move.
     function writeDate() {
       const key = toDateString(anchorDate);
@@ -337,13 +349,17 @@ export default function (Alpine) {
       return row;
     }
 
-    // A slot or tile may carry its own `data` attributes and `class`.
-    // The data goes on before the picker's own attributes so those always win.
+    // A slot, a tile or a day may carry its own `data` attributes and `class`.
+    // A `data` entry named like an attribute the picker writes on that node itself (`own`) is skipped, so the picker's attributes always win.
+    // That holds for the ones it writes only in some states too, such as `data-colored` on a colored slot and `data-dragging` during a drag.
     // The classes go after the picker's own.
-    function applyConsumerData(node, item) {
+    const OWN_SLOT_DATA = ['slot', 'key', 'date', 'start', 'tile-index', 'color', 'status', 'colored', 'dragging', 'drop-target'];
+    const OWN_DAY_DATA = ['slot', 'date'];
+
+    function applyConsumerData(node, item, own) {
       if (!item.data || typeof item.data !== 'object') return;
       Object.entries(item.data).forEach(([name, value]) => {
-        if (value !== null && value !== undefined) node.setAttribute(`data-${name}`, String(value));
+        if (value !== null && value !== undefined && !own.includes(name.toLowerCase())) node.setAttribute(`data-${name}`, String(value));
       });
     }
 
@@ -466,7 +482,7 @@ export default function (Alpine) {
       const icons = normalizeIcons(item);
 
       const cell = document.createElement(interactive ? 'button' : 'div');
-      applyConsumerData(cell, item);
+      applyConsumerData(cell, item, OWN_SLOT_DATA);
       cell.setAttribute('data-slot', dataSlot);
       cell.setAttribute('data-key', key);
       cell.setAttribute('data-date', payload.date);
@@ -776,7 +792,7 @@ export default function (Alpine) {
         };
 
         // Follows the pointer.
-        // The droppable slot under it, whenin in slot mode, otherwise the place the source is parked in.
+        // The droppable slot under it when in slot mode, otherwise the place the source is parked in.
         const retarget = (x, y) => {
           const target = resolveDayColumn(x, y);
           if (toSlot) {
@@ -872,7 +888,7 @@ export default function (Alpine) {
       const groupTime = timeRangeLabel(slot.start, slot.end);
 
       const container = document.createElement('div');
-      applyConsumerData(container, slot);
+      applyConsumerData(container, slot, OWN_SLOT_DATA);
       container.setAttribute('data-slot', 'slot-picker-slot');
       container.setAttribute('data-key', groupKey);
       container.setAttribute('data-date', dateStr);
@@ -1144,7 +1160,23 @@ export default function (Alpine) {
 
     const dtf = createDateTimeFormatCache();
 
+    // Focuses the node a render built in place of the focused one.
+    // That is the slot or tile with the same key, wherever it is now, or the header button of the same day.
+    // When that one is gone or no longer a button, focus moves to the first button of the day, and then to the day grid, so it never falls to the page.
+    // The day grid takes focus out of the tab order, unless it scrolls and is a tab stop already (see `syncScrollTabStop`).
+    function restoreFocus({ key, date }) {
+      const same = key !== null && Array.from(dayGrid.querySelectorAll('button[data-key]')).find((button) => button.getAttribute('data-key') === key);
+      const col = Array.from(dayGrid.children).find((c) => c.getAttribute('data-date') === date);
+      const target = same || col?.querySelector('button') || scrollBody;
+      if (target === scrollBody && !scrollBody.hasAttribute('tabindex')) scrollBody.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+
     function render() {
+      // A render replaces every node of the grid, the focused one included.
+      // Its key (a day header has none) and its day are held, so focus can follow to the new node.
+      const focused = activeElement();
+      const heldFocus = dayGrid.contains(focused) ? { key: focused.getAttribute('data-key'), date: focused.closest('[data-slot="slot-picker-day"]').getAttribute('data-date') } : null;
       const days = Array.from({ length: dayCount }, (_, i) => addDays(currentDate, i));
 
       // Reset the now-indicator bookkeeping. Today's column repopulates it below.
@@ -1198,9 +1230,9 @@ export default function (Alpine) {
         const details = dayDetails[dateStr] || {};
 
         // Day column - a labeled group so the day is announced for its slots.
-        // The page's data goes on first so the picker's own attributes win, and its classes after the picker's own.
+        // The page's data never replaces the picker's own attributes, and its classes go after the picker's own.
         const col = document.createElement('div');
-        applyConsumerData(col, details);
+        applyConsumerData(col, details, OWN_DAY_DATA);
         col.setAttribute('data-slot', 'slot-picker-day');
         col.setAttribute('data-date', dateStr);
         col.classList.add('flex', 'flex-col');
@@ -1254,7 +1286,7 @@ export default function (Alpine) {
         if (describedRange) hdr.appendChild(makeDayDescription(rowTag, details));
         // Markers sit in the header's top corners like a cell's icons, so a day with markers keeps the height of its neighbours.
         // The sticky header is the badges' positioned ancestor.
-        // Deprecated in 3.8.0: dayIcons is replaced by the icons of dayDetails. Remove this branch in the next major version.
+        // Deprecated in 3.8.0: `dayIcons` is replaced by the `icons` of `dayDetails`. Remove this branch in the next major version.
         const marks = normalizeIcons(details.icons ? details : { icons: dayIcons[dateStr] });
         const leftMarks = makeIconBadge(marks.left, 'left-1');
         if (leftMarks) hdr.appendChild(leftMarks);
@@ -1337,6 +1369,7 @@ export default function (Alpine) {
         else if (days.some((d) => toDateString(d) === toDateString(addDays(now, 1)))) scheduleNowTick(24 * 60);
       }
 
+      if (heldFocus) restoreFocus(heldFocus);
       resumeDrag?.();
       updateNavState();
       announceRange(days);
@@ -1485,6 +1518,7 @@ export default function (Alpine) {
       if (config.draggable !== undefined) draggable = !!config.draggable;
       if (config.dropMode !== undefined) dropMode = config.dropMode === 'slot' ? 'slot' : 'reorder';
       if (config.clickableHeaders !== undefined) clickableHeaders = !!config.clickableHeaders;
+      // Deprecated in 3.8.0: `dayIcons` is replaced by the `icons` of `dayDetails`. Remove this line and the `dayIcons` variable in the next major version.
       if (config.dayIcons !== undefined) dayIcons = config.dayIcons && typeof config.dayIcons === 'object' ? config.dayIcons : {};
       if (config.dayDetails !== undefined) dayDetails = config.dayDetails && typeof config.dayDetails === 'object' ? config.dayDetails : {};
       let calChanged = false;
@@ -1499,11 +1533,11 @@ export default function (Alpine) {
       if (config.disabledDates !== undefined) disabledDates = Array.isArray(config.disabledDates) ? config.disabledDates : [];
       if (config.disabledDays !== undefined) disabledDays = Array.isArray(config.disabledDays) ? config.disabledDays : [];
       if (config.minDate !== undefined) {
-        minDate = config.minDate ? toMidnight(config.minDate) : null;
+        minDate = toDay(config.minDate, 'minDate');
         calChanged = true;
       }
       if (config.maxDate !== undefined) {
-        maxDate = config.maxDate ? toMidnight(config.maxDate) : null;
+        maxDate = toDay(config.maxDate, 'maxDate');
         calChanged = true;
       }
       if (calChanged) syncCalendarConfig();
@@ -1512,8 +1546,10 @@ export default function (Alpine) {
       // Any other configuration leaves the window where the user paged it.
       const weekChanged = dayCount !== previousCount || (dayCount === 7 && firstDay !== previousFirstDay);
       let dateChanged = false;
-      if (config.date !== undefined) {
-        const next = toMidnight(config.date);
+      // A `date` that is missing, empty or not a real day counts as not set.
+      // The picker keeps the day it shows, and the configuration effect writes that day back.
+      const next = toDay(config.date, 'date');
+      if (next) {
         const key = toDateString(next);
         // `date` holds the day shown, so another day is one the page set.
         // A new configuration object that repeats the page's last date is a reload, and keeps the days in view.
@@ -1536,7 +1572,7 @@ export default function (Alpine) {
       effect(() =>
         evaluate((config) => {
           setConfig(config);
-          // A missing `date`, one a bound held back or one a reload repeated is not the day shown.
+          // A `date` that counts as not set, one a bound held back or one a reload repeated is not the day shown.
           // A running effect never re-runs for its own write, so the grid is still built once.
           writeDate();
           render();

@@ -52,11 +52,11 @@ describe('h-table', () => {
     expect(el.classList.contains('[&:has([data-slot=table-head-button])]:h-px')).toBe(true);
   });
 
-  it('adds table-fixed when data-fixed=true', () => {
+  it('takes the fixed layout from the live data-fixed attribute', () => {
     const el = document.createElement('table');
-    el.setAttribute('data-fixed', 'true');
     mountDirective(tablePlugin, 'h-table', el);
-    expect(el.classList.contains('table-fixed')).toBe(true);
+    expect(el.classList.contains('data-[fixed=true]:table-fixed')).toBe(true);
+    expect(el.classList.contains('table-fixed')).toBe(false);
   });
 
   it('adds row border classes for rows borders', () => {
@@ -85,6 +85,74 @@ describe('h-table', () => {
     mountDirective(tablePlugin, 'h-table', rows);
     expect(rows.classList.contains('[&_tr>:has(+[data-sticky=end])]:border-e-0')).toBe(false);
   });
+
+  it('draws a line on the inner edge of its pinned cells when it has column borders', () => {
+    for (const borders of ['columns', 'both']) {
+      const el = document.createElement('table');
+      el.setAttribute('data-borders', borders);
+      mountDirective(tablePlugin, 'h-table', el);
+      expect(el.classList.contains('[&_[data-sticky=start]]:border-e')).toBe(true);
+      expect(el.classList.contains('[&_[data-sticky=end]]:border-s')).toBe(true);
+    }
+    const rows = document.createElement('table');
+    rows.setAttribute('data-borders', 'rows');
+    mountDirective(tablePlugin, 'h-table', rows);
+    expect(rows.classList.contains('[&_[data-sticky=start]]:border-e')).toBe(false);
+    expect(rows.classList.contains('[&_[data-sticky=end]]:border-s')).toBe(false);
+  });
+
+  describe('a data-borders that changes after the table was initialized', () => {
+    const ROW = '[&_tr_td[data-slot|=table]]:border-b';
+    const FOOTER = 'first:[&_tfoot_tr_td[data-slot|=table]]:border-t';
+    const COLUMN = '[&_tr[data-slot|=table]]:divide-x';
+    const PINNED = '[&_[data-sticky=end]]:border-s';
+    const drawn = (el) => [ROW, FOOTER, COLUMN, PINNED].filter((name) => el.classList.contains(name));
+    // MutationObserver callbacks are asynchronous.
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('swaps the border classes with each value', async () => {
+      const el = document.createElement('table');
+      mountDirective(tablePlugin, 'h-table', el);
+      expect(drawn(el)).toEqual([]);
+
+      el.setAttribute('data-borders', 'rows');
+      await flush();
+      expect(drawn(el)).toEqual([ROW, FOOTER]);
+
+      el.setAttribute('data-borders', 'columns');
+      await flush();
+      expect(drawn(el)).toEqual([COLUMN, PINNED]);
+
+      el.setAttribute('data-borders', 'both');
+      await flush();
+      expect(drawn(el)).toEqual([ROW, FOOTER, COLUMN, PINNED]);
+
+      el.removeAttribute('data-borders');
+      await flush();
+      expect(drawn(el)).toEqual([]);
+    });
+
+    it('leaves the other classes of the table alone', async () => {
+      const el = document.createElement('table');
+      el.classList.add('my-table');
+      el.setAttribute('data-borders', 'both');
+      mountDirective(tablePlugin, 'h-table', el);
+      el.removeAttribute('data-borders');
+      await flush();
+      expect(el.classList.contains('my-table')).toBe(true);
+      expect(el.classList.contains('w-full')).toBe(true);
+      expect(el.classList.contains('data-[fixed=true]:table-fixed')).toBe(true);
+    });
+
+    it('stops following the attribute once the table is cleaned up', async () => {
+      const el = document.createElement('table');
+      const { ctx } = mountDirective(tablePlugin, 'h-table', el);
+      for (const [cleanup] of ctx.cleanup.mock.calls) cleanup();
+      el.setAttribute('data-borders', 'both');
+      await flush();
+      expect(drawn(el)).toEqual([]);
+    });
+  });
 });
 
 describe('h-table-header', () => {
@@ -108,7 +176,6 @@ describe('h-table-head', () => {
 
   beforeEach(() => {
     parentEl = document.createElement('div');
-    parentEl._h_table = { borders: 'columns' };
     document.body.appendChild(parentEl);
   });
 
@@ -120,17 +187,21 @@ describe('h-table-head', () => {
     expect(el.classList.contains('px-2')).toBe(true);
     expect(el.classList.contains('font-medium')).toBe(true);
     expect(el.classList.contains('text-left')).toBe(true);
-    expect(el.classList.contains('whitespace-nowrap')).toBe(true);
     expect(el.getAttribute('data-slot')).toBe('table-head');
   });
 
-  it('keeps the author whitespace class instead of adding whitespace-nowrap', () => {
-    const el = document.createElement('th');
-    el.classList.add('whitespace-normal');
-    parentEl.appendChild(el);
-    mountDirective(tablePlugin, 'h-table-head', el);
-    expect(el.classList.contains('whitespace-nowrap')).toBe(false);
-    expect(el.classList.contains('whitespace-normal')).toBe(true);
+  it('keeps its text on one line through a default that any whitespace class overrides', () => {
+    // The plain whitespace-nowrap would beat a whitespace-normal that a
+    // binding adds after the cell was initialized.
+    for (const own of [null, 'whitespace-normal']) {
+      const el = document.createElement('th');
+      if (own) el.classList.add(own);
+      parentEl.appendChild(el);
+      mountDirective(tablePlugin, 'h-table-head', el);
+      expect(el.classList.contains('[:where(&)]:whitespace-nowrap')).toBe(true);
+      expect(el.classList.contains('whitespace-nowrap')).toBe(false);
+      if (own) expect(el.classList.contains(own)).toBe(true);
+    }
   });
 
   it('applies the header data-bordered variant classes', () => {
@@ -176,7 +247,6 @@ describe('h-table-head', () => {
 describe('h-table-head-button', () => {
   function mountHeadButton(el, parent = 'th') {
     const table = document.createElement('table');
-    table._h_table = { borders: null };
     const cell = document.createElement(parent);
     table.appendChild(cell);
     document.body.appendChild(table);
@@ -220,7 +290,6 @@ describe('h-table-head-button', () => {
     const wrapper = document.createElement('div');
     wrapper.appendChild(nested);
     const table = document.createElement('table');
-    table._h_table = { borders: null };
     const cell = document.createElement('th');
     table.appendChild(cell);
     mountDirective(tablePlugin, 'h-table-head', cell);
@@ -237,7 +306,6 @@ describe('h-table-cell', () => {
 
   beforeEach(() => {
     parentEl = document.createElement('div');
-    parentEl._h_table = { borders: 'columns' };
     document.body.appendChild(parentEl);
   });
 
@@ -247,17 +315,21 @@ describe('h-table-cell', () => {
     mountDirective(tablePlugin, 'h-table-cell', el);
     expect(el.classList.contains('p-2')).toBe(true);
     expect(el.classList.contains('align-middle')).toBe(true);
-    expect(el.classList.contains('whitespace-nowrap')).toBe(true);
     expect(el.getAttribute('data-slot')).toBe('table-cell');
   });
 
-  it('keeps the author whitespace class instead of adding whitespace-nowrap', () => {
-    const el = document.createElement('td');
-    el.classList.add('whitespace-normal');
-    parentEl.appendChild(el);
-    mountDirective(tablePlugin, 'h-table-cell', el);
-    expect(el.classList.contains('whitespace-nowrap')).toBe(false);
-    expect(el.classList.contains('whitespace-normal')).toBe(true);
+  it('keeps its text on one line through a default that any whitespace class overrides', () => {
+    // The plain whitespace-nowrap would beat a whitespace-normal that a
+    // binding adds after the cell was initialized.
+    for (const own of [null, 'whitespace-normal']) {
+      const el = document.createElement('td');
+      if (own) el.classList.add(own);
+      parentEl.appendChild(el);
+      mountDirective(tablePlugin, 'h-table-cell', el);
+      expect(el.classList.contains('[:where(&)]:whitespace-nowrap')).toBe(true);
+      expect(el.classList.contains('whitespace-nowrap')).toBe(false);
+      if (own) expect(el.classList.contains(own)).toBe(true);
+    }
   });
 
   it('drops the padding around a group button', () => {
@@ -267,7 +339,7 @@ describe('h-table-cell', () => {
     expect(el.classList.contains('[&:has([data-slot=table-group-button])]:p-0')).toBe(true);
   });
 
-  it('pins a data-sticky cell above the scrolled cells, on the table surface, with a border on its inner edge', () => {
+  it('pins a data-sticky cell above the scrolled cells, on the table surface', () => {
     const el = document.createElement('td');
     parentEl.appendChild(el);
     mountDirective(tablePlugin, 'h-table-cell', el);
@@ -275,9 +347,7 @@ describe('h-table-cell', () => {
     expect(el.classList.contains('[&[data-sticky]]:z-1')).toBe(true);
     expect(el.classList.contains('[&[data-sticky]]:bg-(--table-surface,var(--background))')).toBe(true);
     expect(el.classList.contains('[&[data-sticky=start]]:start-0')).toBe(true);
-    expect(el.classList.contains('[&[data-sticky=start]]:border-e')).toBe(true);
     expect(el.classList.contains('[&[data-sticky=end]]:end-0')).toBe(true);
-    expect(el.classList.contains('[&[data-sticky=end]]:border-s')).toBe(true);
   });
 
   it('lifts a pinned cell holding an open popup, not one holding any expanded control', () => {

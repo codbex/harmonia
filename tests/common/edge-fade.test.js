@@ -3,6 +3,9 @@ import { edgeFade, watchEdgeFade } from '../../src/common/edge-fade.js';
 
 const shown = (el) => ({ start: !el.classList.contains('before:opacity-0'), end: !el.classList.contains('after:opacity-0') });
 
+// The class of the mask that fades an overlay out in `direction`, away from the edge it sits on.
+const mask = (pseudo, direction) => `${pseudo}:mask-[linear-gradient(to_${direction},black,transparent)]`;
+
 function setMetrics(el, metrics) {
   for (const [key, value] of Object.entries(metrics)) {
     Object.defineProperty(el, key, { value, configurable: true, writable: true });
@@ -26,22 +29,31 @@ describe('edgeFade', () => {
     for (const cls of ['before:sticky', 'after:sticky', 'before:pointer-events-none', 'after:pointer-events-none', 'before:z-1', 'after:z-1']) {
       expect(el.classList.contains(cls), cls).toBe(true);
     }
-    expect(el.classList.contains('before:from-(--fade-color,var(--background))')).toBe(true);
     expect(shown(el)).toEqual({ start: false, end: false });
+  });
+
+  // A solid overlay rather than a gradient, so whatever else a host paints on it fades with it.
+  it('paints each overlay in the fade color and fades it with a mask of its own', () => {
+    const fade = edgeFade(el);
+    expect(el.classList.contains('before:bg-(--fade-color,var(--background))')).toBe(true);
+    expect(el.classList.contains('after:bg-(--fade-color,var(--background))')).toBe(true);
+    fade.update(false);
+    expect([...el.classList].filter((cls) => cls.includes(':mask-'))).toEqual([mask('before', 'right'), mask('after', 'left')]);
+    expect([...el.classList].some((cls) => cls.includes('bg-linear') || cls.includes(':from-'))).toBe(false);
   });
 
   it('lays the overlays along the axis it is updated for, and swaps them when the axis changes', () => {
     const fade = edgeFade(el);
     fade.update(false);
     expect(el.classList.contains('before:w-(--fade-size,1rem)')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
-    expect(el.classList.contains('after:bg-linear-to-l')).toBe(true);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(true);
+    expect(el.classList.contains(mask('after', 'left'))).toBe(true);
     expect(el.classList.contains('before:h-(--fade-size,1rem)')).toBe(false);
     fade.update(true);
     expect(el.classList.contains('before:h-(--fade-size,1rem)')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-b')).toBe(true);
-    expect(el.classList.contains('after:bg-linear-to-t')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(false);
+    expect(el.classList.contains(mask('before', 'bottom'))).toBe(true);
+    expect(el.classList.contains(mask('after', 'top'))).toBe(true);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(false);
     expect(el.classList.contains('before:w-(--fade-size,1rem)')).toBe(false);
   });
 
@@ -61,19 +73,19 @@ describe('edgeFade', () => {
     expect(shown(el)).toEqual({ start: false, end: true });
   });
 
-  it('mirrors the horizontal gradients right-to-left, and swaps them back when the direction changes', () => {
+  it('mirrors the horizontal masks right-to-left, and swaps them back when the direction changes', () => {
     el.style.direction = 'rtl';
     const fade = edgeFade(el);
     fade.update(false);
     expect(el.classList.contains('before:start-(--h-fade-inset-start,0)')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-l')).toBe(true);
-    expect(el.classList.contains('after:bg-linear-to-r')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(false);
+    expect(el.classList.contains(mask('before', 'left'))).toBe(true);
+    expect(el.classList.contains(mask('after', 'right'))).toBe(true);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(false);
     el.style.direction = 'ltr';
     fade.update(false);
     expect(el.classList.contains('before:start-(--h-fade-inset-start,0)')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
-    expect(el.classList.contains('before:bg-linear-to-l')).toBe(false);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(true);
+    expect(el.classList.contains(mask('before', 'left'))).toBe(false);
   });
 
   it('reads the scroll position right-to-left, where scrollLeft runs from 0 down to negative values', () => {
@@ -181,11 +193,11 @@ describe('watchEdgeFade', () => {
   it('asks for its axis on every update', () => {
     let vertical = false;
     const fade = watchEdgeFade(el, () => vertical);
-    expect(el.classList.contains('before:bg-linear-to-r')).toBe(true);
+    expect(el.classList.contains(mask('before', 'right'))).toBe(true);
     vertical = true;
     fade.update();
     runFrames();
-    expect(el.classList.contains('before:bg-linear-to-b')).toBe(true);
+    expect(el.classList.contains(mask('before', 'bottom'))).toBe(true);
   });
 
   it('watches the element and its children for size changes, coalesced into one frame', () => {

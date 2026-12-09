@@ -375,12 +375,12 @@ Everything in the Legal section applies unchanged. You are the one certifying th
 
 Large machine-generated pull requests that no human has reviewed line by line will be closed.
 
-If you direct a coding agent at this repository, the rules it has to follow are in the [AGENTS.md](AGENTS.md) file. `CLAUDE.md` just links to it.
+If you direct a coding agent at this repository, the rules it has to follow are in the [AGENTS.md](AGENTS.md) file and the files in [agents/](agents/) that it points to. `CLAUDE.md` just links to `AGENTS.md`.
 
 ## Keeping this file in sync
 
-`CONTRIBUTING.md` and [AGENTS.md](AGENTS.md) describe the same conventions for two different audiences. This file for people, `AGENTS.md` for coding agents. They are maintained separately and duplicate each other on purpose, because each is written in the form its reader needs.
+`CONTRIBUTING.md` and [AGENTS.md](AGENTS.md), together with the files in [agents/](agents/) that it points to, describe the same conventions for two different audiences. This file for people, `AGENTS.md` and `agents/` for coding agents. They are maintained separately and duplicate each other on purpose, because each is written in the form its reader needs.
 
-That only works if they stay in agreement. **When you change a convention in one file, make the matching change in the other, in the same pull request.** A rule that exists in one file and contradicts the other is a bug.
+That only works if they stay in agreement. **When you change a convention on one side, make the matching change on the other, in the same pull request.** A rule that exists on one side and contradicts the other is a bug.
 
-The exception is instructions that only make sense as constraints on a coding agent. Those stay in `AGENTS.md` alone and have no counterpart here.
+The exception is instructions that only make sense as constraints on a coding agent. Those stay in `AGENTS.md` or `agents/` alone and have no counterpart here.

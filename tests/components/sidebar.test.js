@@ -481,6 +481,19 @@ describe('h-sidebar-group-label', () => {
   });
 });
 
+// The label of a collapsing group is the button that collapses the group, so a
+// button inside it would be a control inside a control, and a click on it
+// would collapse the group too.
+const inGroupLabel = (collapsable, el) => {
+  const group = document.createElement('div');
+  group._h_sidebar_group = { collapsable, controlId: undefined, state: reactive({ collapsed: false, controls: 'sgc-test' }) };
+  const label = document.createElement('div');
+  label.setAttribute('data-slot', 'sidebar-group-label');
+  label.appendChild(el);
+  group.appendChild(label);
+  return group;
+};
+
 describe('h-sidebar-group-actions', () => {
   it('applies base classes and data-slot', () => {
     const el = document.createElement('div');
@@ -490,6 +503,22 @@ describe('h-sidebar-group-actions', () => {
     expect(el.classList.contains('items-center')).toBe(true);
     expect(el.classList.contains('gap-1')).toBe(true);
     expect(el.getAttribute('data-slot')).toBe('sidebar-group-actions');
+  });
+
+  it('throws in the label of a collapsing group', () => {
+    const el = document.createElement('div');
+    inGroupLabel(true, el);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-actions', el, { original: 'x-h-sidebar-group-actions' })).toThrow('x-h-sidebar-group-actions cannot be used in the label of a group with the "collapsed" modifier');
+  });
+
+  it('is allowed in the label of a plain group, and in a collapsing group outside its label', () => {
+    const inPlainLabel = document.createElement('div');
+    inGroupLabel(false, inPlainLabel);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-actions', inPlainLabel, { original: 'x-h-sidebar-group-actions' })).not.toThrow();
+
+    const outsideLabel = document.createElement('div');
+    inGroupLabel(true, document.createElement('span')).appendChild(outsideLabel);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-actions', outsideLabel, { original: 'x-h-sidebar-group-actions' })).not.toThrow();
   });
 
   it('does not autohide without the modifier', () => {
@@ -540,28 +569,84 @@ describe('h-sidebar-group-action', () => {
     mountDirective(sidebarPlugin, 'h-sidebar-group-action', el);
     expect(el.getAttribute('role')).toBe('button');
   });
+
+  // Guarded on its own too, since it can be written without the wrapper.
+  it('throws in the label of a collapsing group', () => {
+    const el = document.createElement('button');
+    inGroupLabel(true, el);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-action', el, { original: 'x-h-sidebar-group-action' })).toThrow('x-h-sidebar-group-action cannot be used in the label of a group with the "collapsed" modifier');
+  });
+
+  it('is allowed in the label of a plain group, and in a collapsing group outside its label', () => {
+    const inPlainLabel = document.createElement('button');
+    inGroupLabel(false, inPlainLabel);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-action', inPlainLabel, { original: 'x-h-sidebar-group-action' })).not.toThrow();
+
+    const outsideLabel = document.createElement('button');
+    inGroupLabel(true, document.createElement('span')).appendChild(outsideLabel);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-action', outsideLabel, { original: 'x-h-sidebar-group-action' })).not.toThrow();
+  });
 });
 
 describe('h-sidebar-menu-action', () => {
+  const inMenuItem = (state, el) => {
+    const item = document.createElement('li');
+    item._h_sidebar_menu_item = { isSub: false, collapsable: false, controlId: undefined, state: reactive({ collapsed: false, controls: 'sgc-test' }), ...state };
+    item.appendChild(el);
+    return item;
+  };
+
   it('sets data-slot="sidebar-menu-action"', () => {
     const el = document.createElement('button');
     mountDirective(sidebarPlugin, 'h-sidebar-menu-action', el, { modifiers: [] });
     expect(el.getAttribute('data-slot')).toBe('sidebar-menu-action');
   });
 
-  it('uses a touch-safe autohide (pointer-fine, not md)', () => {
+  // Placed from the top of its item rather than centered in it, since an item
+  // with a sub menu is taller than the row of its menu button.
+  it('sits on the row of its menu button', () => {
+    const el = document.createElement('button');
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-action', el, { modifiers: [] });
+    expect(el.classList.contains('top-0.5')).toBe(true);
+    expect(el.classList.contains('peer-data-[size=lg]/menu-button:top-2.5')).toBe(true);
+    expect(el.classList.contains('top-1/2')).toBe(false);
+    expect(el.classList.contains('-translate-y-1/2')).toBe(false);
+  });
+
+  // Keyed on the item the action is a child of, so an action in a sub item
+  // does not answer to the item around its sub menu.
+  it('uses a touch-safe autohide (pointer-fine, not md) that follows its own item', () => {
     const el = document.createElement('button');
     mountDirective(sidebarPlugin, 'h-sidebar-menu-action', el, { modifiers: ['autohide'] });
     expect(el.classList.contains('pointer-fine:opacity-0')).toBe(true);
     expect(el.classList.contains('md:opacity-0')).toBe(false);
-    expect(el.classList.contains('group-hover/menu-item:opacity-100')).toBe(true);
-    expect(el.classList.contains('group-focus-within/menu-item:opacity-100')).toBe(true);
+    expect(el.classList.contains('[:hover>&]:opacity-100')).toBe(true);
+    expect(el.classList.contains('[:focus-within>&]:opacity-100')).toBe(true);
   });
 
   it('does not autohide without the modifier', () => {
     const el = document.createElement('button');
     mountDirective(sidebarPlugin, 'h-sidebar-menu-action', el, { modifiers: [] });
     expect(el.classList.contains('pointer-fine:opacity-0')).toBe(false);
+  });
+
+  // The end of a collapsing item's menu button holds the collapse arrow.
+  it('throws in a collapsing menu item', () => {
+    const el = document.createElement('button');
+    inMenuItem({ collapsable: true }, el);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-menu-action', el, { original: 'x-h-sidebar-menu-action', modifiers: [] })).toThrow('x-h-sidebar-menu-action cannot be used in a menu item with the "collapsed" modifier');
+  });
+
+  it('is allowed in a plain menu item, and in a plain sub item of a collapsing one', () => {
+    const inPlainItem = document.createElement('button');
+    inMenuItem({}, inPlainItem);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-menu-action', inPlainItem, { original: 'x-h-sidebar-menu-action', modifiers: [] })).not.toThrow();
+
+    const inSubItem = document.createElement('button');
+    const subMenu = document.createElement('ul');
+    subMenu.appendChild(inMenuItem({ isSub: true }, inSubItem));
+    inMenuItem({ collapsable: true }, subMenu);
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-menu-action', inSubItem, { original: 'x-h-sidebar-menu-action', modifiers: [] })).not.toThrow();
   });
 });
 
@@ -591,6 +676,22 @@ describe('h-sidebar-menu-item', () => {
     });
     expect(el.getAttribute('data-slot')).toBe('sidebar-menu-item');
     expect(el._h_sidebar_menu_item).toBeDefined();
+  });
+
+  // A menu action is placed against the item it is a child of.
+  it('is the positioning box of its menu action, in a menu and in a sub menu', () => {
+    const top = document.createElement('li');
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-item', top, { original: 'x-h-sidebar-menu-item', modifiers: [], expression: '' });
+    expect(top.classList.contains('relative')).toBe(true);
+    expect(top.classList.contains('group/menu-item')).toBe(false);
+
+    const subMenu = document.createElement('ul');
+    subMenu.setAttribute('data-slot', 'sidebar-menu-sub');
+    const sub = document.createElement('li');
+    subMenu.appendChild(sub);
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-item', sub, { original: 'x-h-sidebar-menu-item', modifiers: [], expression: '' });
+    expect(sub._h_sidebar_menu_item.isSub).toBe(true);
+    expect(sub.classList.contains('relative')).toBe(true);
   });
 
   it('throws if element is not li', () => {
@@ -631,6 +732,44 @@ describe('h-sidebar-menu-button', () => {
     item.appendChild(el);
     mountDirective(sidebarPlugin, 'h-sidebar-menu-button', el, { original: 'x-h-sidebar-menu-button', modifiers: [] });
     expect(el.getAttribute('data-slot')).toBe('sidebar-menu-sub-button');
+  });
+
+  const mountSubButton = (size) => {
+    const item = document.createElement('li');
+    item._h_sidebar_menu_item = { isSub: true, collapsable: false, controlId: undefined, state: reactive({ collapsed: false }) };
+    const el = document.createElement('button');
+    if (size) el.setAttribute('data-size', size);
+    item.appendChild(el);
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-button', el, { original: 'x-h-sidebar-menu-button', modifiers: [] });
+    return el;
+  };
+
+  // The action follows the button inside the same item and lies over the
+  // button's end. Keyed on that sibling, so an action deeper in the item, in
+  // its sub menu, leaves the button alone.
+  it('leaves room for a menu action that follows it, in a menu and in a sub menu', () => {
+    const room = 'not-group-data-[collapsed=true]/sidebar:has-[~[data-slot=sidebar-menu-action]]:pr-8';
+    const top = document.createElement('button');
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-button', top, { original: 'x-h-sidebar-menu-button', modifiers: [] });
+    expect(top.classList.contains(room)).toBe(true);
+    expect(top.classList.contains('not-group-data-[collapsed=true]/sidebar:group-has-data-[slot=sidebar-menu-action]/menu-item:pr-8')).toBe(false);
+    expect(mountSubButton().classList.contains(room)).toBe(true);
+  });
+
+  // The action takes its size, place and colors from the button before it.
+  it('is the peer of a menu action, in a menu and in a sub menu', () => {
+    const top = document.createElement('button');
+    mountDirective(sidebarPlugin, 'h-sidebar-menu-button', top, { original: 'x-h-sidebar-menu-button', modifiers: [] });
+    expect(top.classList.contains('peer/menu-button')).toBe(true);
+    expect(mountSubButton().classList.contains('peer/menu-button')).toBe(true);
+  });
+
+  it('takes the height of a sub button from its size alone', () => {
+    const plain = mountSubButton();
+    expect(plain.classList.contains('h-8')).toBe(true);
+    expect(plain.classList.contains('h-7')).toBe(false);
+    expect(mountSubButton('sm').classList.contains('h-7')).toBe(true);
+    expect(mountSubButton('lg').classList.contains('h-12')).toBe(true);
   });
 
   it('keeps an author-set data-slot', () => {

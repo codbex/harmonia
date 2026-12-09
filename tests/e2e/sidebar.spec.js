@@ -48,3 +48,81 @@ test('a collapsed sidebar reserves no room for the hidden menu action', async ({
   expect(expanded.withAction.paddingRight).toBeGreaterThan(expanded.withoutAction.paddingRight);
   expect(expanded.withAction.labelRight).toBeLessThanOrEqual(expanded.withAction.actionLeft);
 });
+
+// A control and the menu action that follows it inside the same item.
+function readRow(page, id) {
+  return page.evaluate((id) => {
+    const control = document.getElementById(id);
+    const box = control.getBoundingClientRect();
+    const action = [...control.parentElement.children].find((child) => child.matches('[data-slot=sidebar-menu-action]'));
+    const actionBox = action?.getBoundingClientRect();
+    return {
+      paddingRight: parseFloat(getComputedStyle(control).paddingRight),
+      heightRem: box.height / parseFloat(getComputedStyle(document.documentElement).fontSize),
+      centerY: (box.top + box.bottom) / 2,
+      labelRight: control.querySelector('span').getBoundingClientRect().right,
+      color: getComputedStyle(control).color,
+      action: action && {
+        left: actionBox.left,
+        centerY: (actionBox.top + actionBox.bottom) / 2,
+        color: getComputedStyle(action).color,
+        opacity: getComputedStyle(action).opacity,
+      },
+    };
+  }, id);
+}
+
+test('a button in a sub menu keeps its label clear of its menu action, and the button above the sub menu reserves nothing', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  await settle(page);
+  const sub = await readRow(page, 'sub-with-action');
+  const plainSub = await readRow(page, 'sub-plain');
+  expect(sub.paddingRight).toBeGreaterThan(plainSub.paddingRight);
+  expect(sub.labelRight).toBeLessThanOrEqual(sub.action.left);
+
+  const above = await readRow(page, 'above-sub-actions');
+  const plain = await readRow(page, 'without-action');
+  expect(above.paddingRight).toBe(plain.paddingRight);
+});
+
+// The item is taller than its button once a sub menu is shown below it, so an
+// action centered in the item would leave the button's row.
+test('a menu action stays on the row of its button', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  await settle(page);
+  for (const id of ['with-action', 'with-sub', 'lg-with-sub', 'sub-with-action']) {
+    const row = await readRow(page, id);
+    expect(Math.abs(row.action.centerY - row.centerY), id).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test('a menu action in a sub menu takes the color of its active button', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  await settle(page);
+  const active = await readRow(page, 'sub-with-action');
+  const idle = await readRow(page, 'sub-autohide');
+  expect(active.action.color).toBe(active.color);
+  expect(active.action.color).not.toBe(idle.action.color);
+});
+
+test('an autohidden menu action in a sub menu shows while its own item is hovered', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  // The action is only hidden for a fine pointer, which stays visible on touch.
+  test.skip(!(await page.evaluate(() => matchMedia('(pointer: fine)').matches)), 'needs a fine pointer');
+
+  await page.locator('#above-sub-actions').hover();
+  await settle(page);
+  expect((await readRow(page, 'sub-autohide')).action.opacity).toBe('0');
+
+  await page.locator('#sub-autohide').hover();
+  await settle(page);
+  expect((await readRow(page, 'sub-autohide')).action.opacity).toBe('1');
+});
+
+test('a button in a sub menu takes its height from its size', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  await settle(page);
+  expect((await readRow(page, 'sub-plain')).heightRem).toBe(2);
+  expect((await readRow(page, 'sub-sm')).heightRem).toBe(1.75);
+  expect((await readRow(page, 'sub-lg')).heightRem).toBe(3);
+});

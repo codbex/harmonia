@@ -143,7 +143,7 @@ test('a breadcrumb keeps the whole focus ring of a link inside its clip', async 
 test('x-h-fade fades the edges that hide content into its --fade-color', async ({ page }) => {
   const area = page.locator('#area [x-h-fade]');
   expect(await fades(area)).toEqual({ start: '0', end: '1' });
-  expect(await area.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)).toContain('rgb(255, 0, 0)');
+  expect(await area.evaluate((el) => getComputedStyle(el, '::after').backgroundColor)).toBe('rgb(255, 0, 0)');
   await area.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await settle(page, 100);
   expect(await fades(area)).toEqual({ start: '1', end: '0' });

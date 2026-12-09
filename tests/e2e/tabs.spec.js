@@ -133,6 +133,79 @@ test('a small count badge keeps a floating tab at its height and renders one dig
   expect(Math.abs(badge.width - badge.height)).toBeLessThan(1);
 });
 
+test('a small count badge fits inside a tab of the small docked bar', async ({ page }) => {
+  await gotoFixture(page, 'tabs');
+  await settle(page);
+  const fit = await page.locator('#bar-count-sm').evaluate((bar) => {
+    const item = bar.querySelector('[data-slot=tab-item]').getBoundingClientRect();
+    const badge = bar.querySelector('[data-slot=badge]').getBoundingClientRect();
+    const list = bar.querySelector('[data-slot=tab-list]');
+    return { inside: badge.top >= item.top && badge.bottom <= item.bottom, scrolls: list.scrollHeight > list.clientHeight };
+  });
+  expect(fit).toEqual({ inside: true, scrolls: false });
+});
+
+// The docked bar draws its line under the list, so the fade would paint over it.
+// The overlay repeats the line and a mask on the overlay fades both together.
+test('the fade of an overflowing docked list repeats the line of its bar, and a floating list has no line', async ({ page }) => {
+  await gotoFixture(page, 'tabs');
+  const docked = await page.locator('#overflow').evaluate((root) => {
+    const overlay = getComputedStyle(root.querySelector('[data-slot=tab-list]'), '::before');
+    return { line: overlay.boxShadow, bar: getComputedStyle(root.querySelector('[data-slot=tab-bar]')).boxShadow, mask: overlay.maskImage };
+  });
+  expect(docked.line).toContain('inset');
+  expect(docked.line).toBe(docked.bar);
+  expect(docked.mask).toContain('linear-gradient');
+
+  const floating = await page.locator('#floating [data-slot=tab-list]').evaluate((list) => getComputedStyle(list, '::before').boxShadow);
+  expect(floating).not.toContain('inset');
+});
+
+test('a vertical list that overflows keeps its tabs at full height and the selected tab in view', async ({ page }) => {
+  await gotoFixture(page, 'tabs');
+  await settle(page);
+  const fitting = (await page.locator('#vertical-fit [data-slot=tab-item]').first().boundingBox()).height;
+  const state = await page.locator('#vertical-overflow [data-slot=tab-list]').evaluate((list) => {
+    const box = list.getBoundingClientRect();
+    const selected = list.querySelector('[aria-selected=true]').closest('[data-slot=tab-item]').getBoundingClientRect();
+    return {
+      overflows: list.scrollHeight > list.clientHeight,
+      heights: [...list.querySelectorAll('[data-slot=tab-item]')].map((item) => item.getBoundingClientRect().height),
+      inView: selected.top >= box.top - 1 && selected.bottom <= box.bottom + 1,
+    };
+  });
+  expect(state.overflows).toBe(true);
+  expect(state.heights).toHaveLength(10);
+  for (const height of state.heights) expect(Math.abs(height - fitting)).toBeLessThan(1);
+  expect(state.inView).toBe(true);
+});
+
+test('a right-to-left list fades the edge that tabs are hidden beyond, its end on the left and its start on the right', async ({ page }) => {
+  await gotoFixture(page, 'tabs');
+  await settle(page);
+  const list = page.locator('#rtl [data-slot=tab-list]');
+  const fades = () => list.evaluate((el) => ({ start: getComputedStyle(el, '::before').opacity, end: getComputedStyle(el, '::after').opacity }));
+  // The overlays let the pointer through, so they are made hit-testable to find where each is drawn.
+  await page.addStyleTag({ content: '#rtl [data-slot=tab-list]::before, #rtl [data-slot=tab-list]::after { pointer-events: auto !important; }' });
+  const overlays = () =>
+    list.evaluate((el) => {
+      // elementFromPoint only answers inside the viewport, and this block lies below it.
+      el.scrollIntoView();
+      const box = el.getBoundingClientRect();
+      const y = box.y + box.height / 2;
+      return { left: document.elementFromPoint(box.left + 3, y) === el, right: document.elementFromPoint(box.right - 3, y) === el };
+    });
+
+  // The first tab is selected, so the list opens at its start, on the right.
+  expect(await fades()).toEqual({ start: '0', end: '1' });
+  expect((await overlays()).left).toBe(true);
+
+  await list.evaluate((el) => (el.scrollLeft = -(el.scrollWidth - el.clientWidth)));
+  await settle(page, 100);
+  expect(await fades()).toEqual({ start: '1', end: '0' });
+  expect((await overlays()).right).toBe(true);
+});
+
 test('an overflowing list fades its hidden edge and opens scrolled to the selected tab', async ({ page }) => {
   await gotoFixture(page, 'tabs');
   const list = page.locator('#overflow [data-slot=tab-list]');

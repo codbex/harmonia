@@ -1,6 +1,12 @@
 // Fades the edges of a scrolling element with its `::before` and `::after` pseudo-elements,
 // drawn as sticky overlays in the color of the surface underneath.
 //
+// An overlay is a solid block of that color, faded out toward the content by a
+// mask on the overlay itself. A mask on a pseudo-element hides nothing but that
+// pseudo-element, so a popover opened from inside the scroller stays visible.
+// Because the mask fades the whole overlay, a host can paint more of its surface
+// onto it and have that fade too, as the tab list does with the line of its bar.
+//
 // Each overlay takes no room in the layout: its negative margin cancels its own
 // size plus the gap after (or before) it. Sticky positioning keeps an overlay
 // inside the scroller's padding, so its inset is minus that padding to reach
@@ -20,10 +26,8 @@ const sharedClasses = [
   'after:pointer-events-none',
   'before:z-1',
   'after:z-1',
-  'before:from-(--fade-color,var(--background))',
-  'after:from-(--fade-color,var(--background))',
-  'before:to-transparent',
-  'after:to-transparent',
+  'before:bg-(--fade-color,var(--background))',
+  'after:bg-(--fade-color,var(--background))',
 ];
 
 // Logical insets and margins put the horizontal overlays at the start and the end in either direction.
@@ -36,10 +40,11 @@ const horizontalClasses = [
   'after:-ms-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
 ];
 
+// Each mask runs from opaque at the scroller's edge to transparent toward the content.
 // A gradient has no logical direction, so the horizontal one is picked from the element's direction.
 const axisClasses = {
-  ltr: [...horizontalClasses, 'before:bg-linear-to-r', 'after:bg-linear-to-l'],
-  rtl: [...horizontalClasses, 'before:bg-linear-to-l', 'after:bg-linear-to-r'],
+  ltr: [...horizontalClasses, 'before:mask-[linear-gradient(to_right,black,transparent)]', 'after:mask-[linear-gradient(to_left,black,transparent)]'],
+  rtl: [...horizontalClasses, 'before:mask-[linear-gradient(to_left,black,transparent)]', 'after:mask-[linear-gradient(to_right,black,transparent)]'],
   vertical: [
     'before:h-(--fade-size,1rem)',
     'after:h-(--fade-size,1rem)',
@@ -47,8 +52,8 @@ const axisClasses = {
     'after:bottom-(--h-fade-inset-end,0)',
     'before:-mb-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
     'after:-mt-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
-    'before:bg-linear-to-b',
-    'after:bg-linear-to-t',
+    'before:mask-[linear-gradient(to_bottom,black,transparent)]',
+    'after:mask-[linear-gradient(to_top,black,transparent)]',
   ],
 };
 

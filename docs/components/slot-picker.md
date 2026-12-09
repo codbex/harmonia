@@ -8,13 +8,19 @@ Use the Slot Picker when users need to book or choose one or more time slots fro
 
 ## Behavior
 
-The day columns stay side by side at every width. In a narrow container they shrink to the width of their day header, and the picker scrolls sideways when they still do not fit. A date chosen in the calendar control becomes the first visible day.
+The day columns stay side by side at every width. In a narrow container they shrink to the width of their day header, and the picker scrolls sideways when they still do not fit.
 
-Changing the configuration keeps the days in view. Replacing `slots` re-renders them in place, and only a new `date` moves the visible range. A slot the user is dragging stays in hand when `slots` is replaced, such as by a background refresh, as long as the new list still has a draggable slot on the same day at the same start time (for a tile, at the same position in its slot). `slot-drop` then names the objects of the new list. Otherwise the drag ends without a drop.
+The picker keeps one day, the day it was last moved to, and the range of days it shows always holds that day. Without a `date` in the configuration, that day is today at first. Three things move the picker to a day, and the range then starts on that day:
 
-When the number of days changes, in the configuration or at a breakpoint, the range keeps the day the picker was last moved to - the `date`, today or a day picked in the date dialog. Paging moves that day by as many days as the range. It never lies outside `minDate` and `maxDate`.
+- a day assigned to `date` in the configuration,
+- the `x-h-slot-picker-today` control, which moves it to today,
+- a day picked in the date dialog of the `x-h-slot-picker-calendar` control.
 
-The picker writes that day back to `date` on the configuration object, so the page can read the day shown from it, and any day assigned to `date` moves the range, including the one it held before. This needs a configuration object the page holds, not one built in the expression. A new configuration object that repeats the `date` the page last set keeps the days in view.
+The `x-h-slot-picker-previous` and `x-h-slot-picker-next` controls move the range and that day together, back or forward by the number of days shown. When the number of days changes, in the configuration or at a breakpoint, the new range starts on that day too. With seven days are shown and `firstDay` is set, the range is the calendar week holding that day instead of starting on it. A range that would run past `maxDate` starts earlier, so that it ends on `maxDate`, but it never starts before `minDate`. The day itself never lies before `minDate` or after `maxDate`.
+
+The picker writes that day back to `date` on the configuration object, so the page can read it there, and a day assigned to `date` moves the range even when `date` held that day before. This needs a configuration object the page holds, not one built in the expression. A new configuration object that repeats the `date` the page last set keeps the days in view. A `date` that is empty or not a real day counts as not set.
+
+Replacing `slots` re-renders them in place and keeps the days in view. A slot the user is dragging stays in hand when `slots` is replaced, such as by a background refresh, as long as the new list still has a draggable slot on the same day at the same start time (for a tile, at the same position in its slot). `slot-drop` then names the objects of the new list. Otherwise the drag ends without a drop.
 
 A line under a day header marks today, whichever day the picker was moved to. A disabled day carries no line.
 
@@ -29,7 +35,7 @@ Drag and drop has no keyboard equivalent, so offer the same moves through `slot-
 
 ## Accessibility
 
-The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The default month and year navigation buttons labels can be overridden using the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
+The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. When the day grid is rebuilt, as after `slots` is replaced, keyboard focus stays on the same slot, tile or day header. When that one is gone or is no longer a button, focus moves to the first button of the same day, or to the day grid. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The labels of the dialog's month and year navigation buttons can be replaced with the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
 
 ## API Reference
 
@@ -106,28 +112,28 @@ Pass a configuration object as an Alpine expression.
 <div x-h-slot-picker="myConfig"></div>
 ```
 
-| Key              | Default     | Description                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| date             | today       | The day to show. Accepts a `YYYY-MM-DD` string or a `Date` object. Changing it moves the visible range. Other keys keep the days in view. The picker writes the day it was moved to back to it, as a `Date` when it holds a `Date`, otherwise as a `YYYY-MM-DD` string.                                                                                             |
-| days             | `3`         | Number of day columns to show. Clamped to the range 1 to 7. An object sets the number per breakpoint instead: `base` applies at every width and `sm`, `md`, `lg` and `xl` from that breakpoint up, so `{ base: 1, md: 7 }` shows one day below `md` and seven from there. A missing `base` counts as `3`.                                                           |
-| start            | `'08:00'`   | The first time slot of the day as `HH:MM`. Used in shorthand mode (when `slots` is not provided).                                                                                                                                                                                                                                                                   |
-| end              | `'18:00'`   | The exclusive end time as `HH:MM`. Used in shorthand mode.                                                                                                                                                                                                                                                                                                          |
-| step             | `60`        | Duration of each slot in minutes. Used in shorthand mode.                                                                                                                                                                                                                                                                                                           |
-| slots            | -           | Explicit array of slot objects (see below). When provided, it overrides `start`, `end`, and `step` on a per-day basis. Days without an entry show nothing unless `fillEmptyDays` is set, so an empty array shows every day empty.                                                                                                                                   |
-| fillEmptyDays    | `false`     | When `true`, days that have no entry in `slots` fall back to the generated `start`/`end`/`step` schedule instead of showing nothing. Use it to mix explicit per-day slots with a default schedule for the remaining days.                                                                                                                                           |
-| multiple         | `false`     | When `true`, multiple slots can be selected simultaneously.                                                                                                                                                                                                                                                                                                         |
-| locale           | user locale | BCP 47 language tag for day names and the date display (e.g. `'en-US'`, `'de-DE'`). When not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                                                                                |
-| disabledDates    | `[]`        | Array of `'YYYY-MM-DD'` strings and/or `{ from, to }` range objects. Matching days show "Not available" instead of slots.                                                                                                                                                                                                                                           |
-| disabledDays     | `[]`        | Array of weekday numbers to always disable (0 = Sunday, 6 = Saturday).                                                                                                                                                                                                                                                                                              |
-| minDate          | -           | Start day. When set, the user cannot page to any day before it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `maxDate`.                                                                                                                                                                                                                                |
-| maxDate          | -           | End day. When set, the user cannot page to any day after it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `minDate`.                                                                                                                                                                                                                                   |
-| showNowIndicator | `false`     | When `true`, a current-time indicator is shown in today's column and moves on its own as time passes.                                                                                                                                                                                                                                                               |
-| draggable        | `false`     | Enable reordering slots within a day and moving them to another day by drag and drop. Requires explicit `slots`. See [Behavior](#behavior).                                                                                                                                                                                                                         |
-| dropMode         | `'reorder'` | How a dragged slot is dropped. `'reorder'` moves it to a position in a day's list. `'slot'` drops it onto another slot. Only slots with `droppable: true` accept it, tiles can be dragged too, and `slot-drop` names the dragged item and the target. Requires `draggable: true`. See [Behavior](#behavior).                                                        |
-| clickableHeaders | `false`     | When `true`, each day header is a button that dispatches `day-click` with the day's date. Disabled and out-of-range days keep a plain header and dispatch nothing.                                                                                                                                                                                                  |
-| dayDetails       | -           | Shows a description and markers in the header of specific days and adds classes and `data-*` attributes to their columns. An object keyed by `YYYY-MM-DD` whose values are [day objects](#day-object).                                                                                                                                                              |
-| dayIcons         | -           | Deprecated and will be removed in the next major version. Use the `icons` of `dayDetails` instead. Markers for the day headers. An object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                            |
-| firstDay         | -           | First day of the week, `0` is Sunday and `1` Monday. The date dialog starts its weeks on it. When set and seven days are shown, the visible window is always a calendar week. `date`, the today control and the date dialog move to the week containing the chosen day. Without it the chosen day is the first visible day, unless `maxDate` holds the window back. |
+| Key              | Default     | Description                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| date             | today       | The day to show. Accepts a `YYYY-MM-DD` string or a `Date` object. Changing it moves the visible range. The picker writes the day it was moved to back to it, as a `Date` when it holds a `Date`, otherwise as a `YYYY-MM-DD` string. An empty value counts as not set. So does a value that is not a real day, such as `2026-02-31`, which also logs a console warning. |
+| days             | `3`         | Number of day columns to show. Clamped to the range 1 to 7. An object sets the number per breakpoint instead: `base` applies at every width and `sm`, `md`, `lg` and `xl` from that breakpoint up, so `{ base: 1, md: 7 }` shows one day below `md` and seven from there. A missing `base` counts as `3`.                                                                |
+| start            | `'08:00'`   | The first time slot of the day as `HH:MM`. Used in shorthand mode (when `slots` is not provided).                                                                                                                                                                                                                                                                        |
+| end              | `'18:00'`   | The exclusive end time as `HH:MM`. Used in shorthand mode.                                                                                                                                                                                                                                                                                                               |
+| step             | `60`        | Duration of each slot in minutes. Used in shorthand mode.                                                                                                                                                                                                                                                                                                                |
+| slots            | -           | Explicit array of slot objects (see below). When provided, it overrides `start`, `end`, and `step` on a per-day basis. Days without an entry show nothing unless `fillEmptyDays` is set, so an empty array shows every day empty.                                                                                                                                        |
+| fillEmptyDays    | `false`     | When `true`, days that have no entry in `slots` fall back to the generated `start`/`end`/`step` schedule instead of showing nothing. Use it to mix explicit per-day slots with a default schedule for the remaining days.                                                                                                                                                |
+| multiple         | `false`     | When `true`, multiple slots can be selected simultaneously.                                                                                                                                                                                                                                                                                                              |
+| locale           | user locale | BCP 47 language tag for day names and the date display (e.g. `'en-US'`, `'de-DE'`). When not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                                                                                                     |
+| disabledDates    | `[]`        | Array of `'YYYY-MM-DD'` strings and/or `{ from, to }` range objects. Matching days show "Not available" instead of slots.                                                                                                                                                                                                                                                |
+| disabledDays     | `[]`        | Array of weekday numbers to always disable (0 = Sunday, 6 = Saturday).                                                                                                                                                                                                                                                                                                   |
+| minDate          | -           | Start day. When set, the user cannot page to any day before it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `maxDate`. A value that is not a real day sets no bound and logs a console warning.                                                                                                                                                            |
+| maxDate          | -           | End day. When set, the user cannot page to any day after it. Accepts a `YYYY-MM-DD` string or a `Date`. Independent of `minDate`. A value that is not a real day sets no bound and logs a console warning.                                                                                                                                                               |
+| showNowIndicator | `false`     | When `true`, a current-time indicator is shown in today's column and moves on its own as time passes.                                                                                                                                                                                                                                                                    |
+| draggable        | `false`     | Enable reordering slots within a day and moving them to another day by drag and drop. Requires explicit `slots`. See [Drag and drop](#drag-and-drop).                                                                                                                                                                                                                    |
+| dropMode         | `'reorder'` | How a dragged slot is dropped. `'reorder'` moves it to a position in a day's list. `'slot'` drops it onto another slot. Only slots with `droppable: true` accept it, tiles can be dragged too, and `slot-drop` names the dragged item and the target. Requires `draggable: true`. See [Drop a slot onto another slot](#drop-a-slot-onto-another-slot).                   |
+| clickableHeaders | `false`     | When `true`, each day header is a button that dispatches `day-click` with the day's date. Disabled and out-of-range days keep a plain header and dispatch nothing.                                                                                                                                                                                                       |
+| dayDetails       | -           | Shows a description and markers in the header of specific days and adds classes and `data-*` attributes to their columns. An object keyed by `YYYY-MM-DD` whose values are [day objects](#day-object).                                                                                                                                                                   |
+| dayIcons         | -           | Deprecated and will be removed in the next major version. Use the `icons` of `dayDetails` instead. Markers for the day headers. An object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                                 |
+| firstDay         | -           | First day of the week, `0` is Sunday and `1` Monday. The date dialog starts its weeks on it. When set and seven days are shown, the visible window is always a calendar week. `date`, the today control and the date dialog move to the week containing the chosen day. Without it the chosen day is the first visible day, unless `maxDate` holds the window back.      |
 
 #### Slot object (explicit mode)
 
@@ -182,7 +188,7 @@ Sets what one day shows in its header and on its column. The day's slots stay as
 | color       | string            | Color of the description pill, one of the slot colors. Without one, or with an unknown value, the pill is neutral.                                                              |
 | status      | string            | For a colored pill, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border.              |
 | icons       | `{ left, right }` | Markers in the header's top corners, with the same shape as a slot's `icons`.                                                                                                   |
-| class       | string            | Extra classes added to the day's column, for a state of your own. Separated by space.                                                                                           |
+| class       | string            | Extra classes added to the day's column, separated by spaces, for a state of your own.                                                                                          |
 | data        | object            | Extra `data-*` attributes on the day's column, as on a slot. The picker's own attributes (`slot`, `date`) always win.                                                           |
 
 ### Data Slots
@@ -280,7 +286,6 @@ It also sets the height of the slot picker, in order to show how the overflow is
     </div>
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
-  </div>
   </div>
 </div>
 ```
@@ -394,7 +399,6 @@ Provide `start`, `end`, and `step` for the default daily schedule, list `slots` 
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
   </div>
-  </div>
 </div>
 ```
 
@@ -448,7 +452,6 @@ Use `disabledDays` to block recurring days (e.g. weekends) and `disabledDates` f
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
   </div>
-  </div>
 </div>
 ```
 
@@ -499,7 +502,6 @@ Set `minDate` to a start day and/or `maxDate` to an end day to stop the user pag
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
   </div>
-  </div>
 </div>
 ```
 
@@ -549,7 +551,6 @@ Give a slot a `color` to signal its status, using the same palette as the Calend
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
   </div>
-  </div>
 </div>
 ```
 
@@ -595,7 +596,6 @@ Add a `description` and a `note` to explain what a slot is. Both render under th
     </div>
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
-  </div>
   </div>
 </div>
 ```
@@ -736,7 +736,7 @@ Handle `range-change` to load the slots for the days in view. The event reports 
 
 ### Read and set the day from the page
 
-The picker writes the day it was last moved to back to `date`, so the line under the picker reads it straight from the configuration. "Back to today" is a control of the page, outside the picker and it assigns the opening day again, which moves the range. `date-change` reports the day whenever it changes, also when it's picked inside the week already shown, and here it clears the selected slot.
+The picker writes the day it was last moved to back to `date`, so the line under the picker reads it straight from the configuration. "Back to today" is a button of the page, outside the picker. It assigns the opening day again, which moves the range back. `date-change` reports the day whenever it changes, including a day picked inside the week already shown, and here it clears the selected slot.
 
 <LiveExample data-class="p-0 overflow-visible">
 
@@ -835,7 +835,6 @@ Give a slot an array of `tiles` to offer several options at the same time (for e
     </div>
     <div x-h-slot-picker-title></div>
     <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
-  </div>
   </div>
 </div>
 ```

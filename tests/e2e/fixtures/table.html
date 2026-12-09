@@ -457,5 +457,63 @@
         </tbody>
       </table>
     </div>
+
+    <div id="late-wrap" x-data="{ wrap: false }" x-h-table-container data-border="true" class="max-w-sm">
+      <table x-h-table>
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col" :class="wrap && 'whitespace-normal'">Item</th>
+            <th x-h-table-head scope="col">Qty</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell :class="wrap && 'whitespace-normal'">A sentence-long item description, which is ordinary invoice data and should be allowed to wrap onto several lines</td>
+            <td x-h-table-cell>1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="late-borders" x-data="{ lines: null, fixed: false }" x-h-table-container data-border="true" style="max-width: 24rem">
+      <table x-h-table :data-borders="lines" :data-fixed="fixed">
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col">Number</th>
+            <th x-h-table-head scope="col">Customer</th>
+            <th x-h-table-head scope="col" data-sticky="end"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell>SH-0001</td>
+            <td x-h-table-cell>A customer</td>
+            <td x-h-table-cell data-sticky="end"><button x-h-button data-size="sm">Open</button></td>
+          </tr>
+          <tr x-h-table-row>
+            <td x-h-table-cell>SH-0002</td>
+            <td x-h-table-cell>Another customer</td>
+            <td x-h-table-cell data-sticky="end"><button x-h-button data-size="sm">Open</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="sortable-wrapping" x-h-table-container data-border="true" style="max-width: 24rem">
+      <table x-h-table data-borders="both">
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col"><button id="sort-short" x-h-table-head-button>Name</button></th>
+            <th x-h-table-head scope="col" class="whitespace-normal" style="width: 5rem"><button id="sort-wrapping" x-h-table-head-button>Stock on hand in the main warehouse</button></th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell>Apples</td>
+            <td x-h-table-cell>140</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </body>
 </html>

@@ -2676,6 +2676,131 @@ describe('h-slot-picker', () => {
         expect(firstHeader()).toContain('June 25');
         expect(config.date).toBeInstanceOf(Date);
       });
+
+      // Today is pinned to 22 June 2026, so a date that counts as not set shows the range from that day.
+      describe('a date that is empty or not a real day', () => {
+        let warn;
+
+        beforeEach(() => {
+          warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+        afterEach(() => {
+          warn.mockRestore();
+        });
+
+        it.each([
+          ['null', null],
+          ['an empty string', ''],
+        ])('counts %s as not set, without a warning', (_name, date) => {
+          const config = mountBound({ date });
+          expect(firstHeader()).toContain('June 22');
+          expect(config.date).toBe('2026-06-22');
+          expect(warn).not.toHaveBeenCalled();
+        });
+
+        it.each([
+          ['a day that does not exist', '2026-02-31'],
+          ['text that is not a date', 'garbage'],
+        ])('counts %s as not set and warns once', (_name, date) => {
+          const config = mountBound({ date });
+          expect(firstHeader()).toContain('June 22');
+          expect(config.date).toBe('2026-06-22');
+          expect(warn).toHaveBeenCalledOnce();
+          expect(warn).toHaveBeenCalledWith(`h-slot-picker: date is not a valid date - ${date}`);
+        });
+
+        it('counts an invalid Date as not set, warns once and writes a Date back', () => {
+          const config = mountBound({ date: new Date(NaN) });
+          expect(firstHeader()).toContain('June 22');
+          expect(config.date).toEqual(new Date(2026, 5, 22));
+          expect(warn).toHaveBeenCalledOnce();
+          expect(warn).toHaveBeenCalledWith('h-slot-picker: date is not a valid date - Invalid Date');
+        });
+
+        it('does not warn for a configuration without a date', () => {
+          mountBound({ days: 3 });
+          expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('keeps the day shown when the date is emptied after paging, and pages on from it', () => {
+          const config = mountBound({ date: FIXED_DATE });
+          el._h_slot_picker.next();
+          config.date = '';
+          expect(firstHeader()).toContain('June 25');
+          expect(config.date).toBe('2026-06-25');
+          el._h_slot_picker.next();
+          expect(firstHeader()).toContain('June 28');
+          expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('keeps the day shown for a day that does not exist, and warns', () => {
+          const config = mountBound({ date: FIXED_DATE });
+          el._h_slot_picker.next();
+          config.date = '2026-02-31';
+          expect(firstHeader()).toContain('June 25');
+          expect(config.date).toBe('2026-06-25');
+          expect(warn).toHaveBeenCalledOnce();
+        });
+
+        it.each(['minDate', 'maxDate'])('sets no bound for a %s that is not a real day, and warns once', (key) => {
+          mount('config', withConfig({ date: FIXED_DATE, [key]: '2026-02-31' }));
+          expect(firstHeader()).toContain('June 22');
+          expect(el._h_slot_picker.canPrev).toBe(true);
+          expect(el._h_slot_picker.canNext).toBe(true);
+          expect(warn).toHaveBeenCalledOnce();
+          expect(warn).toHaveBeenCalledWith(`h-slot-picker: ${key} is not a valid date - 2026-02-31`);
+        });
+
+        it('sets no bound for an empty minDate or maxDate, without a warning', () => {
+          mount('config', withConfig({ date: FIXED_DATE, minDate: '', maxDate: null }));
+          expect(el._h_slot_picker.canPrev).toBe(true);
+          expect(el._h_slot_picker.canNext).toBe(true);
+          expect(warn).not.toHaveBeenCalled();
+        });
+
+        // The picker never rewrites a bound, and every move runs the configuration again.
+        it('warns once for a bound that stays unreadable while the configuration runs again', () => {
+          const config = mountBound({ date: FIXED_DATE, minDate: '2026-02-31' });
+          el._h_slot_picker.next();
+          el._h_slot_picker.next();
+          config.slots = [];
+          expect(firstHeader()).toContain('June 28');
+          expect(warn).toHaveBeenCalledOnce();
+        });
+
+        // The picker cannot replace the value of a configuration built anew on each run.
+        it('warns once for a date that stays unreadable in a configuration built on each run', () => {
+          const state = createMockAlpine().reactive({ day: 'garbage', slots: [] });
+          mount('config', { evaluateLater: () => (cb) => cb({ date: state.day, slots: state.slots }) });
+          state.slots = [{ date: FIXED_DATE, start: '09:00', end: '09:30' }];
+          state.slots = [];
+          expect(warn).toHaveBeenCalledOnce();
+        });
+
+        it('warns again for another unreadable value, and for the same one after a readable or an empty value', () => {
+          const state = createMockAlpine().reactive({ day: 'garbage' });
+          mount('config', { evaluateLater: () => (cb) => cb({ date: state.day }) });
+          state.day = '2026-02-31';
+          expect(warn).toHaveBeenCalledTimes(2);
+          state.day = FIXED_DATE;
+          state.day = '2026-02-31';
+          expect(warn).toHaveBeenCalledTimes(3);
+          state.day = '';
+          state.day = '2026-02-31';
+          expect(warn).toHaveBeenCalledTimes(4);
+        });
+
+        it('keeps what it reported apart for each key', () => {
+          const state = createMockAlpine().reactive({ slots: [] });
+          mount('config', { evaluateLater: () => (cb) => cb({ date: '2026-02-31', minDate: '2026-02-31', maxDate: '2026-02-31', slots: state.slots }) });
+          state.slots = [{ date: FIXED_DATE, start: '09:00', end: '09:30' }];
+          expect(warn.mock.calls.map(([message]) => message)).toEqual([
+            'h-slot-picker: minDate is not a valid date - 2026-02-31',
+            'h-slot-picker: maxDate is not a valid date - 2026-02-31',
+            'h-slot-picker: date is not a valid date - 2026-02-31',
+          ]);
+        });
+      });
     });
 
     describe('date-change', () => {
@@ -2781,6 +2906,100 @@ describe('h-slot-picker', () => {
         expect(firstHeader()).toContain('June 22');
         expect(config.date).toBe('2026-06-24');
       });
+    });
+  });
+
+  // A render replaces every node of the day grid, so focus inside it would fall to the page.
+  describe('focus across a rebuild', () => {
+    const slots = (overrides = {}) => [
+      { date: FIXED_DATE, start: '09:00', end: '09:30' },
+      { date: FIXED_DATE, start: '10:00', end: '10:30', ...overrides },
+      { date: '2026-06-23', start: '09:00', end: '10:00', tiles: [{ description: 'Room A' }, { description: 'Room B' }] },
+    ];
+    const grid = () => el.querySelector('[data-slot="slot-picker-day-grid"]');
+    const byKey = (key) => Array.from(el.querySelectorAll('[data-key]')).find((node) => node.getAttribute('data-key') === key);
+    const headers = () => el.querySelectorAll('[data-slot="slot-picker-header"]');
+
+    function mountReactive(initial) {
+      const cfg = createMockAlpine().reactive({ value: initial });
+      mount('config', { evaluateLater: () => (cb) => cb(cfg.value) });
+      return cfg;
+    }
+
+    it('keeps focus on the slot built for the same key', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      const old = byKey('2026-06-22T10:00');
+      old.focus();
+      cfg.value = { date: FIXED_DATE, slots: slots() };
+      expect(old.isConnected).toBe(false);
+      expect(document.activeElement).toBe(byKey('2026-06-22T10:00'));
+    });
+
+    it('keeps focus on the tile at the same position in its slot', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      byKey('2026-06-23T09:00#1').focus();
+      cfg.value = { date: FIXED_DATE, slots: slots() };
+      expect(document.activeElement).toBe(byKey('2026-06-23T09:00#1'));
+      expect(document.activeElement.textContent).toContain('Room B');
+    });
+
+    it('keeps focus on the header button of the same day', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, clickableHeaders: true, slots: slots() });
+      const old = headers()[1];
+      old.focus();
+      cfg.value = { date: FIXED_DATE, clickableHeaders: true, slots: slots() };
+      expect(old.isConnected).toBe(false);
+      expect(document.activeElement).toBe(headers()[1]);
+    });
+
+    it('moves focus to the first slot of the day when the focused slot is no longer a button', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      byKey('2026-06-22T10:00').focus();
+      cfg.value = { date: FIXED_DATE, slots: slots({ available: false }) };
+      expect(byKey('2026-06-22T10:00').tagName).toBe('DIV');
+      expect(document.activeElement).toBe(byKey('2026-06-22T09:00'));
+    });
+
+    it('moves focus to the header button of the day first, when the headers are buttons', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, clickableHeaders: true, slots: slots() });
+      byKey('2026-06-22T10:00').focus();
+      cfg.value = { date: FIXED_DATE, clickableHeaders: true, slots: slots({ available: false }) };
+      expect(document.activeElement).toBe(headers()[0]);
+    });
+
+    it('moves focus to the day grid, out of the tab order, when the day has no button left', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      byKey('2026-06-22T10:00').focus();
+      cfg.value = { date: FIXED_DATE, slots: [] };
+      expect(document.activeElement).toBe(grid());
+      expect(grid().getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('moves focus to the day grid when the day is no longer shown', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      byKey('2026-06-22T10:00').focus();
+      cfg.value = { date: '2026-07-01', slots: slots() };
+      expect(document.activeElement).toBe(grid());
+    });
+
+    it('leaves the tab stop of a day grid that scrolls as it is', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      grid().setAttribute('tabindex', '0');
+      byKey('2026-06-22T10:00').focus();
+      cfg.value = { date: FIXED_DATE, slots: [] };
+      expect(document.activeElement).toBe(grid());
+      expect(grid().getAttribute('tabindex')).toBe('0');
+    });
+
+    it('leaves focus outside the day grid alone', () => {
+      const cfg = mountReactive({ date: FIXED_DATE, slots: slots() });
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      outside.focus();
+      cfg.value = { date: FIXED_DATE, slots: [] };
+      expect(document.activeElement).toBe(outside);
+      expect(grid().hasAttribute('tabindex')).toBe(false);
+      outside.remove();
     });
   });
 
@@ -2928,6 +3147,27 @@ describe('h-slot-picker', () => {
         expect(cell.getAttribute('data-slot')).toBe('slot-picker-cell');
         expect(cell.getAttribute('data-key')).toBe('2026-06-22T09:00');
         expect(cell.getAttribute('data-date')).toBe(FIXED_DATE);
+      });
+
+      // The picker writes these only in some states (a colored slot, a tile, a drag), so its own write cannot replace them.
+      it('skips consumer data named like an attribute the picker writes only in some states', () => {
+        withModel();
+        const data = { colored: 'true', color: 'vip', status: 'pending', 'tile-index': '3', dragging: 'true', 'drop-target': 'true', Colored: 'true', owner: 'anna' };
+        mount('config', withConfig({ date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00', end: '09:30', data }] }));
+        const cell = firstCell();
+        ['data-colored', 'data-color', 'data-status', 'data-tile-index', 'data-dragging', 'data-drop-target'].forEach((name) => expect(cell.hasAttribute(name)).toBe(false));
+        expect(cell.getAttribute('data-owner')).toBe('anna');
+        // An uncolored slot still takes the selected fill.
+        cell.click();
+        expect(cell.classList.contains('bg-primary')).toBe(true);
+      });
+
+      it('skips the same names on a tile and on its group', () => {
+        const data = { colored: 'true', status: 'pending', dragging: 'true' };
+        mount('config', withConfig({ date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00', end: '10:00', data, tiles: [{ description: 'A', data }] }] }));
+        [el.querySelector('[data-slot="slot-picker-slot"]'), el.querySelector('[data-slot="slot-picker-tile"]')].forEach((node) => {
+          ['data-colored', 'data-status', 'data-dragging'].forEach((name) => expect(node.hasAttribute(name)).toBe(false));
+        });
       });
     });
 
@@ -3656,6 +3896,14 @@ describe('h-slot-picker', () => {
         expect(cols()[0].classList.contains('tinted')).toBe(false);
         // The day's slots stay as they are.
         expect(col.querySelectorAll('button[data-slot="slot-picker-cell"]').length).toBe(10);
+      });
+
+      // A column carries only `data-slot` and `data-date` of the picker's own, so the names a slot reserves are free here.
+      it('keeps data of a day named like an attribute of a slot', () => {
+        mount('config', withConfig({ date: FIXED_DATE, dayDetails: { '2026-06-23': { data: { status: 'leave-pending', color: 'amber' } } } }));
+        const col = cols()[1];
+        expect(col.getAttribute('data-status')).toBe('leave-pending');
+        expect(col.getAttribute('data-color')).toBe('amber');
       });
 
       it('describes a disabled day too', () => {
