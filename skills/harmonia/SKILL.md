@@ -138,7 +138,7 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 | Tile | A container that presents content, previews, or shortcuts in a compact, visually distinct format. | [tile](references/tile.md) |
 | Time Picker | Allows users to select a specific time, providing a controlled and consistent input method for hours, minutes and seconds. | [time-picker](references/time-picker.md) |
 | Toolbar | A container that groups actions (like buttons, inputs, or popovers) relevant to the current view. | [toolbar](references/toolbar.md) |
-| Tooltip | A small pop-up that provides additional information or context about an interface element, displayed on hover. | [tooltip](references/tooltip.md) |
+| Tooltip | A small pop-up that provides additional information or context about an interface element, shown while the element is hovered or focused. | [tooltip](references/tooltip.md) |
 | Tree | Displays hierarchical data in a structured, expandable format, allowing users to explore nested items efficiently. | [tree](references/tree.md) |
 | Week Picker | Allows users to select a whole ISO week, either by typing it directly or by choosing from a month calendar whose rows are weeks (Monday-first). | [week-picker](references/week-picker.md) |
 

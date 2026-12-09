@@ -1,6 +1,6 @@
 # Tooltip
 
-A small pop-up that provides additional information or context about an interface element, displayed on hover. Tooltips offer brief guidance without taking up permanent space in the layout.
+A small pop-up that provides additional information or context about an interface element, shown while the element is hovered or focused. Tooltips offer brief guidance without taking up permanent space in the layout.
 
 ## Usage
 
@@ -8,7 +8,7 @@ Use tooltips to clarify controls, explain icons, or provide contextual hints. Ke
 
 ## Behavior
 
-The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. Its text wraps at 20rem, or sooner on a narrow screen. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
+The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. Its text wraps at 20rem, or sooner on a narrow screen, and a word longer than a line is broken. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
 
 ## Keyboard Handling
 
@@ -29,7 +29,7 @@ x-h-tooltip
 x-h-tooltip-trigger
 ```
 
-::: info Trigger and menu placement
+::: info Trigger and tooltip placement
 The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigger` and they must have the same direct parent. Otherwise, the tooltip will not be able to find the trigger.
 :::
 
@@ -37,9 +37,9 @@ The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigge
 
 #### x-h-tooltip-trigger
 
-| Modifier  | Description                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------- |
-| truncated | Shows the tooltip only while the text of the trigger, or of an element inside it, is cut off. |
+| Modifier  | Description                                                                                                                                                                                                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| truncated | Shows the tooltip only while the trigger, or an element inside it, cuts off its text, as the `truncate` and `line-clamp-` classes do. Lines of text hidden by `overflow-hidden` on an element with a fixed height do not count. Cannot be used on an `<input>`, `<textarea>` or `<select>`, where it throws an error. |
 
 ### Data Slots
 
@@ -67,9 +67,22 @@ The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigge
 
 </LiveExample>
 
+### Width
+
+A `max-w-` class on the tooltip replaces the default limit of 20rem. The tooltip still never gets wider than the screen.
+
+<LiveExample data-class="flex items-center">
+
+```html
+<button x-h-button x-h-tooltip-trigger>Readings</button>
+<div x-h-tooltip class="max-w-3xs">Each station sends a reading every ten minutes, and the readings of a day are checked the following morning.</div>
+```
+
+</LiveExample>
+
 ### Truncated text
 
-With the `truncated` modifier, the tooltip shows only while the trigger's text is cut off, so in a narrow column only the shortened values show their full text. A trigger that is not a control takes `tabindex="0"`, so keyboard users can reach the tooltip too.
+With the `truncated` modifier, the tooltip shows only while the trigger's text is cut off, so of the values in a table column only the shortened ones get a tooltip. The full text is written in the tooltip. Give a trigger that is not a control `tabindex="0"`, so keyboard users can reach the tooltip too.
 
 <LiveExample>
 

@@ -87,6 +87,67 @@
         <div x-h-tooltip>Mixed width text with iii and WWW</div>
       </div>
 
+      <!-- The label fits until the test narrows it. The icon after it keeps the cut text inside the button's box. -->
+      <div>
+        <button id="button-trailing" x-h-button x-h-tooltip-trigger.truncated>
+          <span class="truncate">Export the yearly summary</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /></svg>
+        </button>
+        <div x-h-tooltip>Export the yearly summary</div>
+      </div>
+
+      <div>
+        <button id="button-sr" x-h-button x-h-tooltip-trigger.truncated>
+          <span class="truncate">Open settings</span>
+          <span class="sr-only">in a new window, where the changes are saved as you type</span>
+        </button>
+        <div x-h-tooltip>Open settings</div>
+      </div>
+
+      <!-- Padding that is not a whole number of pixels, which the browser rounds for layout. -->
+      <div>
+        <span id="padded-uneven" x-h-tooltip-trigger.truncated class="inline-block truncate" style="padding: 0.2rem 0.45rem 0.2rem 0.55rem; border: 1px solid" tabindex="0">Fits its unevenly padded box</span>
+        <div x-h-tooltip>Fits its unevenly padded box</div>
+      </div>
+
+      <!-- Text clamped to two lines: one that needs more lines, and one that fills exactly two. -->
+      <div>
+        <p id="clamp-long" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" tabindex="0">The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</p>
+        <div x-h-tooltip>The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</div>
+      </div>
+
+      <div>
+        <p id="clamp-short" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" tabindex="0">Revised after the audit<br />Totals differ from the draft</p>
+        <div x-h-tooltip>Revised after the audit. Totals differ from the draft.</div>
+      </div>
+
+      <!-- A clamp to one line wraps its text, so the cut text is not wider than the box. -->
+      <div>
+        <p id="clamp-one" x-h-tooltip-trigger.truncated class="line-clamp-1 max-w-3xs" tabindex="0">Quarterly revenue report for the northern region, second half</p>
+        <div x-h-tooltip>Quarterly revenue report for the northern region, second half</div>
+      </div>
+
+      <!-- With a line height of 1 the letters of the second line reach below the box, although both lines fit. -->
+      <div>
+        <p id="clamp-tight" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" style="line-height: 1" tabindex="0">Billing and pricing<br />Shipping by region</p>
+        <div x-h-tooltip>Billing and pricing. Shipping by region.</div>
+      </div>
+
+      <!-- The clamped title is cut inside the trigger, and the icon after it keeps its place. -->
+      <div style="width: 12rem">
+        <div id="row-clamp" x-h-tooltip-trigger.truncated class="flex items-center gap-2" tabindex="0">
+          <span class="line-clamp-2">Minutes of the yearly meeting of all the regional offices and their partners</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" style="flex: none; width: 1rem; height: 1rem"><circle cx="8" cy="8" r="6" /></svg>
+        </div>
+        <div x-h-tooltip>Minutes of the yearly meeting of all the regional offices and their partners</div>
+      </div>
+
+      <!-- The box is exactly as wide as the text it shows. The hidden text after it is not wrapped and reaches past the box. -->
+      <div>
+        <span id="sr-inside" x-h-tooltip-trigger.truncated class="relative inline-block max-w-3xs truncate" tabindex="0">Open settings<span class="sr-only">in a new window, where the changes are saved as you type</span></span>
+        <div x-h-tooltip>Open settings</div>
+      </div>
+
       <div class="flex justify-end">
         <span id="right-edge" x-h-tooltip-trigger tabindex="0">At the right edge</span>
         <div x-h-tooltip>The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</div>
@@ -98,6 +159,16 @@
           <span id="wide-box" x-h-tooltip-trigger tabindex="0">Inside a wide box</span>
           <div x-h-tooltip>The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</div>
         </div>
+      </div>
+
+      <div>
+        <span id="long-word" x-h-tooltip-trigger tabindex="0">One long word</span>
+        <div x-h-tooltip>measurements_of_the_tidal_stations_along_the_northern_coast_from_january_to_june_checked.csv</div>
+      </div>
+
+      <div>
+        <span id="own-limit" x-h-tooltip-trigger tabindex="0">Own width limit</span>
+        <div x-h-tooltip class="max-w-3xs">Each station sends a reading every ten minutes, and the readings of a day are checked the following morning.</div>
       </div>
 
       <!-- The negative margins cancel the body padding, so these triggers touch the screen edge. -->

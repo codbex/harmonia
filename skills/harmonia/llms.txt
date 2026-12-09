@@ -79,7 +79,7 @@ Documents version 3.8.0 (Alpine.js ^3.17.5).
 - [Tile](references/tile.md): A container that presents content, previews, or shortcuts in a compact, visually distinct format.
 - [Time Picker](references/time-picker.md): Allows users to select a specific time, providing a controlled and consistent input method for hours, minutes and seconds.
 - [Toolbar](references/toolbar.md): A container that groups actions (like buttons, inputs, or popovers) relevant to the current view.
-- [Tooltip](references/tooltip.md): A small pop-up that provides additional information or context about an interface element, displayed on hover.
+- [Tooltip](references/tooltip.md): A small pop-up that provides additional information or context about an interface element, shown while the element is hovered or focused.
 - [Tree](references/tree.md): Displays hierarchical data in a structured, expandable format, allowing users to explore nested items efficiently.
 - [Week Picker](references/week-picker.md): Allows users to select a whole ISO week, either by typing it directly or by choosing from a month calendar whose rows are weeks (Monday-first).
 

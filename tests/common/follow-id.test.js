@@ -13,7 +13,7 @@ describe('followId', () => {
     expect(onChange).toHaveBeenCalledWith('generated');
   });
 
-  it('keeps an id the author wrote and reports it', () => {
+  it('keeps an id the user wrote and reports it', () => {
     const el = document.createElement('div');
     el.id = 'mine';
     const onChange = vi.fn();

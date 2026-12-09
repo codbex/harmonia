@@ -30,6 +30,36 @@ test('a label cut inside the trigger counts as truncated', async ({ page }) => {
   expect(await hoverShows(page, 'button-wide')).toBe(false);
 });
 
+// Four pixels of the label are cut, fewer than the icon after it is wide, so
+// the cut text still ends inside the button's own box.
+test('a label cut inside the trigger counts when an icon follows it', async ({ page }) => {
+  expect(await hoverShows(page, 'button-trailing')).toBe(false);
+  await page.locator('#after').hover();
+  await page.locator('#button-trailing span').evaluate((label) => {
+    label.style.maxWidth = `${label.getBoundingClientRect().width - 4}px`;
+  });
+  expect(await hoverShows(page, 'button-trailing')).toBe(true);
+});
+
+test('text that fits shows no tooltip beside visually hidden text or in an unevenly padded box', async ({ page }) => {
+  expect(await hoverShows(page, 'button-sr')).toBe(false);
+  expect(await hoverShows(page, 'padded-uneven')).toBe(false);
+});
+
+// clamp-one is clamped to one line, which wraps its text, so its cut text is not wider than its box.
+// clamp-tight has a line height of 1, where the letters of a last line that fits reach below the box.
+test('text cut by a line clamp shows its tooltip and clamped text that fits does not', async ({ page }) => {
+  expect(await hoverShows(page, 'clamp-long')).toBe(true);
+  expect(await hoverShows(page, 'clamp-one')).toBe(true);
+  expect(await hoverShows(page, 'row-clamp')).toBe(true);
+  expect(await hoverShows(page, 'clamp-short')).toBe(false);
+  expect(await hoverShows(page, 'clamp-tight')).toBe(false);
+});
+
+test('visually hidden text inside the element that cuts does not count as cut text', async ({ page }) => {
+  expect(await hoverShows(page, 'sr-inside')).toBe(false);
+});
+
 // Width just under the text's own width, but rounded to the same whole pixel,
 // so scrollWidth and clientWidth read the cut text as fitting.
 test('text cut by less than a pixel shows its tooltip', async ({ page }) => {
@@ -77,7 +107,8 @@ function tooltipBox(page, id) {
 
 // name-long and note-long sit in nowrap table cells, wide-box in a positioned
 // element wider than the screen, which the tooltip used to take its width from.
-for (const id of ['name-long', 'note-long', 'right-edge', 'wide-box']) {
+// The tooltip of long-word holds a single word that is wider than 20rem.
+for (const id of ['name-long', 'note-long', 'right-edge', 'wide-box', 'long-word']) {
   test(`a long tooltip wraps at 20rem and keeps 4px inside the viewport (${id})`, async ({ page }) => {
     expect(await hoverShows(page, id)).toBe(true);
     const box = await tooltipBox(page, id);
@@ -94,6 +125,22 @@ test('on a narrow screen the viewport sets the width of a long tooltip', async (
   const box = await tooltipBox(page, 'right-edge');
   expect(box.left).toBeCloseTo(4, 0);
   expect(box.right).toBeCloseTo(box.viewport - 4, 0);
+});
+
+test('a max-w- class on the tooltip sets where its text wraps, up to the width in view', async ({ page }) => {
+  expect(await hoverShows(page, 'own-limit')).toBe(true);
+  const box = await tooltipBox(page, 'own-limit');
+  const rem16 = (box.rem20 / 20) * 16;
+  expect(box.overflows).toBe(false);
+  expect(box.width).toBeLessThanOrEqual(rem16 + 0.5);
+  expect(box.width).toBeGreaterThan(rem16 * 0.75);
+
+  await page.locator('#after').hover();
+  await page.setViewportSize({ width: 200, height: 600 });
+  expect(await hoverShows(page, 'own-limit')).toBe(true);
+  const narrow = await tooltipBox(page, 'own-limit');
+  expect(narrow.left).toBeCloseTo(4, 0);
+  expect(narrow.right).toBeCloseTo(narrow.viewport - 4, 0);
 });
 
 // The arrow's box, as drawn after its 45 degree turn, against the tooltip's
