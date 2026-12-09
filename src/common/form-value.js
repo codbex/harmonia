@@ -40,3 +40,41 @@ export function sendFormValue(input, read) {
   form.addEventListener('formdata', onFormData);
   return () => form.removeEventListener('formdata', onFormData);
 }
+
+/**
+ * Reads the text a picker's input holds when the picker did not write it.
+ *
+ * Without `x-model` the input is the only place the value is kept.
+ * Text it holds when the picker starts is then the value - a `value` attribute, or the
+ * text a browser wrote back after a reload, as Firefox does.
+ * With `x-model` the model is the value, and the picker writes its text over the input's.
+ *
+ * A form reset writes the input's default value over the text shown and fires
+ * no `change`, so the text is read again after it, with `x-model` too. The
+ * model of these pickers is on the popup, which is no field of the form, so
+ * Alpine does not take the reset value into the model itself.
+ *
+ * @param {HTMLInputElement} input - the picker's input
+ * @param {() => void} read - reads the input's text into the picker, as its `change` handler does
+ * @param {boolean} bound - whether the picker has `x-model`
+ * @returns {() => void} stops it, for the directive's cleanup
+ */
+export function readInputText(input, read, bound) {
+  if (!bound && input.value) read();
+
+  const form = input.form;
+  if (!form) return () => {};
+
+  let timer;
+  const onReset = () => {
+    clearTimeout(timer);
+    // The browser resets the input after the event, so the text is read a task later.
+    timer = setTimeout(read);
+  };
+
+  form.addEventListener('reset', onReset);
+  return () => {
+    form.removeEventListener('reset', onReset);
+    clearTimeout(timer);
+  };
+}

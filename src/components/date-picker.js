@@ -1,6 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, toDateString } from '../common/calendar';
-import { sendFormValue } from '../common/form-value';
+import { readInputText, sendFormValue } from '../common/form-value';
 import { findModelAttribute } from '../common/model';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
@@ -199,7 +199,8 @@ export default function (Alpine) {
       datepicker._h_datepicker.range = widget.isRange();
     }
 
-    if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+    const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
+    if (bound) {
       const modelExpression = findModelAttribute(Alpine, el)?.value;
       const evaluateModel = evaluateLater(modelExpression);
 
@@ -212,6 +213,9 @@ export default function (Alpine) {
         });
       });
     }
+
+    // After the configuration (which sets the format the text is read in) and the model (which comes first when it is set).
+    cleanup(readInputText(input, () => onInputChange(), bound));
 
     setupPopover(el, {
       anchor: datepicker,

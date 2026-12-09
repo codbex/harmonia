@@ -47,6 +47,8 @@ The month picker reads and writes months as `YYYY-MM` strings (e.g. `"2025-06"`)
 
 In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `June 2025` sends `2025-06`. Text typed into the input that is not a valid month is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
 
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-06`. A form reset returns the picker, and the bound model, to the month in that attribute, or to no month when the input has no `value` attribute.
+
 To clear the value, delete the text in the input, click the already selected month in the popup, or set the bound model to an empty string.
 
 ### Events

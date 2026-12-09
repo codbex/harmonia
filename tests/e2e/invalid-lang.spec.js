@@ -22,12 +22,17 @@ test('a malformed page language is skipped and reported once', async ({ page }) 
   await expect(page.locator('#after')).toHaveAttribute('data-slot', 'button');
   await expect(page.locator('#time [data-slot=time-picker-input]')).toBeVisible();
   await expect(page.locator('#date [data-slot=date-picker-trigger]')).toBeVisible();
+  await expect(page.locator('#month [data-slot=month-picker-trigger]')).toBeVisible();
+  await expect(page.locator('#week [data-slot=week-picker-trigger]')).toBeVisible();
   expect(errors).toEqual([]);
 
   // The pickers show their values in the browser's locale, also the one with a malformed tag in its configuration.
   await expect(page.locator('#time input')).toHaveValue('01:33 PM');
   await expect(page.locator('#configured input')).toHaveValue('01:33 PM');
   await expect(page.locator('#date input')).toHaveValue(/2026/);
+  await expect(page.locator('#month input')).toHaveValue('June 2026');
+  await expect(page.locator('#week input')).toHaveValue('Week 25, 2026');
+  await expect(page.locator('#week [data-slot=week-picker-calendar] h2')).toHaveText('June 2026');
 
   // Each tag is reported once, however many components read it.
   expect(warnings.filter((text) => text.includes('"en_US" is not a valid locale tag'))).toHaveLength(1);

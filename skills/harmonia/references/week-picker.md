@@ -45,9 +45,11 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Model
 
-The week picker reads and writes weeks as ISO 8601 `YYYY-Www` strings (e.g. `"2025-W23"`). The week-numbering year follows ISO 8601 (the week containing the year's first Thursday is week 1), so early-January and late-December weeks may carry the neighbouring year. The text input displays the selection as `Week <n>, <year>` by default. The `Week` text can be customised via `data-week-label` on the popup.
+The week picker reads and writes weeks as ISO 8601 `YYYY-Www` strings (e.g. `"2025-W23"`). The week-numbering year follows ISO 8601 (the week containing the year's first Thursday is week 1), so early-January and late-December weeks may carry the neighbouring year. The text input displays the selection as `Week <n>, <year>` by default. The `Week` text can be customised via `data-week-label` on the popup. Typed text is read in either form, `Week 23, 2025` or `2025-W23`.
 
 In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `Week 23, 2025` sends `2025-W23`. Text typed into the input that is not a valid week is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
+
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-W23`. A form reset returns the picker, and the bound model, to the week in that attribute, or to no week when the input has no `value` attribute.
 
 To clear the value, delete the text in the input, click the already selected week in the popup, or set the bound model to an empty string.
 
@@ -87,7 +89,7 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `Enter` / `Space` - Opens the popup, or selects the focused week when open. Pressing it on the already selected week deselects it and clears the value.
 - `Up` / `Down` - Moves focus to the previous/next week, moving the visible month when needed.
 - `Home` / `End` - Moves focus to the first/last visible week.
-- `PageUp` / `PageDown` - Moves focus to the same week of the previous/next month.
+- `PageUp` / `PageDown` - Shows the previous/next month. Focus stays on the same row.
 - `Tab` / `Shift+Tab` - Moves between the month buttons and the weeks. Focus stays inside the open popup.
 - `Esc` - Closes the popup and returns focus to the control that opened it.
 

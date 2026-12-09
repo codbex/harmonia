@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { sendFormValue } from '../../src/common/form-value.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readInputText, sendFormValue } from '../../src/common/form-value.js';
 import { collectForm } from '../test-utils.js';
 
 // A form with one field per `[name, value]` pair, in that order.
@@ -117,5 +117,81 @@ describe('sendFormValue', () => {
   it('does nothing for an input outside a form', () => {
     const input = document.body.appendChild(document.createElement('input'));
     expect(() => sendFormValue(input, () => ({ shown: '', value: '' }))()).not.toThrow();
+  });
+});
+
+describe('readInputText', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  // Without `x-model` the input is the only place the value is kept.
+  it('reads text the input holds at the start, when the picker has no model', () => {
+    const { inputs } = createForm([['week', '2026-W25']]);
+    const read = vi.fn();
+    readInputText(inputs[0], read, false);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads nothing at the start from an empty input', () => {
+    const { inputs } = createForm([['week', '']]);
+    const read = vi.fn();
+    readInputText(inputs[0], read, false);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  // The model is the value, and the picker writes its text over the input's.
+  it('leaves the text at the start to a picker with a model', () => {
+    const { inputs } = createForm([['week', 'Week 25, 2026']]);
+    const read = vi.fn();
+    readInputText(inputs[0], read, true);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  // The browser resets the input after the event, so the text is read a task later.
+  it('reads the text a task after a reset, with a model too', () => {
+    vi.useFakeTimers();
+    for (const bound of [false, true]) {
+      const { form, inputs } = createForm([['week', '']]);
+      const read = vi.fn();
+      readInputText(inputs[0], read, bound);
+      form.dispatchEvent(new Event('reset'));
+      expect(read).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(read).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('reads once for resets that follow each other in one task', () => {
+    vi.useFakeTimers();
+    const { form, inputs } = createForm([['week', '']]);
+    const read = vi.fn();
+    readInputText(inputs[0], read, false);
+    form.dispatchEvent(new Event('reset'));
+    form.dispatchEvent(new Event('reset'));
+    vi.runAllTimers();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops when its cleanup runs, also for a reset already under way', () => {
+    vi.useFakeTimers();
+    const { form, inputs } = createForm([['week', '']]);
+    const read = vi.fn();
+    const stop = readInputText(inputs[0], read, false);
+    form.dispatchEvent(new Event('reset'));
+    stop();
+    vi.runAllTimers();
+    form.dispatchEvent(new Event('reset'));
+    vi.runAllTimers();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('reads the text at the start for an input outside a form', () => {
+    const input = document.body.appendChild(document.createElement('input'));
+    input.value = '2026-W25';
+    const read = vi.fn();
+    expect(() => readInputText(input, read, false)()).not.toThrow();
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

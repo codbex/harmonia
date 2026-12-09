@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { gotoFixture, settle } from './helpers.js';
 
 // A picker's input holds the text it shows, which depends on the locale and the
 // display format. A form must get the value the model holds instead. Only a
@@ -68,6 +68,132 @@ test('a typed date is sent as its value, and text that is no date as typed', asy
   await date.press('Tab');
   expect(await date.evaluate((input) => input.validity.valid)).toBe(false);
   expect((await sent(page)).find(([name]) => name === 'date')).toEqual(['date', 'someday']);
+});
+
+// A reset writes the default value of each input over the text shown and fires
+// no `change`. The pickers have to take that value, or the model and the
+// calendar keep the old one behind an empty input.
+test('a reset empties every picker, its model and its calendar', async ({ page }) => {
+  // Inside the month of the fixture's week, so the week popup opens on it without a value too.
+  await page.clock.setFixedTime(new Date('2026-06-17T10:00:00'));
+  await gotoFixture(page, 'picker-form-value');
+  await expect(shown(page, 'week')).toHaveValue('Week 25, 2026');
+  await page.locator('#reset').click();
+
+  for (const name of ['date', 'stay', 'open', 'when', 'month', 'week']) await expect(shown(page, name)).toHaveValue('');
+  expect(await sent(page)).toEqual([
+    ['first', 'a'],
+    ['time', ''],
+    ['date', ''],
+    ['stay', ''],
+    ['open', ''],
+    ['middle', 'm'],
+    ['when', ''],
+    ['month', ''],
+    ['week', ''],
+    ['slot', '08:00'],
+    ['slot', '20:15'],
+    ['last', 'z'],
+  ]);
+  const data = await page.evaluate(() => {
+    const { date, stay, when, month, week } = window.Alpine.$data(document.body);
+    return { date, stay: stay.start ?? '', when, month, week };
+  });
+  expect(data).toEqual({ date: '', stay: '', when: '', month: '', week: '' });
+  await expect(page.locator('#form [data-slot$=picker-calendar] [aria-selected=true]')).toHaveCount(0);
+
+  // The week picked after the reset is selected, not taken for the one picked before and cleared.
+  await page.locator('#form [data-slot=week-picker-trigger]').click();
+  const popup = page.locator('#form [data-slot=week-picker-calendar]');
+  await expect(popup).toBeVisible();
+  await popup.locator('tr[data-week="25"]').click();
+  await expect(shown(page, 'week')).toHaveValue('Week 25, 2026');
+});
+
+const plainSent = (page) => page.evaluate(() => [...new FormData(document.querySelector('#plain'))]);
+const plain = (page, name) => page.locator(`#plain input[name=${name}]`);
+
+test('a picker without x-model takes the value attribute of its input, and returns to it on a reset', async ({ page }) => {
+  await expect(plain(page, 'date')).toHaveValue('6/18/2026');
+  await expect(plain(page, 'when')).toHaveValue('6/18/2026 13:33');
+  await expect(plain(page, 'month')).toHaveValue('June 2026');
+  await expect(plain(page, 'week')).toHaveValue('Week 25, 2026');
+  const start = [
+    ['date', '2026-06-18'],
+    ['when', '2026-06-18T13:33'],
+    ['month', '2026-06'],
+    ['week', '2026-W25'],
+  ];
+  expect(await plainSent(page)).toEqual(start);
+  await expect(page.locator('#plain [data-slot=week-picker-calendar] tr[aria-selected=true]')).toHaveAttribute('data-week', '25');
+
+  const week = plain(page, 'week');
+  await week.fill('2026-W30');
+  await week.press('Tab');
+  await expect(week).toHaveValue('Week 30, 2026');
+  expect((await plainSent(page)).find(([name]) => name === 'week')).toEqual(['week', '2026-W30']);
+
+  await page.locator('#plain-reset').click();
+  await expect(week).toHaveValue('Week 25, 2026');
+  expect(await plainSent(page)).toEqual(start);
+});
+
+// Firefox writes the text an input showed back into it after a reload, before
+// the page's scripts run. Without x-model nothing else holds the value, so the
+// picker has to read its own text back. The other browsers restore nothing and
+// start from the `value` attribute again.
+test('text the browser restores after a reload is read back into the picker', async ({ page, browserName }) => {
+  // The e2e server sends `no-store`, which stops a browser from restoring anything.
+  await page.route('**/picker-form-value.html', async (route) => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    delete headers['cache-control'];
+    await route.fulfill({ response, headers });
+  });
+  await gotoFixture(page, 'picker-form-value');
+
+  for (const [name, typed, text] of [
+    ['date', '6/19/2026', '6/19/2026'],
+    ['month', '2027-01', 'January 2027'],
+    ['week', '2026-W30', 'Week 30, 2026'],
+  ]) {
+    await plain(page, name).fill(typed);
+    await plain(page, name).press('Tab');
+    await expect(plain(page, name)).toHaveValue(text);
+  }
+  // The date time picker's input cannot be typed into, so its day is moved in the calendar.
+  await page.locator('#plain [data-slot=datetime-picker-trigger]').click();
+  await expect(page.locator('#plain [data-slot=datetime-picker-calendar]')).toBeVisible();
+  await settle(page);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(plain(page, 'when')).toHaveValue('6/19/2026 13:33');
+
+  await page.reload();
+  await page.waitForFunction(() => window.Alpine && window.Harmonia);
+  await page.waitForSelector('#plain [data-slot=week-picker-trigger]', { state: 'attached' });
+
+  const restored = browserName === 'firefox';
+  await expect(plain(page, 'date')).toHaveValue(restored ? '6/19/2026' : '6/18/2026');
+  await expect(plain(page, 'when')).toHaveValue(restored ? '6/19/2026 13:33' : '6/18/2026 13:33');
+  await expect(plain(page, 'month')).toHaveValue(restored ? 'January 2027' : 'June 2026');
+  await expect(plain(page, 'week')).toHaveValue(restored ? 'Week 30, 2026' : 'Week 25, 2026');
+  expect(await plainSent(page)).toEqual(
+    restored
+      ? [
+          ['date', '2026-06-19'],
+          ['when', '2026-06-19T13:33'],
+          ['month', '2027-01'],
+          ['week', '2026-W30'],
+        ]
+      : [
+          ['date', '2026-06-18'],
+          ['when', '2026-06-18T13:33'],
+          ['month', '2026-06'],
+          ['week', '2026-W25'],
+        ]
+  );
 });
 
 test('a picked time is sent as its 24-hour value', async ({ page }) => {

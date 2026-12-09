@@ -75,6 +75,38 @@
       </div>
 
       <input type="text" name="last" value="z" aria-label="Last" />
+
+      <!-- No name, so it is not part of what the form sends. -->
+      <button type="reset" id="reset">Reset</button>
+    </form>
+
+    <!-- Pickers without x-model. The input is the only place their value is kept, and it starts as the `value` attribute. -->
+    <form id="plain" class="flex max-w-3xs flex-col gap-2 pt-4">
+      <div x-h-date-picker>
+        <input type="text" name="date" value="2026-06-18" aria-label="Plain date" />
+        <button type="button" x-h-date-picker-trigger aria-label="Choose plain date"></button>
+        <div x-h-date-picker-popup></div>
+      </div>
+
+      <div x-h-datetime-picker>
+        <input type="text" name="when" value="2026-06-18T13:33" aria-label="Plain when" />
+        <button type="button" x-h-datetime-picker-trigger aria-label="Choose plain when"></button>
+        <div x-h-datetime-picker-popup></div>
+      </div>
+
+      <div x-h-month-picker>
+        <input type="text" name="month" value="2026-06" aria-label="Plain month" />
+        <button type="button" x-h-month-picker-trigger aria-label="Choose plain month"></button>
+        <div x-h-month-picker-popup></div>
+      </div>
+
+      <div x-h-week-picker>
+        <input type="text" name="week" value="2026-W25" aria-label="Plain week" />
+        <button type="button" x-h-week-picker-trigger aria-label="Choose plain week"></button>
+        <div x-h-week-picker-popup></div>
+      </div>
+
+      <button type="reset" id="plain-reset">Reset</button>
     </form>
   </body>
 </html>

@@ -1,6 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isoWeekParts, mondayOfIsoWeek } from '../common/calendar';
-import { sendFormValue } from '../common/form-value';
+import { readInputText, sendFormValue } from '../common/form-value';
 import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
@@ -362,6 +362,9 @@ export default function (Alpine) {
         const parsed = match && validWeekParts(Number(match[1]), Number(match[2]));
         if (!parsed) {
           console.error(`${original}: model value is not a valid ISO week - ${value}`);
+          // Cleared as the date picker clears a date that is not valid, so the week picked before is not shown as the selected one.
+          selected = null;
+          render();
           input.setCustomValidity(invalidMessage());
           return;
         }
@@ -477,6 +480,8 @@ export default function (Alpine) {
       const raw = input.value.trim();
       if (raw === '') {
         selected = null;
+        // Without `x-model` no model change follows that would draw the weeks again.
+        renderGrid();
         syncModel(false);
         return;
       }
@@ -505,19 +510,28 @@ export default function (Alpine) {
         getConfig((config) => {
           locale = resolveLocale(config && config.locale);
           render();
-          input.value = displayValue();
+          // Only the text of a selected week is the picker's own to write again.
+          // Without one the input holds
+          // - nothing
+          // - text the picker refused
+          // - text that is still to be read below
+          if (selected) input.value = displayValue();
         });
       });
     } else {
       render();
     }
 
-    if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+    const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
+    if (bound) {
       const evaluateModel = evaluateLater(el.getAttribute('x-model'));
       effect(() => {
         evaluateModel((value) => applyModel(value));
       });
     }
+
+    // After the configuration and the model, which come first when they are set.
+    cleanup(readInputText(input, () => onInputChange(), bound));
 
     setupPopover(el, {
       anchor: picker,
@@ -526,7 +540,17 @@ export default function (Alpine) {
       effect,
       cleanup,
       onOpen: () => {
+        // Each opening shows the month of the selected week, or the current month without one, as the date picker's calendar does.
+        // A view left on another month would show no selection and put focus on its first week.
+        if (selected) {
+          focusView(selected.year, selected.week);
+        } else {
+          const now = new Date();
+          viewYear = now.getFullYear();
+          viewMonth = now.getMonth();
+        }
         focusedMonday = null;
+        renderHeader();
         renderGrid();
         const target = weekRows.find((row) => row.getAttribute('tabindex') === '0');
         if (target) target.focus();

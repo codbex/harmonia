@@ -70,6 +70,8 @@ The time is always stored in 24-hour form regardless of the display format. The 
 
 In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `6/25/2025 14:30` sends `2025-06-25T14:30`.
 
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-06-25T14:30`. A form reset returns the picker, and the bound model, to the date and time in that attribute, or to no value when the input has no `value` attribute.
+
 ### Events
 
 | Event  | Description                                                                                                                                                                                                                                                                                                                                                                                                    |

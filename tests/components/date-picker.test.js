@@ -1061,6 +1061,67 @@ describe('h-date-picker-popup', () => {
     expect(collectForm(input.form)).toEqual([['due', getModel()]]);
   });
 
+  // A popup without x-model, whose input holds `text` when the popup starts.
+  function createPlainPopup(text, config) {
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    input.value = text;
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.append(input, calEl);
+    document.body.appendChild(wrapper);
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+    return { calEl, input };
+  }
+
+  // Without x-model the input is the only place the date is kept. Its text is a
+  // `value` attribute, or what a browser wrote back after a reload.
+  it('reads the date its input holds at the start, in the model and the display format', () => {
+    for (const text of ['2026-06-18', '6/18/2026']) {
+      const { calEl, input } = createPlainPopup(text, { locale: 'en-US' });
+      expect(calEl.querySelector('td[aria-selected="true"]').dataset.day).toBe('18');
+      expect(input.value).toBe('6/18/2026');
+      expect(input.validationMessage).toBe('');
+    }
+  });
+
+  it('range mode: reads the range its input holds at the start', () => {
+    const { calEl, input } = createPlainPopup('2026-06-18 - 2026-06-25', { range: true, locale: 'en-US' });
+    expect(calEl.querySelectorAll('td[aria-selected="true"]')).toHaveLength(8);
+    expect(input.value).toBe('6/18/2026 - 6/25/2026');
+  });
+
+  it('reports text at the start that is not a date', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { calEl, input } = createPlainPopup('someday', { locale: 'en-US' });
+    expect(consoleSpy).toHaveBeenCalled();
+    expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    expect(input.value).toBe('someday');
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+    consoleSpy.mockRestore();
+  });
+
+  // A reset writes the input's default value over the text shown and fires no change.
+  it('takes the default value of its input after a form reset', () => {
+    vi.useFakeTimers();
+    try {
+      const input = formField('due');
+      const { calEl, cell, getModel } = createSingleModelPopup({ input });
+      cell(12).click();
+      expect(getModel()).toMatch(/^\d{4}-\d{2}-12$/);
+
+      // A dispatched reset changes no field here, so the input is emptied by hand, as a browser does before the picker reads it.
+      input.value = '';
+      input.form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(getModel()).toBe('');
+      expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A range has no single value, so it goes as one ISO 8601 interval, with the end left empty until it is picked.
   it('range mode: sends one ISO 8601 interval in a form', () => {
     const input = formField('stay');

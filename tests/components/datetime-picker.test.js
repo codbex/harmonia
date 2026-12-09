@@ -232,6 +232,103 @@ describe('h-datetime-picker-popup', () => {
     expect(collectForm(form)).toEqual([['when', '']]);
   });
 
+  // A popup without x-model, whose input holds `text` when the popup starts.
+  function createPlainPopup(text, config = { locale: 'en-US' }, form) {
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    input.value = text;
+    const changeEvents = [];
+    wrapper.addEventListener('change', (event) => changeEvents.push(event));
+    wrapper._h_datetimepicker = { state: { expanded: false }, input, controls: 'c1' };
+    const popupEl = document.createElement('div');
+    wrapper.append(input, popupEl);
+    (form ?? document.body).appendChild(wrapper);
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', popupEl, { original: 'h-datetime-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+    const selectedDay = () => popupEl.querySelector('td[aria-selected="true"]')?.dataset.day;
+    return { popupEl, input, changeEvents, selectedDay, dayCell: (d) => popupEl.querySelector(`td[data-day="${d}"]`) };
+  }
+
+  // Without x-model the input is the only place the value is kept. A `value` attribute holds the model format.
+  it('reads the model format its input holds at the start', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const { input, changeEvents, selectedDay } = createPlainPopup('2025-06-25T14:30', undefined, form);
+    input.name = 'when';
+    expect(selectedDay()).toBe('25');
+    expect(input.value).toBe('6/25/2025 14:30');
+    expect(collectForm(form)).toEqual([['when', '2025-06-25T14:30']]);
+    expect(changeEvents).toHaveLength(0);
+  });
+
+  // A browser that restores the fields of a page after a reload writes back the text the picker showed.
+  it('reads its own text back at the start, on either clock', () => {
+    for (const [text, config, value] of [
+      ['6/25/2025 14:30', { locale: 'en-US' }, '2025-06-25T14:30'],
+      ['6/25/2025 14:30:05', { locale: 'en-US', seconds: true }, '2025-06-25T14:30:05'],
+      ['6/25/2025 02:30 PM', { locale: 'en-US', is12Hour: true }, '2025-06-25T14:30'],
+      // A day period written before the time, with a space of its own.
+      [
+        `2025/6/25 ${new Intl.DateTimeFormat('ja-JP', { hour: 'numeric', hour12: true }).formatToParts(new Date(2025, 5, 25, 14)).find((part) => part.type === 'dayPeriod').value} 02:30`,
+        { locale: 'ja-JP', is12Hour: true },
+        '2025-06-25T14:30',
+      ],
+    ]) {
+      const form = document.body.appendChild(document.createElement('form'));
+      const { input, selectedDay } = createPlainPopup(text, config, form);
+      input.name = 'when';
+      expect(selectedDay(), text).toBe('25');
+      expect(input.value, text).toBe(text);
+      expect(collectForm(form), text).toEqual([['when', value]]);
+    }
+  });
+
+  // The input cannot be typed into, so text the picker cannot read is not left in it.
+  it('clears text at the start that it cannot read', () => {
+    const { input, selectedDay } = createPlainPopup('sometime soon');
+    expect(input.value).toBe('');
+    expect(selectedDay()).toBeUndefined();
+  });
+
+  // A reset writes the input's default value over the text shown and fires no change.
+  it('takes the default value of its input after a form reset', () => {
+    vi.useFakeTimers();
+    try {
+      const form = document.body.appendChild(document.createElement('form'));
+      const { popupEl, input, getModel, changeEvents } = createPopup({ model: '2025-06-25T14:30', form });
+
+      // A dispatched reset changes no field here, so the input is emptied by hand, as a browser does before the picker reads it.
+      input.value = '';
+      form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(getModel()).toBe('');
+      expect(input.value).toBe('');
+      expect(popupEl.querySelector('td[aria-selected="true"]')).toBeNull();
+      expect(changeEvents).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A day picked without a time is no value yet, but the input shows it, and a reset takes it away too.
+  it('a form reset clears a day picked without a time', () => {
+    vi.useFakeTimers();
+    try {
+      const form = document.body.appendChild(document.createElement('form'));
+      const { input, dayCell, selectedDay } = createPlainPopup('', undefined, form);
+      dayCell(12).click();
+      expect(input.value).not.toBe('');
+
+      input.value = '';
+      form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(input.value).toBe('');
+      expect(selectedDay()).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('carries the id the trigger names in aria-controls', () => {
     const el = createWrapperEl();
     mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });

@@ -1,12 +1,15 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, parseDateValue, toDateString } from '../common/calendar';
-import { sendFormValue } from '../common/form-value';
+import { readInputText, sendFormValue } from '../common/form-value';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
-import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, pad2, partsToValue24 } from '../common/time';
+import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, isTime, pad2, parseTimeDisplay, partsToValue24 } from '../common/time';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
+
+// The model format, `2025-06-25T14:30` or with seconds.
+const MODEL_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 
 const segmentClasses = [
   'inline-flex',
@@ -401,7 +404,8 @@ export default function (Alpine) {
       return dateStr || timeStr || '';
     }
 
-    function combineAndWrite() {
+    // `announce` is false for a value the picker read from its input, where no `change` is due.
+    function combineAndWrite(announce = true) {
       const date = widget.getSelected();
       const time24 = currentTime24();
       const value = date && time24 ? `${toDateString(date)}T${time24}` : '';
@@ -409,7 +413,7 @@ export default function (Alpine) {
       const changed = value !== lastModelValue;
       lastModelValue = value;
       if (model) model.set(value);
-      if (changed) input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (announce && changed) input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     function onTimeKeydown(event) {
@@ -561,9 +565,10 @@ export default function (Alpine) {
       applyConfig({});
     }
 
-    function applyModel(value) {
+    // `force` applies a value the picker already holds, which clears a date or a time picked without the other.
+    function applyModel(value, force = false) {
       const incoming = value || '';
-      if (incoming === lastModelValue) return;
+      if (!force && incoming === lastModelValue) return;
       lastModelValue = incoming;
 
       if (!incoming) {
@@ -607,6 +612,33 @@ export default function (Alpine) {
         evaluateModel((value) => applyModel(value));
       });
     }
+
+    // The value of a text this picker wrote in its input, or `undefined` for any other text.
+    // A space joins the date and the time, and each may hold one of its own, as in `18.06.2026 г.` or `01:33 PM`.
+    // So every space is tried as the place where the two meet.
+    function parseMainDisplay(text) {
+      for (let at = text.indexOf(' '); at !== -1; at = text.indexOf(' ', at + 1)) {
+        const date = widget.parseDisplayValue(text.slice(0, at));
+        const shownTime = text.slice(at + 1);
+        const time24 = is12Hour ? parseTimeDisplay(shownTime, periods) : isTime(shownTime) ? shownTime : undefined;
+        if (!isNaN(date) && time24) return `${toDateString(date)}T${time24}`;
+      }
+    }
+
+    // Reads the input's text into the picker when the picker did not write it.
+    // A `value` attribute, and a reset to it, hold the model format.
+    // A browser that restores the fields of a page after a reload, as Firefox does, writes back the text the picker showed.
+    // Any other text counts as no value, since the input cannot be typed into to correct it.
+    function readInput() {
+      const text = input.value.trim();
+      if (text === mainDisplay(widget.getSelected(), currentTime24())) return;
+      applyModel(MODEL_RE.test(text) ? text : (parseMainDisplay(text) ?? ''), true);
+      // Writes the input and the model from what the picker holds now, without a `change`, which a reset does not fire either.
+      combineAndWrite(false);
+    }
+
+    // After the configuration (which sets the format and the clock the text is read in) and the model (which comes first when it is set).
+    cleanup(readInputText(input, readInput, !!model));
 
     setupPopover(el, {
       anchor: picker,

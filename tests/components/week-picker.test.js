@@ -458,15 +458,96 @@ describe('h-week-picker-popup', () => {
     expect(input.value).toBe('Week 1, 2025');
   });
 
-  it('reports an invalid model value and leaves the selection unchanged', () => {
+  // The week picked before is not shown as the selected one, as in the date picker.
+  it('reports a model value that is not a week and clears the selection', () => {
     const { popup, input } = createPopupSetup();
     withModel(popup);
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W99') });
+    let model = '2025-W24';
+    // Kept so the model can be read again, as Alpine does when it changes.
+    const effects = [];
+    const effect = (fn) => {
+      effects.push(fn);
+      fn();
+    };
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb(model), effect });
+    expect(popup.querySelector('[aria-selected="true"]').dataset.week).toBe('24');
+    expect(consoleSpy).not.toHaveBeenCalled();
+
+    model = '2025-W99';
+    effects.forEach((fn) => fn());
 
     expect(consoleSpy).toHaveBeenCalled();
-    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid week.');
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Input value is not a valid week.');
     expect(popup.querySelector('[aria-selected="true"]')).toBeNull();
+    // The input keeps its text.
+    expect(input.value).toBe('Week 24, 2025');
+    consoleSpy.mockRestore();
+  });
+
+  // Without x-model the input is the only place the week is kept. Its text is a
+  // `value` attribute, or what a browser wrote back after a reload.
+  it('reads the text its input holds at the start, in the model and the display form', () => {
+    for (const [text, week] of [
+      ['2025-W24', '24'],
+      ['Week 30, 2025', '30'],
+    ]) {
+      const { popup, input } = createPopupSetup();
+      input.value = text;
+      mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+      expect(popup.querySelector('[aria-selected="true"]').dataset.week).toBe(week);
+      expect(input.value).toBe(`Week ${week}, 2025`);
+      expect(input.dispatchEvent).not.toHaveBeenCalled();
+    }
+  });
+
+  // The configuration is applied first, and must not write over text that is still to be read.
+  it('reads the text its input holds at the start with a configuration too', () => {
+    const { popup, input } = createPopupSetup();
+    input.value = '2025-W24';
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup', expression: "{ locale: 'bg-BG' }" }, { evaluateLater: () => (cb) => cb({ locale: 'bg-BG' }) });
+    expect(popup.querySelector('[aria-selected="true"]').dataset.week).toBe('24');
+    expect(input.value).toBe('Week 24, 2025');
+  });
+
+  it('writes its model over the text its input holds at the start', () => {
+    const { popup, input } = createPopupSetup();
+    input.value = 'Week 30, 2025';
+    withModel(popup);
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W24') });
+    expect(popup.querySelector('[aria-selected="true"]').dataset.week).toBe('24');
+    expect(input.value).toBe('Week 24, 2025');
+  });
+
+  // A reset writes the input's default value over the text shown and fires no change.
+  it('takes the default value of its input after a form reset', () => {
+    vi.useFakeTimers();
+    try {
+      const form = document.body.appendChild(document.createElement('form'));
+      const field = form.appendChild(document.createElement('input'));
+      const { popup } = createPopupSetup({ input: field });
+      withModel(popup);
+      mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+      bodyRows(popup)[2].click();
+      expect(popup._x_model.value).toMatch(/^\d{4}-W\d{2}$/);
+
+      // A dispatched reset changes no field here, so the input is emptied by hand, as a browser does before the picker reads it.
+      field.value = '';
+      form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(popup._x_model.value).toBe('');
+      expect(popup.querySelector('[aria-selected="true"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('skips a locale tag that cannot be read', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { popup } = createPopupSetup();
+    expect(() => mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup', expression: "{ locale: 'en_US' }" }, { evaluateLater: () => (cb) => cb({ locale: 'en_US' }) })).not.toThrow();
+    expect(popup.querySelectorAll('[role="columnheader"]')).toHaveLength(8);
     consoleSpy.mockRestore();
   });
 
@@ -607,6 +688,50 @@ describe('h-week-picker-popup', () => {
     wrapper._h_weekpicker.state.expanded = true;
     const selected = bodyRows(popup).find((row) => row.getAttribute('aria-selected') === 'true');
     expect(document.activeElement).toBe(selected);
+  });
+
+  // A view left on another month would show no selection and put focus on its first week.
+  it('reopens on the month of the selected week after the view was moved', () => {
+    const wrapper = createWrapper();
+    mountDirective(weekPickerPlugin, 'h-week-picker', wrapper, { original: 'h-week-picker' });
+    const popup = document.createElement('div');
+    wrapper.appendChild(popup);
+    withModel(popup);
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W24') });
+
+    wrapper._h_weekpicker.state.expanded = true;
+    expect(popup.querySelector('h2').textContent).toBe('June 2025');
+    popup.querySelector('button[aria-label="next month"]').click();
+    popup.querySelector('button[aria-label="next month"]').click();
+    expect(popup.querySelector('h2').textContent).toBe('August 2025');
+    wrapper._h_weekpicker.state.expanded = false;
+    wrapper._h_weekpicker.state.expanded = true;
+
+    expect(popup.querySelector('h2').textContent).toBe('June 2025');
+    expect(document.activeElement.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('reopens on the current month when no week is selected', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 7, 3, 12, 0, 0));
+    try {
+      const wrapper = createWrapper();
+      mountDirective(weekPickerPlugin, 'h-week-picker', wrapper, { original: 'h-week-picker' });
+      const popup = document.createElement('div');
+      wrapper.appendChild(popup);
+      mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+
+      wrapper._h_weekpicker.state.expanded = true;
+      popup.querySelector('button[aria-label="previous month"]').click();
+      expect(popup.querySelector('h2').textContent).toBe('July 2026');
+      wrapper._h_weekpicker.state.expanded = false;
+      wrapper._h_weekpicker.state.expanded = true;
+
+      expect(popup.querySelector('h2').textContent).toBe('August 2026');
+      expect(document.activeElement.getAttribute('aria-current')).toBe('date');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('cleanup removes the keyboard and click listeners', () => {

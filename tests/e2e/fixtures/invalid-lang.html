@@ -9,7 +9,7 @@
     <script src="/dist/harmonia.js"></script>
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
-  <body x-data="{ time: '13:33', date: '2026-06-18' }" class="bg-background p-4 text-foreground">
+  <body x-data="{ time: '13:33', date: '2026-06-18', month: '2026-06', week: '2026-W25' }" class="bg-background p-4 text-foreground">
     <div class="flex max-w-3xs flex-col gap-2">
       <div id="time" x-h-time-picker>
         <input type="text" aria-label="Time" x-model="time" x-h-time-picker-input />
@@ -20,6 +20,19 @@
         <input type="text" aria-label="Date" />
         <button x-h-date-picker-trigger aria-label="Choose date"></button>
         <div x-h-date-picker-popup x-model="date"></div>
+      </div>
+
+      <div id="month" x-h-month-picker>
+        <input type="text" aria-label="Month" />
+        <button x-h-month-picker-trigger aria-label="Choose month"></button>
+        <div x-h-month-picker-popup x-model="month"></div>
+      </div>
+
+      <!-- With a malformed tag of its own, so both tags it could use are skipped. -->
+      <div id="week" x-h-week-picker>
+        <input type="text" aria-label="Week" />
+        <button x-h-week-picker-trigger aria-label="Choose week"></button>
+        <div x-h-week-picker-popup="{ locale: 'bg_BG' }" x-model="week"></div>
       </div>
 
       <!-- A malformed tag in a configuration. -->

@@ -88,6 +88,8 @@ The date picker reads and writes dates as `YYYY-MM-DD` strings (e.g. `"2025-06-0
 
 In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `6/9/2025` sends `2025-06-09`. A range is sent as one ISO 8601 interval, such as `2025-06-09/2025-06-15`. Text typed into the input that is not a valid date is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
 
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-06-09`, or for a range as its two dates joined by the `rangeSeparator`, `2025-06-09 - 2025-06-15`. A form reset returns the picker, and the bound model, to the date in that attribute, or to no date when the input has no `value` attribute.
+
 To clear the value, delete the text in the input, click the already selected day in the calendar (single date mode), or set the bound model to an empty string. In range mode a cleared model has both `start` and `end` unset, and clicking a day of an existing range starts a new range instead of deselecting.
 
 ### Events

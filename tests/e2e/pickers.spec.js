@@ -52,6 +52,48 @@ for (const { name, opener, popup } of PICKERS) {
   });
 }
 
+// The month and week popups open on their value each time, or on today without
+// one, like the date picker's calendar. A view left on another month or year
+// would show no selection and put focus on its first cell.
+const REOPEN = [
+  { name: 'week', input: '#week-input', opener: '#week-open', popup: '[data-slot=week-picker-calendar]', next: 'next month', today: 'June 2025', typed: '2025-W07', heading: 'February 2025', selected: 'tr[aria-selected=true]' },
+  { name: 'month', input: '#month-input', opener: '#month-open', popup: '[data-slot=month-picker-calendar]', next: 'next year', today: '2025', typed: '2023-03', heading: '2023', selected: '[aria-selected=true]' },
+];
+
+for (const { name, input, opener, popup, next, today, typed, heading, selected } of REOPEN) {
+  test(`the ${name} picker reopens on its value, or on today without one`, async ({ page }) => {
+    const dialog = page.locator(popup);
+    const open = async () => {
+      await page.locator(opener).click();
+      await expect(dialog).toBeVisible();
+      await settle(page);
+    };
+    const leave = async () => {
+      await dialog.getByRole('button', { name: next }).click();
+      await dialog.getByRole('button', { name: next }).click();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    };
+
+    await open();
+    await expect(dialog.locator('h2')).toHaveText(today);
+    await leave();
+    await open();
+    await expect(dialog.locator('h2')).toHaveText(today);
+    await expect(dialog.locator('[aria-current]')).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await page.locator(input).fill(typed);
+    await page.locator(input).press('Tab');
+    await open();
+    await expect(dialog.locator('h2')).toHaveText(heading);
+    await leave();
+    await open();
+    await expect(dialog.locator('h2')).toHaveText(heading);
+    await expect(dialog.locator(selected)).toBeFocused();
+  });
+}
+
 test('a day picked with the mouse returns focus to the trigger', async ({ page }) => {
   await page.locator('#date-open').click();
   const popup = page.locator('[data-slot=date-picker-calendar]');
