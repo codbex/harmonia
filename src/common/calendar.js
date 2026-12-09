@@ -1,4 +1,4 @@
-import { createDateFormatter, dateFromFields } from '../utils/date-format';
+import { createDateFormatter, dateFromString } from '../utils/date-format';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, createSvg } from './icons';
@@ -11,12 +11,10 @@ export function toDateString(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// A model value as a date. An ISO date is a local day, and an ISO date or
+// date-time whose day does not exist, such as 31 February, is an invalid date.
 export function parseDateValue(value) {
-  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (isoDate) {
-    return dateFromFields(parseInt(isoDate[1]), parseInt(isoDate[2]), parseInt(isoDate[3]));
-  }
-  return new Date(value);
+  return dateFromString(value);
 }
 
 // A YYYY-MM-DD min or max is a local day. An empty or invalid value sets no bound.

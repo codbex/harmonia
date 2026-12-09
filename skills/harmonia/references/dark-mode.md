@@ -12,7 +12,7 @@ The color scheme described above applies to the whole application. To force a sc
 
 ## API Reference
 
-During initialization, Harmonia automatically sets the color scheme and persists the user’s last selected preference.
+On load, Harmonia applies the mode the user selected last, or `auto` when none was selected.
 
 To retrieve or manually configure the color scheme, use the Theme utility in the Utilities section.
 
@@ -100,6 +100,16 @@ Changing the color scheme in one frame is automatically applied to every embedde
     mode: Harmonia.getColorScheme(),
     themeChange() {
       Harmonia.setColorScheme(this.mode);
+    },
+    init() {
+      // Keeps the select on the mode picked inside a frame.
+      this.listener = (scheme, mode) => {
+        this.mode = mode;
+      };
+      Harmonia.addColorSchemeListener(this.listener);
+    },
+    destroy() {
+      Harmonia.removeColorSchemeListener(this.listener);
     },
   }));
 </script>

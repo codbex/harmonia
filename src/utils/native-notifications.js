@@ -42,25 +42,28 @@ const requestNativeNotificationPermission = () => {
   return window.Notification.requestPermission();
 };
 
-let warned = false;
+// The browser errors already reported, so a notification shown in a loop logs
+// its error once.
+const warned = new Set();
 
 const showNativeNotification = (title, options) => {
   if (!title) {
     throw new Error('Native notification must have a title');
   }
   if (!isNativeNotificationSupported() || window.Notification.permission !== 'granted') return null;
-  if (constructible.get(window.Notification) === false) return showThroughServiceWorker(title, options);
   try {
     return new window.Notification(title, options);
-  } catch {
-    // Reached on a platform whose constructor throws (see above) when
-    // permission was granted before support could be tested, or for options
-    // only a service worker accepts, such as `actions`, so support is not
-    // switched off here.
+  } catch (error) {
+    // Reached on a platform whose constructor throws (see above), or for
+    // options the browser refuses, such as `actions`, which only a service
+    // worker accepts, or `renotify` without a `tag`.
+    // The two cannot be told apart, so support is not switched off here.
+    // A worker that controls the page gets the notification.
+    // Without one, the browser's own error says which of the two it was.
     if (hasServiceWorker()) return showThroughServiceWorker(title, options);
-    if (!warned) {
-      warned = true;
-      console.warn('Native notifications cannot be constructed on this platform');
+    if (!warned.has(error.message)) {
+      warned.add(error.message);
+      console.warn(`Native notification was not shown: ${error.message}`);
     }
     return null;
   }

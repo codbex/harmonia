@@ -785,6 +785,66 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  // Mounts a popup with an empty model, types `value` into its input, and returns what the `change` does.
+  function typeInto(config, value) {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    input.value = value;
+    inputChangeHandler();
+    const errors = consoleSpy.mock.calls.length;
+    consoleSpy.mockRestore();
+    return { input, modelSet, errors };
+  }
+
+  it('reads a typed date with the weekday its format shows (en-US "Fri, 6/19/2026")', () => {
+    // The text the picker itself writes for a pick, with one digit edited.
+    const options = { weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric' };
+    const { modelSet, errors } = typeInto({ locale: 'en-US', options }, 'Fri, 6/19/2026');
+    expect(errors).toBe(0);
+    expect(modelSet).toHaveBeenCalledWith('2026-06-19');
+  });
+
+  it('refuses a typed date in a calendar other than the Gregorian one (th-TH "5/3/2570")', () => {
+    // The browser's own parser would read this Buddhist year as 3 May 2570 and write it to the model.
+    const { input, modelSet, errors } = typeInto({ locale: 'th-TH' }, '5/3/2570');
+    expect(errors).toBe(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(modelSet).not.toHaveBeenCalled();
+  });
+
+  it('reads a typed ISO date in a calendar other than the Gregorian one (th-TH "2027-03-05")', () => {
+    const { modelSet, errors } = typeInto({ locale: 'th-TH' }, '2027-03-05');
+    expect(errors).toBe(0);
+    expect(modelSet).toHaveBeenCalledWith('2027-03-05');
+  });
+
+  it('refuses a typed range with a third date', () => {
+    const { input, modelSet, errors } = typeInto({ locale: 'en-US', range: true }, '6/1/2026 - 6/5/2026 - 6/9/2026');
+    expect(errors).toBe(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date range.');
+    expect(modelSet).not.toHaveBeenCalled();
+  });
+
   it('parses manual input typed without the locale suffix (bg-BG "07.06.1990")', () => {
     const wrapper = document.createElement('div');
     let inputChangeHandler;

@@ -394,8 +394,7 @@ export default function (Alpine) {
 
     function parseEventDate(str) {
       if (!str) return null;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return parseDateValue(str);
-      return new Date(str);
+      return parseDateValue(str);
     }
 
     function normalizeEvent(ev) {

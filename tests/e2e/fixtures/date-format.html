@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>date format fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ date: '2026-02-31', good: '2026-06-18', empty: '', order: 'MDY', range: { start: '2026-06-01', end: '2026-06-31' } }" class="bg-background p-4 text-foreground">
+    <div class="flex flex-col gap-2">
+      <!-- A day that does not exist. -->
+      <p><time id="bound" x-h-date-format="date" :data-order="order"></time></p>
+
+      <!-- A real date with the same bound order, which shows when a change of the order has been rendered. -->
+      <p><time id="good" x-h-date-format="good" :data-order="order"></time></p>
+
+      <!-- An empty value is "not set" and is not reported. -->
+      <p><time id="empty" x-h-date-format="empty"></time></p>
+
+      <!-- A date-time whose day does not exist. -->
+      <p><span id="datetime" x-h-date-format="'2026-02-31T10:00'"></span></p>
+
+      <!-- A range with an end that does not exist. -->
+      <p><span id="range" x-h-date-format="range" data-range="true"></span></p>
+
+      <!-- The magic, which runs again with every change of the data it reads. -->
+      <p id="magic" x-text="`${$dateFormat(date)} / ${$dateFormat(good, { order })}`"></p>
+
+      <!-- After the dates, so it starts only when none of them threw. -->
+      <button id="after" x-h-button>After</button>
+    </div>
+  </body>
+</html>

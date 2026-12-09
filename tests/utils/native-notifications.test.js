@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getNativeNotificationPermission, isNativeNotificationSupported, requestNativeNotificationPermission, showNativeNotification } from '../../src/utils/native-notifications.js';
 
+// `throwOnConstruct` is `true` for the error of Chromium on Android, or the
+// error to throw.
 function stubNotification({ permission = 'granted', requestPermission = vi.fn().mockResolvedValue('granted'), throwOnConstruct = false } = {}) {
   class NotificationStub {
     static permission = permission;
@@ -8,6 +10,7 @@ function stubNotification({ permission = 'granted', requestPermission = vi.fn().
     static constructed = 0;
     constructor(title, options) {
       NotificationStub.constructed++;
+      if (throwOnConstruct instanceof Error) throw throwOnConstruct;
       if (throwOnConstruct) throw new TypeError("Failed to construct 'Notification': Illegal constructor. Use ServiceWorkerRegistration.showNotification() instead.");
       this.title = title;
       this.options = options;
@@ -148,12 +151,25 @@ describe('showNativeNotification', () => {
     expect(result.options).toEqual(options);
   });
 
-  it('returns null and warns once when the constructor throws', () => {
+  it("returns null and warns once with the browser's error when the constructor throws", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     stubNotification({ throwOnConstruct: true });
     expect(showNativeNotification('Hello')).toBeNull();
     expect(showNativeNotification('Hello again')).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('Illegal constructor');
+  });
+
+  // The warning is kept per message, so each test here throws its own.
+  it('warns again when the browser refuses a notification for another reason', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    stubNotification({ throwOnConstruct: new TypeError('Notifications which set the renotify flag must specify a non-empty tag.') });
+    expect(showNativeNotification('Hello', { renotify: true })).toBeNull();
+    stubNotification({ throwOnConstruct: new TypeError('Silent notifications must not specify vibration patterns.') });
+    expect(showNativeNotification('Hello', { silent: true, vibrate: [100] })).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toContain('renotify flag');
+    expect(warn.mock.calls[1][0]).toContain('vibration patterns');
   });
 
   it('shows through the service worker when the constructor failed the support test', async () => {

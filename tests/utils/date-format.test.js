@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import dateFormatPlugin, { createDateFormatter, toDate } from '../../src/utils/date-format';
 import { createMockAlpine, mountDirective } from '../test-utils';
 
@@ -41,6 +41,24 @@ describe('toDate', () => {
 
   it('returns an invalid date for an ISO day that does not exist', () => {
     expect(isNaN(toDate('2026-02-31'))).toBe(true);
+  });
+
+  it('returns an invalid date for an ISO date-time whose day does not exist', () => {
+    // The Date constructor reads both as 3 March.
+    expect(isNaN(toDate('2026-02-31T10:00'))).toBe(true);
+    expect(isNaN(toDate('2026-02-31 10:00'))).toBe(true);
+    const d = toDate('2026-02-28T10:00');
+    expect(d.getDate()).toBe(28);
+    expect(d.getHours()).toBe(10);
+  });
+
+  it('keeps an ISO year below 100', () => {
+    // The Date constructor reads a year below 100 as a year of the 1900s.
+    const d = toDate('0026-06-19');
+    expect(d.getFullYear()).toBe(26);
+    expect(d.getMonth()).toBe(5);
+    expect(d.getDate()).toBe(19);
+    expect(isNaN(toDate('0026-02-31'))).toBe(true);
   });
 });
 
@@ -184,6 +202,161 @@ describe('createDateFormatter', () => {
     expect(ymd(cs.parse('18.6.2027'))).toEqual([2027, 5, 18]);
     expect(ymd(createDateFormatter({ locale: 'ko-KR' }).parse('2027.6.18'))).toEqual([2027, 5, 18]);
   });
+
+  it('reads a date with its locale prefix', () => {
+    const tok = createDateFormatter({ locale: 'tok' });
+    expect(ymd(tok.parse(tok.format(new Date(2027, 5, 18))))).toEqual([2027, 5, 18]);
+  });
+
+  const WEEKDAY = { weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric' };
+
+  it('reads a date with or without its weekday', () => {
+    const us = createDateFormatter({ locale: 'en-US', options: WEEKDAY });
+    expect(us.format(new Date(2027, 5, 18))).toBe('Fri, 6/18/2027');
+    expect(ymd(us.parse('Fri, 6/18/2027'))).toEqual([2027, 5, 18]);
+    expect(ymd(us.parse('6/18/2027'))).toEqual([2027, 5, 18]);
+    // The weekday is one of the locale's seven names. It is not compared with the date.
+    expect(ymd(us.parse('Mon, 6/18/2027'))).toEqual([2027, 5, 18]);
+    // The browser's parser read the de-DE text as 3 May.
+    const de = createDateFormatter({ locale: 'de-DE', options: WEEKDAY });
+    expect(ymd(de.parse(de.format(new Date(2027, 2, 5))))).toEqual([2027, 2, 5]);
+    expect(ymd(de.parse('5.3.2027'))).toEqual([2027, 2, 5]);
+    for (const value of ['abc 6/18/2027', '6/18/2027 Fri', 'Fri, 2/31/2027', 'Fri, 18.6.2027']) {
+      expect(isNaN(us.parse(value)), value).toBe(true);
+    }
+  });
+
+  it('reads a weekday name that holds a digit', () => {
+    // The short Vietnamese weekdays are numbered, as in "Thứ 6" for Friday.
+    const vietnamese = createDateFormatter({ locale: 'vi', options: WEEKDAY });
+    expect(ymd(vietnamese.parse(vietnamese.format(new Date(2027, 5, 18))))).toEqual([2027, 5, 18]);
+    expect(ymd(vietnamese.parse(vietnamese.format(new Date(2027, 5, 20))))).toEqual([2027, 5, 20]);
+  });
+
+  it('reads a date with or without its era', () => {
+    const f = createDateFormatter({ locale: 'en-US', options: { era: 'short', year: 'numeric', month: 'numeric', day: 'numeric' } });
+    expect(f.format(new Date(2027, 5, 18))).toBe('6/18/2027 AD');
+    expect(ymd(f.parse('6/18/2027 AD'))).toEqual([2027, 5, 18]);
+    expect(ymd(f.parse('6/18/2027'))).toEqual([2027, 5, 18]);
+    expect(isNaN(f.parse('6/18/2027 BC'))).toBe(true);
+  });
+
+  // Every field of a parsed date down to the second.
+  const full = (d) => [d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()];
+
+  it('reads a date with its time', () => {
+    const us = createDateFormatter({ locale: 'en-US', options: { dateStyle: 'short', timeStyle: 'short' } });
+    expect(full(us.parse(us.format(new Date(2027, 2, 5, 14, 30))))).toEqual([2027, 2, 5, 14, 30, 0]);
+    expect(full(us.parse('3/5/27, 2:30 PM'))).toEqual([2027, 2, 5, 14, 30, 0]);
+    expect(full(us.parse('3/5/27, 2:30 pm'))).toEqual([2027, 2, 5, 14, 30, 0]);
+    expect(full(us.parse('3/5/27, 12:00 AM'))).toEqual([2027, 2, 5, 0, 0, 0]);
+    expect(full(us.parse('3/5/27, 12:05 PM'))).toEqual([2027, 2, 5, 12, 5, 0]);
+    // The browser's parser read the de-DE text as 3 May.
+    const de = createDateFormatter({ locale: 'de-DE', options: { dateStyle: 'short', timeStyle: 'medium' } });
+    expect(full(de.parse('05.03.27, 14:30:45'))).toEqual([2027, 2, 5, 14, 30, 45]);
+    expect(full(de.parse(de.format(new Date(2027, 2, 5, 0, 5, 9))))).toEqual([2027, 2, 5, 0, 5, 9]);
+  });
+
+  it('reads the hours of a 12-hour clock that counts from 0', () => {
+    // ja-JP writes five past midnight as 午前0:05 and five past noon as 午後0:05.
+    const ja = createDateFormatter({ locale: 'ja-JP', options: { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true } });
+    expect(full(ja.parse(ja.format(new Date(2027, 2, 5, 0, 5))))).toEqual([2027, 2, 5, 0, 5, 0]);
+    expect(full(ja.parse(ja.format(new Date(2027, 2, 5, 12, 5))))).toEqual([2027, 2, 5, 12, 5, 0]);
+    expect(full(ja.parse(ja.format(new Date(2027, 2, 5, 23, 59))))).toEqual([2027, 2, 5, 23, 59, 0]);
+  });
+
+  it('reads fractional seconds', () => {
+    const f = createDateFormatter({ locale: 'en-US', options: { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 } });
+    const parsed = f.parse(f.format(new Date(2027, 2, 5, 14, 30, 45, 120)));
+    expect(full(parsed)).toEqual([2027, 2, 5, 14, 30, 45]);
+    expect(parsed.getMilliseconds()).toBe(120);
+  });
+
+  it('reads the date alone as midnight in a format with a time', () => {
+    const us = createDateFormatter({ locale: 'en-US', options: { dateStyle: 'short', timeStyle: 'short' } });
+    expect(full(us.parse('3/5/27'))).toEqual([2027, 2, 5, 0, 0, 0]);
+    // Vietnamese writes the time before the date.
+    const vietnamese = createDateFormatter({ locale: 'vi', options: { ...WEEKDAY, hour: 'numeric', minute: '2-digit' } });
+    expect(full(vietnamese.parse(vietnamese.format(new Date(2027, 5, 18, 14, 30))))).toEqual([2027, 5, 18, 14, 30, 0]);
+    expect(full(vietnamese.parse('18/6/2027'))).toEqual([2027, 5, 18, 0, 0, 0]);
+  });
+
+  it('refuses a time that is not complete or does not exist', () => {
+    const us = createDateFormatter({ locale: 'en-US', options: { dateStyle: 'short', timeStyle: 'short' } });
+    for (const value of ['3/5/27, 2:30', '3/5/27, 13:00 PM', '3/5/27, 2:75 PM', '3/5/27, 2:30 XM', '2/31/27, 2:30 PM', '3/5/272:30 PM', '3/5/27, PM']) {
+      expect(isNaN(us.parse(value)), value).toBe(true);
+    }
+    const de = createDateFormatter({ locale: 'de-DE', options: { dateStyle: 'short', timeStyle: 'medium' } });
+    for (const value of ['05.03.27, 24:30:00', '05.03.27, 14:30:75', '05.03.27, 14:30']) {
+      expect(isNaN(de.parse(value)), value).toBe(true);
+    }
+  });
+
+  it('still hands a format with a time zone name to the Date constructor', () => {
+    const f = createDateFormatter({ locale: 'en-US', options: { dateStyle: 'short', timeStyle: 'long' } });
+    expect(full(f.parse(f.format(new Date(2027, 5, 18, 14, 30, 45))))).toEqual([2027, 5, 18, 14, 30, 45]);
+  });
+
+  it('reads only an ISO date in a calendar other than the Gregorian one', () => {
+    // th-TH counts the years of the Buddhist calendar, 543 ahead.
+    const th = createDateFormatter({ locale: 'th-TH' });
+    expect(th.format(new Date(2027, 2, 5))).toBe('5/3/2570');
+    // The browser's parser read this one as 3 May 2570.
+    expect(isNaN(th.parse('5/3/2570'))).toBe(true);
+    expect(isNaN(th.parseRange('5/3/2570 - 6/3/2570').start)).toBe(true);
+    expect(ymd(th.parse('2027-03-05'))).toEqual([2027, 2, 5]);
+    // fa-IR uses the Persian calendar. The browser's parser read this one as 28 March 1406.
+    const fa = createDateFormatter({ locale: 'fa-IR' });
+    expect(isNaN(fa.parse('1406/3/28'))).toBe(true);
+    expect(ymd(fa.parse('2027-03-05'))).toEqual([2027, 2, 5]);
+  });
+
+  it('reads the display format before ISO', () => {
+    // A year-day-month format with hyphens looks like ISO, which reads its 5 March as 3 May.
+    const f = createDateFormatter({ locale: 'en-US', order: 'YDM', delimiter: '-' });
+    expect(f.format(new Date(2027, 2, 5))).toBe('2027-5-3');
+    expect(ymd(f.parse('2027-05-03'))).toEqual([2027, 2, 5]);
+    expect(ymd(f.parse(f.format(new Date(2027, 5, 18))))).toEqual([2027, 5, 18]);
+  });
+
+  it('reads a custom order without the spaces or the marks of the locale separator', () => {
+    const cs = createDateFormatter({ locale: 'cs-CZ', order: 'DMY' });
+    expect(ymd(cs.parse('18. 6. 2027'))).toEqual([2027, 5, 18]);
+    expect(ymd(cs.parse('18.6.2027'))).toEqual([2027, 5, 18]);
+    // An Arabic separator carries a right-to-left mark, which `parse` drops from the text it reads.
+    const ar = createDateFormatter({ locale: 'ar-AE', order: 'DMY' });
+    expect(ymd(ar.parse(ar.format(new Date(2027, 5, 18))))).toEqual([2027, 5, 18]);
+  });
+
+  it('keeps a separator of spaces alone', () => {
+    const f = createDateFormatter({ locale: 'en-US', order: 'DMY', delimiter: ' ' });
+    expect(ymd(f.parse('18 6 2027'))).toEqual([2027, 5, 18]);
+    // Without the spaces it is a run of digits, not a date.
+    expect(isNaN(f.parse('1862027'))).toBe(true);
+  });
+
+  it('takes the separator of a custom order from between the fields', () => {
+    // The first literal of a weekday format is the comma after the weekday.
+    expect(createDateFormatter({ locale: 'en-US', order: 'DMY', options: WEEKDAY }).format(new Date(2027, 5, 18))).toBe('18/6/2027');
+    // The first literal of tok is its prefix.
+    const tok = createDateFormatter({ locale: 'tok', order: 'DMY' });
+    expect(ymd(tok.parse(tok.format(new Date(2027, 5, 18))))).toEqual([2027, 5, 18]);
+  });
+
+  it('refuses a range with a third date', () => {
+    const f = createDateFormatter({ locale: 'en-US' });
+    const { start, end } = f.parseRange('6/1/2026 - 6/5/2026 - 6/9/2026');
+    expect(isNaN(start)).toBe(true);
+    expect(end).toBeUndefined();
+  });
+
+  it('returns an invalid date for no value in a format without a pattern', () => {
+    // The Date constructor reads null as 1 January 1970.
+    const f = createDateFormatter({ locale: 'en-US', options: { dateStyle: 'long' } });
+    expect(isNaN(f.parse(null))).toBe(true);
+    expect(isNaN(f.parse(undefined))).toBe(true);
+    expect(isNaN(f.parse(''))).toBe(true);
+  });
 });
 
 // The expectations follow the CLDR data of Node 22, the version CI runs.
@@ -289,14 +462,130 @@ describe('x-h-date-format directive', () => {
     mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value' }, withValue(''));
     expect(el.textContent).toBe('');
   });
+
+  it('renders nothing for a day that does not exist', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const value of ['2026-02-31', '2026-02-31T10:00']) {
+      const el = document.createElement('time');
+      el.setAttribute('data-locale', 'en-US');
+      el.textContent = 'before';
+      mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value' }, withValue(value));
+      expect(el.textContent, value).toBe('');
+      expect(el.hasAttribute('datetime'), value).toBe(false);
+    }
+    warn.mockRestore();
+  });
+});
+
+describe('reporting a value that is not a date', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // MutationObserver callbacks are asynchronous.
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  // Mounts the directive on reactive data, so a new value runs its effect again.
+  const mount = (data, attributes = {}) => {
+    const el = document.createElement('span');
+    el.setAttribute('data-locale', 'en-US');
+    for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+    mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value', original: 'x-h-date-format' }, { evaluateLater: () => (cb) => cb(data.value) });
+    return el;
+  };
+
+  it('reports the value of the directive once, and again only after another value', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const data = createMockAlpine().reactive({ value: '2026-02-31' });
+    const el = mount(data);
+    expect(warn.mock.calls).toEqual([['x-h-date-format: value is not a valid date - 2026-02-31']]);
+
+    // A formatting attribute that changes renders the same value again.
+    el.setAttribute('data-order', 'DMY');
+    await flush();
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    data.value = 'not a date';
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenLastCalledWith('x-h-date-format: value is not a valid date - not a date');
+
+    // A real date ends the report, so the same value is reported again after it.
+    data.value = '2026-06-19';
+    expect(el.textContent).toBe('19/6/2026');
+    data.value = 'not a date';
+    expect(el.textContent).toBe('');
+    expect(warn).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports nothing for an empty value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const data = createMockAlpine().reactive({ value: '' });
+    const el = mount(data);
+    data.value = null;
+    data.value = undefined;
+    data.value = '2026-06-19';
+    expect(el.textContent).toBe('6/19/2026');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('reports the start and the end of a range on their own', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const data = createMockAlpine().reactive({ value: { start: '2026-06-01', end: '2026-06-31' } });
+    const el = mount(data, { 'data-range': 'true' });
+    // The start it can read is still shown.
+    expect(el.textContent).toBe('6/1/2026');
+    expect(warn.mock.calls).toEqual([['x-h-date-format: end is not a valid date - 2026-06-31']]);
+
+    data.value = { start: '2026-02-31', end: '2026-06-31' };
+    expect(el.textContent).toBe('');
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenLastCalledWith('x-h-date-format: start is not a valid date - 2026-02-31');
+
+    data.value = { start: '', end: '' };
+    data.value = null;
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports each value of an element once from the magic', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const alpine = createMockAlpine();
+    dateFormatPlugin(alpine);
+    const el = document.createElement('span');
+    const dateFormat = alpine._magics.dateFormat(el);
+    expect(dateFormat('2026-02-31')).toBe('');
+    dateFormat('2026-02-31');
+    // Alpine makes the magic anew whenever an expression of the element reads it.
+    alpine._magics.dateFormat(el)('2026-02-31');
+    expect(warn.mock.calls).toEqual([['$dateFormat: value is not a valid date - 2026-02-31']]);
+
+    // One expression can format several values, so each is reported once, in whatever order they come.
+    dateFormat('2026-04-31');
+    dateFormat('2026-02-31');
+    dateFormat('2026-04-31');
+    expect(warn).toHaveBeenCalledTimes(2);
+
+    expect(dateFormat({ start: '2026-06-31', end: '2026-07-32' })).toBe('');
+    expect(warn.mock.calls.slice(2)).toEqual([['$dateFormat: start is not a valid date - 2026-06-31'], ['$dateFormat: end is not a valid date - 2026-07-32']]);
+
+    dateFormat('');
+    dateFormat(null);
+    dateFormat(undefined);
+    dateFormat({ start: '', end: null });
+    dateFormat('2026-06-19');
+    expect(warn).toHaveBeenCalledTimes(4);
+
+    // Another element reports the value for itself.
+    alpine._magics.dateFormat(document.createElement('span'))('2026-02-31');
+    expect(warn).toHaveBeenCalledTimes(5);
+  });
 });
 
 describe('$dateFormat magic', () => {
-  // Register the plugin on a bare mock and read the magic instance from it.
+  // Register the plugin on a bare mock and read the magic instance from it, as Alpine does for an element.
   const setup = () => {
     const alpine = createMockAlpine();
     dateFormatPlugin(alpine);
-    return alpine._magics.dateFormat();
+    return alpine._magics.dateFormat(document.createElement('span'));
   };
 
   it('formats a single date value into a string', () => {
@@ -319,7 +608,9 @@ describe('$dateFormat magic', () => {
     expect(dateFormat('')).toBe('');
     expect(dateFormat(null)).toBe('');
     expect(dateFormat(undefined)).toBe('');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(dateFormat('not a date')).toBe('');
+    warn.mockRestore();
   });
 
   it('formats a { start, end } range object', () => {
@@ -358,7 +649,7 @@ describe('locale fallback to <html lang>', () => {
   const magic = () => {
     const alpine = createMockAlpine();
     dateFormatPlugin(alpine);
-    return alpine._magics.dateFormat();
+    return alpine._magics.dateFormat(document.createElement('span'));
   };
 
   const withValue = (value) => ({ evaluateLater: () => (cb) => cb(value) });
@@ -376,6 +667,18 @@ describe('locale fallback to <html lang>', () => {
     el.setAttribute('data-locale', 'en-US');
     mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value' }, withValue('2026-06-19'));
     expect(el.textContent).toBe('6/19/2026');
+  });
+
+  it('directive skips a malformed data-locale for <html lang>', () => {
+    // `en_US` makes `Intl.DateTimeFormat` throw, which would stop Alpine from starting the rest of the page.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    document.documentElement.setAttribute('lang', 'en-GB');
+    const el = document.createElement('span');
+    el.setAttribute('data-locale', 'en_US');
+    expect(() => mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value' }, withValue('2026-06-19'))).not.toThrow();
+    expect(el.textContent).toBe('19/06/2026');
+    expect(magic()('2026-06-19', { locale: 'en_US' })).toBe('19/06/2026');
+    warn.mockRestore();
   });
 
   it('directive still formats with no data-locale and no <html lang> (engine default)', () => {

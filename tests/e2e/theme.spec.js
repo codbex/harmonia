@@ -33,3 +33,17 @@ test('auto mode tracks the real prefers-color-scheme media query', async ({ page
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
+
+// Reading localStorage throws in a sandboxed frame. Only a real browser refuses it this way,
+// and a bundle that reads it unguarded while loading never registers a single directive.
+test('the library starts and switches the scheme in a sandboxed iframe, where local storage is refused', async ({ page }) => {
+  await gotoFixture(page, 'theme-sandbox');
+  const frame = page.frameLocator('#sandboxed');
+  await expect(frame.locator('#button')).toHaveAttribute('data-slot', 'button');
+
+  const sandboxed = page.frames().find((candidate) => candidate !== page.mainFrame());
+  expect(await sandboxed.evaluate(() => window.Harmonia.getColorScheme())).toBe('auto');
+  await sandboxed.evaluate(() => window.Harmonia.setColorScheme('dark'));
+  await expect(frame.locator('html')).toHaveClass(/dark/);
+  expect(await sandboxed.evaluate(() => window.Harmonia.getColorScheme())).toBe('dark');
+});

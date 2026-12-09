@@ -284,6 +284,18 @@ describe('h-calendar', () => {
     expect(handler.mock.calls[0][0].detail.event.id).toBe('e1');
   });
 
+  it('leaves out an event whose day does not exist', () => {
+    // The Date constructor reads the date-time as 3 March, where the event would show.
+    const events = [
+      { id: 'real', title: 'Real', start: '2026-03-03T09:00:00', end: '2026-03-03T10:00:00' },
+      { id: 'day', title: 'No such day', start: '2026-02-31' },
+      { id: 'time', title: 'No such time', start: '2026-02-31T09:00:00', end: '2026-02-31T10:00:00' },
+    ];
+    mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-03-03', events }) });
+    const titles = Array.from(el.querySelectorAll('.cursor-pointer.leading-snug')).map((p) => p.textContent.trim());
+    expect(titles).toEqual(['Real']);
+  });
+
   it('dispatches date-click with a Date when an empty month cell is clicked', () => {
     mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18', events: [] }) });
     const handler = vi.fn();

@@ -16,7 +16,7 @@ Use it to compose a page from smaller same-origin HTML fragments, for example re
 
 ## Behavior
 
-The directive executes before any binding. Scripts in the fragment are ignored unless `data-js` is set.
+The directive executes before any binding. Scripts in the fragment are ignored unless `data-js` is set to `true`. When the path changes, the element is emptied and the new fragment is loaded, and a fragment still loading for the previous path is dropped. An HTTP error, such as a missing file, is logged in the console.
 
 ## API Reference
 
@@ -46,10 +46,10 @@ x-h-include
 
 ### Events
 
-| Event             | Bubbles | Detail                   | Description                                                                                                                                                                                                                                                                                              |
-| ----------------- | ------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fragment:loaded` | No      | `{ url }`                | Dispatched on the element after the fragment is inserted into the DOM and Alpine has initialized the new tree.                                                                                                                                                                                           |
-| `fragment:error`  | No      | `{ url, status, error }` | Dispatched on the element when the request fails, the server answers with a status other than 200, or a script file of a `data-js` fragment fails to load. `status` holds the HTTP status, or `undefined` in the other cases. Leaving, reloading or stopping the page during a load can dispatch it too. |
+| Event             | Bubbles | Detail                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fragment:loaded` | No      | `{ url }`                | Dispatched on the element after the fragment is inserted into the DOM and Alpine has initialized the new tree.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `fragment:error`  | No      | `{ url, status, error }` | Dispatched on the element when the request fails, the server answers with a status other than 200, a script file of a `data-js` fragment fails to load, or a directive in the fragment throws while Alpine initializes it. `status` is the HTTP status of an answer other than 200 and `undefined` in every other case. `error` is the `Response` of such an answer, the `error` event of the script file, or otherwise the error itself. Leaving, reloading or stopping the page during a load can dispatch it too. |
 
 ## Examples
 
@@ -80,7 +80,7 @@ el.addEventListener('fragment:loaded', (e) => {
 
 ### Handling a failed load
 
-`fragment:error` does not bubble either, so attach the listener directly to the element. `$event.detail.status` holds the HTTP status code, or `undefined` when the request itself failed:
+`fragment:error` does not bubble either, so attach the listener directly to the element. `$event.detail.status` holds the HTTP status code of an answer other than 200, and is `undefined` for every other failure:
 
 ```html
 <div x-h-include="'/harmonia/components/include/missing.html'" @fragment:error="onFragmentError($event.detail.url, $event.detail.status)"></div>

@@ -69,6 +69,8 @@ Until i18next has initialized, translated elements show their fallback text, or 
 
 A language switched through `$i18n.changeLanguage` is saved to localStorage, and every other same-origin tab and iframe that uses the plugin follows it at once, exactly like the color mode. A document that loads later adopts the stored language once its own i18next has initialized, overriding the configured `lng`. Calling `i18next.changeLanguage(...)` on the global updates only the current document. Only documents using the same storage key stay in sync, so two apps on one origin can keep their languages apart through the [Configuration](#configuration).
 
+Where the browser refuses access to local storage, such as in a sandboxed iframe, a switched language is not saved or shared with other tabs and iframes, and lasts until the page is reloaded.
+
 ## API Reference
 
 Besides the directive, the plugin registers two [magic properties](https://alpinejs.dev/globals/alpine-data#using-magic-properties): `$t` for translating and `$i18n` for reading and switching the language.

@@ -214,7 +214,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 ### Remember the layout
 
-With `data-key`, the sizes are written to `localStorage` shortly after each change and restored on the next load, as long as the same number of panels is visible. Drag the gutter and reload the page to see the sizes come back.
+With `data-key`, the sizes are written to `localStorage` shortly after each change and restored on the next load, as long as the same number of panels is visible. Where the browser refuses access to local storage, such as in a sandboxed iframe, the sizes are not saved. Drag the gutter and reload the page to see the sizes come back.
 
 ```html
 <div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle" data-key="docs-split-remember">

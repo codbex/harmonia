@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import splitPlugin from '../../src/components/split.js';
-import { mountDirective } from '../test-utils.js';
+import { mountDirective, refuseLocalStorage } from '../test-utils.js';
 
 describe('h-split', () => {
   it('applies base classes', () => {
@@ -638,6 +638,24 @@ describe('h-split sizing, locking and keyboard', () => {
     // The save that follows the reveal keeps the stored sizes instead of an even split.
     await new Promise((r) => setTimeout(r, 250));
     expect(JSON.parse(localStorage.getItem('split.hidden'))).toEqual([0.2, 0.8]);
+  });
+
+  // A browser refuses storage to an iframe sandboxed without `allow-same-origin`. The save
+  // runs in a timer, where a throw is an uncaught error after every resize.
+  it('leaves the sizes unsaved without an error where the browser refuses local storage', () => {
+    // Only the save timer is faked, so its throw surfaces here. The harness runs rAF itself.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const restore = refuseLocalStorage();
+    try {
+      const { state, gutter } = mountSplit(1000, [{}, {}], { 'data-key': 'split.refused' });
+      press(gutter(0), 'ArrowRight');
+      expect(state(0).size).toBe(510);
+      expect(() => vi.advanceTimersByTime(250)).not.toThrow();
+    } finally {
+      restore();
+      vi.useRealTimers();
+    }
+    expect(localStorage.getItem('split.refused')).toBeNull();
   });
 
   it('collapses a panel at init and expands it to its data-size once the split has a box', async () => {

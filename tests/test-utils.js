@@ -124,3 +124,18 @@ export function collectForm(form) {
   form.dispatchEvent(event);
   return [...formData];
 }
+
+/**
+ * Makes reading `localStorage` throw, as a browser does in an iframe sandboxed
+ * without `allow-same-origin`. Returns a function that puts the real storage back.
+ */
+export function refuseLocalStorage() {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new DOMException('The document is sandboxed.', 'SecurityError');
+    },
+  });
+  return () => Object.defineProperty(globalThis, 'localStorage', original);
+}

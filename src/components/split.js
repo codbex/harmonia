@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { writeStorage } from '../common/storage';
 export default function (Alpine) {
   Alpine.directive('h-split', (el, _, { cleanup, Alpine }) => {
     const panels = [];
@@ -40,7 +41,8 @@ export default function (Alpine) {
         }
         const visible = panels.filter((p) => !p.hidden);
         const sizes = visible.map((p) => p.size / usable);
-        localStorage.setItem(storageKey, JSON.stringify(sizes));
+        // If the browser refuses storage access, the sizes simply stay unsaved.
+        writeStorage(storageKey, JSON.stringify(sizes));
         saveTimer = null;
       }, SAVE_DELAY);
     };

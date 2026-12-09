@@ -129,7 +129,7 @@ By default the input displays the date using the user's locale. To customise it,
 </div>
 ```
 
-Typed text is read in the display format or as an ISO `YYYY-MM-DD` date. The locale's own text around the date, such as the ` г.` after a `bg-BG` date, and the spaces in its separators can be left out. Anything else, or a day that does not exist such as 31 February, is refused as not a valid date, and the model keeps its value. A format that writes the month as a word is read by the browser instead.
+Typed text is read in the display format or as an ISO `YYYY-MM-DD` date. The locale's own text around the date, such as the ` г.` after a `bg-BG` date or a weekday, and the spaces in its separators can be left out. Anything else, or a day that does not exist such as 31 February, is refused as not a valid date, and the model keeps its value. Text in a format that writes the month as a word is read by the browser instead. With a calendar other than the Gregorian one, such as the Buddhist calendar of `th-TH`, only an ISO date is read.
 
 ### Range selection
 

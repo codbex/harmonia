@@ -148,6 +148,14 @@ describe('parseDateValue', () => {
   it('returns an invalid date for an ISO day that does not exist', () => {
     expect(isNaN(parseDateValue('2026-02-31'))).toBe(true);
   });
+
+  it('returns an invalid date for an ISO date-time whose day does not exist', () => {
+    // The Date constructor reads it as 3 March.
+    expect(isNaN(parseDateValue('2026-02-31T10:00'))).toBe(true);
+    const d = parseDateValue('2026-02-28T10:00');
+    expect(d.getDate()).toBe(28);
+    expect(d.getHours()).toBe(10);
+  });
 });
 
 describe('sameDay', () => {
@@ -327,13 +335,13 @@ describe('createCalendarWidget', () => {
     expect(parsed.getDate()).toBe(18);
   });
 
-  it('buildInputParser sets inputParser to null for non-Gregorian calendars (e.g. fa-IR)', () => {
+  it('reads only an ISO date for non-Gregorian calendars (e.g. fa-IR)', () => {
     const el = makeEl();
     const widget = createCalendarWidget('test', el, defaultCallbacks);
     widget.setConfig({ locale: 'fa-IR' });
-    // fa-IR uses Persian calendar - parseDisplayValue falls back to new Date()
-    // which may return Invalid Date for a Gregorian string, but it shouldn't throw
-    expect(() => widget.parseDisplayValue('1405/03/29')).not.toThrow();
+    // fa-IR uses the Persian calendar, which the Date constructor would read as a Gregorian year 1405.
+    expect(isNaN(widget.parseDisplayValue('1405/03/29'))).toBe(true);
+    expect(widget.parseDisplayValue('2026-06-19').getFullYear()).toBe(2026);
   });
 
   it('buildInputParser builds digitNormalizer for ar-SA (Arabic-Indic digits)', () => {
