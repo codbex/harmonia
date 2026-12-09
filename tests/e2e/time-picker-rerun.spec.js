@@ -133,6 +133,34 @@ test('seconds switched on later are selected in the popup', async ({ page }) => 
   await expect(input(page, id)).toHaveValue('02:33:00 PM');
 });
 
+// A redraw for a new clock hides the hours the clock no longer has, and one for
+// seconds switched off hides their column. An option with focus that is hidden
+// drops focus to the page, where Esc no longer reaches the popup.
+test('a redraw that hides the focused option moves focus to the first column', async ({ page }) => {
+  const id = 'redraw';
+  const data = (change) => page.evaluate(`(${change})(window.Alpine.$data(document.querySelector('#redraw')))`);
+  const focused = popup(page, id).locator('[role=option]:focus');
+  await input(page, id).click();
+  await expect(focused).toHaveText('13');
+
+  // 13 is no hour of a 12-hour clock.
+  await data((scope) => (scope.h12 = true));
+  await expect(input(page, id)).toHaveValue('01:33:20 PM');
+  await expect(focused).toHaveText('01');
+
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(focused).toHaveText('20');
+  await data((scope) => (scope.secs = false));
+  await expect(popup(page, id).locator('[data-type=seconds]')).toBeHidden();
+  await expect(focused).toHaveText('01');
+
+  // The popup still has the keyboard.
+  await page.keyboard.press('Escape');
+  await expect(popup(page, id)).toBeHidden();
+  await expect(input(page, id)).toBeFocused();
+});
+
 // A reset writes the input's default value, the 24-hour `value` attribute, over
 // the text shown. Only a browser does that, so the unit suite cannot see it.
 test('a form reset shows the value of a picker without x-model on its clock', async ({ page }) => {

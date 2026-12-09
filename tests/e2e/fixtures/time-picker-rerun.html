@@ -51,6 +51,12 @@
         <div x-h-time-picker-popup></div>
       </div>
 
+      <!-- The clock and the seconds change while the popup is open, which hides the option that has focus. -->
+      <div id="redraw" x-data="{ h12: false, secs: true, at: '13:33:20' }" x-h-time-picker="{ locale: 'en-US', is12Hour: h12, seconds: secs }">
+        <input type="text" aria-label="Redraw" x-model="at" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
       <!-- No x-model, in a form that is reset. -->
       <form id="reset" class="flex flex-col gap-2">
         <div x-h-time-picker="{ locale: 'en-US' }">

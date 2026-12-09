@@ -48,7 +48,7 @@ These directives make up one component. Arrange them as the Examples show:
 
 ### Model
 
-When using `x-model` on `x-h-time-picker-input`, the time picker reads and writes times as `HH:MM` strings in 24-hour format (e.g. `"13:30"`). With seconds enabled, the format is `HH:MM:SS` (e.g. `"13:30:45"`).
+When using `x-model` on `x-h-time-picker-input`, the time picker reads and writes times as `HH:MM` strings in 24-hour format (e.g. `"13:30"`). With seconds enabled, the format is `HH:MM:SS` (e.g. `"13:30:45"`). A value that is not a time in this format leaves the picker empty, and the console reports it.
 
 Whether the picker shows a 12-hour or a 24-hour clock changes only what it displays. The model value is always in 24-hour format.
 
@@ -84,11 +84,11 @@ Example:
 </script>
 ```
 
-| Key      | Values  | Description                                                                                                                                                                                                                                                                  |
-| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale   | string  | The locale of the time picker as a BCP 47 language tag. It decides whether the picker shows 12 or 24 hours, unless `is12Hour` is set, and gives the words of the day periods. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
-| seconds  | boolean | Include seconds in the picker. When not set, seconds are shown if the picker's first value has them.                                                                                                                                                                         |
-| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. Defaults to the clock of the locale. The hours and the day periods follow the locale, such as `12:05 AM` in `en-US` and `午前 00:05` in `ja-JP`. The model value remains in 24-hour format.   |
+| Key      | Values  | Description                                                                                                                                                                                                                                                                                                                                                                               |
+| -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale   | string  | The locale of the time picker as a BCP 47 language tag. It decides whether the picker shows 12 or 24 hours, unless `is12Hour` is set, and gives the words of the day periods. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                                                              |
+| seconds  | boolean | Include seconds in the picker. When not set, seconds are shown if the picker's first value has them.                                                                                                                                                                                                                                                                                      |
+| is12Hour | boolean | `true` shows a 12-hour clock and `false` a 24-hour clock, whatever the locale. When not set, the picker shows the clock of its locale. On a 12-hour clock the locale gives the words of the day periods, the side they are written on and whether the hours count from 1 or from 0, such as `12:05 AM` in `en-US` and `午前 00:05` in `ja-JP`. The model value remains in 24-hour format. |
 
 ### Validation timing
 
@@ -120,7 +120,7 @@ The user can use the following keyboard shortcuts in order to navigate through t
 
 ## Accessibility
 
-The popup is a modal `dialog` named after the input, whatever time the input holds. It takes the input's `aria-labelledby`, its `aria-label` or the text of its `<label>`, so a screen reader announces the field's name when the popup opens. When the input has none of them, the dialog is named `Select time`. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+The popup is a modal `dialog` with the same accessible name as the input, taken from the input's `aria-labelledby`, its `aria-label` or its `<label>`, so a screen reader announces the field's name when the popup opens. The name does not change with the time the input holds. When the input has no name, the dialog is named `Select time`. A popup with an `aria-label` or `aria-labelledby` of its own keeps that name.
 
 ## Examples
 
@@ -149,7 +149,7 @@ The popup is a modal `dialog` named after the input, whatever time the input hol
 
 ### With locale
 
-The locale sets a 12-hour or a 24-hour clock and the words and place of the day periods, so the same value reads `01:33 PM` in `en-US`, `오후 01:33` in `ko-KR` and `13:33` in `bg-BG`.
+The locale sets whether the clock has 12 or 24 hours, the words of the day periods and the side they are written on, so the same value reads `01:33 PM` in `en-US`, `오후 01:33` in `ko-KR` and `13:33` in `bg-BG`.
 
 ```html
 <div x-data="{ time: '13:33' }" class="vbox gap-4">

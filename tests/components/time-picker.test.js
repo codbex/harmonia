@@ -282,7 +282,7 @@ describe('h-time-picker-input', () => {
       mountDirective(timepickerPlugin, 'h-time-picker-input', el, {
         original: 'x-h-time-picker-input',
       })
-    ).toThrow();
+    ).toThrow('x-h-time-picker-input must be an input of type "text"');
   });
 
   it('calls cleanup', () => {
@@ -817,6 +817,9 @@ function mountPicker(config, value, { bound = true, form = false } = {}) {
 // The text of the option a popup column selects, and a click on one of its options.
 const selected = (popup, type) => popup.querySelector(`[data-type="${type}"] [aria-selected="true"]`)?.textContent;
 const clickOption = (popup, type, index) => popup.querySelector(`[data-type="${type}"]`).children[index].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+// A day period as the engine writes it. The Bulgarian words depend on the version of the engine's
+// locale data (`am` and `pm` in some, `пр.об.` and `сл.об.` in others), so no test spells them out.
+const dayPeriodWord = (locale, hour) => new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true }).formatToParts(new Date(2000, 0, 1, hour)).find((part) => part.type === 'dayPeriod').value;
 // A reset handler reads the input a task later, once a browser has reset it.
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
 // The `value` every input has, which a picker without x-model covers with one of its own.
@@ -829,9 +832,9 @@ describe('day periods', () => {
 
   it('writes the words of the locale after the time', () => {
     const { input, options } = mountPicker({ locale: 'bg-BG', is12Hour: true }, '14:30');
-    expect(input.value).toBe('02:30 pm');
+    expect(input.value).toBe(`02:30 ${dayPeriodWord('bg-BG', 14)}`);
     expect(input.getAttribute('placeholder')).toBe('--:-- --');
-    expect(options.map((option) => option.textContent)).toEqual(['am', 'pm']);
+    expect(options.map((option) => option.textContent)).toEqual([dayPeriodWord('bg-BG', 10), dayPeriodWord('bg-BG', 14)]);
     expect(options[1].getAttribute('aria-selected')).toBe('true');
   });
 
@@ -996,6 +999,71 @@ describe('a configuration read again', () => {
     scope.seconds = true;
     expect(input.getAttribute('placeholder')).toBe('-- --:--:--');
   });
+
+  // The popup is open in these tests. An option that has focus and is hidden by the redraw
+  // would drop focus to the page, where Esc no longer reaches the popup.
+  const focusedColumn = () => document.activeElement.parentElement.getAttribute('data-type');
+  const focusSelected = (popup, type) => popup.querySelector(`[data-type="${type}"] [aria-selected="true"]`).focus();
+
+  it('moves focus to the selected hour when a new clock hides the focused hour', () => {
+    const scope = createMockAlpine().reactive({ is12Hour: false });
+    const { popup } = mountPicker(() => ({ locale: 'en-US', is12Hour: scope.is12Hour }), '13:33');
+    focusSelected(popup, 'hours');
+    expect(document.activeElement.textContent).toBe('13');
+    scope.is12Hour = true;
+    expect(focusedColumn()).toBe('hours');
+    expect(document.activeElement.textContent).toBe('01');
+    expect(document.activeElement.classList.contains('hidden')).toBe(false);
+  });
+
+  it('moves focus to the first column when the focused seconds column is hidden', () => {
+    const scope = createMockAlpine().reactive({ seconds: true });
+    const { popup } = mountPicker(() => ({ locale: 'en-US', seconds: scope.seconds }), '13:33:20');
+    focusSelected(popup, 'seconds');
+    scope.seconds = false;
+    expect(focusedColumn()).toBe('hours');
+    expect(document.activeElement.textContent).toBe('01');
+  });
+
+  it('moves focus to the day periods where the locale writes them first', () => {
+    const scope = createMockAlpine().reactive({ seconds: true });
+    const { popup } = mountPicker(() => ({ locale: 'ja-JP', is12Hour: true, seconds: scope.seconds }), '13:33:20');
+    focusSelected(popup, 'seconds');
+    scope.seconds = false;
+    expect(focusedColumn()).toBe('period');
+    expect(document.activeElement.textContent).toBe('午後');
+  });
+
+  it('moves focus to the first hour shown when the time has none', () => {
+    const scope = createMockAlpine().reactive({ is12Hour: false });
+    const { popup } = mountPicker(() => ({ locale: 'en-US', is12Hour: scope.is12Hour }), '');
+    const hour = popup.querySelector('[data-type="hours"]').children[13];
+    hour.focus();
+    scope.is12Hour = true;
+    expect(focusedColumn()).toBe('hours');
+    expect(document.activeElement.textContent).toBe('01');
+  });
+
+  it('leaves focus on an option the redraw still shows', () => {
+    const scope = createMockAlpine().reactive({ is12Hour: false });
+    const { popup } = mountPicker(() => ({ locale: 'en-US', is12Hour: scope.is12Hour }), '13:33');
+    focusSelected(popup, 'minutes');
+    const minute = document.activeElement;
+    scope.is12Hour = true;
+    expect(document.activeElement).toBe(minute);
+  });
+
+  // Firefox keeps focus on an element for a moment after it was hidden, so one the page
+  // hid itself in the same pass can still have it. It is not the popup's to move.
+  it('leaves focus outside the popup where it is', () => {
+    const scope = createMockAlpine().reactive({ is12Hour: false });
+    mountPicker(() => ({ locale: 'en-US', is12Hour: scope.is12Hour }), '13:33');
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.classList.add('hidden');
+    outside.focus();
+    scope.is12Hour = true;
+    expect(document.activeElement).toBe(outside);
+  });
 });
 
 // Without x-model the input is the only place the time is kept, and its value is the text shown.
@@ -1059,6 +1127,122 @@ describe('a picker without x-model', () => {
     expect(input.value).toBe('03:00 PM');
     expect(selected(popup, 'hours')).toBe('03');
     expect(selected(popup, 'minutes')).toBe('00');
+  });
+
+  // A browser that restores the fields of a reloaded page, as Firefox does, writes the text the picker
+  // showed back into the input before the picker starts. Read as a 24-hour value, `09:33 PM` would be
+  // shown as `09:33 PM AM` and sent to a form as text.
+  it('reads the text a browser restored back into its time', () => {
+    const { input, popup } = mountPicker({ locale: 'en-US' }, '09:33 PM', { bound: false, form: true });
+    input.name = 'start';
+    expect(input.value).toBe('09:33 PM');
+    expect(selected(popup, 'hours')).toBe('09');
+    expect(selected(popup, 'minutes')).toBe('33');
+    expect(selected(popup, 'period')).toBe('PM');
+    expect(collectForm(input.form)).toEqual([['start', '21:33']]);
+  });
+
+  it('reads back a restored text with the day period first and seconds', () => {
+    const { root, input, popup } = mountPicker({ locale: 'ja-JP', is12Hour: true }, '午後 09:33:20', { bound: false, form: true });
+    input.name = 'start';
+    expect(input.value).toBe('午後 09:33:20');
+    expect(root._h_timepicker.seconds).toBe(true);
+    expect(selected(popup, 'hours')).toBe('09');
+    expect(selected(popup, 'seconds')).toBe('20');
+    expect(collectForm(input.form)).toEqual([['start', '21:33:20']]);
+  });
+});
+
+// A value that is not a 24-hour time was split at its colons anyway, which showed `abc` as `12:undefined AM`.
+describe('a value that is not a time', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('leaves the picker empty and is reported once', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const scope = createMockAlpine().reactive({ is12Hour: true });
+    const { input, popup } = mountPicker(() => ({ locale: 'en-US', is12Hour: scope.is12Hour }), 'abc');
+    expect(input.value).toBe('');
+    expect(selected(popup, 'hours')).toBeUndefined();
+    expect(selected(popup, 'minutes')).toBeUndefined();
+    expect(popup.querySelector('button[data-action="close"]').disabled).toBe(true);
+    // Another pass over the same value reports nothing more.
+    scope.is12Hour = false;
+    expect(input.value).toBe('');
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith('x-h-time-picker-input: value is not a valid time - abc');
+  });
+
+  it.each(['25:99', '13:60', '7:5', '13:33:99', '01:33 PM AM'])('refuses %s', (value) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input, popup } = mountPicker({ locale: 'en-US' }, value);
+    expect(input.value).toBe('');
+    expect(selected(popup, 'hours')).toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports it again after the picker held a time', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input } = mountPicker({ locale: 'en-US' }, 'abc', { bound: false });
+    const write = async (value) => {
+      input.value = value;
+      await Promise.resolve();
+    };
+    return write('13:33')
+      .then(() => {
+        expect(input.value).toBe('01:33 PM');
+        return write('abc');
+      })
+      .then(() => {
+        expect(input.value).toBe('');
+        expect(error).toHaveBeenCalledTimes(2);
+      });
+  });
+
+  it('reports nothing for an empty value', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input } = mountPicker({ locale: 'en-US' }, '');
+    expect(input.value).toBe('');
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('takes an hour written with one digit', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input, popup } = mountPicker({ locale: 'bg-BG' }, '9:30');
+    expect(input.value).toBe('09:30');
+    expect(selected(popup, 'hours')).toBe('09');
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('sends an empty value to a form', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input } = mountPicker({ locale: 'en-US' }, 'abc', { bound: false, form: true });
+    input.name = 'start';
+    expect(collectForm(input.form)).toEqual([['start', '']]);
+  });
+});
+
+// The input shows a value with seconds when the picker has them and without them when it has none, on both clocks.
+describe('seconds on a 24-hour clock', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('shows the seconds the popup selects for a value without them', () => {
+    const { input, popup } = mountPicker({ locale: 'bg-BG', seconds: true }, '13:33');
+    expect(input.value).toBe('13:33:00');
+    expect(selected(popup, 'seconds')).toBe('00');
+  });
+
+  it('leaves out the seconds of a value when the picker has none', () => {
+    const { input, popup } = mountPicker({ locale: 'bg-BG', seconds: false }, '13:33:45', { form: true });
+    input.name = 'start';
+    expect(input.value).toBe('13:33');
+    expect(popup.querySelector('[data-type="seconds"]').hidden).toBe(true);
+    // The form still gets the value the model holds.
+    expect(collectForm(input.form)).toEqual([['start', '13:33:45']]);
   });
 });
 
@@ -1207,7 +1391,7 @@ describe('a time picker in a form', () => {
     expect(collectForm(input.form)).toEqual([['start', '13:40']]);
   });
 
-  it('sends nothing for an empty picker', () => {
+  it('sends an empty value for an empty picker', () => {
     const { input } = mountPicker({ locale: 'en-US' }, '', { form: true });
     input.name = 'start';
     expect(collectForm(input.form)).toEqual([['start', '']]);

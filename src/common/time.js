@@ -110,19 +110,43 @@ export function partsToValue24(parts, { is12Hour = false, seconds = false } = {}
   return seconds ? `${h24Str}:${parts.minute}:${parts.second}` : `${h24Str}:${parts.minute}`;
 }
 
+// Whether the value is a 24-hour time, "HH:mm" or "HH:mm:ss". The hour may be written with one digit.
+export function isTime(value) {
+  const match = /^(\d{1,2}):[0-5]\d(:[0-5]\d)?$/.exec(value);
+  return !!match && Number(match[1]) < 24;
+}
+
 /**
- * Format a 24-hour value for display, optionally including seconds, or as
- * 12-hour with the day period from `periods` (see `dayPeriods`) on the side
- * the locale writes it. Returns an empty string for an empty value.
+ * Format a 24-hour value for display, with seconds when `seconds` is set and
+ * without them otherwise, on a 24-hour clock or as 12-hour with the day period
+ * from `periods` (see `dayPeriods`) on the side the locale writes it.
+ * Returns an empty string for an empty value.
  */
 export function formatTimeDisplay(value24h, { is12Hour = false, seconds = false, periods } = {}) {
   if (!value24h) return '';
-  if (is12Hour) {
-    const { hour, minute, second, period } = getSelectedTime(value24h, true, periods.h11);
-    const time = seconds ? `${hour}:${minute}:${second ?? '00'}` : `${hour}:${minute}`;
-    return periods.first ? `${periods[period]} ${time}` : `${time} ${periods[period]}`;
+  const { hour, minute, second, period } = getSelectedTime(value24h, is12Hour, is12Hour && periods.h11);
+  const time = seconds ? `${hour}:${minute}:${second ?? '00'}` : `${hour}:${minute}`;
+  if (!is12Hour) return time;
+  return periods.first ? `${periods[period]} ${time}` : `${time} ${periods[period]}`;
+}
+
+/**
+ * The 24-hour value of a text that `formatTimeDisplay` wrote on a 12-hour
+ * clock with these `periods`, or `undefined` for any other text.
+ * A browser that restores the fields of a page after a reload writes that text
+ * back into the input, where it would otherwise be read as a 24-hour value.
+ */
+export function parseTimeDisplay(text, periods) {
+  for (const period of ['am', 'pm']) {
+    const word = periods[period];
+    let time;
+    if (periods.first && text.startsWith(`${word} `)) time = text.slice(word.length + 1);
+    else if (!periods.first && text.endsWith(` ${word}`)) time = text.slice(0, -word.length - 1);
+    if (time && /^\d\d:\d\d(:\d\d)?$/.test(time)) {
+      const [hour, minute, second] = time.split(':');
+      return partsToValue24({ hour, minute, second, period }, { is12Hour: true, seconds: second !== undefined });
+    }
   }
-  return value24h;
 }
 
 // Whether the locale writes the time with a 12-hour clock (hour cycle h11 or h12).

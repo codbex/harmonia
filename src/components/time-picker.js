@@ -1,11 +1,11 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
-import { focusTrap } from '../common/focus-trap';
+import { activeElement, focusTrap } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { sendFormValue } from '../common/form-value';
 import { releasePickerTrap } from '../common/picker-popover';
 import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, userInvalidInputClasses } from '../common/shared-classes';
-import { dayPeriods, formatTimeDisplay, getSelectedTime, localeUses12Hour, partsToValue24 } from '../common/time';
+import { dayPeriods, formatTimeDisplay, getSelectedTime, isTime, localeUses12Hour, parseTimeDisplay, partsToValue24 } from '../common/time';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import { resolveLocale } from '../utils/language';
@@ -179,7 +179,7 @@ export default function (Alpine) {
 
   Alpine.directive('h-time-picker-input', (el, { original }, { effect, cleanup, Alpine }) => {
     if (el.tagName !== 'INPUT') {
-      throw new Error(`${original} must be a readonly input of type "text"`);
+      throw new Error(`${original} must be an input of type "text"`);
     }
     const timepicker = findAncestorState(Alpine, el, '_h_timepicker');
     if (!timepicker) {
@@ -234,7 +234,9 @@ export default function (Alpine) {
       timepicker._h_time.model = {
         get() {
           // A value somebody else wrote to the input, as a form reset does, is the new 24-hour value.
-          if (el.value !== shown) value24h = el.value;
+          // A browser that restores the fields of a page after a reload, as Firefox does, writes back
+          // the text the picker showed, such as `09:33 PM`. That text is read back into its time.
+          if (el.value !== shown) value24h = parseTimeDisplay(el.value, timepicker._h_timepicker.periods) ?? el.value;
           return value24h;
         },
         // The text is written by `setDisplay`, which follows every write.
@@ -244,8 +246,22 @@ export default function (Alpine) {
       };
     }
 
-    const sync = () => {
+    // The value last reported as not a time, so it is reported once and not on every pass.
+    let reported;
+    // The picker's time. A value that is not a time counts as none and is reported, an empty one is not.
+    const readValue = () => {
       const value = timepicker._h_time.model.get() || '';
+      if (!value || isTime(value)) {
+        reported = undefined;
+        return value;
+      }
+      if (value !== reported) console.error(`${original}: value is not a valid time - ${value}`);
+      reported = value;
+      return '';
+    };
+
+    const sync = () => {
+      const value = readValue();
       // A model write must also re-seed the selected parts, or the popup
       // keeps the old selection and the next pick recombines with it. The
       // guard stops a pick committed through updateModel from re-entering.
@@ -312,7 +328,7 @@ export default function (Alpine) {
     }
 
     // A form gets the time as the model holds it, not the text the input shows.
-    cleanup(sendFormValue(el, () => ({ shown, value: timepicker._h_time.model.get() || '' })));
+    cleanup(sendFormValue(el, () => ({ shown, value: readValue() })));
     el.classList.add(
       'appearance-none',
       'cursor-pointer',
@@ -685,7 +701,18 @@ export default function (Alpine) {
     let selectedSecond;
     let selectedPeriod;
 
+    // Moves focus into the first column shown. The day periods where the locale writes them first, otherwise the hours.
+    function focusFirstColumn() {
+      if (timepicker._h_timepicker.is12Hour && timepicker._h_timepicker.periods.first) {
+        (selectedPeriod ?? periodList.firstChild).focus();
+      } else {
+        (selectedHour ?? hoursList.children[hourRange()[0]]).focus();
+      }
+    }
+
     function render() {
+      // Taken before anything is hidden. Chromium takes focus from a hidden option as soon as the layout is read below.
+      const focused = activeElement();
       // Recomputed from scratch so a cleared part cannot leave a stale
       // reference that the open effect would still focus and scroll to.
       selectedHour = undefined;
@@ -782,6 +809,10 @@ export default function (Alpine) {
       } else {
         periodList.hidden = true;
       }
+
+      // A new clock or `seconds` switched off while the popup is open can hide the focused option or its column.
+      // Focus would fall to the page, where `Esc` no longer reaches the popup, so it moves to the first column.
+      if (el.contains(focused) && (focused.classList.contains('hidden') || focused.closest('ul[hidden]'))) focusFirstColumn();
     }
 
     timepicker._h_time.refresh = render;
@@ -808,16 +839,7 @@ export default function (Alpine) {
         el.classList.remove('scale-95', 'opacity-0');
         if (focusFirstItem) {
           focusFirstItem = false;
-          Alpine.nextTick(() => {
-            // Focus starts in the first column shown. The day periods where the locale writes them first, otherwise the hours.
-            if (timepicker._h_timepicker.is12Hour && timepicker._h_timepicker.periods.first) {
-              (selectedPeriod ?? periodList.firstChild).focus();
-            } else if (selectedHour) {
-              selectedHour.focus();
-            } else {
-              hoursList.children[hourRange()[0]].focus();
-            }
-          });
+          Alpine.nextTick(focusFirstColumn);
         }
       });
     }
