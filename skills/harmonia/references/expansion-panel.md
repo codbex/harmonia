@@ -51,6 +51,10 @@ These directives make up one component. Arrange them as the Examples show:
 | `exp-panel-trigger` | Button created by `x-h-exp-panel-trigger` |
 | `exp-panel-content` | `x-h-exp-panel-content`                   |
 
+## Accessibility
+
+Each content is a region named after its header, so screen reader users can jump to an open panel. A `role` written on the content replaces it.
+
 ## Examples
 
 ### Default Panels

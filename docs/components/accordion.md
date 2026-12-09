@@ -6,6 +6,10 @@ Organizes related content into expandable and collapsible sections, allowing use
 
 Use accordions to group related content that doesn’t need to be visible all at once, such as FAQs, settings panels, or detailed lists. Section headers must be clear and descriptive. Avoid nesting too many accordions, as excessive collapsible layers can reduce usability and overwhelm users.
 
+## Accessibility
+
+Each content is a region named after its header, so screen reader users can jump to an open section. A `role` written on the content replaces it. In an accordion where many items can be open at once, `role="group"` keeps the contents out of the landmarks.
+
 ## API Reference
 
 ### Component attribute(s)

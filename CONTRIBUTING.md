@@ -108,7 +108,7 @@ Consumers then write `x-h-badge` in their markup.
 Harmonia ships two builds, and a new component has to be wired into both:
 
 - `src/index.js` is the browser and CDN build. It calls `Alpine.plugin(...)` and registers everything automatically.
-- `src/module.js` is the ESM build. It needs a named `XxxComponent` export **and** a line in `registerComponents`.
+- `src/module.js` is the ESM build. It needs a named PascalCase export such as `Accordion` **and** a line in `registerComponents`.
 
 Forgetting one of the two silently breaks that build target for everyone using it, so [tests/entry-points.test.js](tests/entry-points.test.js) compares what the two entry points register and `npm test` fails when they disagree.
 

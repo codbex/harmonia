@@ -15,6 +15,7 @@ const parts = [
   { key: 'label', owner: '#select [data-slot=select-label]', pointer: '#select [data-slot=select-group]', attr: 'aria-labelledby' },
   { key: 'accordion', owner: '#accordion [data-slot=accordion-content]', pointer: '#accordion [data-slot=accordion-trigger]', attr: 'aria-controls' },
   { key: 'panel', owner: '#panel [data-slot=exp-panel-content]', pointer: '#panel [data-slot=exp-panel-trigger]', attr: 'aria-controls' },
+  { key: 'activity', owner: '#activity [data-slot=activity-content]', pointer: '#activity [data-slot=activity-line]', attr: 'aria-controls' },
   { key: 'group', owner: '#sidebar [data-slot=sidebar-group-content]', pointer: '#sidebar [data-slot=sidebar-group-label]', attr: 'aria-controls' },
   { key: 'sub', owner: '#sidebar [data-slot=sidebar-menu-sub]', pointer: '#sidebar [data-slot=sidebar-menu-button]', attr: 'aria-controls' },
 ];

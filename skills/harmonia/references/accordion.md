@@ -63,6 +63,10 @@ These directives make up one component. Arrange them as the Examples show:
 | `accordion-trigger` | Button created by `x-h-accordion-trigger` |
 | `accordion-content` | `x-h-accordion-content`                   |
 
+## Accessibility
+
+Each content is a region named after its header, so screen reader users can jump to an open section. A `role` written on the content replaces it. In an accordion where many items can be open at once, `role="group"` keeps the contents out of the landmarks.
+
 ## Examples
 
 ### Show only one section at a time

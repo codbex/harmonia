@@ -246,6 +246,27 @@ describe('h-exp-panel-content', () => {
     expect(el.getAttribute('aria-labelledby')).toBe('item-1');
   });
 
+  // An element with no role must not be named, so the label needs the role.
+  it('is a region, so its aria-labelledby names it', () => {
+    const itemEl = document.createElement('div');
+    itemEl._h_expPanelItem = { id: 'item-1', controls: 'content-1', expanded: false };
+    itemEl.appendChild(el);
+    document.body.appendChild(itemEl);
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+    expect(el.getAttribute('role')).toBe('region');
+  });
+
+  it('keeps a role the user wrote', () => {
+    const itemEl = document.createElement('div');
+    itemEl._h_expPanelItem = { id: 'item-1', controls: 'content-1', expanded: false };
+    itemEl.appendChild(el);
+    document.body.appendChild(itemEl);
+    el.setAttribute('role', 'group');
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+    expect(el.getAttribute('role')).toBe('group');
+    expect(el.getAttribute('aria-labelledby')).toBe('item-1');
+  });
+
   it("keeps an id written on the content, follows a bound one that changes, and the trigger's aria-controls points at it", async () => {
     const itemEl = document.createElement('div');
     itemEl._h_expPanelItem = createMockAlpine().reactive({ id: 'item-1', controls: 'content-1', expanded: false });

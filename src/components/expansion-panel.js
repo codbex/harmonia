@@ -188,6 +188,7 @@ export default function (Alpine) {
     const parent = findAncestorState(Alpine, el, '_h_expPanelItem');
     if (parent) {
       cleanup(followId(el, parent._h_expPanelItem.controls, (id) => (parent._h_expPanelItem.controls = id)));
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
       el.setAttribute('aria-labelledby', parent._h_expPanelItem.id);
     }
   });

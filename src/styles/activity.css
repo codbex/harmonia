@@ -1,41 +1,26 @@
-/* A link, a plain button or a dialog trigger that wraps a line directly inside the list is that row's control.
-  It gets the trigger's layout and focus ring and drops the global link look, since the line carries the color.
-  Only a direct child holding a direct line matches, so the trigger inside an item and a nested list are left to their own directives.
-  Unlayered, so it outranks the `base-layer a:not([data-slot])` rule in every state, hover included. */
-[data-slot="activity"] > :has(> [data-slot="activity-line"]) {
-  @apply flex w-fit max-w-full min-w-0 cursor-pointer rounded-lg focus-ring text-left no-underline outline-none;
-}
-/* Hover underlines the title alone, as the trigger does, so the description and the icons stay clean. */
-[data-slot="activity"] > :has(> [data-slot="activity-line"]):hover [data-slot="activity-title"] {
-  @apply underline;
-}
-
-/* A running line applies a shimmer effect to its title.
-  A band sweeps across a gradient clipped to the glyphs.
-  The text is the foreground, so the band is the muted foreground.
-  @property is not Baseline widely available yet, so the sweep moves the background position instead. */
+/* A running line sweeps a lighter band across its title.
+  The band is a mask, so the title keeps its own color and everything painted with it is swept too,
+  the ellipsis of a cut-off title and the hover underline included.
+  A gradient clipped to the glyphs with `background-clip: text` and a transparent fill loses that ellipsis in Firefox.
+  @property is not Baseline widely available yet, so the sweep moves the mask position instead. */
 [data-slot="activity-line"][data-status="running"] > [data-slot="activity-title"] {
   --activity-shimmer-spread: calc(3ch + 2.5rem);
-  background-image: linear-gradient(90deg, currentColor calc(50% - var(--activity-shimmer-spread)), var(--muted-foreground) 50%, currentColor calc(50% + var(--activity-shimmer-spread)));
-  background-size: calc(200% + var(--activity-shimmer-spread) * 2) 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  mask-image: linear-gradient(90deg, #000 calc(50% - var(--activity-shimmer-spread)), rgb(0 0 0 / 0.7) 50%, #000 calc(50% + var(--activity-shimmer-spread)));
+  mask-size: calc(200% + var(--activity-shimmer-spread) * 2) 100%;
+  mask-repeat: no-repeat;
   animation: activity-shimmer 2s linear infinite;
 }
 @keyframes activity-shimmer {
   from {
-    background-position: 100% 0;
+    mask-position: 100% 0;
   }
   to {
-    background-position: 0 0;
+    mask-position: 0 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-slot="activity-line"][data-status="running"] > [data-slot="activity-title"] {
     animation: none;
-    background-image: none;
-    -webkit-text-fill-color: currentColor;
+    mask-image: none;
   }
 }

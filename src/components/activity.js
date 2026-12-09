@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isAssignable } from '../common/assignable';
+import { followId } from '../common/follow-id';
 import { ChevronRight, createSvg } from '../common/icons';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
@@ -26,13 +27,21 @@ export default function (Alpine) {
       'data-[variant=negative]:text-negative',
       'data-[variant=warning]:text-warning',
       'data-[variant=information]:text-information',
-      'data-[status=pending]:opacity-disabled'
+      'data-[status=pending]:text-muted-foreground'
     );
+    // A line written as a link or a button is a control.
+    // It shows the pointer and a focus ring.
+    // A hover underlines the title alone, so the description and the icons stay clean.
+    // The line carries a `data-slot`, so the global link look does not reach a link.
+    if (el.tagName === 'A' || el.tagName === 'BUTTON') {
+      if (el.tagName === 'BUTTON' && !el.hasAttribute('type')) el.setAttribute('type', 'button');
+      el.classList.add('cursor-pointer', 'rounded-lg', 'text-left', 'outline-none', 'focus-ring', '[&:hover>[data-slot=activity-title]]:underline');
+    }
     el.setAttribute('data-slot', 'activity-line');
   });
 
   Alpine.directive('h-activity-icon', (el) => {
-    el.classList.add('flex', 'shrink-0', 'items-center', 'justify-center', 'size-4', 'svg-defaults', '[[data-slot=activity-title]~&]:-ml-1');
+    el.classList.add('flex', 'shrink-0', 'items-center', 'justify-center', 'size-4', 'svg-defaults');
     el.setAttribute('aria-hidden', 'true');
     el.setAttribute('data-slot', 'activity-icon');
   });
@@ -51,20 +60,11 @@ export default function (Alpine) {
     el.classList.add('flex', 'min-w-0', 'flex-col');
     el.setAttribute('data-slot', 'activity-item');
 
-    let itemId, controlsId;
-    if (el.hasAttribute('id')) {
-      itemId = `${el.getAttribute('id')}-trigger`;
-      controlsId = `${el.getAttribute('id')}-content`;
-    } else {
-      itemId = `hact${uuidv4()}`;
-      controlsId = `hact${uuidv4()}`;
-    }
-
     const isControlled = expression !== '' && expression !== 'true' && expression !== 'false';
 
     el._h_activity_item = Alpine.reactive({
-      id: itemId,
-      controls: controlsId,
+      // The id of the content, which the content replaces with one the user wrote on it.
+      controls: `hact${uuidv4()}`,
       expanded: expression === 'true',
     });
 
@@ -101,41 +101,14 @@ export default function (Alpine) {
       throw new Error(`${original} must be inside an ${Alpine.prefixed('h-activity-item')} element`);
     }
 
+    // An add-on for a line that is a button. The look and the `data-slot` are the line's.
     el.setAttribute('type', 'button');
 
-    el.classList.add(
-      'flex',
-      'w-fit',
-      'max-w-full',
-      'min-w-0',
-      'cursor-pointer',
-      'items-center',
-      'gap-1',
-      'rounded-lg',
-      'text-left',
-      'text-foreground',
-      'transition-colors',
-      'motion-reduce:transition-none',
-      'outline-none',
-      // Hover underlines the title alone, so the description and the icons stay clean.
-      '[&:hover_[data-slot=activity-title]]:underline',
-      'has-[[data-variant=positive]]:text-positive',
-      'has-[[data-variant=negative]]:text-negative',
-      'has-[[data-variant=warning]]:text-warning',
-      'has-[[data-variant=information]]:text-information',
-      'focus-ring'
-    );
-    el.setAttribute('data-slot', 'activity-trigger');
-
-    if (el.hasAttribute('id')) {
-      item._h_activity_item.id = el.getAttribute('id');
-    } else {
-      el.setAttribute('id', item._h_activity_item.id);
-    }
     effect(() => {
       el.setAttribute('aria-controls', item._h_activity_item.controls);
     });
 
+    // The chevron sits inside the line, so it takes the line's color, variant and status.
     el.appendChild(
       createSvg({
         icon: ChevronRight,
@@ -188,16 +161,8 @@ export default function (Alpine) {
     );
     el.setAttribute('data-slot', 'activity-content');
 
-    if (el.hasAttribute('id')) {
-      item._h_activity_item.controls = el.getAttribute('id');
-    } else {
-      el.setAttribute('id', item._h_activity_item.controls);
-    }
-    effect(() => {
-      el.setAttribute('aria-labelledby', item._h_activity_item.id);
-    });
-
     const state = item._h_activity_item;
+    const stopFollowingId = followId(el, state.controls, (id) => (state.controls = id));
     // The vertical space is padding, not margin, so the clipped box collapses to nothing and the paddings fade with the height.
     const padOpen = () => {
       el.classList.add('pt-2', 'pb-1');
@@ -216,6 +181,9 @@ export default function (Alpine) {
       }
     });
 
+    // True from the moment the content is displayed until its opening step, which Alpine runs in a timer, has faded it in.
+    let opening = false;
+
     effect(() => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.style.removeProperty('max-height');
@@ -233,7 +201,11 @@ export default function (Alpine) {
         if (el.classList.contains('hidden')) {
           padOpen();
           el.classList.remove('hidden');
+          opening = true;
           Alpine.nextTick(() => {
+            opening = false;
+            // Closed again before this ran, so fading in now would show closed content.
+            if (!state.expanded) return;
             el.style.maxHeight = `${el.scrollHeight}px`;
             el.classList.remove('opacity-0');
             closer.schedule();
@@ -244,6 +216,11 @@ export default function (Alpine) {
           el.classList.remove('opacity-0');
           closer.schedule();
         }
+      } else if (opening) {
+        // Closed again before the opening step ran. Nothing was shown yet, so there is nothing to fade out,
+        // and a collapse would only push the content below down and slide it back.
+        padClosed();
+        el.classList.add('hidden', 'pointer-events-none');
       } else {
         if (!el.classList.contains('hidden')) {
           // Reading 'offsetHeight' forces the browser to apply pending styles first.
@@ -261,6 +238,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       closer.dispose();
+      stopFollowingId();
     });
   });
 }

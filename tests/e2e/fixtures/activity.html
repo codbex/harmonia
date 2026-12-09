@@ -8,26 +8,22 @@
     <script src="/dist/harmonia.js"></script>
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
-  <body x-data class="bg-background p-4 text-foreground">
+  <body x-data="{ open: false }" class="bg-background p-4 text-foreground">
     <div id="list" x-h-activity>
       <span id="plain" x-h-activity-line>
         <span x-h-activity-icon><svg x-h-icon data-icon="check" role="presentation"></svg></span>
-        <span x-h-activity-title>Migrated the orders table</span>
+        <span id="plain-title" x-h-activity-title>Migrated the orders table</span>
         <span x-h-activity-description>2.3s</span>
       </span>
-      <a id="link" href="#">
-        <span id="link-line" x-h-activity-line>
-          <span id="link-title" x-h-activity-title>Read the contributing guide</span>
-        </span>
+      <a id="link" x-h-activity-line href="#">
+        <span id="link-title" x-h-activity-title>Read the contributing guide</span>
       </a>
       <span id="running" x-h-activity-line data-status="running">
         <span id="running-title" x-h-activity-title>Matching rows to existing customers</span>
       </span>
       <div id="item" x-h-activity-item>
-        <button id="trigger" x-h-activity-trigger>
-          <span x-h-activity-line>
-            <span id="trigger-title" x-h-activity-title>Uploaded 2 archives</span>
-          </span>
+        <button id="trigger" x-h-activity-line x-h-activity-trigger>
+          <span id="trigger-title" x-h-activity-title>Uploaded 2 archives</span>
         </button>
         <div id="content" x-h-activity-content>
           <div x-h-activity>
@@ -35,16 +31,51 @@
               <span x-h-activity-title>Uploaded orders.sql.gz</span>
             </span>
             <div x-h-activity-item>
-              <button id="nested-trigger" x-h-activity-trigger>
-                <span x-h-activity-line>
-                  <span x-h-activity-title>Uploaded media.tar</span>
-                </span>
+              <button id="nested-trigger" x-h-activity-line x-h-activity-trigger>
+                <span x-h-activity-title>Uploaded media.tar</span>
               </button>
               <div id="nested-content" x-h-activity-content>5.4 GB in 1m 12s</div>
             </div>
           </div>
         </div>
       </div>
+      <div x-h-activity-item>
+        <button id="badge-trigger" x-h-activity-line x-h-activity-trigger>
+          <span x-h-activity-title>Ran the test suite</span>
+          <span x-h-activity-description><span x-h-badge data-variant="negative">3 failed</span></span>
+        </button>
+        <div x-h-activity-content>227 of 230 tests passed.</div>
+      </div>
+      <div x-h-activity-item>
+        <button id="pending-trigger" x-h-activity-line x-h-activity-trigger data-status="pending">
+          <span x-h-activity-title>Send the import summary</span>
+        </button>
+        <div x-h-activity-content>Waiting for the import to finish.</div>
+      </div>
+      <div x-h-activity-item="open">
+        <button id="bound-trigger" x-h-activity-line x-h-activity-trigger>
+          <span x-h-activity-title>Translated the product description</span>
+        </button>
+        <div id="bound-content" x-h-activity-content>Handmade dining table, six seats.</div>
+      </div>
     </div>
+    <button id="outside" type="button" @click="open = !open">Toggle the translation</button>
+
+    <ul id="semantic" x-h-activity role="list">
+      <li id="li-plain" x-h-activity-line>
+        <span x-h-activity-title>Created the order</span>
+      </li>
+      <li x-h-activity-item>
+        <button id="li-trigger" x-h-activity-line x-h-activity-trigger>
+          <span x-h-activity-title>Charged the card</span>
+        </button>
+        <div x-h-activity-content>49.00 EUR, approved.</div>
+      </li>
+      <li id="li-wrap">
+        <a id="li-link" x-h-activity-line href="#">
+          <span id="li-link-title" x-h-activity-title>Sent the confirmation email</span>
+        </a>
+      </li>
+    </ul>
   </body>
 </html>

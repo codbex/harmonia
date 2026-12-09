@@ -1,6 +1,6 @@
 # Activity
 
-A vertical list of what something did, step by step. Each step is a line with an icon and a title, and when needed a description and a status. On its own a line is plain text. Wrapped in a control it expands into detail or nested steps, opens a page or opens a dialog.
+A vertical list of the steps a process took. Each step is a line with an icon, a title and, when needed, a description and a status. A line can be plain text, a link, a button, or the trigger that shows and hides more detail or nested steps.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
@@ -10,7 +10,7 @@ Use when you need to show the tool calls of an AI agent, the jobs of a pipeline,
 
 ## Behavior
 
-The title is cut to one line with an ellipsis, while the description is never cut.
+A title that does not fit is cut to one line with an ellipsis. The description is never cut. A line written as a link or a button shows the pointer cursor and a focus ring, and its title is underlined while the pointer is over it.
 
 ## Directives
 
@@ -38,31 +38,30 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-activity-item
 
-| Attribute | Type | Required | Description                                                                                                                                                                                             |
-| --------- | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `self`    | any  | false    | Expression holding the open state. A literal `true` or `false` only sets the initial state. Any other expression is read and written back, so the row follows it and a click on the trigger updates it. |
+| Attribute | Type    | Required | Description                                                                                                                                                                                                                                                   |
+| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | boolean | false    | Expression holding the open state. A literal `true` or `false` sets only the initial state. Any other expression must be a property that can be assigned to, such as `step.open`. The item follows it, and a click on the trigger writes the new state to it. |
 
 ### Data Slots
 
-| Slot                   | Element                                                |
-| ---------------------- | ------------------------------------------------------ |
-| `activity`             | `x-h-activity`                                         |
-| `activity-line`        | `x-h-activity-line`                                    |
-| `activity-icon`        | `x-h-activity-icon`                                    |
-| `activity-title`       | `x-h-activity-title`                                   |
-| `activity-description` | `x-h-activity-description`                             |
-| `activity-item`        | `x-h-activity-item`                                    |
-| `activity-trigger`     | `x-h-activity-trigger`                                 |
-| `activity-chevron`     | The chevron `x-h-activity-trigger` adds after the line |
-| `activity-content`     | `x-h-activity-content`                                 |
+| Slot                   | Element                                                        |
+| ---------------------- | -------------------------------------------------------------- |
+| `activity`             | `x-h-activity`                                                 |
+| `activity-line`        | `x-h-activity-line`                                            |
+| `activity-icon`        | `x-h-activity-icon`                                            |
+| `activity-title`       | `x-h-activity-title`                                           |
+| `activity-description` | `x-h-activity-description`                                     |
+| `activity-item`        | `x-h-activity-item`                                            |
+| `activity-chevron`     | The chevron `x-h-activity-trigger` adds at the end of its line |
+| `activity-content`     | `x-h-activity-content`                                         |
 
 ## Keyboard Handling
 
-The trigger is a native button, so `Tab` reaches it, and `Enter` or `Space` toggles the content. A line wrapped in a link or in a dialog button takes the keyboard behavior of that element. A bare line is not a tab stop.
+`Tab` reaches a line that is a link or a button, and the element keeps its own keys. On a trigger, `Enter` or `Space` shows or hides the content. Any other line is not a tab stop.
 
 ## Accessibility
 
-Harmonia adds no ARIA roles to the list. What a line is to assistive technology depends on its wrapper. Text is treated as text, a button as a button, a link as a link, etc. Icons and the chevron are decorative, so a step is announced by its text, the title and the description. Make the title a complete statement of what happened, not just the name of a file or a tool. The status is only visible, through color and the shimmer, so the title has to say it as well. The shimmer is not played for readers who ask for reduced motion. When a link opens a new tab, say so in the title with a `sr-only` span.
+The list and its lines have no ARIA role. A line is announced as what it is written as, which is text, a link or a button. To have the steps announced as a list, write the list as a `<ul role="list">` and each step as an `<li>`. A trigger tells assistive technology whether its content is shown. Icons and the chevron are decorative, so a step is announced by its title and its description. Make the title a complete statement of what happened, not just the name of a file or a tool. The variant and the status are shown only through color and the shimmer, so the title has to convey it's state well. The shimmer and the open and close animation are skipped for users who ask for reduced motion. When a link opens a new tab, say so in the title with an `sr-only` span.
 
 ## Examples
 
@@ -89,6 +88,8 @@ The icon before the title names the action.
 
 ### Status
 
+`data-variant` colors a line. `data-status="running"` shimmers the title of a step in progress, and `data-status="pending"` grays out a step that has not started.
+
 ```html
 <div x-h-activity class="max-w-sm">
   <span x-h-activity-line>
@@ -112,6 +113,8 @@ The icon before the title names the action.
 
 ### Description
 
+A description after the title holds a short value, such as a duration, a count or the size of a change.
+
 ```html
 <div x-h-activity class="max-w-sm">
   <span x-h-activity-line>
@@ -134,16 +137,14 @@ The icon before the title names the action.
 
 ### Collapsible
 
-For a step with detail, put an `x-h-activity-item` in the list, with an `x-h-activity-trigger` button around the line and an `x-h-activity-content` after it. The trigger adds a chevron and opens the content.
+For a step with detail, put an `x-h-activity-item` in the list. Inside it, write the line as a `<button>` with `x-h-activity-trigger` added, and put an `x-h-activity-content` after it. The trigger adds a chevron at the end of the line and shows or hides the content.
 
 ```html
 <div x-h-activity class="max-w-sm">
   <div x-h-activity-item>
-    <button x-h-activity-trigger>
-      <span x-h-activity-line>
-        <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="hard-drive"></svg></span>
-        <span x-h-activity-title>Checked the free space on the backup disk</span>
-      </span>
+    <button x-h-activity-line x-h-activity-trigger>
+      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="hard-drive"></svg></span>
+      <span x-h-activity-title>Checked the free space on the backup disk</span>
     </button>
     <div x-h-activity-content>
       <pre class="font-mono text-xs whitespace-pre-wrap">
@@ -157,26 +158,22 @@ Filesystem  Size  Used  Avail  Use%
 
 ### Open state
 
-The first row starts open because its item is set to `true`. The second is bound to a property, the button flips the property and the row follows. A click on the trigger writes the new state back, which is why the button's label stays right.
+The first item starts open because it is set to `true`. The second is bound to the `open` property, so the button under the list, which flips `open`, shows and hides it. A click on the trigger writes the new state to `open`, so the button's text stays correct.
 
 ```html
 <div x-data="{ open: false }" class="flex max-w-sm flex-col items-start gap-4">
   <div x-h-activity>
     <div x-h-activity-item="true">
-      <button x-h-activity-trigger>
-        <span x-h-activity-line>
-          <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="languages"></svg></span>
-          <span x-h-activity-title>Detected the source language</span>
-        </span>
+      <button x-h-activity-line x-h-activity-trigger>
+        <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="languages"></svg></span>
+        <span x-h-activity-title>Detected the source language</span>
       </button>
       <div x-h-activity-content>German, with 98% confidence.</div>
     </div>
     <div x-h-activity-item="open">
-      <button x-h-activity-trigger>
-        <span x-h-activity-line>
-          <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="file-text"></svg></span>
-          <span x-h-activity-title>Translated the product description</span>
-        </span>
+      <button x-h-activity-line x-h-activity-trigger>
+        <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="file-text"></svg></span>
+        <span x-h-activity-title>Translated the product description</span>
       </button>
       <div x-h-activity-content>Handmade dining table, six seats.</div>
     </div>
@@ -187,40 +184,62 @@ The first row starts open because its item is set to `true`. The second is bound
 
 ### Link
 
-For a step that leads somewhere, wrap the line in a link. An icon at the end of the line works as an indicator, here the arrow of a link that opens a new tab.
+For a step that leads somewhere, write the line as a link. An icon at the end of the line works as an indicator, here the arrow of a link that opens a new tab.
 
 ```html
 <div x-h-activity class="max-w-sm">
-  <a href="https://alpinejs.dev/" target="_blank" rel="noopener">
-    <span x-h-activity-line>
-      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="globe"></svg></span>
-      <span x-h-activity-title>Alpine.js documentation<span class="sr-only"> (opens in a new tab)</span></span>
-      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="arrow-up-right"></svg></span>
-    </span>
+  <a x-h-activity-line href="https://alpinejs.dev/" target="_blank" rel="noopener">
+    <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="globe"></svg></span>
+    <span x-h-activity-title>Alpine.js documentation<span class="sr-only"> (opens in a new tab)</span></span>
+    <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="arrow-up-right"></svg></span>
   </a>
-  <a href="https://tailwindcss.com/" target="_blank" rel="noopener">
-    <span x-h-activity-line>
-      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="globe"></svg></span>
-      <span x-h-activity-title>Tailwind CSS documentation<span class="sr-only"> (opens in a new tab)</span></span>
-      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="arrow-up-right"></svg></span>
-    </span>
+  <a x-h-activity-line href="https://tailwindcss.com/" target="_blank" rel="noopener">
+    <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="globe"></svg></span>
+    <span x-h-activity-title>Tailwind CSS documentation<span class="sr-only"> (opens in a new tab)</span></span>
+    <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="arrow-up-right"></svg></span>
   </a>
 </div>
 ```
 
+### Semantic list
+
+For a list that screen readers announce as one, write it as a `<ul role="list">`. A plain line and an item can be the `<li>` itself, and a link or a button goes inside one. The `role` keeps the list announced in Safari, which drops it from a list without bullets.
+
+```html
+<ul x-h-activity role="list" class="max-w-sm">
+  <li x-h-activity-line>
+    <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="shopping-cart"></svg></span>
+    <span x-h-activity-title>Created order 1042</span>
+  </li>
+  <li x-h-activity-item>
+    <button x-h-activity-line x-h-activity-trigger>
+      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="credit-card"></svg></span>
+      <span x-h-activity-title>Charged the card</span>
+      <span x-h-activity-description>49.00 EUR</span>
+    </button>
+    <div x-h-activity-content>Approved by the bank on the first attempt.</div>
+  </li>
+  <li>
+    <a x-h-activity-line href="#semantic-list">
+      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="mail"></svg></span>
+      <span x-h-activity-title>Sent the confirmation email</span>
+      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg></span>
+    </a>
+  </li>
+</ul>
+```
+
 ### Dialog
 
-For a step whose content does not fit inline, a plain button around the line is styled as a row, and what it opens is up to the page. Here it opens a dialog, which the chevron at the end of the line hints at. The page owns the open state, so the Close button and `Escape` both clear it, and when the dialog closes it hands focus back to where it was, which puts a keyboard user back on the row again.
+For a step whose detail does not fit in the list, write the line as a button and open a dialog from it. The chevron at the end of the line hints that the step opens something. When the dialog closes, focus returns to the button.
 
 ```html
 <div x-data="{ showDialog: false }">
   <div x-h-activity class="max-w-sm">
-    <button type="button" @click="showDialog = true">
-      <span x-h-activity-line>
-        <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="truck"></svg></span>
-        <span x-h-activity-title>Compared 3 shipping quotes</span>
-        <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg></span>
-      </span>
+    <button x-h-activity-line @click="showDialog = true">
+      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="truck"></svg></span>
+      <span x-h-activity-title>Compared 3 shipping quotes</span>
+      <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg></span>
     </button>
   </div>
   <div x-h-dialog-overlay :data-open="showDialog" @keydown.escape.window="showDialog = false">
@@ -246,24 +265,20 @@ For a step whose content does not fit inline, a plain button around the line is 
 
 ### Nested steps
 
-The content of an item can be a list of its own. The outer line sums up the steps inside, so give it the status and the wording of the whole thing.
+The content of an item can be a list of its own. The outer line sums up the steps inside, so give it the status and the wording of the whole task.
 
 ```html
 <div x-h-activity class="max-w-sm">
   <div x-h-activity-item="true">
-    <button x-h-activity-trigger>
-      <span x-h-activity-line data-status="running">
-        <span x-h-activity-title>Reviewing the pull request</span>
-      </span>
+    <button x-h-activity-line x-h-activity-trigger data-status="running">
+      <span x-h-activity-title>Reviewing the pull request</span>
     </button>
     <div x-h-activity-content>
       <div x-h-activity>
         <div x-h-activity-item>
-          <button x-h-activity-trigger>
-            <span x-h-activity-line>
-              <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="file-diff"></svg></span>
-              <span x-h-activity-title>Read the diff</span>
-            </span>
+          <button x-h-activity-line x-h-activity-trigger>
+            <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="file-diff"></svg></span>
+            <span x-h-activity-title>Read the diff</span>
           </button>
           <div x-h-activity-content>
             <div class="flex flex-wrap gap-2">
@@ -272,19 +287,15 @@ The content of an item can be a list of its own. The outer line sums up the step
             </div>
           </div>
         </div>
-        <a href="#nested-steps">
-          <span x-h-activity-line>
-            <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="file-text"></svg></span>
-            <span x-h-activity-title>Read the contributing guide</span>
-            <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg></span>
-          </span>
+        <a x-h-activity-line href="#nested-steps">
+          <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="file-text"></svg></span>
+          <span x-h-activity-title>Read the contributing guide</span>
+          <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg></span>
         </a>
         <div x-h-activity-item>
-          <button x-h-activity-trigger>
-            <span x-h-activity-line data-status="running">
-              <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="flask-conical"></svg></span>
-              <span x-h-activity-title>Running the test suite</span>
-            </span>
+          <button x-h-activity-line x-h-activity-trigger data-status="running">
+            <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="flask-conical"></svg></span>
+            <span x-h-activity-title>Running the test suite</span>
           </button>
           <div x-h-activity-content>212 of 230 tests passed so far.</div>
         </div>
@@ -296,34 +307,28 @@ The content of an item can be a list of its own. The outer line sums up the step
 
 ### Step levels
 
-Lists nest as deep as the work goes. Here a job opens into its steps, and the step that failed opens into the archives it handled, down to the error of the one that did not get through.
+Lists nest as deep as the work goes. Here a failed job opens into its steps, the upload step opens into its two archives, and the archive that failed opens into its error.
 
 ```html
 <div x-h-activity class="max-w-sm">
   <div x-h-activity-item="true">
-    <button x-h-activity-trigger>
-      <span x-h-activity-line data-variant="negative">
-        <span x-h-activity-title>Nightly backup failed after 6m 12s</span>
-      </span>
+    <button x-h-activity-line x-h-activity-trigger data-variant="negative">
+      <span x-h-activity-title>Nightly backup failed after 6m 12s</span>
     </button>
     <div x-h-activity-content>
       <div x-h-activity>
         <div x-h-activity-item>
-          <button x-h-activity-trigger>
-            <span x-h-activity-line data-variant="positive">
-              <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="database"></svg></span>
-              <span x-h-activity-title>Dumped the orders database</span>
-              <span x-h-activity-description>4m 50s</span>
-            </span>
+          <button x-h-activity-line x-h-activity-trigger data-variant="positive">
+            <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="database"></svg></span>
+            <span x-h-activity-title>Dumped the orders database</span>
+            <span x-h-activity-description>4m 50s</span>
           </button>
           <div x-h-activity-content>orders-2026-11-17.sql.gz, 1.2 GB</div>
         </div>
         <div x-h-activity-item="true">
-          <button x-h-activity-trigger>
-            <span x-h-activity-line data-variant="information">
-              <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="cloud-upload"></svg></span>
-              <span x-h-activity-title>Uploaded 1 of 2 archives</span>
-            </span>
+          <button x-h-activity-line x-h-activity-trigger data-variant="information">
+            <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="cloud-upload"></svg></span>
+            <span x-h-activity-title>Uploaded 1 of 2 archives</span>
           </button>
           <div x-h-activity-content>
             <div x-h-activity>
@@ -332,11 +337,9 @@ Lists nest as deep as the work goes. Here a job opens into its steps, and the st
                 <span x-h-activity-title>Uploaded orders-2026-11-17.sql.gz</span>
               </span>
               <div x-h-activity-item>
-                <button x-h-activity-trigger>
-                  <span x-h-activity-line data-variant="negative">
-                    <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="cloud-upload"></svg></span>
-                    <span x-h-activity-title>Failed to upload media-2026-11-17.tar</span>
-                  </span>
+                <button x-h-activity-line x-h-activity-trigger data-variant="negative">
+                  <span x-h-activity-icon><svg x-h-lucide role="presentation" data-lucide="cloud-upload"></svg></span>
+                  <span x-h-activity-title>Failed to upload media-2026-11-17.tar</span>
                 </button>
                 <div x-h-activity-content>
                   <pre class="font-mono text-xs whitespace-pre-wrap text-negative">413 Payload Too Large: the archive is 5.4 GB, the limit is 5 GB</pre>

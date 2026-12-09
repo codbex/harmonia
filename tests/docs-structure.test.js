@@ -36,6 +36,7 @@ function h2Index(headings, text) {
 const NO_DATA_SLOT = new Set([
   // Add-ons: they sit on an element another component owns, which keeps that
   // component's slot.
+  'x-h-activity-trigger',
   'x-h-backdrop-item',
   'x-h-button-group-radio',
   'x-h-code-block-copy',

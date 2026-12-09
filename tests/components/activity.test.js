@@ -7,9 +7,12 @@ vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addListene
 
 const DIRECTIVES = ['h-activity', 'h-activity-line', 'h-activity-icon', 'h-activity-title', 'h-activity-description', 'h-activity-item', 'h-activity-trigger', 'h-activity-content'];
 
+// What a line gets only when it is written as a link or a button.
+const CONTROL_CLASSES = ['cursor-pointer', 'rounded-lg', 'text-left', 'outline-none', 'focus-ring', '[&:hover>[data-slot=activity-title]]:underline'];
+
 function createItem(expanded = false) {
   const item = document.createElement('div');
-  item._h_activity_item = createMockAlpine().reactive({ id: 'item-1', controls: 'content-1', expanded, toggle: vi.fn() });
+  item._h_activity_item = createMockAlpine().reactive({ controls: 'content-1', expanded, toggle: vi.fn() });
   document.body.appendChild(item);
   return item;
 }
@@ -57,10 +60,14 @@ describe('h-activity-line', () => {
   it('adds base, variant and status classes', () => {
     mountDirective(activityPlugin, 'h-activity-line', el);
     expect(el.classList.contains('text-foreground')).toBe(true);
-    expect(el.classList.contains('text-muted-foreground')).toBe(false);
     expect(el.classList.contains('max-w-full')).toBe(true);
     expect(el.classList.contains('data-[variant=negative]:text-negative')).toBe(true);
-    expect(el.classList.contains('data-[status=pending]:opacity-disabled')).toBe(true);
+    expect(el.classList.contains('data-[status=pending]:text-muted-foreground')).toBe(true);
+  });
+
+  it('does not dim a pending line with opacity', () => {
+    mountDirective(activityPlugin, 'h-activity-line', el);
+    expect(el.classList.contains('data-[status=pending]:opacity-disabled')).toBe(false);
   });
 
   it('sets data-slot="activity-line"', () => {
@@ -68,10 +75,39 @@ describe('h-activity-line', () => {
     expect(el.getAttribute('data-slot')).toBe('activity-line');
   });
 
-  it('leaves the author status untouched', () => {
+  it('leaves the status the user wrote untouched', () => {
     el.setAttribute('data-status', 'running');
     mountDirective(activityPlugin, 'h-activity-line', el);
     expect(el.getAttribute('data-status')).toBe('running');
+  });
+
+  it('is plain text on an element that is not a link or a button', () => {
+    mountDirective(activityPlugin, 'h-activity-line', el);
+    for (const c of CONTROL_CLASSES) expect(el.classList.contains(c)).toBe(false);
+    expect(el.hasAttribute('type')).toBe(false);
+  });
+
+  it('is a control on a link', () => {
+    const link = document.createElement('a');
+    mountDirective(activityPlugin, 'h-activity-line', link);
+    for (const c of CONTROL_CLASSES) expect(link.classList.contains(c)).toBe(true);
+    expect(link.hasAttribute('type')).toBe(false);
+    expect(link.getAttribute('data-slot')).toBe('activity-line');
+  });
+
+  it('is a control on a button, which becomes a plain button', () => {
+    const button = document.createElement('button');
+    mountDirective(activityPlugin, 'h-activity-line', button);
+    for (const c of CONTROL_CLASSES) expect(button.classList.contains(c)).toBe(true);
+    expect(button.getAttribute('type')).toBe('button');
+    expect(button.getAttribute('data-slot')).toBe('activity-line');
+  });
+
+  it('keeps the type the user wrote on a button', () => {
+    const button = document.createElement('button');
+    button.setAttribute('type', 'submit');
+    mountDirective(activityPlugin, 'h-activity-line', button);
+    expect(button.getAttribute('type')).toBe('submit');
   });
 });
 
@@ -99,7 +135,7 @@ describe('h-activity-icon', () => {
     expect(el.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('stays hidden over an author aria-hidden', () => {
+  it('stays hidden over an aria-hidden the user wrote', () => {
     el.setAttribute('aria-hidden', 'false');
     mountDirective(activityPlugin, 'h-activity-icon', el);
     expect(el.getAttribute('aria-hidden')).toBe('true');
@@ -153,18 +189,17 @@ describe('h-activity-item', () => {
     expect(el.getAttribute('data-slot')).toBe('activity-item');
   });
 
-  it('creates reactive _h_activity_item with distinct ids', () => {
+  it('creates reactive _h_activity_item with a generated id for the content', () => {
     mountDirective(activityPlugin, 'h-activity-item', el);
-    expect(typeof el._h_activity_item.id).toBe('string');
-    expect(typeof el._h_activity_item.controls).toBe('string');
-    expect(el._h_activity_item.id).not.toBe(el._h_activity_item.controls);
+    expect(el._h_activity_item.controls).toMatch(/^hact/);
+    expect('id' in el._h_activity_item).toBe(false);
   });
 
-  it('derives the trigger and content ids from the element id when present', () => {
+  it('does not derive the content id from its own id, which may be bound and change', () => {
     el.setAttribute('id', 'step');
     mountDirective(activityPlugin, 'h-activity-item', el);
-    expect(el._h_activity_item.id).toBe('step-trigger');
-    expect(el._h_activity_item.controls).toBe('step-content');
+    expect(el._h_activity_item.controls).toMatch(/^hact/);
+    expect(el._h_activity_item.controls).not.toContain('step');
   });
 
   it('starts closed without an expression', () => {
@@ -242,7 +277,7 @@ describe('h-activity-trigger', () => {
     expect(() => mountDirective(activityPlugin, 'h-activity-trigger', loose, { original: 'x-h-activity-trigger' })).toThrow('x-h-activity-trigger must be inside an x-h-activity-item element');
   });
 
-  it('is always a plain button, even over an author type', () => {
+  it('is always a plain button, even over a type the user wrote', () => {
     mountDirective(activityPlugin, 'h-activity-trigger', el);
     expect(el.getAttribute('type')).toBe('button');
     const submit = document.createElement('button');
@@ -252,32 +287,33 @@ describe('h-activity-trigger', () => {
     expect(submit.getAttribute('type')).toBe('button');
   });
 
-  it('adds base classes', () => {
+  // It is an add-on for a line that is a button, so the look and the slot are the line's.
+  it('adds no classes and no data-slot of its own', () => {
     mountDirective(activityPlugin, 'h-activity-trigger', el);
-    expect(el.classList.contains('focus-ring')).toBe(true);
-    expect(el.classList.contains('cursor-pointer')).toBe(true);
-    expect(el.classList.contains('text-foreground')).toBe(true);
-    expect(el.classList.contains('[&:hover_[data-slot=activity-title]]:underline')).toBe(true);
-    expect(el.classList.contains('has-[[data-variant=negative]]:text-negative')).toBe(true);
+    expect(el.classList.length).toBe(0);
+    expect(el.hasAttribute('data-slot')).toBe(false);
   });
 
-  it('sets data-slot="activity-trigger"', () => {
+  it('keeps the slot of the line it sits on', () => {
+    mountDirective(activityPlugin, 'h-activity-line', el);
     mountDirective(activityPlugin, 'h-activity-trigger', el);
-    expect(el.getAttribute('data-slot')).toBe('activity-trigger');
+    expect(el.getAttribute('data-slot')).toBe('activity-line');
   });
 
-  it('links itself to the content and reports the closed state', () => {
+  it('points at the content and reports the closed state', () => {
     mountDirective(activityPlugin, 'h-activity-trigger', el);
-    expect(el.getAttribute('id')).toBe('item-1');
     expect(el.getAttribute('aria-controls')).toBe('content-1');
     expect(el.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('keeps an author id and hands it to the item, so the content is labelled by it', () => {
-    el.setAttribute('id', 'step-button');
+  it('gives itself no id and leaves one the user wrote alone', () => {
     mountDirective(activityPlugin, 'h-activity-trigger', el);
-    expect(el.getAttribute('id')).toBe('step-button');
-    expect(item._h_activity_item.id).toBe('step-button');
+    expect(el.hasAttribute('id')).toBe(false);
+    const named = document.createElement('button');
+    named.setAttribute('id', 'step-button');
+    item.appendChild(named);
+    mountDirective(activityPlugin, 'h-activity-trigger', named);
+    expect(named.getAttribute('id')).toBe('step-button');
   });
 
   it('follows a content that claims its own id', () => {
@@ -286,7 +322,7 @@ describe('h-activity-trigger', () => {
     expect(el.getAttribute('aria-controls')).toBe('step-output');
   });
 
-  it('appends a hidden chevron after the line', () => {
+  it('appends a hidden chevron at the end of the line', () => {
     el.appendChild(document.createElement('span'));
     mountDirective(activityPlugin, 'h-activity-trigger', el);
     const chevron = el.lastElementChild;
@@ -348,39 +384,50 @@ describe('h-activity-content', () => {
     expect(el.getAttribute('data-slot')).toBe('activity-content');
   });
 
-  it('is labelled by its trigger', () => {
+  it('takes the id the item generated', () => {
     mountDirective(activityPlugin, 'h-activity-content', el);
     expect(el.getAttribute('id')).toBe('content-1');
-    expect(el.getAttribute('aria-labelledby')).toBe('item-1');
   });
 
-  it('keeps an author id and hands it to the item, so the trigger controls it', () => {
+  // A div has no role, and an element without one must not be named.
+  it('has no role and no aria-labelledby', () => {
+    mountDirective(activityPlugin, 'h-activity-content', el);
+    expect(el.hasAttribute('role')).toBe(false);
+    expect(el.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it('keeps an id the user wrote and hands it to the item, so the trigger controls it', () => {
     el.setAttribute('id', 'step-output');
     mountDirective(activityPlugin, 'h-activity-content', el);
     expect(el.getAttribute('id')).toBe('step-output');
     expect(item._h_activity_item.controls).toBe('step-output');
   });
 
-  it('follows a trigger that claims its own id', () => {
+  it('follows a bound id that changes later', async () => {
+    el.setAttribute('id', 'step-output');
     mountDirective(activityPlugin, 'h-activity-content', el);
-    item._h_activity_item.id = 'step-button';
-    expect(el.getAttribute('aria-labelledby')).toBe('step-button');
+    el.setAttribute('id', 'step-log');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(item._h_activity_item.controls).toBe('step-log');
   });
 
-  it('calls cleanup', () => {
+  it('stops following the id on cleanup', async () => {
     const { ctx } = mountDirective(activityPlugin, 'h-activity-content', el);
-    expect(ctx.cleanup).toHaveBeenCalled();
+    for (const [fn] of ctx.cleanup.mock.calls) fn();
+    el.setAttribute('id', 'late');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(item._h_activity_item.controls).toBe('content-1');
   });
 });
 
 describe('h-activity-content expand and collapse', () => {
-  let item, el;
+  let item, el, alpine;
 
   beforeEach(() => {
     item = createItem();
     el = document.createElement('div');
     item.appendChild(el);
-    mountDirective(activityPlugin, 'h-activity-content', el);
+    ({ alpine } = mountDirective(activityPlugin, 'h-activity-content', el));
   });
 
   afterEach(() => {
@@ -435,6 +482,41 @@ describe('h-activity-content expand and collapse', () => {
     expect(el.classList.contains('pb-1')).toBe(true);
     el.dispatchEvent(new Event('transitionend'));
     expect(el.classList.contains('hidden')).toBe(false);
+  });
+
+  // Alpine runs the opening step in a timer. A state that goes open and closed
+  // again before that timer must not fade the content in while it is closed.
+  it('is hidden at once and stays invisible when it is closed again before the opening step runs', () => {
+    const pending = [];
+    alpine.nextTick = (fn) => pending.push(fn);
+    item._h_activity_item.expanded = true;
+    expect(el.classList.contains('hidden')).toBe(false);
+    item._h_activity_item.expanded = false;
+    // Nothing was shown yet, so it does not wait for a fade.
+    expect(el.classList.contains('hidden')).toBe(true);
+    expect(el.classList.contains('pt-0')).toBe(true);
+    expect(pending).toHaveLength(1);
+    pending[0]();
+    expect(el.classList.contains('opacity-0')).toBe(true);
+    expect(el.classList.contains('hidden')).toBe(true);
+    expect(el.style.maxHeight).toBe('0px');
+  });
+
+  it('opens as usual after an opening step that was called off', () => {
+    const pending = [];
+    alpine.nextTick = (fn) => pending.push(fn);
+    item._h_activity_item.expanded = true;
+    item._h_activity_item.expanded = false;
+    item._h_activity_item.expanded = true;
+    for (const fn of pending) fn();
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(el.classList.contains('opacity-0')).toBe(false);
+    expect(el.classList.contains('pt-2')).toBe(true);
+    // Once shown, a close fades out again instead of hiding at once.
+    item._h_activity_item.expanded = false;
+    expect(el.classList.contains('hidden')).toBe(false);
+    el.dispatchEvent(new Event('transitionend'));
+    expect(el.classList.contains('hidden')).toBe(true);
   });
 
   it('toggles instantly under reduced motion', () => {

@@ -16,7 +16,7 @@
         this.ids = {
           date: 'my-date', datetime: 'my-datetime', month: 'my-month', week: 'my-week', time: 'my-time',
           popover: 'my-popover', tooltip: 'my-tooltip', list: '1st.list', label: 'my-label',
-          accordion: 'my-accordion', panel: 'my-panel', group: 'my-group', sub: 'my-sub',
+          accordion: 'my-accordion', panel: 'my-panel', activity: 'my-activity', group: 'my-group', sub: 'my-sub',
         };
       },
     }"
@@ -92,6 +92,15 @@
         <div x-h-exp-panel-item>
           <h3 x-h-exp-panel-trigger="'Panel'"></h3>
           <div x-h-exp-panel-content :id="ids.panel">Panel content</div>
+        </div>
+      </div>
+
+      <div id="activity" x-h-activity>
+        <div x-h-activity-item>
+          <button x-h-activity-line x-h-activity-trigger>
+            <span x-h-activity-title>Step</span>
+          </button>
+          <div x-h-activity-content :id="ids.activity">Step content</div>
         </div>
       </div>
 
