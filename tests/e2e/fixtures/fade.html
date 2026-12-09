@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>fade fixture</title>
     <link rel="stylesheet" href="/dist/harmonia.css" />
+    <style>
+      /* A gap that changes with the viewport while the area keeps its size. */
+      #breakpoint {
+        gap: 0.5rem;
+      }
+      @media (min-width: 60rem) {
+        #breakpoint {
+          gap: 1.5rem;
+        }
+      }
+    </style>
     <script src="/dist/harmonia.js"></script>
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
@@ -105,6 +116,46 @@
             <li x-h-breadcrumb-item><span x-h-breadcrumb-page>Current page</span></li>
           </ol>
         </nav>
+      </div>
+    </div>
+    <div id="layouts" class="vbox gap-4" style="width: 12rem; padding-top: 2rem">
+      <div id="layout-block" x-h-fade class="overflow-y-auto p-4" style="height: 6rem">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+        <p>Line 6</p>
+        <p>Line 7</p>
+        <p>Line 8</p>
+      </div>
+      <div id="layout-column" x-h-fade class="vbox gap-4 overflow-y-auto p-4" style="height: 6rem">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+        <p>Line 6</p>
+        <p>Line 7</p>
+        <p>Line 8</p>
+      </div>
+      <div id="layout-row" x-h-fade data-orientation="horizontal" class="hbox gap-2 overflow-x-auto p-2">
+        <button x-h-button class="shrink-0">One</button>
+        <button x-h-button class="shrink-0">Two</button>
+        <button x-h-button class="shrink-0">Three</button>
+        <button x-h-button class="shrink-0">Four</button>
+        <button x-h-button class="shrink-0">Five</button>
+        <button x-h-button class="shrink-0">Six</button>
+        <button x-h-button class="shrink-0">Seven</button>
+        <button x-h-button class="shrink-0">Eight</button>
+      </div>
+      <div id="breakpoint" x-h-fade class="vbox overflow-y-auto" style="height: 6rem">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+        <p>Line 6</p>
       </div>
     </div>
   </body>

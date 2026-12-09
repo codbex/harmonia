@@ -66,10 +66,14 @@ describe('h-fade directive', () => {
   it('releases its observers and listeners and removes the fade on cleanup', () => {
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
     const removeListener = vi.spyOn(el, 'removeEventListener');
+    const addWindowListener = vi.spyOn(window, 'addEventListener');
+    const removeWindowListener = vi.spyOn(window, 'removeEventListener');
     const { ctx } = mountDirective(fadePlugin, 'h-fade', el);
     for (const [cleanupFn] of ctx.cleanup.mock.calls) cleanupFn();
     expect(disconnect).toHaveBeenCalledTimes(2);
     expect(removeListener).toHaveBeenCalledWith('scroll', expect.any(Function));
+    const [, onResize] = addWindowListener.mock.calls.find(([event]) => event === 'resize');
+    expect(removeWindowListener).toHaveBeenCalledWith('resize', onResize);
     expect(el.classList.contains('before:sticky')).toBe(false);
   });
 });

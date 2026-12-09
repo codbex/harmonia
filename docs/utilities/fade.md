@@ -1,18 +1,22 @@
 # Fade
 
-A behavior-only directive that fades the edges of a scrolling area to show that there is more content to scroll to. A list, menu, picker or popover opened from inside the area is never covered by the fade.
+A directive that fades the edges of a scrolling area to show that there is more content to scroll to. A select list, a menu, a picker or a popover opened from inside the area is drawn over the fade and is not cut off at the area's edge.
 
 ## Usage
 
-Use a fade on a scrolling area whose scrollbar is hidden or easy to miss, such as a dialog body, a side panel or a row of filters (especially on one that holds a select, a menu, a picker or a popover). To fade an element's own background or an image instead, use the [mask utilities](/utility-classes/masks).
+Use a fade on a scrolling area whose scrollbar is hidden or easy to miss, such as a dialog body, a side panel or a row of filters. Use it instead of a [mask](/utility-classes/masks) whenever the area holds a select, a menu, a picker or a popover, since a mask hides the part of them that reaches past the area's edge. A mask is the right choice for fading an element together with its own background, such as an image.
 
 ## Behavior
 
 Each edge fades only while there is more content beyond it, so a fade appears and disappears as the area scrolls. Content under a fade stays clickable.
 
-The fade paints the edge in the color of the surface behind the area. Cards, sidebars, popovers, dialogs, sheets, toolbars and tab bars provide their own background color, and anywhere else the page background is used. A container with a background of its own sets the color itself, as the [custom surface](#custom-surface) example shows.
+The fade is painted in the color of the surface behind the area. That is the page background by default, and the component's own background inside a card, a sidebar, a popover, a dialog, a sheet, a toolbar or a tab bar. On any other background, set `--fade-color` to that background, as the [custom surface](#custom-surface) example shows.
 
-A fade works on an area that scrolls vertically as a block or a flex column, or horizontally as a flex row. A grid is not supported. The fade is drawn with the area's `::before` and `::after` pseudo-elements, so the area cannot use them for anything else.
+The area must be a block or a flex column to fade vertically, and a flex row to fade horizontally. A grid, a reversed flex direction and items spread with `justify-between`, `justify-around` or `justify-evenly` are not supported on the area itself, so put such a layout in an element inside the area. The fade is drawn with the area's `::before` and `::after` pseudo-elements, so the area cannot use them for anything else.
+
+## Accessibility
+
+An area with nothing focusable inside cannot be scrolled from the keyboard in every browser. Give such an area `tabindex="0"`, a role such as `group` and an accessible name, as the [custom surface](#custom-surface) example does.
 
 ## API Reference
 
@@ -76,12 +80,12 @@ The body of the card scrolls and fades at the bottom while more of it lies below
 
 ### Horizontal
 
-A row that scrolls sideways fades its left and right edges.
+With `data-orientation="horizontal"`, a row that scrolls sideways fades its left and right edges. The padding of the row leaves room for the focus ring of its buttons, which the scrolling row would cut off otherwise.
 
 <LiveExample>
 
 ```html
-<div x-h-fade data-orientation="horizontal" class="hbox w-full max-w-sm scrollbar-none gap-2 overflow-x-auto">
+<div x-h-fade data-orientation="horizontal" class="hbox w-full max-w-sm scrollbar-none gap-2 overflow-x-auto p-1">
   <button x-h-button data-variant="outline" class="shrink-0">All fruit</button>
   <button x-h-button data-variant="outline" class="shrink-0">Apples</button>
   <button x-h-button data-variant="outline" class="shrink-0">Bananas</button>
@@ -94,14 +98,14 @@ A row that scrolls sideways fades its left and right edges.
 
 </LiveExample>
 
-### Custom surface
+### Custom surface and size
 
-A container with a background of its own sets `--fade-color` to that background, here `var(--muted)`, so the edges fade into it.
+This area has a background of its own, `bg-muted`, so it sets `--fade-color` to `var(--muted)` and its edges fade into that background. It also lengthens its fades to 2rem with `--fade-size`. It holds only text, so it carries a tab stop, a role and a name, and the keyboard can scroll it in every browser.
 
 <LiveExample>
 
 ```html
-<div x-h-fade class="vbox w-full max-w-sm gap-1 overflow-y-auto rounded-md bg-muted p-4 text-sm" style="height: 6rem; --fade-size: 2rem; --fade-color: var(--muted)">
+<div x-h-fade tabindex="0" role="group" aria-label="Fruit deliveries this week" class="vbox w-full max-w-sm gap-1 overflow-y-auto rounded-md bg-muted p-4 text-sm" style="height: 6rem; --fade-size: 2rem; --fade-color: var(--muted)">
   <p>Monday: apples and pears.</p>
   <p>Tuesday: bananas.</p>
   <p>Wednesday: grapes and plums.</p>

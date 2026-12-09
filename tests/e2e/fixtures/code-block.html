@@ -121,5 +121,37 @@ e</code></pre>
       <pre id="picker-content" x-h-code-block-content><code>echo ok</code></pre>
       <div x-h-code-block-footer>footer</div>
     </div>
+
+    <div id="swap" x-h-code-block style="width: 24rem" x-data="{ copied: false }">
+      <div x-h-code-block-header>
+        <span x-h-code-block-title>swap</span>
+        <div x-h-code-block-actions>
+          <template x-if="!copied">
+            <button id="swap-copy" x-h-button x-h-code-block-copy="copied" data-variant="transparent" data-size="sm">Copy</button>
+          </template>
+          <template x-if="copied">
+            <span id="swap-done">Copied!</span>
+          </template>
+        </div>
+      </div>
+      <pre x-h-code-block-content><code>npm ci</code></pre>
+    </div>
+
+    <div id="late" x-h-code-block style="width: 24rem" x-data="{ html: '' }">
+      <pre id="late-content" x-h-code-block-content data-line-numbers="true"><code x-html="html"></code></pre>
+      <div x-h-code-block-footer>
+        <button id="late-fill" x-h-button data-variant="transparent" data-size="sm" @click="html = '<span x-h-code-block-line>one</span>\n<span x-h-code-block-line>two</span>\n<span x-h-code-block-line>three</span>'">Fill</button>
+      </div>
+    </div>
+
+    <div dir="rtl">
+      <div id="rtl" x-h-code-block style="width: 24rem">
+        <div id="rtl-header" x-h-code-block-header><span id="rtl-title" x-h-code-block-title>rtl</span></div>
+        <pre x-h-code-block-content><code>echo ok</code></pre>
+        <div id="rtl-actions" x-h-code-block-actions>
+          <button x-h-button data-variant="outline" data-size="icon-sm" aria-label="Copy"><svg x-h-icon data-icon="check" role="presentation"></svg></button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

@@ -85,6 +85,12 @@ describe('h-code-block', () => {
     expect(el._h_code_block).toEqual({ content: null });
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    el.setAttribute('dir', 'rtl');
+    mountDirective(codeBlockPlugin, 'h-code-block', el);
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('adds the size, variant and focus ring classes and leaves the surfaces to its parts', () => {
     mountDirective(codeBlockPlugin, 'h-code-block', el);
     expect(el.classList.contains('relative')).toBe(true);
@@ -122,7 +128,11 @@ describe('h-code-block-header', () => {
     expect(el.classList.contains('pl-4')).toBe(true);
     expect(el.classList.contains('pr-2')).toBe(true);
     expect(el.classList.contains('py-1')).toBe(true);
-    expect(el.classList.contains('min-h-8.5')).toBe(true);
+    // The minimum is the height of a small button, measured without the padding and the border,
+    // so a bar without a button is exactly as tall as one with a button.
+    expect(el.classList.contains('box-content')).toBe(true);
+    expect(el.classList.contains('min-h-6.5')).toBe(true);
+    expect(el.classList.contains('min-h-8.5')).toBe(false);
     expect(el.classList.contains('[[data-size=sm]>&]:pl-3')).toBe(true);
     // An icon anywhere in the header takes the default icon size, not only one inside the title.
     expect(el.classList.contains('svg-defaults')).toBe(true);
@@ -153,6 +163,8 @@ describe('h-code-block-actions', () => {
     expect(el.classList.contains('justify-end')).toBe(true);
     expect(el.classList.contains('[[data-slot=code-block]>&]:absolute')).toBe(true);
     expect(el.classList.contains('[[data-slot=code-block]:focus-within>&]:opacity-100')).toBe(true);
+    // The actions carry no margin, so the floating ones have none to reset.
+    expect([...el.classList].some((name) => name.endsWith(':m-0'))).toBe(false);
   });
 });
 
@@ -172,8 +184,11 @@ describe('h-code-block-footer', () => {
     // The same bar height as the header.
     expect(el.classList.contains('px-2')).toBe(true);
     expect(el.classList.contains('py-1')).toBe(true);
-    expect(el.classList.contains('min-h-8.5')).toBe(true);
-    expect(el.classList.contains('[[data-size=sm]>&]:px-2')).toBe(true);
+    expect(el.classList.contains('box-content')).toBe(true);
+    expect(el.classList.contains('min-h-6.5')).toBe(true);
+    expect(el.classList.contains('min-h-8.5')).toBe(false);
+    // The small size keeps the same padding, so it has no class of its own.
+    expect(el.classList.contains('[[data-size=sm]>&]:px-2')).toBe(false);
   });
 });
 
@@ -231,6 +246,40 @@ describe('h-code-block-content', () => {
     numbered.setAttribute('data-start-line', '42');
     mountDirective(codeBlockPlugin, 'h-code-block-content', numbered);
     expect(numbered.firstElementChild.style.getPropertyValue('counter-reset')).toBe('line 41');
+  });
+
+  it('numbers from 0 when data-start-line is 0', () => {
+    const pre = createPre(root, 'a\nb');
+    pre.setAttribute('data-line-numbers', 'true');
+    pre.setAttribute('data-start-line', '0');
+    mountDirective(codeBlockPlugin, 'h-code-block-content', pre);
+    expect(pre.firstElementChild.style.getPropertyValue('counter-reset')).toBe('line -1');
+    expect(pre.firstElementChild.style.getPropertyValue('--code-block-digits')).toBe('1');
+  });
+
+  it('reports a data-start-line that is not a whole number and numbers from 1', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const value of ['abc', '4.5']) {
+      const pre = createPre(root, 'a');
+      pre.setAttribute('data-start-line', value);
+      mountDirective(codeBlockPlugin, 'h-code-block-content', pre, { original: 'x-h-code-block-content' });
+      expect(pre.firstElementChild.style.getPropertyValue('counter-reset')).toBe('line 0');
+      expect(warn).toHaveBeenLastCalledWith(`x-h-code-block-content: data-start-line is not a whole number - ${value}`);
+    }
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it('stays silent for an empty or missing data-start-line', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const missing = createPre(root, 'a');
+    mountDirective(codeBlockPlugin, 'h-code-block-content', missing);
+    const empty = createPre(root, 'a');
+    empty.setAttribute('data-start-line', '');
+    mountDirective(codeBlockPlugin, 'h-code-block-content', empty);
+    expect(empty.firstElementChild.style.getPropertyValue('counter-reset')).toBe('line 0');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   // A bound string style on the pre replaces its whole style attribute, so the
@@ -334,10 +383,57 @@ describe('h-code-block-content', () => {
     expect(code.childNodes[1]).toBe(second);
   });
 
+  // A highlighter that finishes after the block initialized hands over lines
+  // with a newline between them.
+  it('drops the whitespace between lines that arrive after the block initialized', async () => {
+    const pre = createPre(root, '');
+    pre.setAttribute('data-line-numbers', 'true');
+    mountDirective(codeBlockPlugin, 'h-code-block-content', pre);
+    const code = pre.firstElementChild;
+
+    const first = document.createElement('span');
+    first.setAttribute('x-h-code-block-line', '');
+    const second = document.createElement('span');
+    second.setAttribute('x-h-code-block-line', '');
+    code.append(first, document.createTextNode('\n'), second, document.createTextNode('\n'));
+    await flushObserver();
+    expect([...code.childNodes]).toEqual([first, second]);
+  });
+
+  it('keeps the whitespace of text that arrives later beside elements that are not lines', async () => {
+    const pre = createPre(root, '');
+    mountDirective(codeBlockPlugin, 'h-code-block-content', pre);
+    const code = pre.firstElementChild;
+
+    const token = document.createElement('span');
+    token.textContent = 'const';
+    code.append(token, document.createTextNode('\n'));
+    await flushObserver();
+    expect(code.childNodes.length).toBe(2);
+    expect(code.textContent).toBe('const\n');
+  });
+
   it('registers itself on the block', () => {
     const pre = createPre(root, 'a');
     mountDirective(codeBlockPlugin, 'h-code-block-content', pre);
     expect(root._h_code_block.content).toBe(pre);
+  });
+
+  it('unregisters on cleanup, so the copy button stops copying a removed content', () => {
+    const pre = createPre(root, 'a');
+    const { ctx } = mountDirective(codeBlockPlugin, 'h-code-block-content', pre);
+    ctx.cleanup.mock.calls[0][0]();
+    expect(root._h_code_block.content).toBe(null);
+  });
+
+  // An x-if swap can mount the new content before the old one is cleaned up.
+  it('leaves a newer content registered when it is cleaned up after it', () => {
+    const old = createPre(root, 'a');
+    const { ctx } = mountDirective(codeBlockPlugin, 'h-code-block-content', old);
+    const next = createPre(root, 'b');
+    mountDirective(codeBlockPlugin, 'h-code-block-content', next);
+    ctx.cleanup.mock.calls[0][0]();
+    expect(root._h_code_block.content).toBe(next);
   });
 
   it('reserves the digits of the last line number and follows lines that come and go', async () => {
@@ -418,7 +514,10 @@ describe('h-code-block-line', () => {
     expect(number.classList.contains('hidden')).toBe(false);
     expect(number.classList.contains('bg-inherit')).toBe(true);
     expect(number.classList.contains('text-code-block-line-number')).toBe(true);
-    expect(number.classList.contains('after:text-code-block-line-number')).toBe(true);
+    // On a line with a variant the number takes the content's text color, and the
+    // marker has no color of its own, so it takes the number's.
+    expect(number.classList.contains('[[data-variant]>&]:text-inherit')).toBe(true);
+    expect([...number.classList].some((name) => name.includes('after:text-'))).toBe(false);
     expect(number.classList.contains('box-content')).toBe(true);
     expect(number.classList.contains('[[data-line-numbers=true]_&]:sticky')).toBe(true);
     expect(number.classList.contains('[[data-line-numbers=true]_&]:start-0')).toBe(true);
@@ -445,11 +544,10 @@ describe('h-code-block-line', () => {
     mountDirective(codeBlockPlugin, 'h-code-block-line', line);
 
     const content = line.querySelector('[data-slot=code-block-line-content]');
-    expect(content.childNodes.length).toBe(3);
     expect(content.childNodes[0].textContent).toBe('const ');
     expect(content.childNodes[1]).toBe(token);
     expect(content.childNodes[2].textContent).toBe(' = 1;');
-    expect(line.textContent).toBe('const a = 1;');
+    expect(line.textContent).toBe('const a = 1;\n');
   });
 
   it('holds a newline in an empty line so a copied selection keeps it', () => {
@@ -457,9 +555,16 @@ describe('h-code-block-line', () => {
     expect(line.querySelector('[data-slot=code-block-line-content]').textContent).toBe('\n');
   });
 
+  it('leaves a line of plain text without a newline', () => {
+    const line = createLine('a');
+    expect(line.querySelector('[data-slot=code-block-line-content]').textContent).toBe('a');
+  });
+
   // A line rendered by x-for holds an element whose bound text Alpine renders
   // after the line initializes, so an element that is still empty has to stay.
-  it('keeps an element inside the line that has no text yet', () => {
+  // The text may also be empty for good, so the line ends with a newline that
+  // keeps it in a copied selection.
+  it('keeps an element inside the line that has no text yet and ends the line with a newline', () => {
     const line = document.createElement('span');
     const bound = document.createElement('span');
     line.appendChild(bound);
@@ -468,11 +573,34 @@ describe('h-code-block-line', () => {
 
     const content = line.querySelector('[data-slot=code-block-line-content]');
     expect(content.firstChild).toBe(bound);
+    expect(content.childNodes.length).toBe(2);
+    expect(line.textContent).toBe('\n');
     bound.textContent = 'ready';
-    expect(line.textContent).toBe('ready');
+    expect(line.textContent).toBe('ready\n');
   });
 
-  it('keeps the variant the author set', () => {
+  it('adds no second newline to a line with an element that already ends with one', () => {
+    const line = document.createElement('span');
+    const token = document.createElement('b');
+    token.textContent = 'a';
+    line.append(token, document.createTextNode('\n'));
+    document.body.appendChild(line);
+    mountDirective(codeBlockPlugin, 'h-code-block-line', line);
+    expect(line.textContent).toBe('a\n');
+  });
+
+  // Text or HTML bound on the line would replace its number and its marker.
+  it.each(['x-text', 'x-html'])('throws on an element with %s', (attribute) => {
+    const line = document.createElement('span');
+    line.setAttribute(attribute, 'line');
+    document.body.appendChild(line);
+    expect(() => mountDirective(codeBlockPlugin, 'h-code-block-line', line, { original: 'x-h-code-block-line' })).toThrow(
+      'x-h-code-block-line cannot be used on an element with x-text or x-html. Bind the text on an element inside the line.'
+    );
+    expect(line.hasAttribute('data-slot')).toBe(false);
+  });
+
+  it('keeps the variant the user set', () => {
     const line = document.createElement('span');
     line.setAttribute('data-variant', 'added');
     line.textContent = 'a';
@@ -514,6 +642,18 @@ describe('h-code-block-copy', () => {
   async function flush() {
     await Promise.resolve();
     await Promise.resolve();
+  }
+
+  // Stands in for Alpine's evaluateLater. The setter it returns records each
+  // value the directive writes to the expression.
+  function createSetter() {
+    const written = [];
+    const evaluateLater = vi.fn(
+      () =>
+        (_receiver, { scope }) =>
+          written.push(scope.__h_code_block_copied)
+    );
+    return { evaluateLater, written };
   }
 
   it('throws outside a code block', () => {
@@ -574,6 +714,7 @@ describe('h-code-block-copy', () => {
     createNumberedContent(['a']);
     mountDirective(codeBlockPlugin, 'h-code-block-copy', button);
     const live = button.nextElementSibling;
+    expect(live.getAttribute('data-slot')).toBe('code-block-copy-status');
     expect(live.classList.contains('sr-only')).toBe(true);
     expect(live.getAttribute('aria-live')).toBe('polite');
     expect(live.textContent).toBe('');
@@ -588,7 +729,7 @@ describe('h-code-block-copy', () => {
     expect(live.textContent).toBe('');
   });
 
-  it('announces the author label', async () => {
+  it('announces the label the user set', async () => {
     createNumberedContent(['a']);
     button.setAttribute('data-copied-label', 'Kopiert');
     mountDirective(codeBlockPlugin, 'h-code-block-copy', button);
@@ -600,25 +741,29 @@ describe('h-code-block-copy', () => {
   it('writes the copied state to an assignable expression and back', async () => {
     vi.useFakeTimers();
     createNumberedContent(['a']);
-    const evaluate = vi.fn();
-    mountDirective(codeBlockPlugin, 'h-code-block-copy', button, { expression: 'copied' }, { evaluate });
+    const { evaluateLater, written } = createSetter();
+    mountDirective(codeBlockPlugin, 'h-code-block-copy', button, { expression: 'copied' }, { evaluateLater });
+    // The setter is built once, when the directive starts, so it keeps that scope.
+    expect(evaluateLater).toHaveBeenCalledTimes(1);
+    expect(evaluateLater).toHaveBeenCalledWith('copied = __h_code_block_copied');
     button.click();
     await flush();
-    expect(evaluate).toHaveBeenCalledWith('copied = true');
+    expect(written).toEqual([true]);
     await vi.advanceTimersByTimeAsync(2000);
-    expect(evaluate).toHaveBeenCalledWith('copied = false');
+    expect(written).toEqual([true, false]);
   });
 
   it('reports a non-assignable expression instead of failing with a bare SyntaxError', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     createNumberedContent(['a']);
-    const evaluate = vi.fn();
-    mountDirective(codeBlockPlugin, 'h-code-block-copy', button, { original: 'x-h-code-block-copy', expression: 'a || b' }, { evaluate });
+    const { evaluateLater, written } = createSetter();
+    mountDirective(codeBlockPlugin, 'h-code-block-copy', button, { original: 'x-h-code-block-copy', expression: 'a || b' }, { evaluateLater });
     expect(error).toHaveBeenCalledTimes(1);
     expect(error.mock.calls[0][0]).toContain('cannot be assigned to');
     button.click();
     await flush();
-    expect(evaluate).not.toHaveBeenCalled();
+    expect(evaluateLater).not.toHaveBeenCalled();
+    expect(written).toEqual([]);
   });
 
   it('restarts the two seconds on a second copy', async () => {
@@ -636,18 +781,47 @@ describe('h-code-block-copy', () => {
     expect(button.hasAttribute('data-copied')).toBe(false);
   });
 
-  it('removes the listener, the timer and the announcer on cleanup', async () => {
-    vi.useFakeTimers();
+  it('removes the listener and the announcer on cleanup', async () => {
     createNumberedContent(['a']);
     const { ctx } = mountDirective(codeBlockPlugin, 'h-code-block-copy', button);
     const live = button.nextElementSibling;
-    button.click();
-    await flush();
     ctx.cleanup.mock.calls[0][0]();
     expect(live.isConnected).toBe(false);
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(button.getAttribute('data-copied')).toBe('true');
     button.click();
-    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  // A page may swap the button for a label while the state is true. Without
+  // the reset the state would stay true and the button would never come back.
+  it('still writes the copied state back two seconds after a cleanup', async () => {
+    vi.useFakeTimers();
+    createNumberedContent(['a']);
+    const { evaluateLater, written } = createSetter();
+    const { ctx } = mountDirective(codeBlockPlugin, 'h-code-block-copy', button, { expression: 'copied' }, { evaluateLater });
+    button.click();
+    await flush();
+    expect(written).toEqual([true]);
+    ctx.cleanup.mock.calls[0][0]();
+    button.remove();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(written).toEqual([true]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(written).toEqual([true, false]);
+  });
+
+  it('does not report a copy that finishes after a cleanup', async () => {
+    vi.useFakeTimers();
+    let finish;
+    writeText.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    createNumberedContent(['a']);
+    const { evaluateLater, written } = createSetter();
+    const { ctx } = mountDirective(codeBlockPlugin, 'h-code-block-copy', button, { expression: 'copied' }, { evaluateLater });
+    button.click();
+    ctx.cleanup.mock.calls[0][0]();
+    finish();
+    await flush();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(button.hasAttribute('data-copied')).toBe(false);
+    expect(written).toEqual([]);
   });
 });

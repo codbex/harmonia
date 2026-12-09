@@ -10,7 +10,9 @@ Use a code block for a snippet with a title or actions, for output that needs co
 
 ## Behavior
 
-The content keeps every space and line break, so start the text right after the opening `<code>` tag and end it right before the closing one. The block is a tab stop only while its content can scroll.
+The content keeps every space and line break, so start plain text right after the opening `<code>` tag and end it right before the closing one. Lines marked with `x-h-code-block-line` are the exception. When the `code` element holds only such lines, or templates that render them, the whitespace between them is dropped, so each line can sit on its own source line.
+
+Add and remove a header or a footer with `x-if`. One that is only hidden, such as with `x-show`, still changes the padding and the corners of the content.
 
 ## Directives
 
@@ -38,11 +40,11 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-code-block-content
 
-| Attribute         | Type    | Required | Description                                                                                                                                                                           |
-| ----------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-wrap         | boolean | false    | Wraps long lines instead of scrolling. Can be bound with `:data-wrap`.                                                                                                                |
-| data-line-numbers | boolean | false    | Shows a line number before each line. Plain text is split into lines when the block initializes. Can be bound with `:data-line-numbers` to show and hide the numbers of marked lines. |
-| data-start-line   | number  | false    | The number of the first line. Defaults to 1 and is read when the block initializes.                                                                                                   |
+| Attribute         | Type    | Required | Description                                                                                                                                                                                                  |
+| ----------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| data-wrap         | boolean | false    | Wraps long lines instead of scrolling. Can be bound with `:data-wrap`.                                                                                                                                       |
+| data-line-numbers | boolean | false    | Shows a line number before each line. Can be bound with `:data-line-numbers`. Plain text gets numbers only when the attribute is `true` as the block initializes, since that is when it is split into lines. |
+| data-start-line   | number  | false    | The number of the first line. Defaults to 1. It is read once, when the block initializes.                                                                                                                    |
 
 #### x-h-code-block-line
 
@@ -52,10 +54,10 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-code-block-copy
 
-| Attribute         | Type   | Required | Description                                                                                                              |
-| ----------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `self`            | any    | false    | Expression holding the copied state. It is set to `true` when the text was copied and back to `false` two seconds later. |
-| data-copied-label | string | false    | The text announced after a copy. Defaults to `Copied`.                                                                   |
+| Attribute         | Type    | Required | Description                                                                                                                                     |
+| ----------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`            | boolean | false    | A property that receives the copied state, such as `copied`. It is set to `true` after a successful copy and back to `false` two seconds later. |
+| data-copied-label | string  | false    | The text announced after a copy. Defaults to `Copied`.                                                                                          |
 
 ### Data Slots
 
@@ -70,17 +72,18 @@ These directives make up one component. Arrange them as the Examples show:
 | `code-block-line`         | `x-h-code-block-line`, and each line a numbered block splits plain text into                            |
 | `code-block-line-number`  | The gutter cell `x-h-code-block-line` adds before the text, holding the line number and the diff marker |
 | `code-block-line-content` | The wrapper `x-h-code-block-line` adds around the text                                                  |
+| `code-block-copy-status`  | The visually hidden element `x-h-code-block-copy` adds after its button to announce a copy              |
 | `code-block-footer`       | `x-h-code-block-footer`                                                                                 |
 
 ## Keyboard Handling
 
-`Tab` reaches a block while it scrolls, and the arrow keys scroll it. The copy button and any toggle in the header or the footer are native buttons, so `Enter` or `Space` activates them.
+While the content can scroll, `Tab` moves focus to the block and the arrow keys scroll it. A block whose content fits is not a tab stop. The copy button and any toggle in the header or the footer are native buttons, so `Enter` or `Space` activates them.
 
 ## Accessibility
 
-The content reads left to right even on a right-to-left page. Line numbers are hidden from screen readers and are never part of a selection or of the copied text. A diff shows a plus or minus marker besides the color, but the marker is visual, so use `ins` and `del` elements for the lines a screen reader should announce as changed. A copy is announced through a polite live region.
+Line numbers are hidden from screen readers and are never part of a selection or of the copied text. An added or removed line shows a plus or minus marker in addition to its color. Screen readers do not read the marker, so write an added line as an `ins` element and a removed line as a `del` element, which expose the change to them. A successful copy is announced to screen readers.
 
-Give the title the file name or what the output is. Label the copy button, for example with `aria-label="Copy"`. Set `aria-pressed` on a wrap toggle and `aria-expanded` with `aria-controls` on a "Show more" button, as the examples do.
+Name the title after the file or the output it shows. Give the copy button a name, for example with `aria-label="Copy"`. Set `aria-pressed` on a wrap toggle, and `aria-expanded` with `aria-controls` on a "Show more" button, as the examples do.
 
 ## Examples
 
@@ -98,7 +101,7 @@ Give the title the file name or what the output is. Label the copy button, for e
 
 ### Title and copy
 
-The copy button is an ordinary icon button. It copies the text without the line numbers, then carries `data-copied` and writes `true` into `copied` for two seconds, which swaps the icon. Browsers allow copying only on pages served over HTTPS or from localhost.
+The copy button is an ordinary icon button with `x-h-code-block-copy`. A click copies the text without the line numbers. For two seconds after a successful copy the button carries `data-copied="true"` and `copied` is `true`, which swaps the icon here. Browsers allow copying only on pages served over HTTPS or from localhost.
 
 ```html
 <div x-h-code-block x-data="{ copied: false }">
@@ -122,7 +125,7 @@ find backups -name 'orders-*.dump' -mtime +14 -delete</code></pre>
 
 ### Floating actions
 
-Without a header, the actions float over the top end corner and appear on hover, on focus and on touch screens. An outline button stays readable over the code.
+Actions placed directly in the block, with no header around them, float over the top right corner of the content. They show while the pointer is over the block or focus is inside it, and always on touch screens. An outline button stays readable over the code.
 
 ```html
 <div x-h-code-block x-data="{ copied: false }">
@@ -155,7 +158,7 @@ Plain text is split into numbered lines when the block initializes. The numbers 
 
 ### Diff
 
-Each line is marked by hand, so it can carry a variant, and the removed and added lines are `del` and `ins` elements, so assistive technology hears the change. The whitespace between the lines is dropped.
+Each line is marked with `x-h-code-block-line`, so it can carry a variant. The removed and added lines are `del` and `ins` elements, which expose the change to assistive technology.
 
 ```html
 <div x-h-code-block>
@@ -174,7 +177,7 @@ Each line is marked by hand, so it can carry a variant, and the removed and adde
 
 ### Changing lines
 
-Text set later with `x-text` on the `code` element stays plain, without numbers or marked lines. Here one line is rendered per entry with `x-for`, so the block follows the list as lines change or arrive. The text is bound on a `span` inside the line.
+Text bound with `x-text` on the `code` element is shown as plain text, without line numbers or line variants. To number or mark lines that change, render one line per entry with `x-for`, as here. Bind each line's text on an element inside the line. `x-text` or `x-html` on the line itself throws an error.
 
 ```html
 <div x-h-code-block x-data="{ lines: ['$ npm ci', 'added 412 packages in 9s'] }">
@@ -194,7 +197,7 @@ Text set later with `x-text` on the `code` element stays plain, without numbers 
 
 ### Wrap
 
-A bound `data-wrap` follows a toggle in the header.
+The toggle in the header switches a bound `data-wrap`, so long lines wrap instead of scroll.
 
 ```html
 <div x-h-code-block x-data="{ wrap: false }">
@@ -211,7 +214,7 @@ A bound `data-wrap` follows a toggle in the header.
 
 ### Show more
 
-A bound `max-height` caps the content and a footer button lifts it.
+A bound `max-height` limits the height of the content, which then scrolls. The button in the footer removes the limit.
 
 ```html
 <div x-h-code-block x-data="{ expanded: false }">
@@ -264,7 +267,7 @@ Found 1 error.</code></pre>
 
 ### Highlighted markup
 
-Keep a highlighter's markup inside the `code` element. For line numbers or marked lines, have it emit one `x-h-code-block-line` per line, through a transformer or a loop of your own. Its spans stay inside each line, which keeps its number and its variant.
+Put a syntax highlighter's markup inside the `code` element. For line numbers or line variants, wrap each line of its output in an element with `x-h-code-block-line`, for example in the highlighter's line transformer or in a loop of your own. The highlighter's elements stay inside the line.
 
 ```html
 <div x-h-code-block>

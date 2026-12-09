@@ -12,6 +12,12 @@
 // inside the scroller's padding, so its inset is minus that padding to reach
 // the edge. Both are read from the computed style on every update, since the
 // gap and padding can change with the host's classes.
+//
+// The overlays are items of the host's own layout, which limits what the host can be.
+// A block, a flex column (vertical) and a flex row (horizontal) work.
+// A grid gains a gap row before and after its content, because a track cannot go below zero to cancel the gap.
+// A reversed flex direction puts each overlay at the wrong end and counts the scroll position from the other side, so no fade shows.
+// `justify-between`, `justify-around` and `justify-evenly` share the free space out to the overlays too, which moves the items while they fit.
 
 const sharedClasses = [
   'before:sticky',
@@ -102,8 +108,10 @@ export function edgeFade(el) {
   };
 }
 
-// An edge fade that keeps itself current, on scroll, when the element or one of its children resizes, and when children come and go.
+// An edge fade that keeps itself current, on scroll, when the element or one of its children resizes, when children come and go, and when the window resizes.
 // The children are watched too, so content growing inside a scroller of fixed size is noticed even though the scroller's own box does not move.
+// The window is watched for a gap that changes at a breakpoint. It moves the children of a scroller of fixed size without resizing them or the scroller,
+// and until the next update the overlays would cancel the old gap and shift the content by the difference.
 // `update` schedules a re-check for a change none of these see, and `stop` releases everything and removes the fade.
 export function watchEdgeFade(el, isVertical) {
   const fade = edgeFade(el);
@@ -131,6 +139,7 @@ export function watchEdgeFade(el, isVertical) {
   mutationObserver.observe(el, { childList: true });
 
   el.addEventListener('scroll', update);
+  window.addEventListener('resize', scheduleUpdate);
   update();
 
   return {
@@ -138,6 +147,7 @@ export function watchEdgeFade(el, isVertical) {
     stop() {
       cancelAnimationFrame(frame);
       el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', scheduleUpdate);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
       fade.destroy();

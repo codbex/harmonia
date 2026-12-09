@@ -154,3 +154,75 @@ test('a select list opened from an x-h-fade area is shown in full', async ({ pag
   await settle(page);
   expect(await hitOutside(page, '#area', '[x-h-fade]', '[data-slot=select-option]')).toBe(true);
 });
+
+// Scrolls an item of the area under its start or end edge and hit-tests the point just inside that edge.
+// The overlays are made hit-testable first, so the area itself is hit only where an overlay covers the item.
+// The area is brought into the viewport, since elementFromPoint finds nothing outside it.
+const overlayCoversEdge = (area, edge, horizontal) =>
+  area.evaluate(
+    (el, [edge, horizontal]) => {
+      el.scrollIntoView({ block: 'center' });
+      const item = el.children[Math.floor(el.children.length / 2)];
+      const rect = item.getBoundingClientRect();
+      const before = el.getBoundingClientRect();
+      if (horizontal) el.scrollLeft += edge === 'start' ? rect.left - before.left + 8 : rect.right - before.right - 8;
+      else el.scrollTop += edge === 'start' ? rect.top - before.top + 8 : rect.bottom - before.bottom - 8;
+      const box = el.getBoundingClientRect();
+      const x = horizontal ? (edge === 'start' ? box.left + 3 : box.right - 3) : box.left + box.width / 2;
+      const y = horizontal ? box.top + box.height / 2 : edge === 'start' ? box.top + 3 : box.bottom - 3;
+      return document.elementFromPoint(x, y) === el;
+    },
+    [edge, horizontal]
+  );
+
+for (const [layout, id, horizontal] of [
+  ['a padded block', 'layout-block', false],
+  ['a padded flex column with a gap', 'layout-column', false],
+  ['a padded flex row with a gap', 'layout-row', true],
+]) {
+  test(`x-h-fade on ${layout} pins a fade at each edge that hides content and takes no room`, async ({ page }) => {
+    const area = page.locator(`#${id}`);
+    const scrollTo = async (fraction) => {
+      await area.evaluate(
+        (el, [fraction, horizontal]) => {
+          if (horizontal) el.scrollLeft = (el.scrollWidth - el.clientWidth) * fraction;
+          else el.scrollTop = (el.scrollHeight - el.clientHeight) * fraction;
+        },
+        [fraction, horizontal]
+      );
+      await settle(page, 100);
+    };
+    expect(await fades(area)).toEqual({ start: '0', end: '1' });
+    await scrollTo(0.5);
+    expect(await fades(area)).toEqual({ start: '1', end: '1' });
+    await scrollTo(1);
+    expect(await fades(area)).toEqual({ start: '1', end: '0' });
+
+    // Without the overlay, the point just inside an edge hits the item scrolled under it.
+    expect(await overlayCoversEdge(area, 'start', horizontal)).toBe(false);
+    const hitTestable = await page.addStyleTag({ content: `#${id}::before, #${id}::after { pointer-events: auto !important; }` });
+    expect(await overlayCoversEdge(area, 'start', horizontal)).toBe(true);
+    expect(await overlayCoversEdge(area, 'end', horizontal)).toBe(true);
+    await hitTestable.evaluate((style) => style.remove());
+
+    await scrollTo(0);
+    const layoutOf = () => area.evaluate((el) => ({ offsets: [...el.children].map((item) => [item.offsetLeft, item.offsetTop]), scrollWidth: el.scrollWidth, scrollHeight: el.scrollHeight }));
+    const withFade = await layoutOf();
+    await page.addStyleTag({ content: `#${id}::before, #${id}::after { display: none !important; }` });
+    expect(await layoutOf()).toEqual(withFade);
+  });
+}
+
+test('the fade takes no room after its gap changed at a breakpoint', async ({ page }) => {
+  const area = page.locator('#breakpoint');
+  const gap = () => area.evaluate((el) => getComputedStyle(el).rowGap);
+  const layoutOf = () => area.evaluate((el) => ({ offsets: [...el.children].map((item) => item.offsetTop), scrollHeight: el.scrollHeight }));
+  expect(await gap()).toBe('24px');
+  // The area has a fixed size, so neither it nor an item resizes with the viewport.
+  await page.setViewportSize({ width: 800, height: 720 });
+  await settle(page);
+  expect(await gap()).toBe('8px');
+  const withFade = await layoutOf();
+  await page.addStyleTag({ content: '#breakpoint::before, #breakpoint::after { display: none !important; }' });
+  expect(await layoutOf()).toEqual(withFade);
+});

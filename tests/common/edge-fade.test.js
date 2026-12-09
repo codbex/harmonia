@@ -152,11 +152,20 @@ describe('watchEdgeFade', () => {
   let observers;
   let OriginalResizeObserver;
   let frames;
+  let watched;
+
+  // Every fade is stopped after its test, so its window listener does not answer a resize in a later one.
+  const watch = (...args) => {
+    const fade = watchEdgeFade(...args);
+    watched.push(fade);
+    return fade;
+  };
 
   beforeEach(() => {
     el = document.createElement('div');
     el.appendChild(document.createElement('p'));
     document.body.appendChild(el);
+    watched = [];
     observers = [];
     OriginalResizeObserver = global.ResizeObserver;
     global.ResizeObserver = class {
@@ -174,6 +183,7 @@ describe('watchEdgeFade', () => {
   });
 
   afterEach(() => {
+    for (const fade of watched) fade.stop();
     el.remove();
     global.ResizeObserver = OriginalResizeObserver;
     vi.unstubAllGlobals();
@@ -183,7 +193,7 @@ describe('watchEdgeFade', () => {
 
   it('updates at once and on every scroll', () => {
     setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 0 });
-    watchEdgeFade(el, () => false);
+    watch(el, () => false);
     expect(shown(el)).toEqual({ start: false, end: true });
     el.scrollLeft = 200;
     el.dispatchEvent(new Event('scroll'));
@@ -192,7 +202,7 @@ describe('watchEdgeFade', () => {
 
   it('asks for its axis on every update', () => {
     let vertical = false;
-    const fade = watchEdgeFade(el, () => vertical);
+    const fade = watch(el, () => vertical);
     expect(el.classList.contains(mask('before', 'right'))).toBe(true);
     vertical = true;
     fade.update();
@@ -201,7 +211,7 @@ describe('watchEdgeFade', () => {
   });
 
   it('watches the element and its children for size changes, coalesced into one frame', () => {
-    watchEdgeFade(el, () => false);
+    watch(el, () => false);
     expect(observers).toHaveLength(1);
     expect(observers[0].observe).toHaveBeenCalledWith(el);
     expect(observers[0].observe).toHaveBeenCalledWith(el.firstElementChild);
@@ -213,8 +223,19 @@ describe('watchEdgeFade', () => {
     expect(shown(el).end).toBe(true);
   });
 
+  // A gap that changes at a breakpoint resizes neither the element nor a child, so only the window tells.
+  it('checks again when the window resizes', () => {
+    watch(el, () => false);
+    expect(shown(el)).toEqual({ start: false, end: false });
+    setMetrics(el, { scrollWidth: 400, clientWidth: 200, scrollLeft: 0 });
+    window.dispatchEvent(new Event('resize'));
+    expect(frames).toHaveLength(1);
+    runFrames();
+    expect(shown(el)).toEqual({ start: false, end: true });
+  });
+
   it('starts and stops watching children as they come and go', async () => {
-    watchEdgeFade(el, () => false);
+    watch(el, () => false);
     const added = document.createElement('p');
     el.appendChild(added);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -227,9 +248,12 @@ describe('watchEdgeFade', () => {
   it('releases its listeners and observers and removes the fade on stop', () => {
     const removeListener = vi.spyOn(el, 'removeEventListener');
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
-    const fade = watchEdgeFade(el, () => false);
+    const fade = watch(el, () => false);
     fade.stop();
     expect(removeListener).toHaveBeenCalledWith('scroll', expect.any(Function));
+    // The window listener is gone too: a resize after the stop schedules nothing.
+    window.dispatchEvent(new Event('resize'));
+    expect(frames).toHaveLength(0);
     expect(observers[0].disconnect).toHaveBeenCalled();
     expect(disconnect).toHaveBeenCalled();
     expect(cancelAnimationFrame).toHaveBeenCalled();

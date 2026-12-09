@@ -111,16 +111,21 @@ test('diff lines carry a plus or minus marker in the gutter and a tint', async (
   expect(await style(page, '#removed', 'background-color')).not.toBe(plain);
   expect(await style(page, '#context', 'background-color')).not.toBe(plain);
   expect(await style(page, gutter('removed'), 'background-color')).toBe(await style(page, '#removed', 'background-color'));
+});
 
-  const negative = await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--negative)';
-    document.body.appendChild(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
-  });
-  expect(await style(page, gutter('removed'), 'color', '::after')).toBe(negative);
+// The muted line number color is too faint on a tint, so a highlighted, added
+// or removed line shows its number and its marker in the content's text color.
+test('the number and the marker of a tinted line take the text color', async ({ page }) => {
+  await gotoFixture(page, 'code-block');
+  await settle(page);
+  const gutter = (id) => `#${id} [data-slot=code-block-line-number]`;
+  const text = await style(page, '#diff-content', 'color');
+  for (const id of ['context', 'removed', 'added']) {
+    expect(await style(page, gutter(id), 'color')).toBe(text);
+    expect(await style(page, gutter(id), 'color', '::before')).toBe(text);
+    expect(await style(page, gutter(id), 'color', '::after')).toBe(text);
+  }
+  expect(await style(page, '#numbered-content [data-slot=code-block-line]:first-child [data-slot=code-block-line-number]', 'color')).not.toBe(text);
 });
 
 test('the copy button copies the text without the numbers and reports it', async ({ page }) => {
@@ -139,7 +144,7 @@ test('the copy button copies the text without the numbers and reports it', async
   await gotoFixture(page, 'code-block');
   await settle(page);
   const button = page.locator('#copy-button');
-  const live = page.locator('#copy-button + span');
+  const live = page.locator('#copy [data-slot=code-block-copy-status]');
   await expect(live).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('#copied-state')).toHaveText('false');
 
@@ -180,15 +185,73 @@ test('lines rendered with x-for show their bound text and follow it', async ({ p
   const lines = page.locator('#bound-content [data-slot=code-block-line]');
   const texts = () => lines.evaluateAll((els) => els.map((el) => el.querySelector('[data-slot=code-block-line-content]').textContent));
   await expect(lines).toHaveCount(3);
-  expect(await texts()).toEqual(['first', '', 'third']);
+  // Each line ends with a newline, so a copied selection keeps the empty one.
+  expect(await texts()).toEqual(['first\n', '\n', 'third\n']);
   for (const line of await lines.all()) {
     await expect(line.locator('[data-slot=code-block-line-number]')).toHaveCount(1);
   }
+  // The newline adds no row. Every line is as tall as the first.
+  const heights = await lines.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(new Set(heights).size).toBe(1);
 
   await page.locator('#bound-change').click();
   await expect(lines).toHaveCount(4);
-  expect(await texts()).toEqual(['changed', '', 'third', 'fourth']);
+  expect(await texts()).toEqual(['changed\n', '\n', 'third\n', 'fourth\n']);
   expect(await style(page, '#bound-content > code', '--code-block-digits')).toBe('1');
+});
+
+// A highlighter that finishes after the block initialized hands over lines
+// with a newline between them, which must not become blank rows.
+test('lines inserted after the block initialized get no blank rows between them', async ({ page }) => {
+  await gotoFixture(page, 'code-block');
+  await settle(page);
+  await page.locator('#late-fill').click();
+  const lines = page.locator('#late-content [data-slot=code-block-line]');
+  await expect(lines).toHaveCount(3);
+  await settle(page);
+  const boxes = await lines.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((box) => ({ top: box.top, height: box.height })));
+  expect(boxes[1].top - boxes[0].top).toBeCloseTo(boxes[0].height, 0);
+  expect(boxes[2].top - boxes[1].top).toBeCloseTo(boxes[0].height, 0);
+  expect(await page.locator('#late-content > code').evaluate((el) => el.childNodes.length)).toBe(3);
+});
+
+// A page may swap the copy button for a label while the copy is reported.
+// The state still has to return, or the button never comes back.
+test('the copied state returns after two seconds when the button was removed', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true });
+  });
+  await gotoFixture(page, 'code-block');
+  await settle(page);
+  await page.locator('#swap-copy').click();
+  await expect(page.locator('#swap-done')).toBeVisible();
+  await expect(page.locator('#swap-copy')).toHaveCount(0);
+
+  await expect(page.locator('#swap-copy')).toBeVisible({ timeout: 3000 });
+  await expect(page.locator('#swap-done')).toHaveCount(0);
+});
+
+test('a header without a button is as tall as a header or a footer with one', async ({ page }) => {
+  await gotoFixture(page, 'code-block');
+  await settle(page);
+  const height = (selector) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().height);
+  const withButton = await height('#copy [data-slot=code-block-header]');
+  expect(await height('#negative-header')).toBe(withButton);
+  expect(await height('#negative-footer')).toBe(withButton);
+  expect(await height('#capped [data-slot=code-block-footer]')).toBe(withButton);
+});
+
+// Right-to-left is not supported yet, so the block keeps its layout on such a page.
+test('a block on a right-to-left page lays out left to right', async ({ page }) => {
+  await gotoFixture(page, 'code-block');
+  await settle(page);
+  await expect(page.locator('#rtl')).toHaveAttribute('dir', 'ltr');
+  const box = (selector) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().toJSON());
+  const block = await box('#rtl');
+  const title = await box('#rtl-title');
+  const actions = await box('#rtl-actions');
+  expect(title.left - block.left).toBeLessThan(block.right - title.right);
+  expect(block.right - actions.right).toBeLessThan(actions.left - block.left);
 });
 
 // The block does not clip, so a list opened from the header reaches past it.

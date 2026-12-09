@@ -191,8 +191,11 @@ describe('h-breadcrumb', () => {
 
       for (const [cleanupFn] of ctx.cleanup.mock.calls) cleanupFn();
 
-      expect(removeSpy).toHaveBeenCalledWith('resize', expect.any(Function));
-      // One for the scroll-to-end tracking, one for the edge fade.
+      // One for the scroll-to-end tracking, one for the edge fade, on the window and on the element alike.
+      const addedResize = addSpy.mock.calls.filter(([event]) => event === 'resize').map(([, fn]) => fn);
+      const removedResize = removeSpy.mock.calls.filter(([event]) => event === 'resize').map(([, fn]) => fn);
+      expect(addedResize).toHaveLength(2);
+      expect(removedResize).toEqual(expect.arrayContaining(addedResize));
       const added = addElSpy.mock.calls.filter(([event]) => event === 'scroll').map(([, fn]) => fn);
       const removed = removeElSpy.mock.calls.filter(([event]) => event === 'scroll').map(([, fn]) => fn);
       expect(added).toHaveLength(2);
@@ -206,11 +209,9 @@ describe('h-breadcrumb', () => {
       Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
       Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
 
-      const addSpy = vi.spyOn(window, 'addEventListener');
       mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
 
-      const [, resizeHandler] = addSpy.mock.calls.find(([event]) => event === 'resize');
-      resizeHandler();
+      window.dispatchEvent(new Event('resize'));
 
       expect(el.scrollLeft).toBe(500);
     });
@@ -222,15 +223,13 @@ describe('h-breadcrumb', () => {
       Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
       Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
 
-      const addWindowSpy = vi.spyOn(window, 'addEventListener');
       mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
 
       // Simulate user scrolling left
       el.scrollLeft = 50;
       el.dispatchEvent(new Event('scroll'));
 
-      const [, resizeHandler] = addWindowSpy.mock.calls.find(([event]) => event === 'resize');
-      resizeHandler();
+      window.dispatchEvent(new Event('resize'));
 
       expect(el.scrollLeft).toBe(50);
     });
@@ -245,17 +244,15 @@ describe('h-breadcrumb', () => {
       Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
       Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
 
-      const addWindowSpy = vi.spyOn(window, 'addEventListener');
       mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
 
-      const [, resizeHandler] = addWindowSpy.mock.calls.find(([event]) => event === 'resize');
-      resizeHandler();
+      window.dispatchEvent(new Event('resize'));
       expect(el.scrollLeft).toBe(-500);
 
       // A scroll back towards the start is kept on resize.
       el.scrollLeft = -50;
       el.dispatchEvent(new Event('scroll'));
-      resizeHandler();
+      window.dispatchEvent(new Event('resize'));
       expect(el.scrollLeft).toBe(-50);
       el.remove();
     });
@@ -267,10 +264,7 @@ describe('h-breadcrumb', () => {
       Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
       Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
 
-      const addWindowSpy = vi.spyOn(window, 'addEventListener');
       mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
-
-      const [, resizeHandler] = addWindowSpy.mock.calls.find(([event]) => event === 'resize');
 
       // User scrolls left
       el.scrollLeft = 50;
@@ -281,7 +275,7 @@ describe('h-breadcrumb', () => {
       el.dispatchEvent(new Event('scroll'));
 
       // Resize should now scroll to end again
-      resizeHandler();
+      window.dispatchEvent(new Event('resize'));
       expect(el.scrollLeft).toBe(500);
     });
   });

@@ -117,7 +117,7 @@ This approach keeps theming lightweight, flexible, and easy to maintain.
 | --table-active-foreground      | Foreground color applied to active or selected table elements.                              |
 | --code-block-background        | Background color for code block content. Defaults to the background.                        |
 | --code-block-foreground        | Text color for code block content. Defaults to the foreground.                              |
-| --code-block-line-number       | Color of code block line numbers and plus markers. Defaults to the muted foreground.        |
+| --code-block-line-number       | Color of code block line numbers. Defaults to the muted foreground.                         |
 | --code-block-highlight         | Background for highlighted lines in code blocks. Defaults to the muted color.               |
 | --code-block-added             | Background for added lines in code blocks. Defaults to a tint of the positive color.        |
 | --code-block-removed           | Background for removed lines in code blocks. Defaults to a tint of the negative color.      |
