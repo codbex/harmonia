@@ -19,19 +19,23 @@ test('the input shows the clock of the locale, unless is12Hour is set', async ({
 });
 
 test('the day periods take the words and the place the locale gives them', async ({ page }) => {
-  // Every engine writes ko-KR's day periods alike, while bg-BG's words depend on
-  // the engine's locale data (`pm` in Chromium and Firefox, `сл.об.` in WebKitGTK).
-  const bg = await page.evaluate(() => {
-    const format = new Intl.DateTimeFormat('bg-BG', { hour: 'numeric', hour12: true });
-    const word = (hour) => format.formatToParts(new Date(2000, 0, 1, hour)).find((part) => part.type === 'dayPeriod').value;
-    return [word(10), word(14)];
-  });
-  await expect(input(page, 'ko')).toHaveValue('오후 01:33');
+  // The words depend on the engine's locale data: ko-KR is `오전` and `오후` in
+  // Chromium and Firefox but `AM` and `PM` in newer data, and bg-BG is `pm` in
+  // Chromium and Firefox but `сл.об.` in WebKitGTK. Every engine writes ko-KR's
+  // day period before the time and bg-BG's after it.
+  const [ko, bg] = await page.evaluate(() =>
+    ['ko-KR', 'bg-BG'].map((locale) => {
+      const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true });
+      const word = (hour) => format.formatToParts(new Date(2000, 0, 1, hour)).find((part) => part.type === 'dayPeriod').value;
+      return [word(10), word(14)];
+    })
+  );
+  await expect(input(page, 'ko')).toHaveValue(`${ko[1]} 01:33`);
   await expect(input(page, 'bg12')).toHaveValue(`01:33 ${bg[1]}`);
   await expect(input(page, 'ko')).toHaveAttribute('placeholder', '-- --:--');
   await expect(input(page, 'bg12')).toHaveAttribute('placeholder', '--:-- --');
   for (const [id, words, columns] of [
-    ['ko', ['오전', '오후'], ['period', 'hours', 'minutes']],
+    ['ko', ko, ['period', 'hours', 'minutes']],
     ['bg12', bg, ['hours', 'minutes', 'period']],
   ]) {
     await input(page, id).click();

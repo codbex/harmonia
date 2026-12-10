@@ -253,6 +253,18 @@ describe('h-tab-list', () => {
     expect(list.getAttribute('data-slot')).toBe('tab-list');
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    const root = document.createElement('div');
+    root.setAttribute('data-orientation', 'horizontal');
+    document.body.appendChild(root);
+    mountDirective(tabsPlugin, 'h-tabs', root);
+    const list = document.createElement('div');
+    list.setAttribute('dir', 'rtl');
+    root.appendChild(list);
+    mountDirective(tabsPlugin, 'h-tab-list', list, { original: 'x-h-tab-list' });
+    expect(list.getAttribute('dir')).toBe('ltr');
+  });
+
   it('throws without an x-h-tabs ancestor', () => {
     const el = document.createElement('div');
     document.body.appendChild(el);

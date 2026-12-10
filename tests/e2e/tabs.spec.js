@@ -180,7 +180,7 @@ test('a vertical list that overflows keeps its tabs at full height and the selec
   expect(state.inView).toBe(true);
 });
 
-test('a right-to-left list fades the edge that tabs are hidden beyond, its end on the left and its start on the right', async ({ page }) => {
+test('a tab list keeps its left-to-right layout inside a right-to-left block', async ({ page }) => {
   await gotoFixture(page, 'tabs');
   await settle(page);
   const list = page.locator('#rtl [data-slot=tab-list]');
@@ -196,14 +196,17 @@ test('a right-to-left list fades the edge that tabs are hidden beyond, its end o
       return { left: document.elementFromPoint(box.left + 3, y) === el, right: document.elementFromPoint(box.right - 3, y) === el };
     });
 
-  // The first tab is selected, so the list opens at its start, on the right.
+  const lefts = await list.evaluate((el) => [...el.querySelectorAll('[data-slot=tab-item]')].slice(0, 2).map((item) => item.getBoundingClientRect().left));
+  expect(lefts[0]).toBeLessThan(lefts[1]);
+  // The first tab is selected, so the list opens at its start, on the left.
+  expect(await list.evaluate((el) => el.scrollLeft)).toBe(0);
   expect(await fades()).toEqual({ start: '0', end: '1' });
-  expect((await overlays()).left).toBe(true);
+  expect((await overlays()).right).toBe(true);
 
-  await list.evaluate((el) => (el.scrollLeft = -(el.scrollWidth - el.clientWidth)));
+  await list.evaluate((el) => (el.scrollLeft = el.scrollWidth - el.clientWidth));
   await settle(page, 100);
   expect(await fades()).toEqual({ start: '1', end: '0' });
-  expect((await overlays()).right).toBe(true);
+  expect((await overlays()).left).toBe(true);
 });
 
 test('an overflowing list fades its hidden edge and opens scrolled to the selected tab', async ({ page }) => {

@@ -95,11 +95,15 @@ test('a reset empties every picker, its model and its calendar', async ({ page }
     ['slot', '20:15'],
     ['last', 'z'],
   ]);
-  const data = await page.evaluate(() => {
-    const { date, stay, when, month, week } = window.Alpine.$data(document.body);
-    return { date, stay: stay.start ?? '', when, month, week };
-  });
-  expect(data).toEqual({ date: '', stay: '', when: '', month: '', week: '' });
+  // Each picker reads its input a task after the reset, so the models empty one picker at a time.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { date, stay, when, month, week } = window.Alpine.$data(document.body);
+        return { date, stay: stay.start ?? '', when, month, week };
+      })
+    )
+    .toEqual({ date: '', stay: '', when: '', month: '', week: '' });
   await expect(page.locator('#form [data-slot$=picker-calendar] [aria-selected=true]')).toHaveCount(0);
 
   // The week picked after the reset is selected, not taken for the one picked before and cleared.

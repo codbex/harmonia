@@ -70,6 +70,13 @@ describe('h-breadcrumb', () => {
     expect(el.getAttribute('data-slot')).toBe('breadcrumb');
   });
 
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = document.createElement('nav');
+    el.setAttribute('dir', 'rtl');
+    mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    expect(el.getAttribute('dir')).toBe('ltr');
+  });
+
   it('keeps an author aria-label or aria-labelledby', () => {
     const named = document.createElement('nav');
     named.setAttribute('aria-label', 'Навигационна пътека');
@@ -232,29 +239,6 @@ describe('h-breadcrumb', () => {
       window.dispatchEvent(new Event('resize'));
 
       expect(el.scrollLeft).toBe(50);
-    });
-
-    it('scrolls to the end right-to-left, where scrollLeft runs from 0 down to negative values', () => {
-      const el = document.createElement('nav');
-      el.setAttribute('data-overflow', 'scroll');
-      el.style.direction = 'rtl';
-      // Attached, so the direction is computed.
-      document.body.appendChild(el);
-
-      Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
-      Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
-
-      mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
-
-      window.dispatchEvent(new Event('resize'));
-      expect(el.scrollLeft).toBe(-500);
-
-      // A scroll back towards the start is kept on resize.
-      el.scrollLeft = -50;
-      el.dispatchEvent(new Event('scroll'));
-      window.dispatchEvent(new Event('resize'));
-      expect(el.scrollLeft).toBe(-50);
-      el.remove();
     });
 
     it('scrolls to end on resize after user scrolls back to end', () => {

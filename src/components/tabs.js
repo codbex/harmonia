@@ -225,6 +225,8 @@ export default function (Alpine) {
     el.classList.add('text-muted-foreground', 'flex', 'items-start', 'justify-start', 'scrollbar-none', '[--fade-size:2rem]');
     el.setAttribute('role', 'tablist');
     el.setAttribute('data-slot', 'tab-list');
+    // Right-to-left is not supported yet, so the tab list keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     // The scrollbar is hidden, so overflow shows as a faded edge instead.
     // Created before the effects below, which update it as soon as they run.

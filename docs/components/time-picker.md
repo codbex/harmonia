@@ -159,7 +159,7 @@ By default this control shows native-constraint errors (for example `required`) 
 
 ### With locale
 
-The locale sets whether the clock has 12 or 24 hours, the words of the day periods and the side they are written on, so the same value reads `01:33 PM` in `en-US`, `오후 01:33` in `ko-KR` and `13:33` in `bg-BG`.
+The locale sets whether the clock has 12 or 24 hours, the words of the day periods and the side they are written on, so the same value reads `01:33 PM` in `en-US` and `13:33` in `bg-BG`, and `ko-KR` writes its day period before the time.
 
 <LiveExample>
 

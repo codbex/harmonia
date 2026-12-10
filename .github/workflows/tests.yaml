@@ -56,6 +56,14 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
+      # Firefox starts the Web Audio clock only with an audio output, and the runner has none.
+      - name: Start a virtual audio output
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio -D --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=e2e
+          pactl set-default-sink e2e
+
       - name: E2E tests
         run: npx playwright test
 

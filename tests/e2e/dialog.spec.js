@@ -212,16 +212,17 @@ test('footer actions that do not fit in one row wrap inside the dialog', async (
 // only a real browser resolves.
 test('a max-w- class replaces the default width and keeps the margin on a narrow screen', async ({ page }) => {
   await gotoFixture(page, 'dialog');
+  // A dialog scales in from the moment it is visible, which can outlast a fixed wait, so its width is polled.
+  const width = async (selector) => (await page.locator(selector).boundingBox()).width;
   // Or a wider dialog would prove nothing.
   await openDialog(page);
-  expect((await page.locator('#overlay [data-slot=dialog]').boundingBox()).width).toBe(512);
+  await expect.poll(() => width('#overlay [data-slot=dialog]')).toBe(512);
   await page.keyboard.press('Escape');
   await expect(page.locator('#overlay')).toBeHidden();
 
   await page.locator('#sized-opener').click();
   await expect(page.locator('#sized-overlay')).toBeVisible();
-  await settle(page);
-  expect((await page.locator('#sized-dialog').boundingBox()).width).toBe(768);
+  await expect.poll(() => width('#sized-dialog')).toBe(768);
 
   await page.setViewportSize({ width: 375, height: 720 });
   await settle(page);

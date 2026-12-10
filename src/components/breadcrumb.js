@@ -9,6 +9,8 @@ export default function (Alpine) {
       el.setAttribute('aria-label', 'breadcrumb');
     }
     el.setAttribute('data-slot', 'breadcrumb');
+    // Right-to-left is not supported yet, so the breadcrumb keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     const variants = {
       outline: ['border'],
@@ -59,15 +61,14 @@ export default function (Alpine) {
       el.classList.add('overflow-x-scroll', 'scrollbar-none');
 
       let preserveScroll = false;
-      // Right-to-left, scrollLeft runs from 0 at the start down to negative values.
       const scrollToEnd = () => {
-        el.scrollLeft = getComputedStyle(el).direction === 'rtl' ? -el.scrollWidth : el.scrollWidth;
+        el.scrollLeft = el.scrollWidth;
       };
 
       Alpine.nextTick(scrollToEnd);
 
       const handleScroll = () => {
-        preserveScroll = Math.abs(el.scrollLeft) < el.scrollWidth - el.clientWidth - 1;
+        preserveScroll = el.scrollLeft < el.scrollWidth - el.clientWidth - 1;
       };
 
       const handleResize = () => {

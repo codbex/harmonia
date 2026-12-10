@@ -40,9 +40,19 @@ test('a popover opened from a tab of an overflowing list is shown in full', asyn
 });
 
 test('a click on a faded edge reaches the tab under it', async ({ page }) => {
-  const reached = await page.locator('#tabs [data-slot=tab-list]').evaluate((list) => {
-    const box = list.getBoundingClientRect();
-    return !!document.elementFromPoint(box.right - 3, box.y + box.height / 2)?.closest('[data-slot=tab-item]');
+  const list = page.locator('#tabs [data-slot=tab-list]');
+  expect(await fades(list)).toEqual({ start: '0', end: '1' });
+  // Where the tabs end depends on the font, and a fixed point can fall in the gap between two.
+  // So the point is the middle of the widest part of a tab that lies under the end overlay.
+  const reached = await list.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const overlayStart = box.right - parseFloat(getComputedStyle(el, '::after').width);
+    const parts = [...el.querySelectorAll('[data-slot=tab-item]')].map((item) => {
+      const rect = item.getBoundingClientRect();
+      return { item, left: Math.max(rect.left, overlayStart), right: Math.min(rect.right, box.right) };
+    });
+    const { item, left, right } = parts.reduce((widest, part) => (part.right - part.left > widest.right - widest.left ? part : widest));
+    return item.contains(document.elementFromPoint((left + right) / 2, box.y + box.height / 2));
   });
   expect(reached).toBe(true);
 });
@@ -93,7 +103,7 @@ test('a breadcrumb that wraps fades the edge of an item wider than itself', asyn
   expect(heights.overlay).toBe(heights.list);
 });
 
-test('a scrolling breadcrumb right-to-left opens at its last item and fades its start edge, on the right', async ({ page }) => {
+test('a scrolling breadcrumb keeps its left-to-right layout inside a right-to-left block', async ({ page }) => {
   const nav = page.locator('#rtl-scroll [data-slot=breadcrumb]');
   expect(await fades(nav)).toEqual({ start: '1', end: '0' });
   // The overlay lets the pointer through, so it is made hit-testable to find where it is drawn.
@@ -101,18 +111,20 @@ test('a scrolling breadcrumb right-to-left opens at its last item and fades its 
   await page.addStyleTag({ content: '#rtl-scroll [data-slot=breadcrumb]::before { pointer-events: auto !important; }' });
   const layout = await nav.evaluate((el) => {
     const box = el.getBoundingClientRect();
+    const home = el.querySelector('[data-slot=breadcrumb-link]').getBoundingClientRect();
     const current = el.querySelector('[data-slot=breadcrumb-page]').getBoundingClientRect();
     const y = box.y + box.height / 2;
     return {
+      homeBeforeCurrent: home.left < current.left,
       currentShown: current.left >= box.left && current.right <= box.right,
-      startOverlayOnTheRight: document.elementFromPoint(box.right - 12, y) === el,
-      leftEdgeUncovered: document.elementFromPoint(box.left + 12, y) !== el,
+      startOverlayOnTheLeft: document.elementFromPoint(box.left + 12, y) === el,
+      rightEdgeUncovered: document.elementFromPoint(box.right - 12, y) !== el,
     };
   });
-  expect(layout).toEqual({ currentShown: true, startOverlayOnTheRight: true, leftEdgeUncovered: true });
+  expect(layout).toEqual({ homeBeforeCurrent: true, currentShown: true, startOverlayOnTheLeft: true, rightEdgeUncovered: true });
 });
 
-test('a breadcrumb that wraps right-to-left takes no room for its fade and shows none', async ({ page }) => {
+test('a breadcrumb that wraps inside a right-to-left block takes no room for its fade and shows none', async ({ page }) => {
   const nav = page.locator('#rtl-wrap [data-slot=breadcrumb]');
   const lines = await nav.evaluate((el) => el.querySelector('[data-slot=breadcrumb-list]').getBoundingClientRect().height / el.querySelector('[data-slot=breadcrumb-link]').getBoundingClientRect().height);
   expect(lines).toBeGreaterThan(1.5);

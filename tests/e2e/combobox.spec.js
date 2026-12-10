@@ -14,25 +14,28 @@ test('a dropdown panel in a dialog floats over the footer instead of growing the
   await settle(page);
   const before = await page.locator('#dialog-content').evaluate((content) => content.scrollHeight);
   await page.locator('#dialog-field').fill('b');
-  await settle(page);
-  const result = await page.locator('#dialog').evaluate((block) => {
-    const content = block.querySelector('#dialog-content');
-    const panel = block.querySelector('#dialog-panel');
-    const field = block.querySelector('#dialog-field');
-    const options = panel.querySelectorAll('[role=option]');
-    const last = options[options.length - 1].getBoundingClientRect();
-    const hit = document.elementFromPoint(last.x + last.width / 2, last.y + last.height / 2);
-    return {
-      scrollHeight: content.scrollHeight,
-      clientHeight: content.clientHeight,
-      options: options.length,
-      pastContent: panel.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom,
-      gap: panel.getBoundingClientRect().top - field.getBoundingClientRect().bottom,
-      panelWidth: panel.getBoundingClientRect().width,
-      fieldWidth: field.getBoundingClientRect().width,
-      lastHit: panel.contains(hit),
-    };
-  });
+  const measure = () =>
+    page.locator('#dialog').evaluate((block) => {
+      const content = block.querySelector('#dialog-content');
+      const panel = block.querySelector('#dialog-panel');
+      const field = block.querySelector('#dialog-field');
+      const options = panel.querySelectorAll('[role=option]');
+      const last = options[options.length - 1].getBoundingClientRect();
+      const hit = document.elementFromPoint(last.x + last.width / 2, last.y + last.height / 2);
+      return {
+        scrollHeight: content.scrollHeight,
+        clientHeight: content.clientHeight,
+        options: options.length,
+        pastContent: panel.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom,
+        gap: panel.getBoundingClientRect().top - field.getBoundingClientRect().bottom,
+        panelWidth: panel.getBoundingClientRect().width,
+        fieldWidth: field.getBoundingClientRect().width,
+        lastHit: panel.contains(hit),
+      };
+    });
+  // The panel is placed asynchronously, which can outlast a fixed wait, so its place under the field is polled.
+  await expect.poll(async () => Math.abs((await measure()).gap - GAP)).toBeLessThan(1);
+  const result = await measure();
   expect(result.options).toBe(4);
   expect(result.scrollHeight).toBe(before);
   expect(result.scrollHeight).toBe(result.clientHeight);
@@ -65,21 +68,20 @@ test('a dropdown panel follows its field when the area around it scrolls', async
   const box = page.locator('#scroll-box');
   const before = await box.evaluate((el) => el.scrollHeight);
   await page.locator('#scroll-field').fill('b');
-  await settle(page);
   const measure = () =>
     page.locator('#scroll').evaluate((block) => ({
       scrollHeight: block.querySelector('#scroll-box').scrollHeight,
       gap: block.querySelector('#scroll-panel').getBoundingClientRect().top - block.querySelector('#scroll-field').getBoundingClientRect().bottom,
     }));
-  const opened = await measure();
-  expect(opened.scrollHeight).toBe(before);
-  expect(Math.abs(opened.gap - GAP)).toBeLessThan(1);
+  // The panel is placed and moved asynchronously, which can outlast a fixed wait, so its gap to the field is polled.
+  const gapOff = async () => Math.abs((await measure()).gap - GAP);
+  await expect.poll(gapOff).toBeLessThan(1);
+  expect((await measure()).scrollHeight).toBe(before);
   await box.evaluate((el) => {
     el.scrollTop = 40;
   });
-  await settle(page);
-  const scrolled = await measure();
-  expect(Math.abs(scrolled.gap - GAP)).toBeLessThan(1);
+  // Until the panel follows, the gap is off by the 40px the field moved.
+  await expect.poll(gapOff).toBeLessThan(1);
 });
 
 test('a dropdown panel opens above a field near the bottom of the viewport and stays there as the results change', async ({ page }) => {
