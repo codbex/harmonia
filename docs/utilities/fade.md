@@ -10,13 +10,13 @@ Use a fade on a scrolling area whose scrollbar is hidden or easy to miss, such a
 
 Each edge fades only while there is more content beyond it, so a fade appears and disappears as the area scrolls. Content under a fade stays clickable.
 
-The fade is painted in the color of the surface behind the area. That is the page background by default, and the component's own background inside a card, a sidebar, a popover, a dialog, a sheet, a toolbar or a tab bar. On any other background, set `--fade-color` to that background, as the [custom surface](#custom-surface) example shows.
+The fade is painted in the color of the surface behind the area. That is the page background by default, and the component's own background inside a card, a sidebar, a popover, a dialog, a sheet, a toolbar or a tab bar. On any other background, set `--fade-color` to that background, as the [custom surface](#custom-surface-and-size) example shows.
 
 The area must be a block or a flex column to fade vertically, and a flex row to fade horizontally. A grid, a reversed flex direction and items spread with `justify-between`, `justify-around` or `justify-evenly` are not supported on the area itself, so put such a layout in an element inside the area. The fade is drawn with the area's `::before` and `::after` pseudo-elements, so the area cannot use them for anything else.
 
 ## Accessibility
 
-An area with nothing focusable inside cannot be scrolled from the keyboard in every browser. Give such an area `tabindex="0"`, a role such as `group` and an accessible name, as the [custom surface](#custom-surface) example does.
+An area with nothing focusable inside cannot be scrolled from the keyboard in every browser. Give such an area `tabindex="0"`, a role such as `group` and an accessible name, as the [custom surface](#custom-surface-and-size) example does.
 
 ## API Reference
 

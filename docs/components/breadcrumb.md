@@ -8,7 +8,7 @@ Use breadcrumbs on pages that are deeply nested within a site hierarchy. Avoid t
 
 ## Behavior
 
-Without a variant, the edge that hides more items fades out, in the color of the surface behind the breadcrumb. On a container with a background of its own, set `--fade-color` to that background, as the [custom surface](/utilities/fade#custom-surface) example on the Fade page shows.
+Without a variant, the edge that hides more items fades out, in the color of the surface behind the breadcrumb. On a container with a background of its own, set `--fade-color` to that background, as the [custom surface](/utilities/fade#custom-surface-and-size) example on the Fade page shows.
 
 ## API Reference
 

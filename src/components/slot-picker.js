@@ -903,7 +903,7 @@ export default function (Alpine) {
       const header = document.createElement('div');
       header.setAttribute('data-slot', 'slot-picker-slot-header');
       header.setAttribute('id', headerId);
-      header.classList.add('text-center', 'px-2', 'py-1.5', 'text-sm', 'font-medium', 'border-b');
+      header.classList.add('text-center', 'px-2', 'py-1.5', 'text-sm', 'font-medium', 'border-b', 'bg-object-header', 'text-object-header-foreground');
       if (slot.tooltip) header.title = String(slot.tooltip);
 
       const headerTime = document.createElement('span');

@@ -10,7 +10,7 @@ Use tabs to group related content or functionality, allowing users to switch bet
 
 Every tab lives in its own `x-h-tab-item` wrapper, which draws the tab's surface.
 
-When the tabs outgrow their list, the list scrolls in place with no visible scrollbar, and each edge with more tabs beyond it fades out to show where the overflow is. The selected tab is brought into view automatically, both when it first renders and when the selection changes.
+When the tabs outgrow their list, the list scrolls in place with no visible scrollbar, and each edge with more tabs beyond it fades out to show where the overflow is. The fade is painted in the color of the bar's variant. On a bar given another background with a class, set `--fade-color` to that background. The selected tab is brought into view automatically, both when it first renders and when the selection changes.
 
 By default a tab bar is docked. It runs along the edge of the content it sits on, such as the top of a card, a panel or the page, draws a line along that edge and marks the selected tab with an underline.
 
