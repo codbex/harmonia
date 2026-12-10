@@ -73,6 +73,54 @@ describe('h-tile', () => {
   });
 });
 
+describe('h-tile (in a group)', () => {
+  function group(role) {
+    const el = document.createElement('div');
+    if (role) el.setAttribute('role', role);
+    mountDirective(tilePlugin, 'h-tile-group', el);
+    return el;
+  }
+
+  function tileIn(parent, tag = 'div', role) {
+    const el = document.createElement(tag);
+    if (role) el.setAttribute('role', role);
+    parent.appendChild(el);
+    mountDirective(tilePlugin, 'h-tile', el);
+    return el;
+  }
+
+  it('is a list item of a group that is a list', () => {
+    expect(tileIn(group()).getAttribute('role')).toBe('listitem');
+  });
+
+  it('is a list item when an element sits between it and the group', () => {
+    const wrapper = document.createElement('div');
+    group().appendChild(wrapper);
+    expect(tileIn(wrapper).getAttribute('role')).toBe('listitem');
+  });
+
+  it('keeps a role set on it', () => {
+    expect(tileIn(group(), 'div', 'presentation').getAttribute('role')).toBe('presentation');
+  });
+
+  it('gets no role in a group with a role of its own', () => {
+    expect(tileIn(group('radiogroup')).hasAttribute('role')).toBe(false);
+    expect(tileIn(group('group')).hasAttribute('role')).toBe(false);
+  });
+
+  it('gets no role as a label, a link or a button, which keep their own', () => {
+    for (const tag of ['label', 'a', 'button']) {
+      expect(tileIn(group(), tag).hasAttribute('role')).toBe(false);
+    }
+  });
+
+  it('gets no role outside a group', () => {
+    const el = document.createElement('div');
+    mountDirective(tilePlugin, 'h-tile', el);
+    expect(el.hasAttribute('role')).toBe(false);
+  });
+});
+
 describe('h-tile (selectable label)', () => {
   it('applies selectable classes when mounted on a label', () => {
     const el = document.createElement('label');
@@ -146,8 +194,13 @@ describe('h-tile-media', () => {
     expect(el.classList.contains('flex')).toBe(true);
     expect(el.classList.contains('shrink-0')).toBe(true);
     expect(el.classList.contains('items-center')).toBe(true);
-    expect(el.getAttribute('role')).toBe('list');
     expect(el.getAttribute('data-slot')).toBe('tile-media');
+  });
+
+  it('sets no role, since it only holds an icon, an avatar or an image', () => {
+    const el = document.createElement('div');
+    mountDirective(tilePlugin, 'h-tile-media', el);
+    expect(el.hasAttribute('role')).toBe(false);
   });
 
   it('applies icon variant classes', () => {

@@ -6,6 +6,14 @@ A container that presents content, previews, or shortcuts in a compact, visually
 
 Use tiles to create visually engaging entry points to content, functionality, or related information. Ensure the purpose is clear, and avoid overloading tiles with too much information.
 
+## Accessibility
+
+A tile group is a list and each tile in it is a list item, so screen readers announce it as a list. A `role` set on the group or on a tile is kept.
+
+A group of selectable tiles is not a list. Give it `role="group"` for checkboxes or `role="radiogroup"` for radios, and name it with `aria-label` or `aria-labelledby`.
+
+A tile written as a link or a button keeps its own role. In a group, put each one inside a list item of its own, such as an `<li>` of a `<ul x-h-tile-group>`.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -23,10 +31,6 @@ x-h-tile-footer
 ```
 
 ### Attributes
-
-::: info
-`x-h-tile-group` sets `role="list"` by default, but leaves any `role` you set in place. For a group of selectable tiles, set `role="group"` (checkboxes) or `role="radiogroup"` (radios) plus `aria-label`/`aria-labelledby` on the group.
-:::
 
 #### x-h-tile
 

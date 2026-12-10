@@ -28,7 +28,7 @@
     @pinecone:fetch-error.document="onFetchError"
   >
     <div x-h-sheet-overlay="showSidebarSheet">
-      <div x-h-sheet id="sidebar-sheet" data-align="left" aria-label="Navigation" x-ref="sidebarSheet"></div>
+      <div x-h-sheet id="sidebar-sheet" data-align="left" aria-label="Navigation" x-ref="sidebarSheet" @keydown.escape.window="showSidebarSheet = false"></div>
     </div>
 
     <!-- The document itself scrolls, so the scrollbar is the browser's own, at the
@@ -238,26 +238,27 @@
           </div>
         </div>
       </div>
-      <div x-h-combobox="$refs.searchInput" x-h-backdrop-item aria-label="Search results" class="w-full max-w-xl overflow-auto" style="max-height: 24rem">
-        <!-- The hint and the empty state live outside the list, since the
-             listbox may only hold options. -->
+      <!-- The panel carries the frame. The hint and the empty state sit beside the combobox, which is the listbox and may only hold options. -->
+      <div x-h-backdrop-item class="w-full max-w-xl overflow-auto rounded-control border border-input bg-background shadow-input" style="max-height: 24rem">
         <template x-if="!searchQuery.trim()">
           <p class="px-3 py-2 text-sm text-muted-foreground">Search page titles and sections. Press Enter to open the first result, or use the arrow keys to pick another.</p>
         </template>
         <template x-if="searchQuery.trim() && !searchResults.length">
           <p role="status" class="px-3 py-2 text-sm text-muted-foreground" x-text="'No results for ' + searchQuery.trim() + '.'"></p>
         </template>
-        <ul x-h-list>
-          <template x-for="result in searchResults" :key="result.route + result.heading">
-            <li x-h-list-item class="justify-between gap-3" @click="pick(result)">
-              <div class="vbox min-w-0">
-                <span class="truncate" x-text="result.label"></span>
-                <span x-h-list-secondary class="truncate text-sm" x-show="result.heading" x-text="result.heading"></span>
-              </div>
-              <span x-h-list-secondary class="text-xs" x-text="result.group"></span>
-            </li>
-          </template>
-        </ul>
+        <div x-h-combobox="$refs.searchInput" data-variant="inline" aria-label="Search results" x-show="searchResults.length">
+          <ul x-h-list>
+            <template x-for="result in searchResults" :key="result.route + result.heading">
+              <li x-h-list-item class="justify-between gap-3" @click="pick(result)">
+                <div class="vbox min-w-0">
+                  <span class="truncate" x-text="result.label"></span>
+                  <span x-h-list-secondary class="truncate text-sm" x-show="result.heading" x-text="result.heading"></span>
+                </div>
+                <span x-h-list-secondary class="text-xs" x-text="result.group"></span>
+              </li>
+            </template>
+          </ul>
+        </div>
       </div>
     </div>
 

@@ -290,7 +290,7 @@ The fence is the single source of truth. VitePress highlights it for display, an
 
 Examples render inside a shadow DOM and are subject to the same Tailwind scanning rule as everything else, so they can only use classes that already exist in `src/`. For a one-off need such as a fixed height, use an inline `style` attribute.
 
-The example templates in `docs/public/templates/` are not the place to show off a new feature. Update them only to replace deprecated values, and demonstrate the feature with one example on the documentation page where it fits best.
+The example templates in `docs/public/templates/` are not the place to show off a new feature. Update them only to fix an error, to replace a deprecated value or to remove a workaround that a release made unnecessary, without changing how they look, and demonstrate the feature with one example on the documentation page where it fits best.
 
 ### Generated files
 

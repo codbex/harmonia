@@ -18,7 +18,7 @@
   </head>
   <body class="hbox size-full bg-sidebar" x-data="AppShell" @pinecone:start.document="onRouteStart" @pinecone:end.document="onRouteEnd" @pinecone:fetch-error.document="onFetchError">
     <div x-h-sheet-overlay="showSidebarSheet">
-      <div x-h-sheet data-align="left" aria-label="Navigation" x-ref="sidebarSheet"></div>
+      <div x-h-sheet data-align="left" aria-label="Navigation" x-ref="sidebarSheet" @keydown.escape.window="showSidebarSheet = false"></div>
     </div>
 
     <div x-h-sidebar data-borderless="true" x-ref="sidebar" style="order: 1">

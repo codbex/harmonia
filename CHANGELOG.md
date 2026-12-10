@@ -456,6 +456,11 @@ Some fixes change what an existing page shows or sends. A time picker now correc
 - **Fixed: a color scheme listener that changed the color scheme left the listeners after it with the old one.** They were told about the new scheme first and the old one last. They are now told about the new one only.
 - **Fixed: Harmonia did not start where the browser refuses local storage.** In a sandboxed iframe without `allow-same-origin`, reading the saved color scheme threw an error while the library loaded, so no component worked. The page now starts in `auto`, and a selected mode lasts until the page is reloaded.
 
+### Tile
+
+- **Fixed: the tiles of a tile group were not list items.** The group is a list, but its tiles had no role, so the list had no items and accessibility audits reported it. A tile in a group that is a list is now a list item, unless it is a link, a button or a selectable tile, or has a `role` of its own.
+- **Fixed: the tile media was exposed as a list.** `x-h-tile-media` set `role="list"` on what only holds an icon, an avatar or an image. It no longer sets a role.
+
 ### Time Picker
 
 - **Fixed: the popup was named after the chosen time.** The popup is a modal dialog that took its name from its input through `aria-labelledby`, and a text field referenced this way gives its value as the name, so a screen reader announced the time, such as `10:30`, as the name of the dialog. A name set on the popup itself was ignored, and a popup written before its input, or one whose input has a bound `id`, had no name at all. While it is open the popup now takes the name the input has, from its `aria-labelledby`, its `aria-label` or its `<label>`, and `Select time` when the input has none. A popup that carries its own `aria-label` or `aria-labelledby` keeps it.
