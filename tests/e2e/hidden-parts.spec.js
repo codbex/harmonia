@@ -35,8 +35,7 @@ for (const [name, target, part, property] of CASES) {
 
     // Every part in the fixture is bound to the same flag.
     await page.evaluate(() => (window.Alpine.$data(document.body).show = false));
-    await settle(page);
-    expect(await page.locator(part).getAttribute('style')).toContain('display: none');
+    await expect(page.locator(part)).toHaveAttribute('style', /display: none/);
     const hiddenByShow = await read(page, target, property);
 
     await page.locator(part).evaluate((el) => el.remove());

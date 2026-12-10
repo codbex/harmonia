@@ -93,14 +93,14 @@ test('a dropdown panel opens above a field near the bottom of the viewport and s
       options: block.querySelectorAll('[role=option]').length,
       gap: block.querySelector('#flip-field').getBoundingClientRect().top - block.querySelector('#flip-panel').getBoundingClientRect().bottom,
     }));
+  // The panel is placed asynchronously, which can outlast a fixed wait. The count is polled with the
+  // place, so the poll cannot pass on the old results before the filter has run.
+  const placed = async () => {
+    const { options, gap } = await measure();
+    return { options, placed: Math.abs(gap - GAP) < 1 };
+  };
   await field.fill('b');
-  await settle(page);
-  const wide = await measure();
-  expect(wide.options).toBe(4);
-  expect(Math.abs(wide.gap - GAP)).toBeLessThan(1);
+  await expect.poll(placed).toEqual({ options: 4, placed: true });
   await field.fill('bo');
-  await settle(page);
-  const narrow = await measure();
-  expect(narrow.options).toBe(3);
-  expect(Math.abs(narrow.gap - GAP)).toBeLessThan(1);
+  await expect.poll(placed).toEqual({ options: 3, placed: true });
 });

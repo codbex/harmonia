@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { FIXTURES, gotoFixture, settle } from './helpers.js';
 
+// A browser opens its audio output with its first sound, which can take seconds on a CI runner.
+// Each test reads its count half a second after a click, so a blank page plays first.
+test.beforeEach(async ({ context }) => {
+  const blank = await context.newPage();
+  await blank.evaluate(() => new AudioContext().resume());
+  await blank.close();
+});
+
 // Counts the sounds that started: built-in chimes and audio files whose play()
 // resolved. `soundsBeforeInteraction` is the count at the first pointerdown.
 // `onLoad` notifications are added once Alpine has started, before the user
