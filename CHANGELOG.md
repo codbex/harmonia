@@ -1,5 +1,531 @@
 # Changelog
 
+## v3.8.0
+
+A feature release that adds two new components - "Activity" and "Code Block". It also adds a fade directive, which fades the edges of a scrolling area without hiding popups.
+
+Existing components gain features. An alert can be shown with a light colored background, as a flat banner or without a frame. A file upload can be a drop zone or a single button, binds its chosen files with `x-model` and can limit their size and number. A combobox panel can be placed against its text field, a select can carry a custom action below its options, a table header cell can hold a button, so a column can be sorted from the keyboard, and a tooltip can show only while its trigger's text is cut off. A calendar's `view` and `date`, a slot picker's `date` and the index of a carousel's shown slide are now two-way, so a page can read and set them. A slot picker takes a number of days per breakpoint and a description for a whole day. Notifications can be added from outside a component, and a native notification can be shown through the site's service worker. A fieldset can show an error about several fields or the whole form, `Esc` closes a popover, and a `max-w-` class widens a dialog or a side sheet. The English words that the calendar, the slot picker, the charts, the number input and the pickers wrote into labels and messages can be replaced. Light tints of the primary and semantic colors, further steps of the standard colors, `border-current`, `line-clamp-none` and `whitespace-normal` are now utility classes.
+
+Most of the release is fixes. A dialog, a sheet and a backdrop now move focus into themselves, keep it there and hand it back when they close, and the page behind them no longer scrolls. A menu and a popover hand focus back to their trigger. Screen readers get names, roles and links that were missing, such as a field's description and error, which are now read with its label. A select, a one-time password input and a range are named by their label, and after a failed submit focus lands on the part of them the user sees. The calendars and the pickers refuse a day that does not exist, such as 31 February, and a typed date that is not in the display format, instead of reading it as another date. A calendar and a slot picker keep keyboard focus, their scroll position and a drag in progress when their events or slots are reloaded. The semantic colors have more contrast, and the text of calendar events and colored slots reaches the contrast minimum in both themes.
+
+Some fixes change what an existing page shows or sends. A time picker now correctly shows a 12-hour or 24-hour clock based on the page locale when `is12Hour` is not set. In a form, the date, date time, month, week and time pickers now send their model value, such as `2026-06-18` or `13:33`, instead of the text their input shows. `x-h-sidebar-menu-action` and the sidebar group actions now throw an error where they cannot be used, in a menu item or a group with the `collapsed` modifier. `x-h-field-title` and the slot picker's `dayIcons` are deprecated. There are no breaking changes.
+
+### Accordion
+
+- **Fixed: an `id` written on the content was replaced.** The content now keeps it, including a bound one that changes later, and the trigger's `aria-controls` points at it.
+- **Fixed: content that grew after its item opened was cut off.** An open item kept the height it had when it opened, so content added later, or a nested accordion opened inside it, was hidden below that height. An open item now grows and shrinks with its content.
+- **Fixed: an item opened and closed again right away showed its content for a moment.** When the open state changed twice in quick succession, the content faded in while the item was closed and then vanished. It now stays hidden.
+- **Fixed: the content was labelled without a role.** The content pointed at its header with `aria-labelledby` but had no role, so assistive technology ignored the label. It is now a `region` named after its header, and a `role` written on it is kept.
+
+### Activity
+
+- **New component.** A vertical list of the steps an AI agent, a pipeline or a job took, one line per step with an icon, a title and an optional description such as a duration or a count. `data-variant` colors a line, `data-status="running"` shimmers the title of a step in progress, and `data-status="pending"` grays out a step that has not started. A line written as a link or a button gets the pointer cursor, a focus ring and an underline on its title while hovered. A step with detail is an `x-h-activity-item`, in which a button line with `x-h-activity-trigger` shows and hides the `x-h-activity-content`, and the content can hold another list.
+
+### Alert
+
+- **New: the `pronounced`, `strip` and `inline` modifiers change the look of an alert.** `x-h-alert.pronounced` keeps the rounded corners and gives an alert with a `data-variant` a light background and a border in the color of that variant. `x-h-alert.strip` shows the alert as a flat banner with square corners, for the top of a page or a section, with the same light background for a `data-variant`. On a strip, `data-border` (`left`, `right`, `top`, `bottom`, `horizontal` for the top and bottom edges or `vertical` for the left and right ones) draws a border on those edges, in the variant color when one is set. `x-h-alert.inline` removes the border, the rounded corners, the padding and the background, so an alert fits inside a card or next to a form.
+- **New: alert actions can sit under the text.** With `data-position="bottom"` on `x-h-alert-actions`, the actions get a row of their own instead of sitting beside the title, so buttons with longer text no longer squeeze the title and the description.
+- **New: a width class sets the width of an alert.** An alert always filled its column, and a width class set on it, such as `w-auto`, usually lost to that, so a margin such as `mx-4` pushed the alert past the edge of its column and, on a phone, made the page scroll sideways. A width class on the alert, such as `w-auto` or `w-1/2`, now replaces the full width.
+- **Fixed: an alert replaced a `role` written on it.** The alert always wrote `role="alert"`, so a `role="note"` on a message that should not interrupt the user was lost. It now sets `role="alert"` only when the element has no `role`.
+- **Fixed: the description of a colored alert was gray.** In an alert with a `data-variant`, the description kept the gray color meant for secondary text, which was hard to read on the light colored background of a pronounced or strip alert. The description of every alert with a `data-variant` now uses the regular text color.
+- **Fixed: the icon of an alert sat far from its text.** The space between an alert's icon and its text is now 0.5rem instead of 0.75rem.
+- **Fixed: bold text or a link in an alert description broke its sentence onto several lines.** The description put each part of its content on a line of its own, so a sentence with a bold value, a link or a value filled in by Alpine broke before and after it. The description now wraps like a normal paragraph.
+
+### Avatar
+
+- **Fixed: changing an avatar image's `src` twice in a row left a timer running.** The image checked every 10 ms whether it had loaded, and a quick second change left one of these checks running until the page was closed. It now waits for the browser to report that it loaded or failed, so no timer runs, not even for a lazy-loaded image that has not scrolled into view.
+
+### Backdrop
+
+- **Fixed: the page behind an open backdrop still scrolled.** Scrolling over the backdrop, or past the end of a scrolling area inside it, moved the page behind. The page now stays in place, with its scrollbar hidden, until the backdrop has closed.
+- **Fixed: a backdrop that was open from the start stayed hidden.** A backdrop whose `data-open` was already `true` when it was created, such as one with `data-open="true"` in its markup or one inside a `<template x-if>`, showed only after the value went `false` and back to `true`. It now opens right away.
+- **Fixed: opening a backdrop left focus on the control that opened it.** `Enter` and `Space` still pressed that control behind the scrim. Focus now moves into the backdrop, or onto the backdrop itself when nothing inside can take it.
+- **Fixed: closing a backdrop could leave focus on the page.** When the value bound to `data-open` changed while the backdrop stayed open, such as `items.length > 0` after another item was added, the backdrop lost track of the control that had opened it. Focus now returns to that control.
+- **Fixed: `Tab` could leave a backdrop through a select or an OTP.** The hidden field inside them counted as a tab stop, so `Tab` and `Shift+Tab` could step out of the backdrop or onto that field. They now move only between the controls the user can reach.
+- **Fixed: `Tab` could leave a backdrop whose last control was in an inert area.** A control inside an inert element, such as a field in an off-screen carousel slide, counted as a tab stop although it cannot take focus. When such a control came last, `Tab` on the last control that can take focus was not sent back to the first, and focus moved to the page behind. Such controls are no longer counted.
+- **Fixed: `Shift+Tab` after a click on the scrim left the backdrop.** Focus moved to the page behind. It now goes to the last control inside the backdrop.
+- **Fixed: `Tab` did not move in a dialog opened over a backdrop.** Each of the two pulled focus back to itself, so focus stayed on the dialog's first control. Only the one opened last now handles `Tab`.
+
+### Badge
+
+- **New: a small badge size for counts.** A badge with `data-size="sm"` fits beside a label, such as in a tab, without making the tab taller, and shows a single digit as a circle.
+
+### Breadcrumb
+
+- **Fixed: a menu opened from a breadcrumb was hidden.** The faded edges of a breadcrumb without a variant also hid anything opened from inside it, such as the menu of a collapsed path. A menu or popover now shows in full. Each edge now fades over 2rem, only while items run past it, into the page background or the background of the Harmonia surface around the breadcrumb, and into `--fade-color` when the page sets it.
+- **Fixed: a breadcrumb with `nowrap` could make the page scroll sideways.** The items that did not fit still took up room past its edge, and an outline breadcrumb showed them outside its border. They are now cut off at the edge, and a link there scrolls into view when it takes focus.
+- **Fixed: a scrolling breadcrumb on a right-to-left page opened at its first item.** With `data-overflow="scroll"`, it now opens at its last item and keeps it in view when the window is resized, as on a left-to-right page.
+- **Fixed: the focus ring of a link was cut off.** A breadcrumb without a variant was exactly as tall as its links, so the top and bottom of the ring were not drawn. It now has 0.25rem of padding on every side instead of 0.5rem on the left and right, so the ring shows in full.
+- **Fixed: an `aria-label` written on the breadcrumb was replaced.** The breadcrumb always named its navigation landmark `breadcrumb`, so a page in another language could not translate the name a screen reader announces. It now sets that name only when the element has no `aria-label` or `aria-labelledby`.
+
+### Calendar
+
+- **New: `view` and `date` are two-way.** Once the user had moved away, assigning a `view` or `date` the configuration held before did nothing. The calendar now writes the view the user picks and the day the user moves to back to its configuration, so a page can read them and send the calendar back to a view or day it set before. A configuration that leaves out `view` or `date` gets the ones the calendar starts with.
+- **New: `data-all-day-label`, `data-time-range-label`, `data-unconfirmed-label`, `data-rejected-label`, `data-event-count-label` and `data-has-events-label`.** The label of the all-day row and the words screen readers hear for events and days ("all day", "to", "unconfirmed", "rejected", "3 events", "has events") were fixed English text. Each can now be set on the calendar.
+- **Fixed: screen readers heard an English "today" on today's date in the month and year views.** The word could not be translated. It is gone, since screen readers already announce the day as the current date.
+- **Fixed: the week heading and the names of the year view's months used the English date order in every language.** A week across New Year also showed only the second year. Both now follow the locale, and the heading shows both years.
+- **Fixed: a calendar left open past midnight kept marking the previous day as today.** It now moves the today marks at midnight and keeps the scroll position and focus.
+- **Fixed: the current-time line of the week and day views did not move.** It now moves every minute.
+- **Fixed: reloading the events dropped keyboard focus.** Focus now stays on the same day, on the time grid, or on the same event when it has an `id`. When that is gone or hidden behind "+N more", focus moves to the day's "+N more" button, to the day, or into the time grid.
+- **Fixed: an open "+N more" popover jumped to the corner of the window when the events were reloaded or a month view was resized.** It also kept listing the old events, and `Esc` dropped focus to the page. The popover now stays on its day and lists the new events, or closes when the day no longer overflows and moves focus to the event or the day.
+- **Fixed: `Esc` pressed right after a "+N more" popover opened was ignored.** The popover moved focus into its list at once but started listening for `Esc` and for a click outside a moment later, so a key pressed in between, as a test script does, did nothing. It now listens as soon as it opens.
+- **Fixed: resizing a month view dropped focus from a "+N more" button or from an event that no longer fit.** Focus now stays on the button, moves to it from an event it hides, and moves to the day when the day fits again.
+- **Fixed: after a click on a day of the month view, the arrow keys started from the day focused before.** They now start from the clicked day.
+- **Fixed: reloading the events through a new configuration reset the view and period the user chose.** A new configuration that repeats the last `view` and `date` the page set now keeps the view and period the user chose.
+- **Fixed: in WebKit-based browsers the week and day time grid could not be scrolled from the keyboard when it held no events.** Accessibility audits reported it in every browser. The grid is now a tab stop while it scrolls, so `Tab` reaches it everywhere and the arrow keys scroll it.
+- **Fixed: a background refresh of `events` ended a drag in progress.** The drag now carries on when the new list has a draggable event with the same `id` on the same day, and `event-drop` reports that event. Otherwise the drag ends without a drop.
+- **Fixed: reloading the events scrolled the week and day time grid back to its starting position.** It now stays where the user scrolled it, also after a drop the page applies.
+- **Fixed: screen readers could not tell which day is today in the week and day views.** Today's column is now announced as the current date, as in the month and year views.
+- **Fixed: screen readers could not move through the months of the year view by week, and accessibility audits reported their days.** Each month now groups its days into a row per week, as the month view does.
+- **Fixed: the weekday names of the month and year views were not announced as column headers.** In the month view, accessibility audits also reported their row. They are now the column headers of each grid.
+- **Fixed: in a card, the calendar's days and events sat on the card color.** They now sit on the page background, and the toolbar keeps the card color.
+- **Fixed: the text and outlines of events had too little contrast.** Most colors were affected, including the default blue, and yellow events had white text in the dark theme. Every fill but the yellow one is darker, yellow events have dark text, and outlined events use a shade picked for each theme, so text reaches 4.5:1 and outlines 3:1 in both themes. The start time in the week and day views is no longer faded.
+- **Fixed: `PageUp` and `PageDown` on the last days of a month skipped a month or stayed in it, and so did Previous and Next in the month view.** `PageDown` or Next on 31 January went to March. They now go to the same day of the other month, or its last day when that month is shorter. In the year view, `PageUp` and `PageDown` leave focus where it is.
+- **Fixed: on a right-to-left page, the calendar was mirrored with its parts on the wrong sides.** It now lays out left to right.
+- **Fixed: a locale tag the browser cannot read broke the calendar.** A page language or a `locale` that is not a valid BCP 47 tag, such as `en_US` in place of `en-US`, made the browser throw an error, and the calendar showed its toolbar without any days. Such a tag is now skipped with a console warning. A malformed `locale` falls back to the page's `<html lang>`, and a malformed `<html lang>` to the browser's locale.
+- **Fixed: an event whose date-time has a day that does not exist was shown on a later day.** An event starting at `2026-02-31T10:00` appeared on 3 March. It is now left out, as one starting on `2026-02-31` is.
+
+### Card
+
+- **Fixed: a hidden first or last part still changed the card's padding.** With a part hidden by `x-show` or the `hidden` attribute, a header above hidden content lost its bottom padding, and content next to a hidden header or footer kept the smaller padding on that side. Both now get the padding they have when the part is removed.
+- **Fixed: a hidden action still took a column in the header.** The description moved beside the title and squeezed it into a narrow column. A hidden action now leaves the title and the description the full width.
+
+### Carousel
+
+- **New: `x-model` binds the index of the shown slide.** A page can open a carousel at any slide, such as the photo the user clicked, and the model follows every move.
+- **Fixed: a carousel kept counting slides that were removed.** A carousel whose slides come from a list that changes, such as an `x-for` over a filtered gallery, kept removed slides in its dots and its "N of M" names, numbered new slides past the old end and could show an empty track. It now follows its slides as they are added, removed or reordered, and stays on the slide it shows. When slides before that slide are added, removed or moved, `change` reports its new index.
+- **Fixed: a carousel that starts on a later slide slid to it when the page loaded.** It now opens on that slide.
+- **Fixed: a `data-start` past the last slide showed an empty track.** It now shows the last slide.
+- **Fixed: an `aria-roledescription` written on the carousel or a slide was replaced.** A page in another language could not replace the English words "carousel" and "slide". Each is now kept.
+- **Fixed: arrow keys in a field inside a slide moved the carousel.** `Left`, `Right`, `Home` and `End` pressed inside a slide, such as in a text field, now stay with the slide's content.
+- **Fixed: `Tab` reached links and fields on slides that are off screen.** Focusing one scrolled the carousel away from the slide it showed. Slides off screen are now skipped, and focus inside a slide that leaves the screen moves to the carousel.
+- **Fixed: `change` fired when a move kept the same slide.** Pressing `Home` on the first slide or clicking the active dot no longer fires it.
+
+### Chart
+
+- **New: `emptyLabel`.** A chart with nothing to draw showed `No data`, which a page in another language could not replace. Every chart type now takes that message from `emptyLabel`, `No data` by default.
+- **Fixed: a chart named with `aria-labelledby` still announced an English name.** The chart still set its default `aria-label`, such as `Bar chart`, and used it as the caption of its hidden data table, so screen readers read an English title above the chart's values. The chart now sets that name only when the element has no `aria-label` or `aria-labelledby`, and the table has no caption when `aria-labelledby` names the chart.
+
+### Chip
+
+- **Fixed: a popover inside a chip opened under content that follows the chip.** A sticky table header, or anything else after the chip that is layered above the page, covered the open panel. The panel now opens above the page like any other popover.
+- **Fixed: the button of a chip with a popover had square corners at the end of the pill.** Its hover color and the ring it shows while the popover is open stuck out past the chip's rounded end. The button now follows the chip's rounded end.
+- **Fixed: a colored chip's background was twice as strong as a pronounced alert's.** The `primary`, `positive`, `negative`, `warning` and `information` chips now use the same light tint.
+
+### Code Block
+
+- **New component.** A bordered surface for code, terminal output, logs and diffs. An optional header holds a title and actions such as a copy button, an optional footer holds a control such as a "Show more" button, and actions placed outside a header float over the top right corner of the content, where they show while the block is hovered or focused, and always on a touch screen. The content scrolls or wraps, and is a tab stop while it can scroll. Lines can be numbered from any start line. The numbers stay in view while a long line scrolls, are left out of a selection and are hidden from screen readers. A line can be marked as highlighted, added or removed, and an added or removed line shows a plus or minus marker. `x-h-code-block-copy` on a button copies the text and announces the copy to screen readers. A small size and a negative variant are meant for tool output and errors. Syntax highlighting is left to a highlighter of the page's choice.
+- **New: the `--code-block-background`, `--code-block-foreground`, `--code-block-line-number`, `--code-block-highlight`, `--code-block-added` and `--code-block-removed` theme variables.** They color the content's surface, its text, its line numbers, and its highlighted, added and removed lines. They default to the background, the foreground, the muted foreground, the muted color, and tints of the positive and negative colors, and can be edited in the theme generator.
+
+### Combobox
+
+- **New: the `dropdown` variant places the panel against its text field.** The panel has the popover surface, is as wide as the field or its input group, and opens below the field, or above it when it does not fit below and there is more room above. It follows the field as the page or a scrolling area scrolls, and floats over a dialog's footer instead of being cut off by the dialog's content.
+- **Fixed: clicking an option took focus from the text field.** When the page hid the panel after the pick, focus was lost and typing no longer reached the field. Focus now stays in the field.
+
+### Date Format
+
+- **New: a value that is not a date is reported in the console.** `x-h-date-format` and `$dateFormat` showed nothing for such a value and logged nothing. They now log a warning with the value, once for each value an element shows, and stay silent for an empty value.
+- **Fixed: a day that does not exist in its month rolled over into the next month.** `parse` and `parseRange` read `2/31/2026` as 3 March 2026, and so did `x-h-date-format`, `$dateFormat` and a picker's model for an ISO `2026-02-31` or `2026-02-31T10:00`. `parse` and `parseRange` now return an invalid date for such a day, `x-h-date-format` and `$dateFormat` show nothing, and a picker refuses it.
+- **Fixed: a date that is not in the display format was read month first.** With a day-first format that does not use slashes, such as the `de-DE` `06.09.2026`, `parse` and `parseRange` read `06/09/2026` as 9 June. A value that is neither in the display format nor an ISO `YYYY-MM-DD` date is now an invalid date. Text in a format that writes the month as a word or shows a time zone name is still read by the browser.
+- **Fixed: a date typed without the text a locale writes around it, or without the spaces in its separators, was misread.** A `bg-BG` date typed without its ` г.` and a `cs-CZ` date typed as `18.6.2027` instead of `18. 6. 2027` were read month first or refused. Both are now read in the display format, also with a custom `order` or `delimiter`.
+- **Fixed: a date with a weekday or an era was read month first or not at all.** With a format that shows `Fr., 5.3.2027`, `parse` left the text to the browser, which read it correctly only in a few languages such as English. The date is now read in the display format, with or without the weekday and the era.
+- **Fixed: a date with a time was read month first or not at all.** With `options` that add a time, `parse` left text such as the `de-DE` `05.03.27, 14:30` to the browser, which read it as 3 May, and in most languages not at all. `parse` now reads the date and the time in the display format, and the date alone as midnight.
+- **Fixed: a date in a calendar other than the Gregorian one was read as a Gregorian date.** In `th-TH`, which counts years in the Buddhist calendar, `parse` read `5/3/2570`, 5 March 2027, as 3 May 2570. With such a calendar, `parse` and `parseRange` now read only an ISO `YYYY-MM-DD` date and return an invalid date for anything else.
+- **Fixed: a year-day-month format written with hyphens was read as ISO.** With `order: 'YDM'` and `delimiter: '-'`, or in a locale that writes dates this way, `parse` read `2027-05-03` as 3 May instead of 5 March. The display format is now tried first and ISO after it.
+- **Fixed: with `order` set, a date in an Arabic locale could not be parsed back.** The formatted date keeps the locale's invisible direction marks, which `parse` did not expect. It is now read.
+- **Fixed: with `order` set, a locale's prefix or the comma after a weekday was used as the separator.** A `de-DE` format with a weekday came out as `18, 6, 2027`. The separator is now the text between the first two fields, so it comes out as `18.6.2027`.
+- **Fixed: an ISO year below 100 became a year of the 1900s.** `0026-06-19` was read as 19 June 1926. It is now the year 26.
+- **Fixed: a third date in a range was ignored.** `parseRange` read `6/1/2026 - 6/5/2026 - 6/9/2026` as 1 to 5 June. Text with more than two dates now gives an invalid start date.
+- **Fixed: a locale tag the browser cannot read broke the formatter.** `$dateFormat` returned nothing, and `x-h-date-format` threw an error that stopped every component after it on the page from starting. Same cause and fix as the calendar.
+
+### Date Picker
+
+- **New: `data-invalid-label` sets the message for a value that is not a date.** The input's message, `Input value is not a valid date.` or `Input value is not a valid date range.`, was always in English. It can now be set on the popup.
+- **Fixed: a typed day that does not exist in its month rolled over into the next month.** A typed `31.02.2026` became 3 March 2026. A day outside its month, such as 31 April or 29 February in a non-leap year, is now refused like any other invalid date, and the model keeps its value.
+- **Fixed: a typed date in another format was read month first.** On a `de-DE` page, which writes 6 September as `06.09.2026`, a typed `06/09/2026` became 9 June 2026. A date in neither the display format nor ISO `YYYY-MM-DD` is now refused, and the model keeps its value. A date typed without the locale's own text around it, such as the ` г.` of `bg-BG`, or without the spaces in its separators is now read in the display format.
+- **Fixed: a typed date with a weekday or an era was read month first or refused.** With `options` that add a weekday, a `de-DE` picker shows `Fr., 18.6.2027`, and editing that text made the input invalid. Same cause and fix as the date formatter.
+- **Fixed: a typed date in a calendar other than the Gregorian one was read as a Gregorian date.** In `th-TH`, a typed `5/3/2570` set the model to `2570-05-03`. Such text is now refused, and an ISO `YYYY-MM-DD` date is still read. Same cause and fix as the date formatter.
+- **Fixed: a third date typed into a range was ignored.** Same cause and fix as the date formatter.
+- **Fixed: the trigger's `aria-controls` named an id that no element carried.** The popup now carries the id the trigger names, or the trigger names the `id` written on the popup, including a bound one that changes later.
+- **Fixed: the calendar popup had no accessible name.** Screen readers announced a dialog without saying what it was for. The popup now takes its name from the trigger's label, unless it has an `aria-label` or `aria-labelledby` of its own.
+- **Fixed: a range in the model that is not valid reported the message of a single date and kept the previous range selected in the calendar.** It now reports the range message, as a typed range does, and the calendar clears the range.
+- **Fixed: after a model value that is not a date, a valid one left the input invalid.** The input showed the new date, but its form could not be submitted. The message now clears once the model holds a valid value.
+- **Fixed: `PageUp` and `PageDown` on the last days of a month skipped a month or stayed in it.** `PageDown` on 31 January went to 3 March. They now go to the same day of the other month, or to its last day when that month is shorter.
+- **Fixed: picking a month or a year in the calendar could move focus to a day before `min` or after `max`.** Focus now lands on the closest day inside them.
+- **Fixed: the calendar opened with focus on the selected day while today held its tab stop.** `Tab` and `Shift+Tab` could land on today, and after a reopen the arrow keys started from the day focused the last time. The day the calendar opens on is now its tab stop, and the arrow keys start from it.
+- **Fixed: the calendar reopened on the last month shown.** It now opens on the month of the value or of a range's start, and without a value on the current month, or the nearest month inside `min` and `max`.
+- **Fixed: a range of two adjacent days showed a gap between them.** The two days now read as one bar, as in a longer range.
+- **Fixed: on a right-to-left page, the picker was mirrored with its parts on the wrong sides.** It now lays out left to right.
+- **Fixed: a form received the text the input shows instead of the date.** A date picker in a form sent its date as displayed, such as `6/18/2026`, so the value depended on the locale and the display format. The form now receives the model value, `2026-06-18`, and a range as one ISO 8601 interval, `2026-06-18/2026-06-25`. The input's own value still holds the text shown.
+- **Fixed: a form reset emptied the input but kept the date.** The model and the calendar still held the date, and a click on that day in the calendar then cleared it instead of picking it. The picker and its model now take the value the reset gives the input: the date in its `value` attribute, or no date without one.
+- **Fixed: without `x-model`, text already in the input was not read.** A date in the input's `value` attribute was shown as written and not selected in the calendar, and so was the text Firefox writes back into the input after a reload. A form then received that text instead of the date. The picker now reads it as its date.
+- **Fixed: a locale tag the browser cannot read stopped the page.** The date picker threw an error, and no component after it on the page started. Same cause and fix as the calendar.
+
+### Date Time Picker
+
+- **New: `data-label-empty`.** A time segment without a value was announced as `empty` whatever the language of the page. The word can now be set on the popup.
+- **Fixed: the day periods were written `AM` and `PM` in every locale.** With `is12Hour`, the input and the AM/PM segment now use the words of the locale, before the time where the locale puts them, so 14:30 reads `午後 02:30` in `ja-JP`.
+- **Fixed: a 12-hour clock counted from 1 to 12 in every locale.** Same cause and fix as the time picker.
+- **Fixed: the input did not follow a change of a bound `locale`, `is12Hour`, `seconds` or date format.** It kept its old text until the next pick, while the time editor already showed the new clock and day periods.
+- **Fixed: a model with an invalid date kept the previous day.** The input showed that day with the new time. The day is now cleared and the console reports the value, as in the date picker. A day that does not exist, such as 31 February, no longer rolls over into the next month.
+- **Fixed: the trigger's `aria-controls` named an id that no element carried.** Same cause and fix as the date picker.
+- **Fixed: the popup had no accessible name.** Same cause and fix as the date picker.
+- **Fixed: `PageUp` and `PageDown` from the last days of a month skipped a month or stayed in it.** Same cause and fix as the date picker.
+- **Fixed: picking a month or a year in the calendar could move focus to a day before `min` or after `max`.** Same cause and fix as the date picker.
+- **Fixed: the calendar opened with focus on the selected day while today held its tab stop.** Same cause and fix as the date picker.
+- **Fixed: the calendar reopened on the last month shown.** Same cause and fix as the date picker.
+- **Fixed: on a right-to-left page, the picker was mirrored with its parts on the wrong sides.** Same cause and fix as the date picker.
+- **Fixed: a form received the text the input shows instead of the date and time.** It received `6/18/2026 13:33` and now receives the model value, `2026-06-18T13:33`. Same cause and fix as the date picker.
+- **Fixed: a form reset emptied the input but kept the date and time.** Same cause and fix as the date picker. A day or a time picked without the other is cleared too.
+- **Fixed: without `x-model`, text already in the input was not read.** Same cause and fix as the date picker. Text the picker cannot read is removed, since its input cannot be typed into.
+- **Fixed: a locale tag the browser cannot read stopped the page.** Same cause and fix as the date picker.
+
+### Dialog
+
+- **New: a `max-w-` class sets the width of a dialog.** A `max-w-` class on a dialog lost to its default width of 32rem, so a wider dialog needed an inline style. The class now replaces the default width. On a narrow screen the dialog keeps its margin to the screen edges, and a fullscreen dialog still fills the screen.
+- **Fixed: the page behind an open dialog still scrolled.** Scrolling over the overlay, or past the end of the dialog's body, moved the page behind. The page now stays in place, with its scrollbar hidden, until the dialog has closed.
+- **Fixed: a dialog taller than the screen grew past it.** Its header and footer ended up off screen and its body did not scroll. The dialog is now never taller than the screen, so a body in `x-h-dialog-content` scrolls between the header and the footer.
+- **Fixed: footer actions that did not fit in one row stuck out of the dialog.** From the `sm` breakpoint up, the first action reached past the dialog's left edge, where nothing could scroll to it. The actions now wrap onto further rows, aligned to the end.
+- **Fixed: a dialog with nothing focusable inside left focus on the page.** In a dialog that only shows progress, such as a spinner while a payment is processed, `Enter` and `Space` still pressed the control that opened it behind the scrim. The dialog now takes focus itself, so a screen reader announces its title, and hands focus back on close.
+- **Fixed: the dialog was not exposed as modal.** It now carries `aria-modal="true"`, so assistive technology treats the page behind it as inert.
+- **Fixed: the dialog replaced a `role` set on it.** The dialog always wrote `role="dialog"`, so a confirmation marked `role="alertdialog"` lost that role. It now sets `role="dialog"` only when the element has no `role`.
+- **Fixed: opening a dialog focused only an input, a textarea or a button.** A select, a listbox or a link was passed over, and a disabled first button took no focus. Focus now goes to the control marked `autofocus`, otherwise to the first field or widget, or to the first button when there is none, or to the first link when there is neither. Disabled controls are skipped.
+- **Fixed: a dialog that was open from the start stayed hidden.** Same cause and fix as the backdrop.
+- **Fixed: `Tab` could leave a dialog through a select or an OTP.** Same cause and fix as the backdrop.
+- **Fixed: `Tab` could leave a dialog whose last control was in an inert area.** Same cause and fix as the backdrop.
+- **Fixed: `Shift+Tab` after a click on the dialog's own surface left the dialog.** Focus moved to the page behind. It now goes to the last control inside the dialog.
+- **Fixed: a dialog moved focus back to its first field while it stayed open.** This happened when the value bound to `data-open` was updated without closing the dialog, such as `items.length > 0` after another item was added, and closing the dialog then left focus on the page. Focus now moves only when the dialog opens, and returns to the opener when it closes.
+- **Fixed: `Tab` did not move in a dialog opened over another dialog or a backdrop.** Same cause and fix as the backdrop.
+- **Fixed: closing a dialog together with the dialog, sheet or backdrop it was opened from left focus on the page.** Focus went back into the surface that was closing with it. It now returns to the control that opened the first of them.
+- **Fixed: a header above content hidden with `x-show` or the `hidden` attribute sat against the dialog's bottom edge.** Same cause and fix as the card.
+
+### Expansion Panel
+
+- **Fixed: an `id` written on the content was replaced.** The content now keeps it, including a bound one that changes later, and the trigger's `aria-controls` points at it.
+- **Fixed: the content was labelled without a role.** The content pointed at its header with `aria-labelledby` but had no role, so assistive technology ignored the label. It is now a `region` named after its header, and a `role` written on it is kept.
+
+### Fade
+
+- **New: `x-h-fade` fades the edges of a scrolling area.** Each edge fades while there is more content beyond it. A select list, menu, picker or popover opened from inside the area is drawn over the fade and stays visible past the area's edge, where a `fade-*` mask would hide it. The fade takes the page background, or the background of the Harmonia surface it is inside, such as a card, a dialog or a toolbar. `--fade-color` sets its color on any other background, and `--fade-size` its length.
+
+### Fieldset
+
+- **New: `x-h-fieldset-error` shows an error about several fields or the whole form.** A field error shows only next to an invalid control, so such a message, for example an answer from the server, had nowhere to go. A fieldset error is always shown, and screen readers announce it when it appears.
+- **Fixed: screen readers did not read a field's description and error.** While they are shown, a field now links them to the control its label names, so they are read with the label. A select, a one-time password input and a range are linked too, and need no `for` on the label. Ids already in the control's `aria-describedby` are kept.
+- **Fixed: `data-validate="immediate"` set on a field itself did not color its label.** The error showed, but the label turned red only when an element around the field carried the attribute.
+- **Fixed: a vertical field stretched a checkbox, radio or switch to its full width.** The small square became a wide box across the field. These controls now keep their own size in a vertical field, and in a responsive field below its breakpoint.
+- **Fixed: a horizontal field did not balance the lines of its description and error.** The balancing was tied to a horizontal range inside the field, whatever the field's own orientation. It now follows the field's `data-orientation`.
+- **Deprecated: `x-h-field-title`.** It still works but will be removed in the next major version. A field's `x-h-label` takes its place.
+
+### File Upload
+
+- **New: the `dropzone` modifier shows a file upload as an area that files can be dropped onto.** Dropped files go into the file input like picked ones, so they fire `change` and submit with the form.
+- **New: `x-h-file-upload-trigger` lets a button open the file picker in place of the hidden input.** The button takes the input's place in the tab order and in its field, so a file upload can be a single attach button.
+- **New: a file upload works without an input group and without a tag group.** Outside an input group, a click on another control inside the file upload, such as a file's remove button, does not open the file picker.
+- **New: a file upload takes an `x-model` for its chosen files.** It holds an array of `File` objects, and writing to it sets the input's files, so a page can remove a single file.
+- **New: `data-selection="append"` adds new files to the ones already chosen, on an input with `multiple`.**
+- **New: `data-max-size` and `data-max-files` limit the size and the number of chosen files.** `data-max-files` applies to an input with `multiple`. A new `file-reject` event reports each file a pick or a drop refuses, and why.
+- **New: `x-h-file-preview` shows an image file and `x-h-file-size` writes a file's size in the page's language.**
+- **Fixed: a reset button did not clear a file upload's tags.** After a click on a reset button the tags kept naming the files, while a `form.reset()` call from a script already cleared them.
+- **Fixed: a locale tag the browser cannot read left a file size empty.** `x-h-file-size` showed nothing. Same cause and fix as the calendar.
+
+### i18next
+
+- **Fixed: the i18next plugin threw an error where the browser refuses local storage.** In a sandboxed iframe without `allow-same-origin`, reading the saved language threw while the plugin started, and `$i18n.changeLanguage` rejected although the language had changed. The plugin now starts with the language i18next was given, and a changed language lasts until the page is reloaded.
+
+### Icon
+
+- **New: the `ellipsis-vertical` icon.** Three dots stacked vertically, the upright form of `ellipsis`.
+- **Fixed: an icon load cut short by leaving the page was logged as an error.** A `data-link` load that ends without a response, such as when the page is left, reloaded or stopped or the network fails, is no longer logged. An HTTP error, such as a missing file, is now logged with its URL and status.
+- **Fixed: an icon kept its previous drawing when its new `data-link` failed to load or when its `data-link` and `data-icon` were removed.** The icon is now left empty.
+- **Fixed: an empty `data-link` loaded the page itself into the icon.** An empty `data-link` now counts as no link, so the icon shows its `data-icon` or nothing.
+- **Fixed: the attributes of a linked file replaced the ones written on the icon and stayed after it changed.** An attribute written on the icon, such as its `id` or `width`, is now kept, and the file's attributes are removed when the icon shows another file or a built-in icon.
+
+### Include
+
+- **Fixed: a fragment load cut short by leaving the page was logged as an error.** A fragment load that ends without a response, such as when the page is left, reloaded or stopped or the network fails, is no longer logged, and neither is a script file of a `data-js` fragment that fails to load. An HTTP error is now logged with its URL and status. `fragment:error` is still dispatched in each of these cases.
+- **Fixed: a fragment that finished loading after its path had changed was still inserted.** It replaced the new fragment or, with `data-js`, was added after it, and `fragment:loaded` or `fragment:error` fired for the old path. A load is now dropped when the path changes or is emptied, or the element is removed, before it ends. An HTTP error of a dropped load is still logged.
+- **Fixed: with a `<base>` on another origin, a relative path was loaded from that origin.** The path is now refused with the same error as any other cross-origin URL.
+
+### Inline Calendar
+
+- **Fixed: `PageUp` and `PageDown` on the last days of a month skipped a month or stayed in it.** Same cause and fix as the date picker.
+- **Fixed: `Tab` moved focus to today instead of the selected day.** The selected day, or the start of a range, now takes the tab stop, also when the value is set after the calendar is shown. Today takes it only when no selected day is shown.
+- **Fixed: a range of two adjacent days showed a gap between them.** Same cause and fix as the date picker.
+- **Fixed: picking a month or a year could move focus to a day before `min` or after `max`.** Same cause and fix as the date picker.
+- **Fixed: a model day that does not exist in its month, such as `2026-02-31`, selected a day of the next month.** It is now refused like any other invalid date.
+- **Fixed: a model value that is not a date was not marked.** The calendar now shows a red ring inside its edge until the model is valid again.
+- **Fixed: a range in the model that is not valid kept the previous range selected.** The range is now cleared, as a single date is.
+- **Fixed: on a right-to-left page, the calendar was mirrored with its parts on the wrong sides.** It now lays out left to right.
+- **Fixed: a locale tag the browser cannot read stopped the page.** Same cause and fix as the date picker.
+
+### Input Group
+
+- **Fixed: a click on an addon's text could focus a checkbox or switch in the addon instead of the field.** It now focuses the group's own input or textarea.
+- **Fixed: a click on a checkbox, a menu or a popover in an addon moved focus to the field.** The click now stays with what was clicked.
+
+### Input Number
+
+- **New: `data-decrease-label` and `data-increase-label`.** The step buttons were named `Decrease` and `Increase`, which a page in another language could not replace. Both names can now be set on `x-h-input-number`.
+- **Fixed: screen readers announced the input as "Number field", in English on every page.** The input no longer sets its own role description, so screen readers use their own name for it, in the user's language.
+- **Fixed: the step buttons' `aria-controls` named an id that no element carried when the input's `id` was bound.** They now point at the input's id, including a bound one that changes later.
+
+### List
+
+- **Fixed: a divider stayed under the last visible row when the rows after it were hidden.** A list filtered by hiding rows with `x-show` or the `hidden` attribute ended in a line. The last visible row now has no divider, as when the hidden rows are removed.
+- **Fixed: a row whose action was behind a false `x-if` or an empty `x-for` ended in a strip that could not be clicked.** A row leaves room at its end for an action beside its control, and the template of the `x-if` or `x-for` counted as one, though it showed nothing. The strip lit up with the row, but a click on it did nothing. The control now fills the row until the action is rendered.
+
+### Menu
+
+- **Fixed: the menu kept an old size limit when almost no room was left.** With less than 4px of room, its maximum width and height became negative values that the browser ignored, so it kept the limit from an earlier position. The limit now stops at zero.
+- **Fixed: picking an item left focus on the page.** Focus now goes back to the trigger, also from a submenu and in a menubar. When an item opens a dialog, focus goes back to the trigger once the dialog closes, or, for a menu opened at a point, to the element that had focus before the menu opened.
+- **Fixed: a context menu opened from the keyboard dropped focus when it closed.** Picking an item or pressing `Esc` now hands focus back to the element it was opened on.
+- **Fixed: a click on a submenu's opener closed the whole menu.** It now opens the submenu, as a tap does.
+- **Fixed: `Enter` and `Space` closed a menu with `data-innerclicks`.** Activating an item from the keyboard now leaves the menu open, as a click does, so a checkbox item can be toggled more than once.
+- **Fixed: `data-innerclicks` did not work on each menu on its own.** A submenu with it closed when the menu above it had none, and a menu with it closed after a pick in a submenu without it. Each menu and submenu now keeps its own setting, and when a pick closes only a submenu, focus goes to the item that opens it.
+- **Fixed: a click on an item of a submenu that stays open marked the submenu as closed.** Its opener lost `aria-expanded="true"` while the submenu was still shown.
+
+### Month Picker
+
+- **New: `data-invalid-label`.** The message the input reported for a value that is not a month, `Input value is not a valid month.`, was in English whatever the language of the page. It can now be set on the popup.
+- **Fixed: the trigger's `aria-controls` named an id that no element carried.** Same cause and fix as the date picker.
+- **Fixed: the popup had no accessible name.** Same cause and fix as the date picker.
+- **Fixed: on a right-to-left page, the picker was mirrored with its parts on the wrong sides.** Same cause and fix as the date picker.
+- **Fixed: a form received the text the input shows instead of the month.** It received `June 2026` and now receives the model value, `2026-06`. Same cause and fix as the date picker.
+- **Fixed: a form reset emptied the input but kept the month.** Same cause and fix as the date picker.
+- **Fixed: without `x-model`, text already in the input was not read.** A month in the input's `value` attribute was not selected in the popup, and a picker with a configuration emptied the input. Same fix as the date picker.
+- **Fixed: a typed month was read only in English.** A month typed the way the picker shows it in another language, such as `юни 2026 г.`, was refused. It is now read in the language of the picker's locale.
+- **Fixed: the popup reopened on the last year shown.** After the year buttons or the keyboard moved it to another year and it was closed, it opened on that year again, with no selected month in view and focus on January. It now opens on the year of the selected month, or on the current year without one.
+- **Fixed: a model value that is not a month kept the previous month selected.** The popup still marked that month as the selected one. The selection is now cleared, as in the date picker.
+- **Fixed: a locale tag the browser cannot read stopped the page.** Same cause and fix as the date picker.
+
+### Notifications
+
+- **New: notifications can be added from outside a component.** `Harmonia.notifications` in the browser build and the `notifications` export of the module build are the object `$notifications` returns, so a store or a script can add, update and remove notifications and listen to them.
+- **New: native notifications through the site's service worker.** Chromium-based browsers refuse the Notification constructor on Android for every notification, and on the desktop for options such as `actions`. When the site's own service worker controls the page, `showNativeNotification()` now shows such a notification through the worker and returns a `Promise`. On Android, `isNativeNotificationSupported()` is then true and the permission can be read and requested. The same holds in `$notifications.native`.
+- **New: `data-sound-wait` plays a sound the browser blocked once the user interacts with the page.** Browsers allow audio only after the user has interacted with the page, so the sound of a notification added before that, such as one for a message that arrives right after the page loads, was dropped without the page knowing. With `data-sound-wait` on the overlay, such a sound plays when the user first interacts with the page, as long as its notification is still shown, and when several sounds were kept, only the newest one plays. Without the attribute a blocked sound is still dropped.
+- **Fixed: removing a notification could remove a template instead, or fail for an id that is not a CSS identifier.** A notification whose id repeated a template's id removed the `<template>` and stayed shown, and an id such as a record's numeric `42` threw from `remove()` and from the timeout, so the notification never left. Any id now works, and a template is never touched. An id is now always a string, so a listener gets `'42'` for a notification added with the number `42`. A notification added under the id of one that is shown now replaces it, and the timeout of the one it replaced no longer removes it.
+- **Fixed: resizing the window could hide a notification.** The overlay chose a notification's list once, when the notification was added, from the width at that moment. Below `lg` only the center lists are shown, and between `lg` and `xl` a center notification is shown at the right. So a notification at the left or the right disappeared when the window narrowed below `lg`, and so did a center one added between `lg` and `xl`, which also stayed at the right when the window widened. One with `timeout: 0`, such as a question that waits for an answer, was gone for good. A shown notification now moves to the list the current width calls for, in both directions, and a control focused inside it keeps focus. The notification object also keeps the position it was asked for, so a listener's `added` callback sees that position.
+- **Fixed: a divider stayed under the last visible notification of a notification list when the ones after it were hidden.** Same cause and fix as the list.
+- **Fixed: under reduced motion, a button that closes a notification could skip its own click handler.** When the user prefers reduced motion, the overlay removed the notification inside the click that closed it, so an action that carries `x-h-notification-close` before its own `@click`, such as an Open or Undo button, closed the notification without running its action. The notification is now removed once the click has reached every handler on the button.
+- **Fixed: a notification added before the overlay was on the page was shown without its sound.** A notification added early, such as from a store's `init()`, was treated like one the user had already seen. Its sound now plays when an overlay first shows it.
+- **Fixed: native notifications were reported as supported where the page cannot show them.** Chromium-based browsers on Android expose the Notification API but show notifications only through a service worker, so `isNativeNotificationSupported()` was true, the permission could be granted, and `showNativeNotification()` still returned `null` and showed nothing. Unless the site's service worker controls the page, such a browser is now reported as unsupported. `isNativeNotificationSupported()` is false, `getNativeNotificationPermission()` returns `unsupported`, and `requestNativeNotificationPermission()` resolves to `unsupported` without asking the user, in `$notifications.native` too. Support can be tested only while the permission is not granted yet, so a site that already holds the permission when the page loads is still reported as supported.
+- **Fixed: `showNativeNotification()` hid the reason a notification was refused.** When the browser refused a notification, such as one with `renotify` and no `tag`, the function returned `null` and logged that native notifications cannot be constructed on this platform, whatever the reason, and only for the first one. It now logs the browser's own error, once per distinct error.
+- **Fixed: in Firefox and WebKit-based browsers the built-in chime did not play for the first notification of a page.** These browsers start the audio output a moment after the page asks for it, and the chime was dropped whenever the output was not running yet, so the first notification with `sound: true` stayed silent even when the user had clicked the button that added it. The chime now plays as soon as the output starts.
+- **Fixed: after a chime the browser blocked, the chime of the next notification was dropped too.** A chime blocked before the user interacted with the page left the audio output stopped. The chime of the next notification only started the output again and was dropped itself, so the first notification added after the user interacted stayed silent. That chime now plays.
+- **Fixed: a notification added with an empty id never left.** `add()` with `id: ''` showed a notification that its timeout could not remove, and with `id: null` every such notification shared one id. An empty id now counts as not given, and the notification gets a generated one.
+- **Fixed: a leaving notification was removed before its fade ended.** The notification was removed 250 ms into its 300 ms fade. It is now removed when the fade ends.
+- **Fixed: at a window exactly as wide as the `lg` or `xl` breakpoint, notifications were placed for the narrower layout.** At exactly 1024 px every notification was shown in the middle of the right half, and at exactly 1280 px a center notification was shown at the right. The overlay now changes a notification's place at the same width as its layout changes.
+
+### One-Time Password Input
+
+- **Fixed: a failed submit left focus on the hidden native input.** Focus was invisible, nothing was announced, and a typed key went into the hidden input, so the submitted code changed while the cells stayed as they were. Focus now moves on to the first empty cell, or to the last one when the code is complete, and a click on a `<label for>` that points at the input lands there too.
+- **Fixed: the label of a field did not name the control.** The group kept its default name whatever the label said. The field's label now names the control unless the control carries an `aria-label` or `aria-labelledby` of its own.
+- **Fixed: a `<label for>` pointing at the inner input did not name the control.** Outside a field the group kept its default name, "One-time password". Such a label now names the control unless it has a name of its own.
+- **Fixed: every cell was a tab stop.** `Tab` stopped at each cell, although the control is documented as a single tab stop. `Tab` now enters at the first empty cell, or at the last one when the code is complete, and the next `Tab` leaves.
+- **Fixed: focus could pass the first empty cell.** `Right`, `End` and a click or a tap moved focus to any cell, so a code could be typed out of order. Focus now stops at the first empty cell, or at the last one when the code is complete, whatever moves it, and returns there when the code is emptied while focus is on a later cell.
+- **Fixed: removing a character in the middle left a gap the value did not have.** `Backspace` and `Delete` emptied the cell and left the later characters where they were, while the inner input already held them joined. The characters after a removed one now move one cell toward the start, so the cells always show the value. A character typed in that cell right after the removal is inserted before them.
+- **Fixed: a code pasted or autofilled right after a form reset did not fire `complete`.** After a reset to an empty code the control still treated the code as complete, so a new code that arrived in one piece did not fire the event. A reset now clears that.
+- **Fixed: a form reset left the cells marked invalid.** After a failed submit the cells kept `aria-invalid` through a reset, so the code stayed red and the error of its field stayed on screen. A reset now takes the mark back, as it does for a native input.
+- **Fixed: in Firefox, a click on a label pointing at the inner input showed the error of the field before any submit.** The click focused the hidden input, and Firefox treats an input whose value was written by a script as edited by the user once it loses focus. The error of the field then showed, although the cells were not marked. A click on such a label now moves focus straight to the code.
+- **Fixed: a code typed on a phone's keyboard did not reach the value.** A character a touch keyboard or an input method wrote into a cell, as Chrome on Android does for letters, stayed in the cell only, so the code showed while the value and its model stayed empty, focus did not move on, `complete` did not fire and a `required` code refused the submit. Such a character is now taken like a typed one, and a character removed the same way is removed from the value too.
+- **Fixed: a character the code does not accept emptied the cell it was typed over.** A space, or a character such as a period that a phone's keyboard wrote into the cell, removed the character the cell held. The cell now keeps its character, as it does for any other refused key.
+- **Fixed: a code a phone's keyboard wrote into one cell kept only its first character.** A cell took a single character, so a whole code from the keyboard's clipboard suggestion was cut to its first one. It now fills the cells from that cell on, as a paste does.
+- **Fixed: removing a group left the remaining cells with their old numbering.** After a group was removed, such as by an `x-if`, the first of three remaining cells was still announced as "Digit 4 of 6", and no cell offered the code from a text message when the removed group held the first cell. The remaining cells are now numbered again.
+
+### Pagination
+
+- **Fixed: an `aria-label` written on the pagination was replaced.** The pagination always named its navigation landmark `pagination`, so a page in another language could not translate the name a screen reader announces. It now sets that name only when the element has no `aria-label` or `aria-labelledby`.
+- **Fixed: a previous or next link had no name on a small screen.** Below the `sm` breakpoint the label was removed together with its text, so a screen reader announced a link without a name. The label is now only hidden from view there and still names the link.
+- **Fixed: the ellipsis was not announced.** To a screen reader it was an empty list item, so nothing said that pages were left out. It is now an image named `More pages`, and an `aria-label` or `aria-labelledby` written on it replaces that name.
+- **Fixed: a link with `aria-disabled="true"` looked enabled.** Only a link written as a `<button disabled>` was dimmed. A link with `aria-disabled="true"` is now dimmed too and cannot be clicked.
+- **Fixed: a page link written without a value logged an error.** `x-h-pagination-link` with no expression threw an Alpine expression error. It is now a link that is not the current page.
+- **Fixed: a link written as a `<button>` showed the default cursor.** It now shows the pointer, as a link written as an `<a>` does.
+
+### Popover
+
+- **New: `Esc` closes a popover.** It does so while focus is inside the popover or on its trigger, and leaves a dialog or sheet around the popover open. A popover that is opened and closed manually is left to the page.
+- **Fixed: a popover clipped the popup of a picker or a select inside it.** The popover's own `overflow-auto`, or `overflow-hidden` with the `no-scroll` modifier, cut the calendar of a date picker at the popover's edge and scrolled the popover's own content away when the calendar took focus. An `overflow-` class on the popover now replaces the built-in one, so `overflow-visible` lets such a popup open in full.
+- **Fixed: a calendar, a select list or a popover opened inside a popover with `data-innerclicks` stayed open after a click elsewhere in that popover.** The popover stopped every click inside it, so the click never reached the part that closes them. The popover no longer stops a click inside it and only ignores that click itself, so the click now also reaches a click handler on an element around the popover.
+- **Fixed: `data-max-w` was ignored with the `no-scroll` modifier.** The modifier dropped the width limit together with the height limit. It now lifts only the height limit.
+- **Fixed: the popover kept an old size limit when almost no room was left.** Same cause and fix as the menu.
+- **Fixed: an `id` written on the popover was replaced.** The popover now keeps it, including a bound one that changes later, and the trigger's `aria-controls` points at it.
+- **Fixed: an `aria-label` or `aria-labelledby` written on the popover was replaced.** The popover always took its name from its trigger. It now does so only when it has neither attribute, and follows a bound `id` on the trigger that changes.
+- **Fixed: a popover that closed with focus inside it left focus on the page.** A click inside it or a button that closes it now hands focus back to the trigger, and a dialog opened from inside it hands focus to the trigger when that dialog closes.
+
+### Range
+
+- **Fixed: a failed submit left focus on the hidden native input.** Focus was invisible, nothing was announced, and a typed key went into the hidden input, so the submitted value changed while the slider stayed where it was. Focus now moves on to the first handle, and a click on a `<label for>` that points at the input lands there too.
+- **Fixed: the label of a field did not name the slider.** The handle was announced as "Value", and the group of a dual slider as "Range", whatever the label said. The field's label now names the handle unless `data-label` is set, and the group of a dual slider unless it carries an `aria-label` or `aria-labelledby` of its own.
+- **Fixed: a `<label for>` pointing at the inner input did not name the slider.** Outside a field the handle was still announced as "Value", and the group of a dual slider as "Range". Such a label now names the slider unless it has a name of its own.
+- **Fixed: a form reset left the handles marked invalid.** After a failed submit the handles kept `aria-invalid` through a reset, so screen readers still announced the slider as invalid, and the label of its field stayed red with the error on screen. A reset now takes the mark back, as it does for a native input.
+- **Fixed: in Firefox, a click on a label pointing at the inner input showed the error of the field before any submit.** Same cause and fix as the one-time password input.
+- **Fixed: a slider inside its `<label>` lost focus to the hidden native input.** Each press on the track or on a handle ended with focus on the hidden input, so the arrow keys did nothing. Focus now stays on the handle that the press moved or landed on.
+- **Fixed: a field stretched a vertical slider to its full width.** The thin track became a box as wide as the field. A vertical slider now keeps its own width in a vertical field, and in a responsive field below its breakpoint.
+
+### Select
+
+- **New: `x-h-select-action`, a custom action button below the options.** The action can load the next page of a long list, refresh the options or add a new option.
+- **Fixed: a model holding a number never matched its option.** An option's `data-value` is always a string and the select compared it strictly with the bound value, so a model holding a number, such as a record id from a JSON API, showed the placeholder instead of the selected label, and a pick then wrote the string back and changed the model's type. A value is now matched to its option by its string form, in single and multiple mode, and `x-model.number` on the input writes a pick back as a number, like on a native `<select>`.
+- **Fixed: a failed submit left focus on the hidden native input.** Focus was invisible, nothing was announced, and a typed key went into the hidden input, so the submitted value changed while the trigger kept showing the placeholder. Focus now moves on to the trigger, and a click on a `<label for>` that points at the input lands there too.
+- **Fixed: a select placed before its field's label, or whose label was added later, had no name.** The select looked for the label once, when it initialized. The select now takes its name from the field's label wherever the label is placed and whenever it is added or replaced.
+- **Fixed: an `aria-label` on a select in a field was ignored.** The field's label named the select instead. A name of its own now wins, as it does for a one-time password input and a range.
+- **Fixed: a `<label for>` pointing at the native input's `id` left the select without a name.** Outside a field the trigger was announced with no name at all. Such a label now names it unless the input carries an `aria-label` or `aria-labelledby`.
+- **Fixed: the select's text was smaller than a text field's on small screens.** Below a 48rem viewport a text field and a picker show their text at 16px, and the select kept 14px, so on a phone it read smaller than an input or a time picker beside it. Its search field, a text field itself, stayed at 14px too, so Safari on iPhone zoomed the page when it took focus. The trigger and the search field now take the size of the text fields, 16px below 48rem and 14px from there up.
+- **Fixed: the list kept an old size limit when almost no room was left.** Same cause and fix as the menu.
+- **Fixed: an `id` written on the list or on a group's label was replaced.** Both now keep it, including a bound one that changes later, and the parts that point at them follow it. A group also keeps an `aria-label` or `aria-labelledby` written on it.
+- **Fixed: a key pressed right after the list opened was ignored.** The select started handling keys a moment after its list opened, so an arrow key pressed at once, as a test script does, did nothing, and `Esc` in the search field left the list open and reached the page. Keys now work as soon as the list opens.
+- **Fixed: `Tab` in an open list did not move on to the next control.** From an option, `Tab` moved focus to the select's own trigger, in the search field it left the list open, and `Shift+Tab` could leave focus in the closing list, so it dropped to the page, or out of a dialog around the select. `Tab` and `Shift+Tab` now close the list and move focus to the control after or before the select.
+- **Fixed: a click on another control while the list was open pulled focus back to the select.** The click closed the list and then focused the trigger, so text typed next did not reach the field that was clicked. Focus now returns to the trigger only after a click inside the select, such as a pick.
+- **Fixed: `Space` on the trigger did not close an open list.** The list closed and opened again at once. `Space` now closes it, as `Enter` does.
+- **Fixed: the arrow keys stopped working after the list was replaced.** The select kept the first `x-h-select-list` it opened, so a list swapped in by an `x-if` could not be walked with the keyboard. It now follows the list it holds.
+- **Fixed: the command key pressed on an option moved focus to the search field.** `Meta` is now ignored like `Ctrl`, `Shift` and `Alt`.
+
+### Sheet
+
+- **New: a `max-w-` class sets how wide a side sheet grows.** From the `sm` breakpoint up a sheet on the left or right grew no wider than 24rem and a `max-w-` class set on it lost to that limit, so a sheet holding a table could only be widened through an inline style. A `max-w-` class on the sheet now replaces the limit.
+- **Fixed: the page behind an open sheet still scrolled.** Scrolling over the overlay, or past the end of a scrolling area inside the sheet, moved the page behind. The page now stays in place, with its scrollbar hidden, until the sheet has closed.
+- **Fixed: an open sheet did not take, keep or return focus and was not exposed as a dialog.** Opening a sheet left focus on the control that opened it, `Tab` moved into the page behind the overlay, closing left focus on the page, and assistive technology was not told that a modal panel was open. Focus now moves into the sheet: to the control marked `autofocus`, otherwise to the first field or widget, or to the first button when there is none, or to the first link when there is neither, and onto the sheet itself when nothing inside can take it. In a sheet that holds a sidebar and no `autofocus`, focus goes to the sidebar's current item, or to its first control when no item is current. `Tab` and `Shift+Tab` stay inside the sheet, and closing it returns focus to the control that had it before. The sheet is exposed as `role="dialog"` with `aria-modal="true"`, keeps a `role` set on it, and takes its name from an `aria-label` or `aria-labelledby` set on it.
+- **Fixed: a sheet whose `data-align` changed while it was closed opened in the wrong place.** A closed sheet is kept off screen past the edge of its side, and after a change of `data-align` it was still shifted toward the old side. The next open showed it a sheet's width away from its new edge, or not at all. A closed sheet now moves to its new side and slides in from it.
+- **Fixed: selecting text in a sheet could close it.** In Chromium-based browsers, a press inside the sheet that was released over the overlay, as when a text selection is dragged past the sheet's edge, counted as a click on the overlay. The sheet now closes only when the press started on the overlay.
+
+### Sidebar
+
+- **New: a menu action can be used in a sub menu item.** Beside an `x-h-sidebar-menu-action`, a menu button or nav in an `x-h-sidebar-menu-sub` now leaves room for it, the action takes the hover and active colors of that button, and `autohide` shows it while its own item is hovered or focused.
+- **Fixed: a long label ran under a menu action.** A menu button or nav kept its usual end padding beside an `x-h-sidebar-menu-action`, so the label ran under the action and the action's icon was drawn over its last characters. The menu button or nav now leaves room for the action, so the label is cut off before it.
+- **Fixed: a menu action sat below its row while a sub menu was shown.** The action was centered on its whole menu item, sub menu included, so it was drawn over the sub menu's items. It now stays on the row of its menu button or nav.
+- **Fixed: a menu action in a menu item with the `collapsed` modifier covered the collapse arrow.** Both sit at the end of the menu button, so the two cannot be used together, and `x-h-sidebar-menu-action` now throws an error there.
+- **Fixed: group actions in the label of a group with the `collapsed` modifier were buttons inside a button.** That label is the button that collapses the group, so a click on an action also collapsed the group. `x-h-sidebar-group-actions` and `x-h-sidebar-group-action` now throw an error there.
+- **Fixed: an `id` written on the content of a collapsible group or on the sub menu of a collapsible menu item was replaced.** Both now keep it, including a bound one that changes later, and the `aria-controls` of the label or button that collapses them points at it.
+
+### Slot Picker
+
+- **New: `days` takes a number of days per breakpoint.** `days` was a single number, so a schedule that shows a week on a desktop and one day on a phone had to change it from a listener of its own. It now also takes an object with a number for `base` and for the `sm`, `md`, `lg` and `xl` breakpoints, each applying from its breakpoint up. The picker follows the viewport and reports the new range through `range-change`.
+- **New: `date` is two-way.** `date` moved the range only when its value changed and the picker never wrote it, so once the user had paged away, assigning a day it had held before did nothing. The picker now writes the day it was last moved to, by paging, the `x-h-slot-picker-today` control or the date dialog, back to `date` on the configuration object, as a `Date` when it held one. That day never lies outside `minDate` and `maxDate`. A configuration that leaves out `date` gets the day the picker shows.
+- **New: `date-change` event.** Reports the day the picker was moved to whenever it changes, including a day picked inside the range already shown, which dispatches no `range-change`. `range-change` now carries that day as `detail.date`.
+- **New: `data-time-range-label` and `data-tile-label`.** The label of a slot joined its start and end time with a fixed `to`, and a tile without a description was named `Option 1`, `Option 2` and so on, so a page in another language had English words in its labels. Both are now templates on the picker, `{start} to {end}` and `Option {index}` by default.
+- **New: `dayDetails` describes a whole day.** A day had no counterpart of a slot's description, color, class and data, so a page could mark a leave request that waits for a decision or a public holiday only with an image in the day's header and could not tint the day. `dayDetails` takes an object per day. Its `description` is shown as a pill under the date, in the colors and statuses of a slot, and is read with the day's name. Its `class` and `data` go on the day's column, which now has the `slot-picker-day` slot and carries its `data-date`. The day's slots stay as they are, and a disabled day shows its description too.
+- **Deprecated: `dayIcons`.** A day's markers are now the `icons` of `dayDetails`. `dayIcons` still works but will be removed in the next major version.
+- **Fixed: a picker that left a week view started on the week's first day instead of the chosen day.** With `firstDay` set, a seven-day picker shows the week holding its `date`, and a `days` lowered from `7` kept the first day of that week, so a week opened on a Wednesday became a view starting on the Monday. When the number of days or the first day changes, the picker now keeps in view the day it was last moved to through `date`, the `x-h-slot-picker-today` control or the date dialog, and paging moves that day along with the range.
+- **Fixed: in WebKit-based browsers the day grid could not be scrolled from the keyboard when it held no available slot.** Accessibility audits reported it in every browser. The day grid is now a tab stop while it scrolls, so `Tab` reaches it everywhere and the arrow keys scroll it.
+- **Fixed: the day headers of a rounded slot picker poked past its corners.** With nothing above the day grid, the first and last headers kept square corners over the picker's rounded border and focus ring. The day grid now follows the picker's corners.
+- **Fixed: the day columns stopped below the last slot in a picker taller than its slots.** The day grid was only as tall as its tallest day, so a picker given a height, such as one filling the rest of the page, showed its columns and the lines between them ending below the last slot and a blank area under them. The columns now reach the bottom of the picker, from the `md` breakpoint up with the `responsive` modifier, and a fully disabled day's label stays centered in its column.
+- **Fixed: the date dialog marked the first visible day instead of the day the picker was moved to.** In a week view opened on a Wednesday the dialog marked the Monday, and since the dialog deselects a marked day that is clicked, that Monday could not be picked. The dialog now marks the day the picker was last moved to and opens on its month.
+- **Fixed: a selection changed through the model rebuilt the day grid.** A value the page wrote to the bound model, to clear a selection or to select a slot, built every day column again, which dropped keyboard focus from a focused slot, and a picker that started with a selection built its grid twice. The picker now marks the changed slots in place, as a click does.
+- **Fixed: today was marked in the day grid by a line only.** The line under today's header had nothing a screen reader could announce. The day's group now carries `aria-current="date"`.
+- **Fixed: replacing `slots` during a drag ended the drag.** A background refresh that replaced `slots` while the user dragged a slot rebuilt the day grid, so the drag ended without a drop and a page had to hold its refresh back until the pointer was released. The drag now carries on with the slot on the same day at the same start time in the new list, and `slot-drop` names the objects of the new list. A drag whose slot is gone from the new list, or can no longer be dragged, ends without a drop.
+- **Fixed: a slot focused from the keyboard could be hidden under its day header.** The day headers stick to the top of the day grid, and a slot that `Shift+Tab` scrolled into view stopped at the grid's top edge, under its header. The day grid now keeps the height of its headers clear, so a slot that focus scrolls into view stops below them.
+- **Fixed: rebuilding the day grid dropped keyboard focus.** When `slots` was replaced, or a `slot-click` or `day-click` handler changed the configuration, the focused slot or day header was replaced and focus fell to the page. Focus now stays on the same slot, tile or day header, and moves to the first button of the same day, or to the day grid, when that one is gone.
+- **Fixed: a `date` that is empty or not a real day broke the picker.** A `date` of `null` showed January 1970, an empty string left the picker without days and stopped paging, and a day that does not exist, such as `2026-02-31`, showed 3 March. Such a `date` now counts as not set, so the picker keeps the day it shows, which is today right after loading, and writes that day back to `date`. A value that cannot be read as a date also logs a console warning, and so does such a `minDate` or `maxDate`, which sets no bound.
+- **Fixed: a slot's `data` could replace the picker's own attributes.** On a slot without a `color`, a `colored`, `color` or `status` entry in `data` stayed on the slot, and `colored: 'true'` hid its selected fill. Entries named like the picker's own attributes are now skipped.
+- **Fixed: the text and the outlines of colored slots and tiles were below the contrast minimum.** Same cause and fix as the calendar's events, which share their colors.
+- **Fixed: `PageUp` and `PageDown` in the date dialog skipped a month or stayed in it from the last days of a month.** Same cause and fix as the date picker.
+- **Fixed: the date dialog opened with focus on its marked day while today held its tab stop.** Same cause and fix as the date picker.
+- **Fixed: picking a month or a year in the date dialog could move focus to a day before `minDate` or after `maxDate`.** Same cause and fix as the date picker.
+- **Fixed: on a right-to-left page, the date dialog was mirrored with its parts on the wrong sides.** Same cause and fix as the inline calendar.
+- **Fixed: a locale tag the browser cannot read left the slot picker empty.** Same cause and fix as the calendar.
+
+### Spinner
+
+- **New: `data-variant="foreground"` draws a spinner in the color of the text around it.** Outside a button a spinner was always drawn in the primary color, so it could not be seen on a primary background. With `data-variant="foreground"` it takes the text color instead. Inside a button it keeps the color of the button's variant.
+
+### Split
+
+- **Fixed: a split inside a hidden element ignored `data-size` and its stored sizes.** A split that initialized behind `x-show="false"`, in an inactive tab or in a closed dialog measured a container without a size on its first layout, so its `data-size` values had no effect and the panels divided the space evenly once the split was shown. With `data-key`, that even split then overwrote the stored sizes. The split now waits for its first real size and applies `data-size`, in pixels or percent, and the stored sizes to it.
+- **Fixed: a split with `data-key` logged an error after every resize where the browser refuses local storage.** In a sandboxed iframe without `allow-same-origin` the sizes could not be saved. They are now left unsaved without an error.
+
+### Table
+
+- **New: `data-border` on the table container is reactive.** The attribute was read once when the container initialized, so a bound `:data-border` that turned true later updated the attribute but drew no border. The border now follows the attribute whenever it changes.
+- **New: `data-borders` and `data-fixed` on the table are reactive.** Both were read once when the table initialized, so a bound value that changed later updated the attribute but not the borders or the layout. Both now follow the attribute whenever it changes.
+- **New: a table cell can wrap its text.** A cell and a header cell keep their text on one line, and a `whitespace-normal` set on the cell lost to that default, so a column of sentence-long values could only wrap through an inline style. A `whitespace-` class on the cell now replaces the default whenever it is present, and `whitespace-normal` ships with the library.
+- **New: a header cell can hold a button that fills it.** A sortable column was a header cell with a click handler, which the keyboard could not reach. `x-h-table-head-button` is a button that goes directly inside a header cell, fills it and takes the table's hover, active and focus styles, so a column can be sorted from the keyboard as well as with the pointer.
+
+### Tabs
+
+- **New: `data-variant` on the tab bar.** The bar always drew the header background, and a `bg-transparent` class set on it won or lost depending on the order of the stylesheet. `transparent` removes the background, so the bar takes the color of the surface it sits on, and `clear` paints it with the page background, for a sticky bar that content scrolls behind. Both keep the bar's line or border, the underline of the selected tab and the sizes.
+- **Fixed: a popover or menu in a tab was hidden while the tab list overflowed.** The fade at the edge of an overflowing tab list also hid everything opened from inside the list, so a tab's popover or menu could not be seen. It is now shown in full. The fade is now painted in the color of the tab bar, and in `--fade-color` when the page sets it.
+- **Fixed: on a right-to-left page, the tab list faded the wrong edge.** An overflowing list always faded the edge its tabs start at and never the opposite one, wherever the hidden tabs were. Each edge now fades while tabs are hidden beyond it, as on a left-to-right page.
+- **Fixed: the tabs of an overflowing vertical tab list were too short.** In a vertical list too tall for its container, each tab was 1.75rem tall instead of 2rem. The tabs now keep their height.
+
+### Theme
+
+- **Fixed: the semantic colors had low contrast.** In the light theme, `--negative`, `--positive`, `--warning` and `--information` are darker. Text and icons in them stand out more against the page, and so does white text on a button or badge filled with them. In the dark theme, white text on each of the four colors reaches 4.5:1. `--negative` is lighter there and stands out more against the page, `--positive` and `--information` are darker, so as text they stand out less against it, and `--warning` is amber instead of orange-red. Hover and active shades changed to match where needed. A theme that sets these variables itself is not affected.
+- **Fixed: a color scheme listener was called when nothing changed.** Every `setColorScheme()` call notified the listeners, even a call that selected the mode already active, so a listener ran again with the same scheme and mode. A listener now runs only when the shown scheme or the selected mode changes.
+- **Fixed: a color scheme listener that removed itself made the next listener miss that change.** Every registered listener is now called, and one that an earlier listener removed is not.
+- **Fixed: a color scheme listener that changed the color scheme left the listeners after it with the old one.** They were told about the new scheme first and the old one last. They are now told about the new one only.
+- **Fixed: Harmonia did not start where the browser refuses local storage.** In a sandboxed iframe without `allow-same-origin`, reading the saved color scheme threw an error while the library loaded, so no component worked. The page now starts in `auto`, and a selected mode lasts until the page is reloaded.
+
+### Time Picker
+
+- **Fixed: the popup was named after the chosen time.** The popup is a modal dialog that took its name from its input through `aria-labelledby`, and a text field referenced this way gives its value as the name, so a screen reader announced the time, such as `10:30`, as the name of the dialog. A name set on the popup itself was ignored, and a popup written before its input, or one whose input has a bound `id`, had no name at all. While it is open the popup now takes the name the input has, from its `aria-labelledby`, its `aria-label` or its `<label>`, and `Select time` when the input has none. A popup that carries its own `aria-label` or `aria-labelledby` keeps it.
+- **Fixed: the `locale` did not change the clock.** The picker resolved a locale from its configuration, the page's `<html lang>` or the browser and then ignored it, so it showed a 24-hour clock in every language and `en-US` needed `is12Hour: true` beside it. The locale's own clock now sets whether the input and the popup show 12 or 24 hours, so at 13:33 an `en-US` picker shows `01:33 PM` and a `bg-BG` one `13:33`. A picker on a page whose language uses a 12-hour clock, such as `<html lang="en">`, now shows 12 hours unless it sets `is12Hour: false`. An `is12Hour` of `true` or `false` still decides over the locale. `is12Hour` was documented as defaulting to `false` and now defaults to the clock of the locale. The model and a form's value stay in 24-hour format, while the input's own value is the text shown, so a script that reads it gets `01:33 PM` on such a page.
+- **Fixed: the day periods were written `AM` and `PM` in every locale.** A picker on a 12-hour clock showed the English words in its input and its popup whatever its locale, so a `ko-KR` picker with `is12Hour` showed `01:33 PM`. The day periods now take the words of the locale, and the input writes them before the time where the locale does, so the same picker shows `오후 01:33`, lists its day periods before the hours and opens with focus on them.
+- **Fixed: a configuration read again while the popup was open scrolled its lists back and broke its next opening.** A configuration that reads data of the page is read again whenever that data changes. With `seconds` left out, such a read while the popup was open scrolled its lists back to the chosen time, and on the next opening focus could stay in the input. The popup now only redraws its lists.
+- **Fixed: a clock or `seconds` change while the popup was open could drop keyboard focus.** When the redraw hid the focused option or its column, such as hour `13` on a change to a 12-hour clock, focus fell to the page and `Esc` no longer closed the popup. Focus now moves to the popup's first column.
+- **Fixed: a value with seconds could lose them.** A picker that does not set `seconds` shows them when its value has them. A configuration read again undid that, so the seconds column disappeared and the next pick wrote the time without seconds. On a 12-hour clock, a value that arrived after the page loaded was shown without its seconds. Both now keep them.
+- **Fixed: the input ignored `seconds` on a 24-hour clock.** With `seconds` on, a value of `13:33` was shown as `13:33` while the popup selected `00` seconds, and with `seconds` off, `13:33:45` kept its seconds in the input. The input now shows `13:33:00` and `13:33`, as it does on a 12-hour clock. An hour written with one digit, such as `9:30`, is shown as `09:30`.
+- **Fixed: the placeholder did not follow a change of a bound `locale`, `is12Hour` or `seconds`.** It kept the clock, the day period side and the seconds it started with.
+- **Fixed: a picker without `x-model` did not follow a change of a bound `locale`, `is12Hour` or `seconds`.** Its input kept the text it started with and its popup the hours of the old clock. After a change from a 12-hour to a 24-hour clock, the popup selected `01` for `01:33 PM` and the next pick wrote a time 12 hours early, such as `01:40` for 13:40. The input and the popup now show the same time on the new clock.
+- **Fixed: `seconds` switched on later left the popup without a selected second.** The input showed `01:33:00 PM`, but the popup selected no second, kept OK disabled and did not write a picked hour or minute. The popup now selects `00`.
+- **Fixed: a form reset left a picker without `x-model` on the wrong time.** The input showed its `value` attribute as written, such as `13:33` on a 12-hour clock, and the popup kept the time picked before the reset. Both now show the reset value.
+- **Fixed: `Right` did not reach the day period column.** In a 12-hour picker without seconds, `Right` from the minutes and `Left` from the day periods threw an error and left focus where it was. The arrow keys now pass over a column that is not shown.
+- **Fixed: the popup's right edge was drawn twice.** In a 24-hour picker, the last column kept its border beside the popup's own. The last column shown now has none.
+- **Fixed: a 12-hour clock counted from 1 to 12 in every locale.** With `is12Hour`, a `ja-JP` picker showed 0:05 as `12:05`, where Japanese writes `00:05`. Where the locale counts its 12-hour clock from 0, the hours now run from 0 to 11, so it shows `午前 00:05`.
+- **Fixed: an `id` written on the popup was replaced.** The popup now keeps it, including a bound one that changes later, and the input's `aria-controls` points at it.
+- **Fixed: the picker kept `aria-expanded="true"` after its popup closed.** The attribute was also written on the picker's wrapper, where it stayed `true` after the popup was closed with `Esc`, OK or a click outside. It is now on the input alone.
+- **Fixed: on a right-to-left page, the picker was mirrored with its parts on the wrong sides.** Same cause and fix as the date picker.
+- **Fixed: a form received the text the input shows instead of the time.** It received the text shown, such as `01:33 PM`, and now receives the 24-hour value of the model, `13:33`. Same cause and fix as the date picker.
+- **Fixed: a picker without `x-model` did not follow a value written to its input.** A bound `:value` that changed, or a script that set the input's value, left the value as written, such as `15:00` on a 12-hour clock, and the popup on the old time. The input now shows the written time on its clock and the popup selects it.
+- **Fixed: in Firefox, a reload broke the time of a 12-hour picker without `x-model`.** Firefox writes the text an input showed back into it when the page is reloaded, and the picker read that text as a 24-hour value. `09:33 PM` became `09:33 PM AM`, a picker that writes the day period first, as `ko-KR` does, showed another time, and a form received the text. The picker now reads the text it wrote back into its time, so the input, the popup and the form keep the time picked before the reload.
+- **Fixed: a value that is not a time was shown as broken text.** A model of `abc` showed `12:undefined AM` on a 12-hour clock, and `25:99` showed `01:99 PM`. A value that is not a 24-hour `HH:MM` or `HH:MM:SS` time now leaves the picker empty and is reported in the console.
+- **Fixed: `x-h-time-picker-popup` outside a time picker failed with an unrelated error.** It threw a `TypeError` about an undefined value. The error now says that the popup must be inside a time picker.
+- **Fixed: the error for `x-h-time-picker-input` on an element that is not an input asked for a readonly input.** A readonly input cannot open the popup. The error now asks for an input of type `text`.
+
+### Tooltip
+
+- **New: `x-h-tooltip-trigger.truncated` shows the tooltip only for text that is cut off.** A table of shortened values had to use the `title` attribute to show the full value on hover, because a tooltip showed on every cell, also where the value fits. With the modifier, the tooltip shows only while the trigger, or an element inside it, cuts off its text, as the `truncate` and `line-clamp-` classes do. Such a trigger is not linked to its tooltip with `aria-describedby`, since screen readers already read its full text. The modifier throws an error on an `<input>`, `<textarea>` or `<select>`.
+- **Fixed: a long tooltip could run past the edge of the screen.** A tooltip took its width from the element it was positioned in, so inside a positioned element wider than the screen, such as wide scrolling content, it ran past the edge, and on a narrow screen it reached the edges. It now stays inside the visible width of the page, 4px from its edges, and wraps its text at 20rem, or at the `max-w-` class set on it. It fills each line before starting the next instead of evening the lines out, which left part of the tooltip empty, and breaks a word that is longer than a line.
+- **Fixed: the arrow of a tooltip at the edge of the screen ran over its rounded corner.** When the tooltip moved sideways to stay on screen, its arrow followed the trigger up to the tooltip's very edge, over the rounded corner and past it. The arrow now stays clear of the corners, and is left out when the tooltip cannot be placed where the arrow reaches its trigger.
+- **Fixed: an `id` written on the tooltip was replaced.** The tooltip now keeps it, including a bound one that changes later, and the trigger's `aria-describedby` points at it.
+
+### Week Picker
+
+- **New: `data-invalid-label`.** The message the input reported for a value that is not a week, `Input value is not a valid week.`, was in English whatever the language of the page. It can now be set on the popup.
+- **Fixed: the trigger's `aria-controls` named an id that no element carried.** Same cause and fix as the date picker.
+- **Fixed: the popup had no accessible name.** Same cause and fix as the date picker.
+- **Fixed: on a right-to-left page, the picker was mirrored with its parts on the wrong sides.** Same cause and fix as the date picker.
+- **Fixed: a form received the text the input shows instead of the week.** It received `Week 25, 2026` and now receives the model value, `2026-W25`. Same cause and fix as the date picker.
+- **Fixed: a form reset emptied the input but kept the week.** Same cause and fix as the date picker.
+- **Fixed: without `x-model`, text already in the input was not read.** A week in the input's `value` attribute was not selected in the popup, and a picker with a configuration emptied the input. Same fix as the date picker.
+- **Fixed: the popup reopened on the last month shown.** After the month buttons or the keyboard moved it to another month and it was closed, it opened on that month again, with no selected week in view and focus on its first week. It now opens on the month of the selected week, or on the current month without one.
+- **Fixed: a model value that is not a week kept the previous week selected.** The popup still marked that week as the selected one. The selection is now cleared, as in the date picker.
+- **Fixed: a locale tag the browser cannot read stopped the page.** Same cause and fix as the date picker.
+
+### New utility classes
+
+- **`bg-primary/5`, `bg-positive/5`, `bg-negative/5`, `bg-warning/5` and `bg-information/5`**, light tints of the primary and semantic colors for a surface, are now shipped and documented.
+- **`bg-red-600`, `bg-orange-700`, `bg-yellow-300`, `bg-green-700`, `bg-teal-700`, `bg-blue-600`, `bg-indigo-600`, `bg-purple-600`, `bg-pink-600` and `bg-gray-600`, the `-700` text colors with their `dark:` `-400` forms, and `text-yellow-950`**, further steps of the standard colors, are now shipped and documented.
+- **`border-current`**, a border in the current text color, is now shipped and documented.
+- **`line-clamp-none` and `line-clamp-none!`**, which show clamped text in full, are now shipped and documented.
+- **`whitespace-normal`**, which lets text wrap, is now shipped and documented.
+
+### Documentation
+
+- **Field content is documented.** The Fieldset page explains `x-h-field-content`, which groups a label and a description beside a checkbox, radio or switch in a horizontal field, and shows a checkbox and a switch with a description.
+- **The Fieldset page says when a field error is shown.** The page listed the field error without stating that it shows only inside a field, while a control in that field is invalid. It now says so, and names the fieldset error as the place for an error that belongs to no single control.
+- **The Fieldset page says how to link a description under a legend.** A field links its own description to its control, a fieldset does not, and the page did not say so. It now does, and shows a fieldset that names its description in `aria-describedby`.
+- **The Label page has an Accessibility section.** It states that screen readers do not read the required asterisk, and that a field's label names a select, a one-time password input or a range without a `for`.
+- **Selectable tiles are shown where their controls are documented.** The Fieldset, Checkbox and Radio pages each show a selectable tile and point to the Tile page for groups of them.
+- **The Badge page lists the default badge.** The `data-variant` row left out `default`, the neutral badge shown when no variant is set.
+- **The chart pages list the default table headers.** The `tableLabels` row said `English defaults` instead of naming `Category`, `Segment` and `Value`.
+- **The Sheet page states the right default alignment.** `data-align` defaults to `bottom`, and the page said `left`.
+- **The Theme page tells the mode and the scheme apart.** It said `getColorScheme` returns the active color scheme, while it returns the selected mode, which is `auto` when the scheme follows the system. The page now defines both, says when a listener runs, and its examples no longer read `auto` as light or call the `Harmonia` global from a module.
+- **The frame sync example on the Dark Mode page follows the frames.** Its select kept its old value when a mode was picked inside an embedded frame. It now shows that mode.
+- **The Combobox page shows results loaded from a server.** A new example waits for the user to pause typing, keeps only the answer to the latest query and shows a spinner while a search runs.
+- **The Notifications page states the defaults of a notification.** The `id`, `position` and `timeout` rows now say what applies when the argument is omitted. The page also says that an id becomes the `id` of the rendered notification, so it must be unique in the whole document, template ids included.
+- **The Card, Dialog, Input Group and List pages say how to make a part optional.** An optional part is added and removed with `x-if`, because a part hidden with `x-show` or the `hidden` attribute can still change the layout around it.
+
 ## v3.7.2
 
 A bugfix release for the Select and the Table. The select trigger no longer keeps showing an option that was removed from the list or that the bound value no longer points at. A menu opened from a pinned table cell is no longer covered by the pinned cells of the rows below, the sticky header or the page's own bars, a right-to-left table pins its row headers to the start edge, and a select list or picker popup inside a table container opens in full. The documentation now states the browser support policy. There are no breaking changes.
@@ -709,7 +1235,7 @@ Strings that embed a number in English prose used to be hardcoded. Each is now a
 - **Rows align across the whole tree**, with chevrons, checkboxes, icons and labels lining up on branch and leaf rows alike.
 - **Nested items are indented**, and `data-line="true"` on a nested `x-h-tree.sub` adds a connecting line down its left side.
 - **New: `x-h-tree-actions`** holds one or more buttons at the end of a row, with an `autohide` modifier. **`x-h-tree-action`** is the icon button to put inside it.
-- **New: `x-h-tree-indicator`** marks a row's status at its right edge, as a colour dot or a short badge.
+- **New: `x-h-tree-indicator`** marks a row's status at its right edge, as a color dot or a short badge.
 - **New: a `tree-item-click` event**, dispatched on an item by click, `Enter` or `Space` and bubbling to the tree. With `expand()`, `collapse()` and `toggle()` on the item state, it is how selection is driven. The tree keeps no selection model of its own.
 - **New keyboard behaviour.** Typing letters moves focus to the next matching item. `Space` toggles the focused row's checkbox when it has one and otherwise activates the item, while `Enter` always activates.
 - **Checkboxes are a size smaller inside a tree**, matching the density of a row.
