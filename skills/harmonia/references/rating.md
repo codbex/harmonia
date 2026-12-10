@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use a Rating to capture or display a subjective score, such as a product review or a satisfaction level. Keep the scale small and consistent (five stars is the familiar default) and label what is being rated. Set `aria-disabled="true"` to show an existing average or a score the user cannot change. For choosing one option from a set that is not a score, use Radio instead.
+Use a Rating to capture or display a subjective score, such as a product review or a satisfaction level. Keep the scale small and consistent (five stars is the familiar default) and label what is being rated. For choosing one option from a set that is not a score, use Radio instead.
 
 ## Directive
 
@@ -66,10 +66,6 @@ The rating is named "Rating" by default. Set an `aria-label` or `aria-labelledby
 
 Both the announced score and the empty state are templates, so they can be translated. See `data-value-label` and `data-aria-empty`.
 
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
-
 ## Examples
 
 ### Default (half-star)
@@ -99,7 +95,7 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ### Display only
 
-A score the user cannot change, such as an average. It is locked and dimmed, but stays focusable and announces itself as "Average rating, 4.5 of 5 stars".
+With `aria-disabled="true"` the rating shows a score the user cannot change, such as an average. It is locked and dimmed, but stays focusable and announces itself as "Average rating, 4.5 of 5 stars".
 
 ```html
 <div x-h-rating aria-disabled="true" data-value="4.5" data-max="5" aria-label="Average rating"></div>

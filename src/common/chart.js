@@ -255,18 +255,20 @@ export function attachHover(target, payload, { tooltip, root, format, enabled, f
   return records;
 }
 
-export function noData() {
-  return make('div', ['flex', 'flex-1', 'items-center', 'justify-center', 'text-sm', 'text-muted-foreground'], { text: 'No data', slot: 'chart-empty' });
+// The message shown in place of a chart with nothing to draw, from `cfg.emptyLabel`.
+export function noData(cfg) {
+  const text = typeof cfg.emptyLabel === 'string' ? cfg.emptyLabel : 'No data';
+  return make('div', ['flex', 'flex-1', 'items-center', 'justify-center', 'text-sm', 'text-muted-foreground'], { text, slot: 'chart-empty' });
 }
 
 /**
  * A visually-hidden data table that conveys the chart's data to assistive tech.
- * `headers` is the column labels; `rows` is an array of string cell arrays whose
- * first cell is the row header.
+ * `caption` is left out when empty, `headers` is the column labels and `rows` is
+ * an array of string cell arrays whose first cell is the row header.
  */
 export function buildDataTable(caption, headers, rows) {
   const table = make('table', ['sr-only', 'inline-block'], { slot: 'chart-table' });
-  table.appendChild(make('caption', [], { text: caption }));
+  if (caption) table.appendChild(make('caption', [], { text: caption }));
 
   const thead = make('thead');
   const headRow = make('tr');

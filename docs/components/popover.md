@@ -6,6 +6,20 @@ Displays supplementary information or content in a compact overlay without navig
 
 Use popovers to show contextual help, tips, or additional options related to a specific element. Avoid using popovers as dropdowns and use the [Menu](/components/menu) component for selectable lists or navigation. The trigger should be clearly indicated.
 
+## Behavior
+
+A popover scrolls when its content does not fit in the space available to it, and the `no-scroll` modifier clips the content instead. An `overflow-` class written on the popover replaces either one.
+
+## Keyboard Handling
+
+- `Esc` - Closes the popover and returns focus to its trigger, unless the popover is opened and closed manually.
+
+## Accessibility
+
+A popover takes its accessible name from its trigger, unless it has an `aria-label` or `aria-labelledby` attribute of its own.
+
+When the popover closes with focus inside it, focus goes back to its trigger. When a click inside the popover closes it and opens a dialog, focus goes to the trigger once the dialog closes.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -15,7 +29,7 @@ x-h-popover
 x-h-popover-trigger
 ```
 
-::: info Trigger and menu placement
+::: info Trigger and popover placement
 The `x-h-popover` element must be placed somewhere AFTER the `x-h-popover-trigger` and they must have the same direct parent. Otherwise, the popover will not be able to find the trigger.
 :::
 
@@ -31,7 +45,7 @@ The `x-h-popover` element must be placed somewhere AFTER the `x-h-popover-trigge
 
 | Attribute        | Type                                                                                                                                                                          | Required | Description                                                                                                                                                                                                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-align       | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popover body relative to the trigger.                                                                                                                                                                                                                        |
+| data-align       | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popover body relative to the trigger. Defaults to `bottom-start`.                                                                                                                                                                                            |
 | data-innerclicks | boolean                                                                                                                                                                       | false    | Prevents the popover from closing when there is a click inside it.<br />This is not a dynamic attribute. Its value is read on initialization and it is not monitored for changes.                                                                                       |
 | data-max-w       | `3xs`<br/>`2xs`<br/>`xs`<br/>`sm`<br/>`md`<br/>`lg`<br/>`xl`<br/>`2xl`<br/>`3xl`<br/>`4xl`<br/>`5xl`<br/>`6xl`<br/>`7xl`<br/>`8xl`<br/>`9xl`<br/>`10xl`                       | false    | Sets the popover's maximum width to the matching container size (for example `md` sets `max-width: var(--container-md)`). The popover still sizes to its content. This only limits how wide it can get. Without it, the maximum is the width available in the viewport. |
 
@@ -39,15 +53,15 @@ The `x-h-popover` element must be placed somewhere AFTER the `x-h-popover-trigge
 
 #### x-h-popover-trigger
 
-| Modifier | Description                                              |
-| -------- | -------------------------------------------------------- |
-| chevron  | Rotates the last icon inside the trigger at 180 degrees. |
+| Modifier | Description                                                                        |
+| -------- | ---------------------------------------------------------------------------------- |
+| chevron  | Rotates the last icon inside the trigger by 180 degrees while the popover is open. |
 
 #### x-h-popover
 
-| Modifier  | Description                                 |
-| --------- | ------------------------------------------- |
-| no-scroll | Used when the popover body must not scroll. |
+| Modifier  | Description                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| no-scroll | The popover is as tall as its content instead of scrolling, and clips anything that reaches past its edge. |
 
 ### Data Slots
 
@@ -64,7 +78,7 @@ The `x-h-popover` element must be placed somewhere AFTER the `x-h-popover-trigge
 
 ```html
 <button x-h-button x-h-popover-trigger>Popover</button>
-<div class="w-64 p-4" x-h-popover>Popover content</div>
+<div class="w-3xs p-4" x-h-popover>Popover content</div>
 ```
 
 </LiveExample>
@@ -88,7 +102,7 @@ The popover sizes to its content, up to a maximum width. That maximum defaults t
 
 ```html
 <button x-h-button x-h-popover-trigger>Popover</button>
-<div class="w-64 p-4" x-h-popover data-innerclicks="true">
+<div class="w-3xs p-4" x-h-popover data-innerclicks="true">
   <button x-h-button data-variant="primary">Click</button>
 </div>
 ```
@@ -101,7 +115,7 @@ The popover sizes to its content, up to a maximum width. That maximum defaults t
 
 ```html
 <button x-h-button x-h-popover-trigger>Filters</button>
-<div class="w-72" x-h-popover data-innerclicks="true">
+<div class="w-2xs" x-h-popover data-innerclicks="true">
   <div x-h-toolbar data-variant="transparent" data-size="md">
     <span x-h-toolbar-title>Filters</span>
   </div>
@@ -128,6 +142,34 @@ The popover sizes to its content, up to a maximum width. That maximum defaults t
 
 </LiveExample>
 
+### Popover with a date picker
+
+The calendar of a date picker opens past the popover's edge, so the popover needs three things:
+
+- `overflow-visible` shows the calendar in full.
+- `no-scroll` lifts the height limit, which a popover that cannot scroll would overflow where room is short.
+- `data-innerclicks` keeps the popover open while the picker is used.
+
+The same apply to a time picker or a select inside a popover when inside the popover.
+
+<LiveExample>
+
+```html
+<button x-h-button x-h-popover-trigger>Filter</button>
+<div x-h-popover.no-scroll class="w-2xs overflow-visible p-4" data-innerclicks="true">
+  <div x-h-field x-data="{ date: '' }">
+    <label x-h-label for="filterFromDate">From date</label>
+    <div x-h-date-picker>
+      <input type="text" id="filterFromDate" />
+      <button x-h-date-picker-trigger aria-label="Choose from date"></button>
+      <div x-h-date-picker-popup x-model="date"></div>
+    </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
 ### Bind the open state (two-way)
 
 Bind a variable to the trigger to read or control the open state while keeping the automatic behavior. The popover still toggles on click and dismisses on an outside click, and setting the variable elsewhere shows or hides it. This is useful to close the popover from a button inside it (for example a "confirm" action) while other inner controls leave it open.
@@ -137,7 +179,7 @@ Bind a variable to the trigger to read or control the open state while keeping t
 ```html
 <div x-data="{ open: false }">
   <button x-h-button x-h-popover-trigger="open">Popover</button>
-  <div class="vbox w-64 gap-2 p-4" x-h-popover data-innerclicks="true">
+  <div class="vbox w-3xs gap-2 p-4" x-h-popover data-innerclicks="true">
     <span>Clicking confirm closes the popover.</span>
     <button x-h-button data-variant="primary" data-size="sm" @click="open = false">Confirm</button>
   </div>
@@ -148,14 +190,14 @@ Bind a variable to the trigger to read or control the open state while keeping t
 
 ### Manually open and close the popover
 
-Add your own `@click` handler on the trigger, alongside the bound variable, to take full manual control. The directive then leaves open/close entirely to you, so the automatic outside-click dismiss is disabled.
+Add your own `@click` handler on the trigger, alongside the bound variable, to take full manual control. The directive then leaves open/close entirely to you, so the automatic outside-click dismiss and `Esc` are disabled.
 
 <LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ open: false }">
   <button x-h-button x-h-popover-trigger="open" @click="open = !open">Popover</button>
-  <div class="w-64 p-4" x-h-popover>Popover content</div>
+  <div class="w-3xs p-4" x-h-popover>Popover content</div>
 </div>
 ```
 
@@ -185,37 +227,37 @@ In order to use the chevron modifier, the trigger label must be placed inside a 
 <div class="flex flex-col" style="gap: 4rem">
   <div class="flex items-center justify-between gap-4">
     <button x-h-button x-h-popover-trigger>Bottom start</button>
-    <div class="w-64 p-4" x-h-popover data-align="bottom-start">Bottom start content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="bottom-start">Bottom start content</div>
     <button x-h-button x-h-popover-trigger>Bottom</button>
-    <div class="w-64 p-4" x-h-popover data-align="bottom">Bottom center content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="bottom">Bottom center content</div>
     <button x-h-button x-h-popover-trigger>Bottom end</button>
-    <div class="w-64 p-4" x-h-popover data-align="bottom-end">Bottom end content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="bottom-end">Bottom end content</div>
   </div>
   <div class="flex items-center justify-between gap-4">
     <button x-h-button x-h-popover-trigger>Right start</button>
-    <div class="w-64 p-4" x-h-popover data-align="right-start">Right start content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="right-start">Right start content</div>
     <button x-h-button x-h-popover-trigger>Left start</button>
-    <div class="w-64 p-4" x-h-popover data-align="left-start">Left start content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="left-start">Left start content</div>
   </div>
   <div class="flex items-center justify-between gap-4">
     <button x-h-button x-h-popover-trigger>Right</button>
-    <div class="w-64 p-4" x-h-popover data-align="right">Right center content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="right">Right center content</div>
     <button x-h-button x-h-popover-trigger>Left</button>
-    <div class="w-64 p-4" x-h-popover data-align="left">Left center content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="left">Left center content</div>
   </div>
   <div class="flex items-center justify-between gap-4">
     <button x-h-button x-h-popover-trigger>Right end</button>
-    <div class="w-64 p-4" x-h-popover data-align="right-end">Right end content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="right-end">Right end content</div>
     <button x-h-button x-h-popover-trigger>Left end</button>
-    <div class="w-64 p-4" x-h-popover data-align="left-end">Left end content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="left-end">Left end content</div>
   </div>
   <div class="flex items-center justify-between gap-4">
     <button x-h-button x-h-popover-trigger>Top start</button>
-    <div class="w-64 p-4" x-h-popover data-align="top-start">Top start content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="top-start">Top start content</div>
     <button x-h-button x-h-popover-trigger>Top</button>
-    <div class="w-64 p-4" x-h-popover data-align="top">Top center content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="top">Top center content</div>
     <button x-h-button x-h-popover-trigger>Top end</button>
-    <div class="w-64 p-4" x-h-popover data-align="top-end">Top end content</div>
+    <div class="w-3xs p-4" x-h-popover data-align="top-end">Top end content</div>
   </div>
 </div>
 ```

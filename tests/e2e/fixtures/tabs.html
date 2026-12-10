@@ -117,5 +117,124 @@
       </div>
       <div x-h-tabs-content id="fl-1c" aria-labelledby="fl-1" hidden></div>
     </div>
+
+    <div x-h-tabs data-orientation="horizontal">
+      <div id="bar-default" x-h-tab-bar>
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="vd-1" aria-controls="vd-1c" aria-selected="true">Default</button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="vd-1c" aria-labelledby="vd-1"></div>
+    </div>
+
+    <div x-h-tabs data-orientation="horizontal">
+      <div id="bar-transparent" x-h-tab-bar data-variant="transparent">
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="vt-1" aria-controls="vt-1c" aria-selected="true">Transparent</button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="vt-1c" aria-labelledby="vt-1"></div>
+    </div>
+
+    <div x-h-tabs data-orientation="horizontal">
+      <div id="bar-clear" x-h-tab-bar data-variant="clear">
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="vc-1" aria-controls="vc-1c" aria-selected="true">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="vc-1c" aria-labelledby="vc-1"></div>
+    </div>
+
+    <div x-h-tabs data-orientation="horizontal">
+      <div id="bar-plain" x-h-tab-bar data-floating="true">
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="np-1" aria-controls="np-1c" aria-selected="true">Projects</button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="np-1c" aria-labelledby="np-1"></div>
+    </div>
+
+    <div x-h-tabs data-orientation="horizontal">
+      <div id="bar-count" x-h-tab-bar data-floating="true">
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="cp-1" aria-controls="cp-1c" aria-selected="true">
+              Projects
+              <span x-h-badge data-size="sm">2</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="cp-1c" aria-labelledby="cp-1"></div>
+    </div>
+
+    <div x-h-tabs data-orientation="horizontal">
+      <div id="bar-count-sm" x-h-tab-bar data-size="sm">
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="cs-1" aria-controls="cs-1c" aria-selected="true">
+              Projects
+              <span x-h-badge data-size="sm">2</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="cs-1c" aria-labelledby="cs-1"></div>
+    </div>
+
+    <div id="vertical-overflow" x-h-tabs data-orientation="vertical" style="height: 8rem" x-data="{ tabs: Array.from({ length: 10 }, (_, i) => `vo-${i + 1}`), activeTabId: 'vo-6' }">
+      <div x-h-tab-bar>
+        <div x-h-tab-list>
+          <template x-for="(id, i) in tabs" :key="id">
+            <div x-h-tab-item>
+              <button x-h-tab :id="id" :aria-controls="`${id}c`" :aria-selected="activeTabId === id" @click="activeTabId = id" x-text="`Tab ${i + 1}`"></button>
+            </div>
+          </template>
+        </div>
+      </div>
+      <template x-for="(id, i) in tabs" :key="id">
+        <div x-h-tabs-content :id="`${id}c`" :aria-labelledby="id" :hidden="activeTabId !== id"></div>
+      </template>
+    </div>
+
+    <div id="vertical-fit" x-h-tabs data-orientation="vertical">
+      <div x-h-tab-bar>
+        <div x-h-tab-list>
+          <div x-h-tab-item>
+            <button x-h-tab id="vf-1" aria-controls="vf-1c" aria-selected="true">Tab 1</button>
+          </div>
+          <div x-h-tab-item>
+            <button x-h-tab id="vf-2" aria-controls="vf-2c">Tab 2</button>
+          </div>
+        </div>
+      </div>
+      <div x-h-tabs-content id="vf-1c" aria-labelledby="vf-1"></div>
+      <div x-h-tabs-content id="vf-2c" aria-labelledby="vf-2" hidden></div>
+    </div>
+
+    <div dir="rtl" style="width: 20rem">
+      <div id="rtl" x-h-tabs data-orientation="horizontal" x-data="{ tabs: Array.from({ length: 12 }, (_, i) => `rt-${i + 1}`), activeTabId: 'rt-1' }">
+        <div x-h-tab-bar>
+          <div x-h-tab-list>
+            <template x-for="(id, i) in tabs" :key="id">
+              <div x-h-tab-item>
+                <button x-h-tab :id="id" :aria-controls="`${id}c`" :aria-selected="activeTabId === id" @click="activeTabId = id" x-text="`Tab ${i + 1}`"></button>
+              </div>
+            </template>
+          </div>
+        </div>
+        <template x-for="(id, i) in tabs" :key="id">
+          <div x-h-tabs-content :id="`${id}c`" :aria-labelledby="id" :hidden="activeTabId !== id"></div>
+        </template>
+      </div>
+    </div>
   </body>
 </html>

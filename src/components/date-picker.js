@@ -1,7 +1,8 @@
 import { findAncestorState } from '../common/ancestor';
-import { createCalendarWidget } from '../common/calendar';
+import { createCalendarWidget, toDateString } from '../common/calendar';
+import { readInputText, sendFormValue } from '../common/form-value';
 import { findModelAttribute } from '../common/model';
-import { eventInsidePicker, setupPopover, setupTrigger } from '../common/picker-popover';
+import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
@@ -15,6 +16,7 @@ export default function (Alpine) {
       id: undefined,
       controls: `hdpc${uuidv4()}`,
       input: undefined,
+      trigger: undefined,
       state,
       inTable: modifiers.includes('table'),
       range: false,
@@ -38,6 +40,8 @@ export default function (Alpine) {
       el.classList.add(...pickerFieldWrapperClasses);
       el.setAttribute('data-slot', 'date-picker');
     }
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     el._h_datepicker.input.classList.add(
       'bg-transparent',
@@ -99,10 +103,14 @@ export default function (Alpine) {
 
     const { input } = datepicker._h_datepicker;
 
+    cleanup(followPopupId(el, datepicker._h_datepicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('data-slot', 'date-picker-calendar');
+
+    // The validation message of a value that is not a date, or not a date range in range mode.
+    const invalidMessage = () => el.getAttribute('data-invalid-label') || (widget.isRange() ? 'Input value is not a valid date range.' : 'Input value is not a valid date.');
 
     const widget = createCalendarWidget('x-h-date-picker-popup', el, {
       Alpine,
@@ -117,9 +125,10 @@ export default function (Alpine) {
       onEscape: () => {
         datepicker._h_datepicker.state.expanded = false;
       },
-      onInvalidModel: () => input.setCustomValidity('Input value is not a valid date.'),
+      onInvalidModel: () => input.setCustomValidity(invalidMessage()),
       onModelValid: () => {
         input.value = widget.formatSelectedDate() ?? '';
+        input.setCustomValidity('');
       },
       stopNavPropagation: true,
       tableFullWidth: false,
@@ -137,7 +146,7 @@ export default function (Alpine) {
         const { start, end } = parsed;
         if (!start || isNaN(start) || (end && isNaN(end))) {
           console.error(`${original}: input value is not a valid date range - ${input.value}`);
-          input.setCustomValidity('Input value is not a valid date range.');
+          input.setCustomValidity(invalidMessage());
           return;
         }
         const current = widget.getSelected();
@@ -150,7 +159,7 @@ export default function (Alpine) {
       }
       if (isNaN(parsed)) {
         console.error(`${original}: input value is not a valid date - ${input.value}`);
-        input.setCustomValidity('Input value is not a valid date.');
+        input.setCustomValidity(invalidMessage());
         return;
       }
       if (!widget.getSelected() || !widget.isSameDay(widget.getSelected(), parsed)) {
@@ -190,7 +199,8 @@ export default function (Alpine) {
       datepicker._h_datepicker.range = widget.isRange();
     }
 
-    if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+    const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
+    if (bound) {
       const modelExpression = findModelAttribute(Alpine, el)?.value;
       const evaluateModel = evaluateLater(modelExpression);
 
@@ -204,6 +214,9 @@ export default function (Alpine) {
       });
     }
 
+    // After the configuration (which sets the format the text is read in) and the model (which comes first when it is set).
+    cleanup(readInputText(input, () => onInputChange(), bound));
+
     setupPopover(el, {
       anchor: datepicker,
       pickerState: datepicker._h_datepicker,
@@ -212,6 +225,18 @@ export default function (Alpine) {
       cleanup,
       onOpen: () => widget.focusDay(),
     });
+
+    // A form gets the date as the model holds it.
+    // A range has no single value, so it goes as one ISO 8601 interval, `2026-06-18/2026-06-25`, with the end left empty until it is picked.
+    cleanup(
+      sendFormValue(input, () => {
+        const picked = widget.getSelected();
+        let value;
+        if (widget.isRange()) value = picked.start ? `${toDateString(picked.start)}/${picked.end ? toDateString(picked.end) : ''}` : '';
+        else value = picked ? toDateString(picked) : '';
+        return { shown: widget.formatSelectedDate() ?? '', value };
+      })
+    );
 
     cleanup(() => {
       widget.cleanup();

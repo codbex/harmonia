@@ -6,6 +6,10 @@ Combines an input or textarea field with related elements, such as buttons, icon
 
 Use Input Groups when you want to attach supplementary actions or indicators to a form field, such as a submit button, a search icon, or a unit label. Make sure the grouping is intuitive and does not compromise accessibility or clarity of the main input.
 
+## Behavior
+
+Add and remove an optional addon with `x-if`. An addon that is only hidden, such as with `x-show`, still changes the layout of the group as if it were shown.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -98,7 +102,7 @@ By default the group shows its control's native-constraint errors (for example `
     <button x-h-button.addon x-h-popover-trigger data-size="icon-sm" aria-label="info">
       <svg x-h-lucide role="presentation" data-lucide="info"></svg>
     </button>
-    <div class="p-4" x-h-popover>This is a popover with some info.</div>
+    <div class="p-4" x-h-popover data-innerclicks="true">This is a popover with some info.</div>
   </div>
   <div x-h-input-group-addon data-align="inline-end">
     <button x-h-button.addon>Go</button>

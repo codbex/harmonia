@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>avatar fixture</title>
+    <script>
+      // Tracks the intervals the page leaves running (#183).
+      window.liveIntervals = new Set();
+      const nativeSetInterval = window.setInterval;
+      const nativeClearInterval = window.clearInterval;
+      window.setInterval = (...args) => {
+        const id = nativeSetInterval(...args);
+        window.liveIntervals.add(id);
+        return id;
+      };
+      window.clearInterval = (id) => {
+        window.liveIntervals.delete(id);
+        nativeClearInterval(id);
+      };
+    </script>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ photo: '' }" class="bg-background p-4 text-foreground">
+    <span id="photo" x-h-avatar>
+      <img x-h-avatar-image :src="photo" alt="Photo" />
+      <span x-h-avatar-fallback>JD</span>
+    </span>
+    <span id="missing" x-h-avatar>
+      <img x-h-avatar-image src="/docs/public/logo/missing.svg" alt="Missing" />
+      <span x-h-avatar-fallback>MS</span>
+    </span>
+    <div style="height: 400rem"></div>
+    <span id="lazy" x-h-avatar>
+      <img x-h-avatar-image loading="lazy" src="/docs/public/logo/harmonia-square.svg" alt="Lazy" />
+      <span x-h-avatar-fallback>LZ</span>
+    </span>
+  </body>
+</html>

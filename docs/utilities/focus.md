@@ -4,7 +4,7 @@ A behavior-only directive that programmatically sets focus on an element based o
 
 ## Usage
 
-Use the focus directive to move or trap focus in forms, dialogs, modals, or other interactive elements. Avoid shifting focus unnecessarily, as this can disrupt the user experience and accessibility.
+Use the focus directive to move focus to an element when the page changes, such as to a field that was just shown. A [Dialog](/components/dialog), a [Sheet](/components/sheet) and a [Backdrop](/components/backdrop) move focus into themselves when they open, so they do not need it. Avoid shifting focus unnecessarily, as this can disrupt the user experience and accessibility.
 
 ## API Reference
 
@@ -42,25 +42,16 @@ x-h-focus
 </script>
 ```
 
-### Show sheet and focus textarea
+### Focus a field when it is shown
+
+The search field is hidden until the button is pressed, and takes focus as it appears, so the user can type right away. A hidden field cannot take focus, so the directive moves focus only after the page has updated.
 
 <LiveExample>
 
 ```html
-<div x-data="{ sheetVisible: false }">
-  <div x-h-sheet-overlay="sheetVisible">
-    <div x-h-sheet class="vbox gap-4 p-4" data-align="bottom">
-      <div x-h-field>
-        <label x-h-label for="focusExample-2">Write comment</label>
-        <textarea x-h-textarea id="focusExample-2" class="resize-none" placeholder="Comment..." x-h-focus="sheetVisible"></textarea>
-      </div>
-      <div class="hbox justify-end gap-2">
-        <button x-h-button data-variant="primary" @click="sheetVisible = false">Send</button>
-        <button x-h-button data-variant="outline" @click="sheetVisible = false">Cancel</button>
-      </div>
-    </div>
-  </div>
-  <button x-h-button @click="sheetVisible = true">Show</button>
+<div x-data="{ searching: false, query: '' }" class="hbox items-center gap-2">
+  <button x-h-button data-variant="outline" :aria-expanded="searching" @click="searching = !searching">Search orders</button>
+  <input x-show="searching" x-h-input x-h-focus="searching" x-model="query" aria-label="Order number" placeholder="Order number" />
 </div>
 ```
 

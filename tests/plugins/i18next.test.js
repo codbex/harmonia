@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18nextPlugin from '../../src/plugins/i18next';
 import { setLanguageStorageKey } from '../../src/utils/language';
-import { createMockAlpine, createMockContext, mountDirective } from '../test-utils';
+import { createMockAlpine, createMockContext, mountDirective, refuseLocalStorage } from '../test-utils';
 
 const LANGUAGE_KEY = 'codbex.harmonia.language';
 
@@ -329,6 +329,23 @@ describe('i18next plugin', () => {
     it('does not persist direct i18next.changeLanguage calls', async () => {
       setupMagics();
       await window.i18next.changeLanguage('de');
+      expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
+    });
+
+    // A browser refuses storage to an iframe sandboxed without `allow-same-origin`. The
+    // plugin reads the stored language while it binds to i18next and saves it after a change.
+    it('translates and changes the language where the browser refuses local storage', async () => {
+      const restore = refuseLocalStorage();
+      try {
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        expect(el.textContent).toBe('Hello');
+        const { i18n } = setupMagics();
+        await expect(i18n.changeLanguage('de')).resolves.not.toThrow();
+        expect(window.i18next.language).toBe('de');
+        expect(el.textContent).toBe('Hallo');
+      } finally {
+        restore();
+      }
       expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
     });
 

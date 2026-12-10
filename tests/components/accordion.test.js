@@ -170,6 +170,41 @@ describe('h-accordion-trigger', () => {
     rootEl.appendChild(orphanHeader);
     expect(() => mountDirective(accordionPlugin, 'h-accordion-trigger', orphanHeader, { original: 'h-accordion-trigger', expression: '' })).toThrow();
   });
+
+  it('takes the text written inside the header as the title when there is no expression', () => {
+    triggerEl.textContent = '\n  Shipping\n  and returns\n';
+    const evaluateLater = vi.fn();
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: '' }, { evaluateLater });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.textContent).toBe('Shipping and returns');
+    expect(triggerEl.childNodes.length).toBe(1);
+    expect(triggerEl.firstChild).toBe(btn);
+    expect(evaluateLater).not.toHaveBeenCalled();
+  });
+
+  it.each([null, undefined])('takes the text written inside the header as the title when the expression gives %s', (value) => {
+    triggerEl.textContent = 'Shipping';
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb(value) });
+    expect(triggerEl.querySelector('button').textContent).toBe('Shipping');
+    expect(triggerEl.childNodes.length).toBe(1);
+  });
+
+  it('replaces the text written inside the header with the title of the expression', () => {
+    triggerEl.textContent = 'Shipping';
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb('Returns') });
+    expect(triggerEl.querySelector('button').textContent).toBe('Returns');
+    expect(triggerEl.textContent).toBe('Returns');
+  });
+
+  it('shows the text written inside the header again when the expression turns null', () => {
+    triggerEl.textContent = 'Shipping';
+    const state = createMockAlpine().reactive({ title: 'Returns' });
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb(state.title) });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.textContent).toBe('Returns');
+    state.title = null;
+    expect(btn.textContent).toBe('Shipping');
+  });
 });
 
 describe('single mode', () => {
@@ -237,6 +272,40 @@ describe('h-accordion-content', () => {
     expect(contentEl.getAttribute('aria-labelledby')).toBe('item-1');
   });
 
+  // An element with no role must not be named, so the label needs the role.
+  it('is a region, so its aria-labelledby names it', () => {
+    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    expect(contentEl.getAttribute('role')).toBe('region');
+  });
+
+  it('keeps a role the user wrote', () => {
+    contentEl.setAttribute('role', 'group');
+    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    expect(contentEl.getAttribute('role')).toBe('group');
+    expect(contentEl.getAttribute('aria-labelledby')).toBe('item-1');
+  });
+
+  it('keeps an id written on the content, and follows a bound one that changes', async () => {
+    contentEl.setAttribute('id', 'own');
+    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    expect(contentEl.getAttribute('id')).toBe('own');
+    expect(itemEl._h_accordionItem.controls).toBe('own');
+    contentEl.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(itemEl._h_accordionItem.controls).toBe('bound');
+  });
+
+  it("points the trigger's aria-controls at the content's id", () => {
+    contentEl.setAttribute('id', 'own');
+    itemEl._h_accordionItem = createMockAlpine().reactive({ ...itemEl._h_accordionItem });
+    const triggerEl = document.createElement('h2');
+    itemEl.prepend(triggerEl);
+    rootEl._h_accordion = { single: false };
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: '' });
+    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    expect(triggerEl.querySelector('button').getAttribute('aria-controls')).toBe('own');
+  });
+
   it('calls cleanup', () => {
     const { ctx } = mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
     expect(ctx.cleanup).toHaveBeenCalled();
@@ -244,7 +313,7 @@ describe('h-accordion-content', () => {
 });
 
 describe('h-accordion-content expand and collapse', () => {
-  let itemEl, contentEl;
+  let itemEl, contentEl, alpine;
 
   function mountContent() {
     const rootEl = document.createElement('div');
@@ -254,7 +323,7 @@ describe('h-accordion-content expand and collapse', () => {
     contentEl = document.createElement('div');
     itemEl.appendChild(contentEl);
     document.body.appendChild(rootEl);
-    mountDirective(accordionPlugin, 'h-accordion-content', contentEl);
+    ({ alpine } = mountDirective(accordionPlugin, 'h-accordion-content', contentEl));
   }
 
   afterEach(() => {
@@ -296,5 +365,72 @@ describe('h-accordion-content expand and collapse', () => {
     expect(contentEl.classList.contains('pb-4')).toBe(true);
     contentEl.dispatchEvent(new Event('transitionend'));
     expect(contentEl.classList.contains('hidden')).toBe(false);
+  });
+
+  // The height limit is only for the fade. Left in place it cuts off content
+  // that is added later, or a nested accordion that is opened.
+  it('lifts the height limit once the open fade has ended', () => {
+    mountContent();
+    itemEl._h_accordionItem.expanded = true;
+    expect(contentEl.style.maxHeight).toMatch(/px$/);
+    contentEl.dispatchEvent(new Event('transitionend'));
+    expect(contentEl.style.maxHeight).toBe('');
+    expect(contentEl.classList.contains('hidden')).toBe(false);
+  });
+
+  it('lifts the height limit via the fallback timer when transitionend never fires', () => {
+    vi.useFakeTimers();
+    mountContent();
+    itemEl._h_accordionItem.expanded = true;
+    expect(contentEl.style.maxHeight).toMatch(/px$/);
+    vi.advanceTimersByTime(250);
+    expect(contentEl.style.maxHeight).toBe('');
+  });
+
+  it('collapses from a lifted height limit to nothing', () => {
+    mountContent();
+    itemEl._h_accordionItem.expanded = true;
+    contentEl.dispatchEvent(new Event('transitionend'));
+    itemEl._h_accordionItem.expanded = false;
+    expect(contentEl.style.maxHeight).toBe('0px');
+    contentEl.dispatchEvent(new Event('transitionend'));
+    expect(contentEl.classList.contains('hidden')).toBe(true);
+  });
+
+  // Alpine runs the opening step in a timer. A state that goes open and closed
+  // again before that timer must not fade the content in while it is closed.
+  it('is hidden at once and stays invisible when it is closed again before the opening step runs', () => {
+    mountContent();
+    const pending = [];
+    alpine.nextTick = (fn) => pending.push(fn);
+    itemEl._h_accordionItem.expanded = true;
+    expect(contentEl.classList.contains('hidden')).toBe(false);
+    itemEl._h_accordionItem.expanded = false;
+    // Nothing was shown yet, so it does not wait for a fade.
+    expect(contentEl.classList.contains('hidden')).toBe(true);
+    expect(contentEl.classList.contains('pb-0')).toBe(true);
+    expect(contentEl.classList.contains('pb-4')).toBe(false);
+    expect(pending).toHaveLength(1);
+    pending[0]();
+    expect(contentEl.classList.contains('opacity-0')).toBe(true);
+    expect(contentEl.classList.contains('hidden')).toBe(true);
+  });
+
+  it('opens as usual after an opening step that was called off', () => {
+    mountContent();
+    const pending = [];
+    alpine.nextTick = (fn) => pending.push(fn);
+    itemEl._h_accordionItem.expanded = true;
+    itemEl._h_accordionItem.expanded = false;
+    itemEl._h_accordionItem.expanded = true;
+    for (const fn of pending) fn();
+    expect(contentEl.classList.contains('hidden')).toBe(false);
+    expect(contentEl.classList.contains('opacity-0')).toBe(false);
+    expect(contentEl.classList.contains('pb-4')).toBe(true);
+    // Once shown, a close fades out again instead of hiding at once.
+    itemEl._h_accordionItem.expanded = false;
+    expect(contentEl.classList.contains('hidden')).toBe(false);
+    contentEl.dispatchEvent(new Event('transitionend'));
+    expect(contentEl.classList.contains('hidden')).toBe(true);
   });
 });

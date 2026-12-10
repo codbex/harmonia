@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>select tab fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div x-data="{ value: '', busy: false }" class="flex max-w-3xs flex-col gap-2">
+      <input id="before" x-h-input aria-label="Before" />
+      <div id="select" x-h-select>
+        <input x-h-select-input placeholder="Select" x-model="value" aria-label="Fruit" />
+        <div id="content" x-h-select-content>
+          <div x-h-select-list>
+            <div id="opt-apple" x-h-select-option="'Apple'" data-value="apple"></div>
+            <div id="opt-banana" x-h-select-option="'Banana'" data-value="banana"></div>
+          </div>
+          <button id="action" x-h-select-action :aria-busy="busy" @click="busy = true">
+            <span id="action-spinner" x-h-spinner x-show="busy" aria-hidden="true"></span>
+            Load more
+          </button>
+        </div>
+      </div>
+      <input id="after" x-h-input aria-label="After" />
+      <span id="model" x-text="value"></span>
+    </div>
+
+    <div x-data="{ value: '' }" class="mt-4 flex max-w-3xs flex-col gap-2">
+      <input id="search-before" x-h-input aria-label="Before the search select" />
+      <div id="search-select" x-h-select>
+        <input x-h-select-input placeholder="Select" x-model="value" aria-label="Vegetable" />
+        <div id="search-content" x-h-select-content>
+          <div x-h-select-search></div>
+          <div x-h-select-list>
+            <div x-h-select-option="'Carrot'" data-value="carrot"></div>
+            <div x-h-select-option="'Leek'" data-value="leek"></div>
+          </div>
+        </div>
+      </div>
+      <input id="search-after" x-h-input aria-label="After the search select" />
+    </div>
+
+    <div x-data="{ value: '', swapped: false }" class="mt-4 flex max-w-3xs flex-col gap-2">
+      <button id="swap" type="button" @click="swapped = true">Swap the list</button>
+      <div id="swap-select" x-h-select>
+        <input x-h-select-input placeholder="Select" x-model="value" aria-label="Grain" />
+        <div id="swap-content" x-h-select-content>
+          <template x-if="!swapped">
+            <div x-h-select-list>
+              <div x-h-select-option="'Oats'" data-value="oats"></div>
+            </div>
+          </template>
+          <template x-if="swapped">
+            <div x-h-select-list>
+              <div x-h-select-option="'Rye'" data-value="rye"></div>
+              <div x-h-select-option="'Spelt'" data-value="spelt"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

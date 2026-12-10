@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress';
-import { version } from '../../package.json';
+import pkg from '../../package.json' with { type: 'json' };
 
+const { version } = pkg;
 const basePath = '/harmonia/'; // Also in component-container.js
 const siteUrl = 'https://codbex.com/harmonia/';
 
@@ -36,6 +37,7 @@ export default defineConfig({
           { text: 'Testing', link: '/testing' },
           { text: 'Coding Agents', link: '/agent-skill' },
           { text: 'Versioning and Support', link: '/versioning-and-support' },
+          { text: 'RTL Support', link: '/rtl-support' },
         ],
       },
       {
@@ -43,6 +45,7 @@ export default defineConfig({
         link: '/components',
         items: [
           { text: 'Accordion', link: '/components/accordion' },
+          { text: 'Activity', link: '/components/activity' },
           { text: 'Alert', link: '/components/alert' },
           { text: 'Audio Player', link: '/components/audio-player' },
           { text: 'Avatar', link: '/components/avatar' },
@@ -57,6 +60,7 @@ export default defineConfig({
           { text: 'Carousel', link: '/components/carousel' },
           { text: 'Checkbox', link: '/components/checkbox' },
           { text: 'Chip', link: '/components/chip' },
+          { text: 'Code Block', link: '/components/code-block' },
           { text: 'Combobox', link: '/components/combobox' },
           // Date & time components grouped together
           { text: 'Calendar', link: '/components/calendar' },
@@ -134,6 +138,7 @@ export default defineConfig({
           { text: 'Breakpoint Listener', link: '/utilities/breakpoint-listener' },
           { text: 'Chart Export', link: '/utilities/chart-export' },
           { text: 'Date Format', link: '/utilities/date-format' },
+          { text: 'Fade', link: '/utilities/fade' },
           { text: 'Focus', link: '/utilities/focus' },
           { text: 'Include', link: '/utilities/include' },
           { text: 'Native Notifications', link: '/utilities/native-notifications' },

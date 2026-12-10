@@ -20,11 +20,12 @@ import {
 
 // Mark the chart root as a labeled figure for assistive tech. The visual layer
 // (the SVG) is decorative (`aria-hidden`); the real data is exposed via a
-// hidden table. Respect an author-provided `aria-label`, only falling back to
-// the default. Returns the effective label (used as the data table caption).
+// hidden table. Respect an author-provided `aria-label` or `aria-labelledby`,
+// only falling back to the default. Returns the `aria-label` (used as the data
+// table caption), or null when `aria-labelledby` names the chart.
 function labelChart(root, defaultLabel) {
   root.setAttribute('role', 'figure');
-  if (!root.hasAttribute('aria-label')) root.setAttribute('aria-label', defaultLabel);
+  if (!root.hasAttribute('aria-label') && !root.hasAttribute('aria-labelledby')) root.setAttribute('aria-label', defaultLabel);
   return root.getAttribute('aria-label');
 }
 
@@ -261,7 +262,7 @@ function renderBar(root, cfg, ctx) {
 
   const values = series.flatMap((s) => s.data);
   if (!series.length || !values.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -431,7 +432,7 @@ function renderLine(root, cfg, ctx, scatter = false, area = false) {
 
   const values = series.flatMap((s) => s.data);
   if (!series.length || !values.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -515,7 +516,7 @@ function renderPie(root, cfg, ctx, doughnut = false) {
 
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   if (!slices.length || total <= 0) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -609,7 +610,7 @@ function renderPolarArea(root, cfg, ctx) {
   const out = make('div', ['flex', 'flex-col', 'flex-1', 'min-h-0']);
 
   if (!slices.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 
@@ -688,7 +689,7 @@ function renderRadar(root, cfg, ctx) {
 
   const values = series.flatMap((s) => s.data);
   if (!series.length || !values.length) {
-    out.appendChild(noData());
+    out.appendChild(noData(cfg));
     return out;
   }
 

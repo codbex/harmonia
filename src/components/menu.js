@@ -7,6 +7,14 @@ import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
 import { Check, ChevronRight, createSvg } from './../common/icons';
 import { getFirstChar, isPrintableCharacter } from './../common/typeahead';
+
+// Each menu keeps its own data-innerclicks.
+// The nearest menu around a click that has it stays open, and so does every menu holding it.
+function keptOpenBy(menu, target) {
+  const keeper = target.closest?.('[role=menu][data-innerclicks="true"]');
+  return !!keeper && menu.contains(keeper);
+}
+
 export default function (Alpine) {
   Alpine.directive('h-menu-trigger', (el, { modifiers }) => {
     el._h_menu_trigger = {
@@ -135,6 +143,7 @@ export default function (Alpine) {
       }
       removeDismiss(el, 'contextmenu', onClick);
       removeDismiss(el, 'click', onClick);
+      el.removeEventListener('click', onPick, true);
       el.removeEventListener('keydown', onKeyDown);
       el.removeEventListener('focusin', onFocusIn);
       if (isSubmenu) {
@@ -143,7 +152,8 @@ export default function (Alpine) {
         }
       } else if (menuTrigger) {
         listenForTrigger(true);
-        if (focusTrigger) menuTrigger.focus();
+        if (focusTrigger) returnFocus();
+        previousFocus = undefined;
         if (menuTrigger._h_menu_trigger.isDropdown) {
           menuTrigger._h_menu_trigger.setOpen(false);
         }
@@ -158,6 +168,37 @@ export default function (Alpine) {
     }
 
     el._menu = { close };
+
+    // Where a pick or Esc sends focus:
+    // - the trigger of a dropdown
+    // - the element that had focus when a context menu or a menu at a point opened.
+    // A context menu falls back to its area.
+    function returnFocus() {
+      if (menuTrigger?._h_menu_trigger.isDropdown) {
+        menuTrigger.focus();
+      } else if (previousFocus?.isConnected && previousFocus !== el.ownerDocument.body) {
+        previousFocus.focus();
+      } else {
+        menuTrigger?.focus();
+      }
+    }
+
+    // A click inside the menu closes it, unless the click opens a submenu or lands inside a menu that has data-innerclicks, its submenus included.
+    // Focus moves before the item's own click handler runs. When the item opens a dialog, the dialog then remembers where focus went and returns it there when it closes.
+    function onPick(event) {
+      const target = event.target;
+      if (target.closest?.('[role^=menuitem]')?.getAttribute('data-slot') === 'menu-sub') return;
+      const keeper = target.closest?.('[role=menu][data-innerclicks="true"]');
+      if (!keeper || !el.contains(keeper)) {
+        returnFocus();
+        return;
+      }
+      if (keeper === target.closest('[role=menu]')) return;
+      // Only the submenus inside the keeper close, so focus goes to its item that opens them, as Left does.
+      let item = target;
+      while (item.parentElement !== keeper) item = item.parentElement;
+      item.focus();
+    }
 
     function findMatching(str, items) {
       for (let i = 0; i < items.length; i++) {
@@ -227,9 +268,10 @@ export default function (Alpine) {
         if (isPointMode && event.defaultPrevented) return;
         event.preventDefault();
       }
-      if (el.getAttribute('data-innerclicks') === 'true' && el.contains(event.composedPath()[0])) {
-        return;
-      } else close(isSubmenu);
+      if (keptOpenBy(el, event.composedPath()[0])) return;
+      // Each open menu listens and decides for itself, so a submenu closes without closing the menu above it.
+      close();
+      if (isSubmenu) menuSubItem._menu_sub.collapse();
     }
 
     el.pauseKeyEvents = false;
@@ -266,12 +308,11 @@ export default function (Alpine) {
           case ' ':
           case 'Enter': {
             event.preventDefault();
+            // The key stays in a submenu. Its opener would reopen it on its first item, and the menu above would click the item again.
+            if (isSubmenu) event.stopPropagation();
             if (isDisabled(event.target.closest('[role^=menuitem]'))) break;
+            // The key stands for a click, so the menus close or stay open as they do for one.
             event.target.click();
-            close();
-            if (isSubmenu) {
-              menuSubItem._menu_sub.closeTree();
-            }
             break;
           }
           case 'Tab':
@@ -367,8 +408,8 @@ export default function (Alpine) {
               size({
                 apply({ availableWidth, availableHeight, elements }) {
                   Object.assign(elements.floating.style, {
-                    maxWidth: `${Math.max(0, availableWidth) - 4}px`,
-                    maxHeight: `${Math.max(0, availableHeight) - 4}px`,
+                    maxWidth: `${Math.max(0, availableWidth - 4)}px`,
+                    maxHeight: `${Math.max(0, availableHeight - 4)}px`,
                   });
                 },
               }),
@@ -393,6 +434,8 @@ export default function (Alpine) {
               Alpine.nextTick(() => {
                 addDismiss(el, 'contextmenu', onClick);
                 addDismiss(el, 'click', onClick);
+                // Capture, so it runs before the item's own click handler.
+                if (!isSubmenu) el.addEventListener('click', onPick, true);
                 el.addEventListener('keydown', onKeyDown);
                 el.addEventListener('focusin', onFocusIn);
               });
@@ -437,6 +480,9 @@ export default function (Alpine) {
 
     function onContextmenu(event) {
       event.preventDefault();
+      // The area often cannot take focus, so focus goes back to the element the menu was opened on.
+      const active = activeElement();
+      if (!el.contains(active)) previousFocus = active;
       open(pointReference(event.clientX, event.clientY));
       listenForTrigger(false);
     }
@@ -479,6 +525,7 @@ export default function (Alpine) {
       if (menuTrigger) listenForTrigger(false);
       removeDismiss(el, 'click', onClick);
       removeDismiss(el, 'contextmenu', onClick);
+      el.removeEventListener('click', onPick, true);
       el.removeEventListener('keydown', onKeyDown);
       el.removeEventListener('focusin', onFocusIn);
       closer.dispose();
@@ -534,8 +581,9 @@ export default function (Alpine) {
       el.focus();
     }
 
+    // Only while focus is in the menu. A pick hands focus back before the menu fades out under the pointer.
     function onMouseLeave() {
-      menu.focus();
+      if (menu.contains(activeElement())) menu.focus();
     }
 
     el.addEventListener('mouseenter', onMouseEnter);
@@ -604,11 +652,15 @@ export default function (Alpine) {
       open: undefined,
       close: undefined,
       expanded: false,
-      closeTree() {
+      // Marks the submenu closed, for a submenu that closes while the menu above stays open.
+      collapse() {
         el.setAttribute('aria-expanded', 'false');
         this.expanded = false;
-        el.removeEventListener('keydown', onKeyDown);
         parentMenu.pauseKeyEvents = false;
+      },
+      closeTree() {
+        this.collapse();
+        el.removeEventListener('keydown', onKeyDown);
         parentMenu._menu.close(true);
       },
     };
@@ -647,7 +699,7 @@ export default function (Alpine) {
           el.setAttribute('aria-expanded', false);
         }
         parentMenu.pauseKeyEvents = false;
-        parentMenu.focus();
+        if (parentMenu.contains(activeElement())) parentMenu.focus();
       } else if (el._menu_sub.expanded) {
         el._menu_sub.close();
         el._menu_sub.expanded = false;
@@ -665,7 +717,10 @@ export default function (Alpine) {
         else if (event.type === 'mouseenter') el.addEventListener('mouseleave', focusOut);
         return;
       }
-      if (event.type === 'click' && event.pointerType === 'touch' && (event.target === el || event.target.parentElement === el)) {
+      if (event.type === 'click') {
+        // A click on an item of the submenu belongs to that item.
+        if (event.target.closest('[role^=menuitem]') !== el) return;
+        // A click or a tap on the opener opens the submenu and stays here, since the menu closes on a click that reaches the page.
         el._menu_sub.open(el);
         el._menu_sub.expanded = true;
         el.setAttribute('aria-expanded', true);
@@ -777,8 +832,9 @@ export default function (Alpine) {
       el.focus();
     }
 
+    // Only while focus is in the menu. A pick hands focus back before the menu fades out under the pointer.
     function onMouseLeave() {
-      menu.focus();
+      if (menu.contains(activeElement())) menu.focus();
     }
 
     el.addEventListener('mouseenter', onMouseEnter);
@@ -876,8 +932,9 @@ export default function (Alpine) {
       el.focus();
     }
 
+    // Only while focus is in the menu. A pick hands focus back before the menu fades out under the pointer.
     function onMouseLeave() {
-      menu.focus();
+      if (menu.contains(activeElement())) menu.focus();
     }
 
     el.addEventListener('mouseenter', onMouseEnter);

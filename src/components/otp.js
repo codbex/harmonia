@@ -1,5 +1,7 @@
 import { findAncestorState } from '../common/ancestor';
+import { activeElement } from '../common/focus-trap';
 import { disabledControlClasses, disabledInputClasses, invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
+import { followName, handFocus, nameByLabel } from '../common/stand-in';
 import { isPrintableCharacter } from '../common/typeahead';
 
 const CHARSETS = {
@@ -52,12 +54,43 @@ export default function (Alpine) {
       return cells.map((cell) => normalizeChar(cell.value));
     }
 
+    // One tab stop for the whole code. While focus is inside, the stop is the
+    // focused cell, so Tab and Shift+Tab leave the control. Otherwise it is the
+    // cell where typing continues, the first empty one, or the last when the
+    // code is complete.
+    let inside = false;
+    // The cell that took focus when focus last came into the code from outside.
+    // Moving between cells does not change it.
+    let entered;
+    // Set when a character has just been removed from a cell.
+    // It holds the index of that cell and the value the removal left.
+    // The characters after the removed one have moved up, so the next character typed in that cell is
+    // inserted before them, and removing a wrong character and typing the right one keeps the rest of the code.
+    // Left to overwrite, it would replace the character that moved up, and the code would end one character short.
+    // It ends when focus moves to another cell, and stops applying once the value has changed in any other way (a paste, a model write, a form reset).
+    let gap;
+    function entryIndex() {
+      const next = readChars().indexOf('');
+      return next === -1 ? cells.length - 1 : next;
+    }
+    function moveStop(target) {
+      for (const cell of cells) cell.setAttribute('tabindex', cell === target ? '0' : '-1');
+    }
+
     function writeChars(chars) {
+      // The cells show the value the input carries and nothing else, so the
+      // characters after a removed one move up and no gap is left.
+      const shown = chars.filter(Boolean);
       cells.forEach((cell, index) => {
-        const char = chars[index] || '';
+        const char = shown[index] || '';
         cell.value = char;
         cell.setAttribute('data-filled', char ? 'true' : 'false');
       });
+      // Focus stays within reach when the code shrinks under it, and on a
+      // selected character, since one may just have moved into its cell.
+      const focused = inside ? cells.indexOf(activeElement()) : -1;
+      if (focused === -1) moveStop(cells[entryIndex()]);
+      else focusCell(focused);
     }
 
     function charsFromString(raw) {
@@ -76,9 +109,13 @@ export default function (Alpine) {
     el.classList.add('relative', 'flex', 'items-center', 'gap-2', ...disabledInputClasses);
     el.setAttribute('data-slot', 'otp');
     el.setAttribute('role', 'group');
-    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
-      el.setAttribute('aria-label', 'One-time password');
+    // A name the user set stays. Otherwise a label whose `for` points at the input
+    // names the group, then the label of the field around the control, then the default.
+    const authorNamed = el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby');
+    function applyName(labelIds) {
+      if (!authorNamed) nameByLabel(el, labelIds, 'One-time password');
     }
+    applyName();
 
     // The input stays validatable but invisible. "display:none" would stop the
     // browser from focusing it on a failed submit.
@@ -97,9 +134,12 @@ export default function (Alpine) {
     // focusable cells carry it. An explicit aria-invalid on the input is owned
     // by the consumer and wins over tracked native validity.
     let nativeInvalid = false;
+    // What the cells last showed, which decides how many of them a field describes.
+    let shownInvalid = false;
     function renderInvalid() {
       const explicit = input.getAttribute('aria-invalid');
       const invalid = explicit != null ? explicit : nativeInvalid ? 'true' : null;
+      shownInvalid = invalid === 'true';
       for (const cell of cells) {
         if (invalid == null) cell.removeAttribute('aria-invalid');
         else cell.setAttribute('aria-invalid', invalid);
@@ -119,9 +159,10 @@ export default function (Alpine) {
     };
     input.addEventListener('invalid', onInvalid);
 
+    // Focus never passes the first empty cell, so a code is filled in order.
     function focusCell(index) {
       if (!cells.length) return;
-      const clamped = Math.min(cells.length - 1, Math.max(0, index));
+      const clamped = Math.min(entryIndex(), Math.max(0, index));
       const cell = cells[clamped];
       cell.focus({ preventScroll: true });
       // Select so the next character overwrites rather than appends.
@@ -158,7 +199,7 @@ export default function (Alpine) {
 
     // Fills forward from `start`, skipping characters outside the charset (so
     // "123-456" and "Your code is 482913" both work), then dispatches a single
-    // input/change pair for the whole batch.
+    // input/change pair for the whole batch. Returns whether it took a character.
     function distribute(text, start) {
       const chars = readChars();
       let index = start;
@@ -168,17 +209,26 @@ export default function (Alpine) {
         if (!char) continue;
         chars[index++] = char;
       }
-      if (index === start) return;
+      if (index === start) return false;
       if (commit(chars)) dispatch('change');
       // Land on the first still-empty cell, or the last cell when full.
-      const next = chars.indexOf('');
-      focusCell(next === -1 ? cells.length - 1 : next);
+      focusCell(entryIndex());
       maybeComplete(chars);
+      return true;
     }
 
     function setCharAt(index, char) {
-      const chars = readChars();
-      chars[index] = char;
+      const insert = char && gap?.index === index && gap.value === input.value;
+      // The browser may already have written over the character that moved up,
+      // so an insert starts from the value the native input holds, not from the cells.
+      const chars = insert ? charsFromString(input.value) : readChars();
+      if (insert) {
+        chars.splice(index, 0, char);
+        chars.length = cells.length;
+      } else {
+        chars[index] = char;
+      }
+      gap = char ? undefined : { index, value: chars.join('') };
       if (commit(chars)) dispatch('change');
       maybeComplete(chars);
       return chars;
@@ -210,6 +260,12 @@ export default function (Alpine) {
         cell.setAttribute('autocomplete', index === 0 ? 'one-time-code' : 'off');
         cell.setAttribute('aria-label', cellLabelTemplate.replace('{index}', String(index + 1)).replace('{length}', String(cells.length)));
       });
+      if (!inside) moveStop(cells[entryIndex()]);
+    }
+    function queueLabels() {
+      if (labelsQueued) return;
+      labelsQueued = true;
+      queueMicrotask(labelCells);
     }
 
     el._h_otp = {
@@ -217,15 +273,13 @@ export default function (Alpine) {
       type,
       masked,
       cells,
-      queueLabels() {
-        if (labelsQueued) return;
-        labelsQueued = true;
-        queueMicrotask(labelCells);
-      },
+      queueLabels,
       isDisabled,
       isReadonly,
       normalizeChar,
       readChars,
+      // What the native input holds, which the cells show once a change is committed.
+      committedChars: () => charsFromString(input.value),
       focusCell,
       distribute,
       setCharAt,
@@ -236,9 +290,59 @@ export default function (Alpine) {
       unregister(cell) {
         const index = cells.indexOf(cell);
         if (index !== -1) cells.splice(index, 1);
+        // The cells that remain are counted again, since their position in the
+        // code, its length and the cell that offers the autofill may have changed.
+        queueLabels();
+        // The tab stop left with its cell, and so did focus if it was there.
+        if (cell.getAttribute('tabindex') === '0') {
+          inside = false;
+          moveStop(cells[entryIndex()]);
+        }
+      },
+      // Focus arrived on a cell. One past the first empty cell hands it back,
+      // whatever brought it there (a click, a tap, a script, assistive technology).
+      enter(cell) {
+        if (cells.indexOf(cell) > entryIndex()) {
+          focusCell(entryIndex());
+          return false;
+        }
+        if (cells.indexOf(cell) !== gap?.index) gap = undefined;
+        if (!inside) entered = cell;
+        inside = true;
+        moveStop(cell);
+        return true;
       },
       applyState,
     };
+
+    const onFocusOut = (event) => {
+      if (el.contains(event.relatedTarget)) return;
+      gap = undefined;
+      inside = false;
+      moveStop(cells[entryIndex()]);
+    };
+    el.addEventListener('focusout', onFocusOut);
+
+    // Tells a field which cells to link its description and error to.
+    //
+    // A screen reader reads a linked description when focus lands on the cell.
+    // Linked to every cell, it would be read again after each typed character,
+    // so only one cell is linked, the first one focus lands on:
+    // - Focus is inside the code (the `entered` cell).
+    // - Focus is outside, or the `entered` cell was removed (the cell where
+    //   typing continues, which is where Tab lands). A click on another cell
+    //   makes that cell `entered`, and the field links it as focus arrives.
+    //
+    // While the code is invalid, every cell is linked, so the error is read on whichever cell has focus.
+    const unfollowName = followName(Alpine, el, input, {
+      targets: () => {
+        if (shownInvalid) return [...cells];
+        const cell = inside && cells.indexOf(entered) !== -1 ? entered : cells[entryIndex()];
+        return cell ? [cell] : [];
+      },
+      named: applyName,
+    });
+    const releaseFocus = handFocus(input, () => cells[entryIndex()]);
 
     // Groups have not initialised yet, so the initial value can only be spread
     // across the cells once they have registered.
@@ -289,10 +393,18 @@ export default function (Alpine) {
       clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         const chars = charsFromString(input.defaultValue);
-        if (chars.join('') === readChars().join('')) return;
-        commit(chars);
-        dispatch('change');
+        if (chars.join('') === readChars().join('')) {
+          // The browser empties the cells itself, since they are fields of the
+          // form too. Their state, the tab stop and focus still have to follow.
+          writeChars(chars);
+        } else {
+          commit(chars);
+          dispatch('change');
+        }
         maybeComplete(chars);
+        // A reset takes back what a submit attempt marked, as it does for a native control.
+        nativeInvalid = false;
+        syncValidity();
       });
     };
     if (formEl) formEl.addEventListener('reset', onFormReset);
@@ -304,6 +416,9 @@ export default function (Alpine) {
       clearTimeout(resetTimer);
       if (formEl) formEl.removeEventListener('reset', onFormReset);
       input.removeEventListener('invalid', onInvalid);
+      el.removeEventListener('focusout', onFocusOut);
+      unfollowName();
+      releaseFocus();
     });
   });
 
@@ -341,12 +456,13 @@ export default function (Alpine) {
       const cell = document.createElement('input');
       cell.setAttribute('type', otp.masked ? 'password' : 'text');
       cell.setAttribute('data-slot', 'otp-cell');
-      cell.setAttribute('maxlength', '1');
       cell.setAttribute('inputmode', otp.type === 'numeric' ? 'numeric' : 'text');
       cell.setAttribute('autocorrect', 'off');
       cell.setAttribute('autocapitalize', 'off');
       cell.setAttribute('spellcheck', 'false');
       cell.setAttribute('data-filled', 'false');
+      // The root moves the one tab stop of the code between the cells.
+      cell.setAttribute('tabindex', '-1');
       cell.classList.add(
         'h-full',
         'rounded-none',
@@ -396,35 +512,51 @@ export default function (Alpine) {
 
     let composing = false;
 
-    function handleInput(cell) {
+    // The browser has already written into the cell, so the character it held
+    // before is read from the native input. `inserted` is the text the browser
+    // reports it wrote, when it reports one.
+    function handleInput(cell, inserted) {
       const index = indexOf(cell);
+      const committed = otp.committedChars()[index];
       if (otp.isDisabled() || otp.isReadonly()) {
-        cell.value = otp.readChars()[index] || '';
+        cell.value = committed;
         return;
       }
-      const raw = cell.value;
+      let raw = cell.value;
+      // A filled cell with a caret rather than a selection takes new text beside its own character. The new text replaces it.
+      if (committed && inserted && (raw === committed + inserted || raw === inserted + committed)) raw = inserted;
+      // Only where the browser does not report the text. A reported text of two characters
+      // that replaced a selected one may hold that character too, and both of them count.
+      else if (!inserted && raw.length === 2 && committed && raw.includes(committed)) raw = raw.replace(committed, '');
       if (raw.length > 1) {
         // Autofill or a soft keyboard wrote a whole code into one cell.
-        otp.distribute(raw, index);
+        // With no allowed character in it, it is refused like a typed character.
+        if (!otp.distribute(raw, index)) cell.value = committed;
         return;
       }
       const char = otp.normalizeChar(raw);
-      const chars = otp.readChars();
-      if (char === chars[index] && cell.value === char) return;
-      const updated = otp.setCharAt(index, char);
+      // Refused like a typed character, so the cell keeps its own.
+      if (raw && !char) {
+        cell.value = committed;
+        return;
+      }
+      otp.setCharAt(index, char);
       if (char && index < otp.cells.length - 1) otp.focusCell(index + 1);
-      return updated;
     }
 
     const listeners = [];
     owned.forEach((cell) => {
       const onKeyDown = (event) => {
-        if (otp.isDisabled() || otp.isReadonly()) return;
+        if (otp.isDisabled()) return;
+        // A read-only code is still walked with the keyboard, since its cells share one tab stop.
+        // Only the keys that edit it are refused.
+        const readonly = otp.isReadonly();
         const index = indexOf(cell);
         const rtl = getComputedStyle(el).direction === 'rtl';
 
         switch (event.key) {
           case 'Backspace':
+            if (readonly) return;
             event.preventDefault();
             if (otp.readChars()[index]) {
               otp.setCharAt(index, '');
@@ -434,6 +566,7 @@ export default function (Alpine) {
             }
             return;
           case 'Delete':
+            if (readonly) return;
             event.preventDefault();
             if (otp.readChars()[index]) otp.setCharAt(index, '');
             return;
@@ -463,6 +596,7 @@ export default function (Alpine) {
             break;
         }
 
+        if (readonly) return;
         // Let shortcuts (paste, select all), Tab, Enter and IME keys through.
         if (event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.isComposing || composing) return;
@@ -479,8 +613,9 @@ export default function (Alpine) {
       };
 
       const onInput = (event) => {
-        if (event.isComposing || composing) return;
-        handleInput(cell);
+        // A composition is taken once, at compositionend. Firefox fires its last input event after that.
+        if (event.isComposing || composing || event.inputType?.includes('Composition')) return;
+        handleInput(cell, event.data);
       };
 
       const onPaste = (event) => {
@@ -491,16 +626,16 @@ export default function (Alpine) {
       };
 
       const onFocus = () => {
-        cell.select();
+        if (otp.enter(cell)) cell.select();
       };
 
       const onCompositionStart = () => {
         composing = true;
       };
 
-      const onCompositionEnd = () => {
+      const onCompositionEnd = (event) => {
         composing = false;
-        handleInput(cell);
+        handleInput(cell, event.data);
       };
 
       cell.addEventListener('keydown', onKeyDown);

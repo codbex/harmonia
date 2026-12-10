@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>include fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The spec routes the fragment and its script, so neither needs a file. -->
+  <body x-data="{ url: '/tests/e2e/fixtures/include-fragment.html' }" class="bg-background p-4 text-foreground">
+    <div id="include" x-h-include="url" data-js="true" @fragment:loaded="window.fragmentLoads = [...(window.fragmentLoads || []), $event.detail.url]" @fragment:error="window.fragmentErrors = (window.fragmentErrors || 0) + 1"></div>
+  </body>
+</html>

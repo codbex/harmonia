@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>alert fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The same sentence once with a bold value inside and once as plain text. -->
+  <body x-data class="flex flex-col gap-6 bg-background p-4 text-foreground">
+    <div x-h-alert data-variant="information">
+      <div x-h-alert-title>Your booking is on hold</div>
+      <div id="mixed-description" x-h-alert-description>Pay within <strong>15</strong> minutes or the hour is released.</div>
+    </div>
+    <div x-h-alert data-variant="information">
+      <div x-h-alert-title>Your booking is on hold</div>
+      <div id="plain-description" x-h-alert-description>Pay within 15 minutes or the hour is released.</div>
+    </div>
+    <!-- The same alert with its actions in each position. -->
+    <div id="beside" x-h-alert>
+      <svg aria-hidden="true"></svg>
+      <div x-h-alert-title>Verify your email address</div>
+      <div x-h-alert-description>We sent a link to the address on your account.</div>
+      <div x-h-alert-actions class="hbox gap-2">
+        <button x-h-button data-size="sm">Verify now</button>
+        <button x-h-button data-size="sm" data-variant="outline">Later</button>
+      </div>
+    </div>
+    <div id="bottom" x-h-alert>
+      <svg aria-hidden="true"></svg>
+      <div x-h-alert-title>Verify your email address</div>
+      <div x-h-alert-description>We sent a link to the address on your account.</div>
+      <div x-h-alert-actions data-position="bottom" class="hbox gap-2">
+        <button x-h-button data-size="sm">Verify now</button>
+        <button x-h-button data-size="sm" data-variant="outline">Later</button>
+      </div>
+    </div>
+    <div id="bound" x-h-alert x-data="{ position: null }">
+      <svg aria-hidden="true"></svg>
+      <div x-h-alert-title>Verify your email address</div>
+      <div x-h-alert-description>We sent a link to the address on your account.</div>
+      <div x-h-alert-actions :data-position="position" class="hbox gap-2">
+        <button x-h-button data-size="sm">Verify now</button>
+        <button x-h-button data-size="sm" data-variant="outline">Later</button>
+      </div>
+    </div>
+    <!-- A close button beside the title and text buttons under the text. -->
+    <div id="both" x-h-alert>
+      <svg aria-hidden="true"></svg>
+      <div x-h-alert-title>Verify your email address</div>
+      <div x-h-alert-description>We sent a link to the address on your account.</div>
+      <div x-h-alert-actions>
+        <button x-h-button data-size="icon-sm" data-variant="outline" aria-label="Close">
+          <svg x-h-icon data-icon="close" role="presentation"></svg>
+        </button>
+      </div>
+      <div x-h-alert-actions data-position="bottom" class="hbox gap-2">
+        <button x-h-button data-size="sm">Verify now</button>
+        <button x-h-button data-size="sm" data-variant="outline">Later</button>
+      </div>
+    </div>
+    <!-- A column in block flow with the default width, a w- class with a margin and a w- class alone. -->
+    <div id="width">
+      <div id="width-default" x-h-alert>
+        <div x-h-alert-title>Payment pending</div>
+      </div>
+      <div id="width-auto" x-h-alert class="mx-4 w-auto">
+        <div x-h-alert-title>Payment pending</div>
+      </div>
+      <div id="width-half" x-h-alert class="w-1/2">
+        <div x-h-alert-title>Payment pending</div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chip fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div style="width: 600px">
+      <div x-h-chip data-variant="information">
+        <button id="trigger" x-h-chip-button x-h-popover-trigger>Status: Open</button>
+        <div x-h-popover data-align="bottom-start" class="p-4" style="width: 16rem; height: 200px">Filter editor</div>
+      </div>
+      <div id="sticky" style="position: sticky; top: 0; z-index: 2; height: 300px; margin-top: 4px; background: var(--muted)">Sticky table header (z-index 2)</div>
+    </div>
+    <div id="dismissible" x-h-chip data-variant="information">
+      <button x-h-chip-button>Status: Open</button>
+      <button x-h-chip-close aria-label="Remove Status filter"></button>
+    </div>
+  </body>
+</html>

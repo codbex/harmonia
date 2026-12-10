@@ -1,4 +1,5 @@
 import accordion from './components/accordion';
+import activity from './components/activity';
 import alert from './components/alert';
 import audioPlayer from './components/audio-player';
 import avatar from './components/avatar';
@@ -14,6 +15,7 @@ import carousel from './components/carousel';
 import chart from './components/chart';
 import checkbox from './components/checkbox';
 import chip from './components/chip';
+import codeBlock from './components/code-block';
 import combobox from './components/combobox';
 import datepicker from './components/date-picker';
 import datetimePicker from './components/datetime-picker';
@@ -63,6 +65,7 @@ import tree from './components/tree';
 import weekPicker from './components/week-picker';
 
 export { version } from '../package.json';
+export { notifications } from './components/notifications';
 export { getBreakpointListener } from './utils/breakpoint-listener';
 export { chartToImage, chartToSvg } from './utils/chart-export';
 export { createDateFormatter } from './utils/date-format';
@@ -73,6 +76,7 @@ export { addColorSchemeListener, getColorScheme, getSystemColorScheme, removeCol
 import i18next from './plugins/i18next';
 import lucide from './plugins/lucide';
 import dateFormat from './utils/date-format';
+import fade from './utils/fade';
 import focus from './utils/focus';
 import include from './utils/include';
 import responsive from './utils/responsive';
@@ -80,6 +84,7 @@ import template from './utils/template';
 
 export {
   accordion as Accordion,
+  activity as Activity,
   alert as Alert,
   audioPlayer as AudioPlayer,
   avatar as Avatar,
@@ -95,6 +100,7 @@ export {
   chart as Chart,
   checkbox as Checkbox,
   chip as Chip,
+  codeBlock as CodeBlock,
   combobox as Combobox,
   dateFormat as DateFormat,
   datepicker as DatePicker,
@@ -102,6 +108,7 @@ export {
   dialog as Dialog,
   expansionPanel as ExpansionPanel,
   fab as Fab,
+  fade as Fade,
   fieldset as Fieldset,
   fileUpload as FileUpload,
   focus as Focus,
@@ -153,6 +160,7 @@ export {
 
 export const registerComponents = (registerPlugin) => {
   registerPlugin(accordion);
+  registerPlugin(activity);
   registerPlugin(alert);
   registerPlugin(audioPlayer);
   registerPlugin(avatar);
@@ -168,6 +176,7 @@ export const registerComponents = (registerPlugin) => {
   registerPlugin(chart);
   registerPlugin(checkbox);
   registerPlugin(chip);
+  registerPlugin(codeBlock);
   registerPlugin(combobox);
   registerPlugin(dateFormat);
   registerPlugin(datepicker);
@@ -175,6 +184,7 @@ export const registerComponents = (registerPlugin) => {
   registerPlugin(dialog);
   registerPlugin(expansionPanel);
   registerPlugin(fab);
+  registerPlugin(fade);
   registerPlugin(fieldset);
   registerPlugin(fileUpload);
   registerPlugin(focus);

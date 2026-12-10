@@ -8,12 +8,6 @@ Use button groups to organize actions that share a common context or hierarchy. 
 
 A group can also hold a single choice, where the buttons are options and only one of them can be selected. Use it for a small, fixed set of options that fit side by side, such as a view mode or a color scheme. For longer lists, or options that need a description, use a [Select](/components/select) or radio [Tiles](/components/tile) instead.
 
-## Behavior
-
-Use `data-borderless` when the group sits inside a card or another bordered container. It removes the border around the group and squares its corners, so the container's own border and radius are the only ones on show. The dividers between the buttons stay.
-
-An `x-model` on the group turns it into a single choice. Each option carries its own value with `x-h-button-group-radio`. Clicking an option selects it, updates the bound value and dispatches a `change` event. The selected option uses its variant's pressed style, so the group looks like a segmented control with no extra styling.
-
 ## Keyboard Handling
 
 A single choice group is one stop in the tab order. Tab moves to the selected option, and Tab again leaves the group.
@@ -127,7 +121,7 @@ Bind the value of the selected option with `x-model`. Set it to an option's valu
 
 ### Borderless
 
-Filling a card, so the card's own border and corners are the only ones visible.
+Inside a card or another bordered container, `data-borderless` removes the group's border and squares its corners, so the container's own border and corners are the only ones visible. The dividers between the buttons stay.
 
 <LiveExample data-class="flex justify-center" data-style="width: 100%">
 
@@ -147,7 +141,7 @@ Filling a card, so the card's own border and corners are the only ones visible.
 
 ### Single choice
 
-Only one option can be selected at a time. The bound value is the value of the selected option.
+An `x-model` on the group turns it into a single choice, and each option carries its own value with `x-h-button-group-radio`. Only one option can be selected at a time, and the bound value is the value of the selected option. The selected option uses its variant's pressed style, so the group looks like a segmented control with no extra styling.
 
 <LiveExample data-class="flex flex-col items-center gap-4" data-exclude="generator">
 

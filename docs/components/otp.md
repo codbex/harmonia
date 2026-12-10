@@ -4,28 +4,35 @@
 
 ## Usage
 
-Wrap a native `<input>` in an element carrying `x-h-otp`, then add an `x-h-otp-group` for each run of cells. Every group declares its own `data-length`, and the full code is the groups read left to right. Put an `x-h-otp-separator` between two groups to show a visual break, with whatever text you want as its content.
+Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For any other short text, use an [Input](/components/input).
 
-The input stays in the markup but is visually hidden. It holds the joined value, the `name` submitted with the form, and constraints such as `required`. Bind `x-model` to it to read the code. The control matches the height of a standard [Input](/components/input) and takes the same `data-size` on the root, which applies to every group.
+## Behavior
 
-Typing fills the cells left to right and advances automatically, including across group boundaries, and pasting a full code distributes it across all of them.
+The native input inside stays in the markup, visually hidden, and holds the joined code, the `name` submitted with the form and constraints such as `required`. The control matches the height of a standard [Input](/components/input).
+
+A code is filled in order. Focus cannot pass the first empty cell, so a click or a tap on a later cell lands on the first empty one. The cells never hold a gap, because removing a character moves the ones after it one cell toward the start. A character typed in that cell right after the removal, is inserted before them, so a wrong character can be removed and the right one typed in its place.
 
 ## Keyboard Handling
 
 - `0-9` (and letters when alphanumeric) - Fill the focused cell and move to the next one.
-- `Backspace` - Clear the focused cell, or clear the previous cell and move back when the focused one is already empty.
-- `Delete` - Clear the focused cell without moving.
-- `Left` / `Right` - Move between cells, following the writing direction.
-- `Home` / `End` - Jump to the first or last cell.
-- `Tab` - Move out of the control, which is a single tab stop from the outside.
+- `Backspace` - Remove the character in the focused cell, or remove the previous one and move back when the focused cell is empty.
+- `Delete` - Remove the character in the focused cell without moving.
+- `Left` / `Right` - Move between cells, following the writing direction, as far as the first empty cell.
+- `Home` - Jump to the first cell.
+- `End` - Jump to the first empty cell, or to the last cell when the code is complete.
+- `Tab` - Move out of the control, which is a single tab stop from the outside. Tabbing in lands on the first empty cell, or on the last cell when the code is complete.
 
-Pasting works from any cell and fills forward from it, so a partially entered code can be corrected without clearing it first.
+Pasting a code, or picking one from the keyboard's suggestions on a phone, fills forward from the focused cell, so a partially entered code can be corrected without clearing it first.
 
 ## Accessibility
 
-The cells are grouped in a `role="group"` labelled "One-time password" by default. Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name. Each cell gets its own label ("Digit 1 of 6") counting across every group, so screen readers announce the position in the whole code, and `data-cell-label` overrides the template. Separators are decorative and hidden from assistive technologies.
+The cells are grouped in a `role="group"` labelled "One-time password" by default. Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name, point a `<label for="...">` at the `id` of the inner input, or place it in an `x-h-field`, whose `x-h-label` then names the group without a `for`. A label that wraps the control does not name it and is not supported. Each cell gets its own label ("Digit 1 of 6") counting across every group, so screen readers announce the position in the whole code, and `data-cell-label` overrides the template. Separators are decorative and hidden from assistive technologies.
 
 The inner input's `disabled`, `readonly`, `required`, and `aria-invalid` states are mirrored onto every cell, so the control announces and styles correctly without duplicating those attributes on the groups.
+
+In an `x-h-field`, the field's description is linked to the cell where focus enters the code, so it is read once, when focus enters, and not again at every cell. While the code is invalid, every cell is linked to the error, and to the description if it still shows, so the error is read wherever focus lands.
+
+A failed submit, and a click on a `<label for="...">` pointing at the `id` of the inner input, move focus to the first empty cell, or to the last cell when the code is complete.
 
 ## API Reference
 
@@ -41,13 +48,13 @@ x-h-otp-separator
 
 #### x-h-otp
 
-| Attribute       | Type                          | Required | Description                                                                                                                  |
-| --------------- | ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| data-type       | `numeric`<br />`alphanumeric` | false    | Characters the cells accept. Defaults to `numeric`.                                                                          |
-| data-mask       | boolean                       | false    | Hides the entered characters, for a PIN.                                                                                     |
-| data-value      | string                        | false    | Initial code. Falls back to the inner input's own value.                                                                     |
-| data-cell-label | string                        | false    | Template for each cell's accessible name. `{index}` and `{length}` are substituted. Defaults to `Digit {index} of {length}`. |
-| data-size       | `sm`                          | false    | Renders smaller cells. Applies to every group.                                                                               |
+| Attribute       | Type                          | Required | Description                                                                                                                                                                                  |
+| --------------- | ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-type       | `numeric`<br />`alphanumeric` | false    | Characters the cells accept. Defaults to `numeric`.                                                                                                                                          |
+| data-mask       | boolean                       | false    | Hides the entered characters, for a PIN.                                                                                                                                                     |
+| data-value      | string                        | false    | Initial code. Falls back to the inner input's own value.                                                                                                                                     |
+| data-cell-label | string                        | false    | Template for each cell's accessible name. `{index}` and `{length}` are substituted. Defaults to `Digit {index} of {length}`, or to `Character {index} of {length}` for an alphanumeric code. |
+| data-size       | `sm`                          | false    | Renders smaller cells. Applies to every group.                                                                                                                                               |
 
 #### x-h-otp-group
 
@@ -99,6 +106,8 @@ By default this control shows native-constraint errors only after the user attem
 </LiveExample>
 
 ### Grouped
+
+Each group declares its own `data-length`, and the full code is the groups read left to right. An `x-h-otp-separator` between two groups shows a visual break with whatever text it holds.
 
 <LiveExample>
 
@@ -161,7 +170,7 @@ By default this control shows native-constraint errors only after the user attem
 <LiveExample data-exclude="generator">
 
 ```html
-<div x-data="{ code: 587231 }">
+<div x-data="{ code: '587231' }">
   <div x-h-otp>
     <input name="verification" x-model="code" />
     <div x-h-otp-group data-length="3"></div>
@@ -207,13 +216,15 @@ By default this control shows native-constraint errors only after the user attem
 
 ### In a field
 
+The field's label names the code, and its description is read when focus enters the code. The label's `for` points at the inner input, so a click on the label moves focus into the code. A `pattern` requires every digit, since `minlength` does not apply to a value the control writes.
+
 <LiveExample data-exclude="generator">
 
 ```html
 <div x-h-field>
-  <label x-h-label>Verification code</label>
+  <label x-h-label for="verification-code">Verification code</label>
   <div x-h-otp>
-    <input name="required-code" required minlength="6" />
+    <input id="verification-code" name="required-code" required pattern="[0-9]{6}" />
     <div x-h-otp-group data-length="6"></div>
   </div>
   <p x-h-field-description>Enter the six-digit code we sent you.</p>

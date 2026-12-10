@@ -116,8 +116,14 @@ describe('chart directives', () => {
     it('shows "No data" for empty series', () => {
       mount('h-chart-bar', { series: [] }, el);
       expect(slot(el, 'chart-empty').length).toBe(1);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('No data');
       expect(slot(el, 'chart-bar').length).toBe(0);
       expect(slot(el, 'chart-svg').length).toBe(0);
+    });
+
+    it('shows the emptyLabel for empty series', () => {
+      mount('h-chart-bar', { series: [], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
     });
   });
 
@@ -148,6 +154,11 @@ describe('chart directives', () => {
       mount('h-chart-line', { series: [{ data: [1, 2] }, { data: [3, 4] }] }, el);
       expect(slot(el, 'chart-point').length).toBe(4);
       expect(slot(el, 'chart-segment').length).toBe(2);
+    });
+
+    it('shows the emptyLabel for empty series', () => {
+      mount('h-chart-line', { series: [], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
     });
   });
 
@@ -209,6 +220,11 @@ describe('chart directives', () => {
       { label: 'A', value: 30 },
       { label: 'B', value: 70 },
     ];
+
+    it('shows the emptyLabel when there are no slices', () => {
+      mount('h-chart-pie', { slices: [], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
+    });
 
     it('renders one wedge path per slice with the palette color', () => {
       mount('h-chart-pie', { slices }, el);
@@ -417,6 +433,11 @@ describe('chart directives', () => {
       expect(slot(el, 'chart-empty').length).toBe(1);
     });
 
+    it('shows the emptyLabel when every slice is non-positive', () => {
+      mount('h-chart-polar-area', { slices: [{ label: 'A', value: 0 }], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
+    });
+
     it('fires chart-click for a clicked slice', () => {
       const spy = vi.fn();
       el.addEventListener('chart-click', spy);
@@ -495,6 +516,11 @@ describe('chart directives', () => {
       mount('h-chart-radar', { series: [] }, el);
       expect(slot(el, 'chart-empty').length).toBe(1);
       expect(slot(el, 'chart-point').length).toBe(0);
+    });
+
+    it('shows the emptyLabel for empty series', () => {
+      mount('h-chart-radar', { series: [], emptyLabel: 'Няма данни' }, el);
+      expect(slot(el, 'chart-empty')[0].textContent).toBe('Няма данни');
     });
   });
 
@@ -640,6 +666,14 @@ describe('chart directives', () => {
       mount('h-chart-bar', { labels: ['A', 'B'], series: [{ name: 'Revenue', data: [10, 20] }] }, el);
       expect(el.getAttribute('role')).toBe('figure');
       expect(el.getAttribute('aria-label')).toBe('Bar chart');
+      expect(slot(el, 'chart-table')[0].querySelector('caption').textContent).toBe('Bar chart');
+    });
+
+    it('adds no default name or table caption when aria-labelledby names the chart', () => {
+      el.setAttribute('aria-labelledby', 'chart-title');
+      mount('h-chart-bar', { labels: ['A', 'B'], series: [{ name: 'Revenue', data: [10, 20] }] }, el);
+      expect(el.hasAttribute('aria-label')).toBe(false);
+      expect(slot(el, 'chart-table')[0].querySelector('caption')).toBeNull();
     });
 
     it('uses a type-specific default label and respects an author-set aria-label', () => {

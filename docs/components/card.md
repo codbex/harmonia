@@ -10,11 +10,9 @@ Use cards to group related information or actions in a visually distinct contain
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
 
-A `border-b` on the header or a `border-t` on the footer draws a line and tightens that slot's own existing padding against it and adds a bottom padding to the header and top padding on the footer. Setting a custom padding is not needed. Neither border is required and neither depends on what the content is. Use one where the card looks better with a separating line.
+Add and remove an optional part with `x-if`. A part that is only hidden, such as with `x-show`, can still affect the spacing of the parts around it.
 
-When there is a table, list, calendar, an iframe, etc., it is recommended to set the card type to "object" (see card attributes). With that option, the header and footer sit closer to it, since the object brings its own edge. This is independent of the borders above and can combines with them.
-
-Flush content reaches the card's corners, so it rounds its own top corners when it is the first slot in the card and its bottom corners when it is the last, matching the card's radius. Add the `overflow-hidden` class, so the content inside the content body gets its corners clipped. Otherwise, they might overflow outside the card corners.
+The card action holds one short item, such as an icon button, a button with a short label, a badge or a short value. It always stays beside the title and the description, so a wide action leaves them less room.
 
 ## API Reference
 
@@ -126,6 +124,37 @@ x-h-card-footer
   <div x-h-card-footer class="flex-col gap-2">
     <button x-h-button data-variant="primary" type="submit" class="w-full">Login</button>
     <button x-h-button class="w-full">Login with Harmonia</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Action Menu
+
+Put two or more actions in a menu opened from an icon button, or in the footer.
+
+<LiveExample data-class="flex flex-col items-center">
+
+```html
+<div x-h-card class="w-full max-w-sm">
+  <div x-h-card-header>
+    <div x-h-card-title>Quarterly report</div>
+    <div x-h-card-description>Shared with the finance team</div>
+    <div x-h-card-action>
+      <button x-h-button x-h-menu-trigger.dropdown data-variant="transparent" data-size="icon" aria-label="Report actions">
+        <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
+      </button>
+      <ul x-h-menu data-align="bottom-end">
+        <li x-h-menu-item>Rename</li>
+        <li x-h-menu-item>Duplicate</li>
+        <div x-h-menu-separator></div>
+        <li x-h-menu-item data-variant="negative">Delete</li>
+      </ul>
+    </div>
+  </div>
+  <div x-h-card-content>
+    <p class="text-sm">Revenue grew 12% over the previous quarter, led by the new subscription plans.</p>
   </div>
 </div>
 ```

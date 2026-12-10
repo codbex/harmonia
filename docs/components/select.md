@@ -15,22 +15,32 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `End` / `Page Down` - Moves focus to the last option.
 - `Enter` / `Space` - Selects the focused option. If the list is closed, opens it.
 - `Esc` - Closes the list without changing the current selection.
-- `Tab` - Closes the list and moves focus to the next focusable element.
+- `Tab` / `Shift+Tab` - Closes the list and moves focus to the next or previous focusable element.
 - `Character keys (A-Z)` - Moves focus to the next option starting with the typed character, cycling through the matches when the same character is repeated. When the select has a search, the character goes to the search input instead.
 
 Options the search has filtered out are skipped, since they are not on screen. Disabled options stay reachable and are announced as unavailable, but they cannot be chosen.
+
+A custom action (`x-h-select-action`) is the last stop in the arrow order. `Down` from the last option moves to it and `Up` from the first option wraps to it. `Enter` / `Space` on the action activate it and leave the list open.
 
 ## Accessibility
 
 The select follows the WAI-ARIA listbox pattern. The trigger is a button exposed as a `combobox` that reports its popup state through `aria-haspopup` and `aria-expanded`, the list is a `listbox`, and each option is an `option` whose accessible name comes from its label. A roving tab stop moves between the options while the list is open. Groups are exposed as `role="group"` named by their label, and a multiple select marks the list `aria-multiselectable`.
 
-The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see and everything you set on the input for naming and state is applied to the trigger for you. Give the select a name with `aria-label` or `aria-labelledby` on the `x-h-select-input` input, or place it in an `x-h-field` next to an `x-h-label`, which is picked up automatically. An explicit `aria-labelledby` wins over the field label. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger as well, so the select is announced as disabled, required or invalid.
+The native input is kept out of the accessibility tree, so the trigger is the element assistive technologies see, and what you set on the input for naming and state is applied to the trigger for you. The `disabled`, `required` and `aria-invalid` attributes are mirrored onto the trigger, so the select is announced as disabled, required or invalid. A failed submit moves focus to the trigger.
 
-Use `data-id` when you want to reference the trigger itself, for example from a `<label for="...">`, which additionally lets a click on the label open the list. Prefer `aria-labelledby` for the name, since it is honoured more consistently than a `<label>` pointing at a button.
+Give the select a name in one of three ways:
+
+- `aria-label` or `aria-labelledby` on the `x-h-select-input` input. It wins over both labels below.
+- A `<label for="...">` pointing at the `id` of that input. A click on the label moves focus to the trigger.
+- An `x-h-label` in the same `x-h-field`, which needs no `for`. The field's description and error are linked to the trigger too.
+
+To have a click on a label open the list, set `data-id` on the input and point the label's `for` at that value. `data-id` becomes the `id` of the trigger. Prefer `aria-labelledby` for the name, since it is honoured more consistently than a `<label>` pointing at a button.
 
 The search is its own `combobox`, named "Search" by default. Set an `aria-label` on the `x-h-select-search` element to name it something else.
 
 An option disabled with `aria-disabled="true"` keeps its place in the arrow order so screen readers announce it as unavailable, but it cannot be selected by keyboard or by mouse.
+
+A custom action is a `<button>` placed outside the listbox, so it is announced as a button when the arrow keys reach it. Set `aria-busy="true"` on it while it loads.
 
 ## API Reference
 
@@ -46,6 +56,7 @@ x-h-select-group
 x-h-select-label
 x-h-select-option
 x-h-select-separator
+x-h-select-action
 ```
 
 ### Attributes
@@ -95,6 +106,12 @@ To show a leading icon or image, place an `<svg>` or `<img>` element directly in
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
 
+### Model
+
+Bind the selected value with `x-model` on the `x-h-select-input` input. The model holds the `data-value` of the chosen option. When the model holds an array, the select becomes a multiple select and the array holds the `data-value` of every chosen option.
+
+A model value is matched to an option by its string form, so a model holding a number, such as a record id from a JSON API, finds the option whose `data-value` is that number. A pick is written back as a string, just like a native `<select>` does, and a cleared selection as an empty string. With `x-model.number` a pick is written back as a number instead, with the conversion of Alpine's own modifier - a `data-value` that reads as a number is written as that number, any other stays a string, and a cleared selection is written as `null`.
+
 ### Validation timing
 
 By default this control shows native-constraint errors (for example `required`) only after the user interacts with it or attempts to submit, not on page load. For a select, interacting means opening its list and closing it again. To validate on load instead, set `data-validate="immediate"` on a wrapping `x-h-fieldset`, `x-h-field`, or any ancestor element. Setting `aria-invalid="true"` yourself always shows the error immediately. See [Fieldset](/components/fieldset#validation-timing) for details.
@@ -115,6 +132,7 @@ By default this control shows native-constraint errors (for example `required`) 
 | `select-label`        | `x-h-select-label`                           |
 | `select-option`       | `x-h-select-option`                          |
 | `select-separator`    | `x-h-select-separator`                       |
+| `select-action`       | `x-h-select-action`                          |
 
 ## Examples
 
@@ -299,6 +317,33 @@ The input automatically switches modes based on the model. If you want to select
 
 </LiveExample>
 
+### With a number model
+
+A model holding a number shows its option without anything extra. Add `x-model.number` so a pick is written back as a number too, instead of a string.
+
+<LiveExample>
+
+```html
+<div x-data="{ locationId: 2, locations: [{ id: 1, name: 'North clinic' }, { id: 2, name: 'South clinic' }] }" class="flex flex-col gap-2">
+  <div x-h-field>
+    <label x-h-label for="location-trigger">Location</label>
+    <div x-h-select>
+      <input x-h-select-input data-id="location-trigger" placeholder="Select a location" x-model.number="locationId" />
+      <div x-h-select-content>
+        <div x-h-select-list>
+          <template x-for="location in locations" :key="location.id">
+            <div x-h-select-option="location.name" :data-value="location.id"></div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p>Model: <span x-text="JSON.stringify(locationId)"></span></p>
+</div>
+```
+
+</LiveExample>
+
 ### No model
 
 <LiveExample data-exclude="generator">
@@ -393,6 +438,51 @@ Set the native `disabled` attribute on the `x-h-select-input` input to disable t
         <div x-h-select-separator></div>
         <div x-h-select-option="'Option 5'" data-value="5"></div>
       </div>
+    </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### With a custom action
+
+An `x-h-select-action` on a `<button>` adds a custom action below the options, such as loading the next page of a long list, refreshing the options or adding a new one. Place the button inside `x-h-select-content`, after `x-h-select-list`. It stays in view while the options scroll, and activating it leaves the list open. Remove it with `x-if` when it is not needed, since an action hidden with `x-show` or the `hidden` attribute still leaves its dividing line under the options.
+
+<LiveExample>
+
+```html
+<div
+  x-data="{
+    selected: '',
+    items: Array.from({ length: 6 }, (_, i) => ({ value: `item-${i + 1}`, label: `Item ${i + 1}` })),
+    total: 12,
+    loading: false,
+    loadMore() {
+      if (this.loading) return;
+      this.loading = true;
+      setTimeout(() => {
+        const from = this.items.length;
+        for (let i = from + 1; i <= from + 6; i++) this.items.push({ value: `item-${i}`, label: `Item ${i}` });
+        this.loading = false;
+      }, 1000);
+    },
+  }"
+>
+  <div x-h-select>
+    <input x-h-select-input placeholder="Select an item" x-model="selected" aria-label="Item" />
+    <div x-h-select-content>
+      <div x-h-select-list>
+        <template x-for="item in items" :key="item.value">
+          <div x-h-select-option="item.label" :data-value="item.value"></div>
+        </template>
+      </div>
+      <template x-if="items.length < total">
+        <button x-h-select-action :aria-busy="loading" @click="loadMore()">
+          <span x-h-spinner x-show="loading" aria-hidden="true"></span>
+          <span x-text="loading ? 'Loading...' : 'Load more'"></span>
+        </button>
+      </template>
     </div>
   </div>
 </div>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>select action fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div
+      x-data="{
+        selected: '',
+        items: [
+          { value: 'item-1', label: 'Item 1' },
+          { value: 'item-2', label: 'Item 2' },
+          { value: 'item-3', label: 'Item 3' },
+        ],
+        total: 6,
+        loading: false,
+        loadMore() {
+          if (this.loading) return;
+          this.loading = true;
+          setTimeout(() => {
+            const from = this.items.length;
+            for (let i = from + 1; i <= from + 3; i++) this.items.push({ value: `item-${i}`, label: `Item ${i}` });
+            this.loading = false;
+          }, 100);
+        },
+      }"
+      class="flex max-w-3xs flex-col gap-2"
+    >
+      <div id="select" x-h-select>
+        <input id="input" x-h-select-input placeholder="Select" x-model="selected" aria-label="Item" />
+        <div id="content" x-h-select-content>
+          <div x-h-select-list>
+            <template x-for="item in items" :key="item.value">
+              <div x-h-select-option="item.label" :data-value="item.value"></div>
+            </template>
+          </div>
+          <template x-if="items.length < total">
+            <button id="action" x-h-select-action :aria-busy="loading" @click="loadMore()">
+              <span x-h-spinner x-show="loading" aria-hidden="true"></span>
+              <span x-text="loading ? 'Loading' : 'Load more'"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+      <span id="model" x-text="selected"></span>
+    </div>
+  </body>
+</html>

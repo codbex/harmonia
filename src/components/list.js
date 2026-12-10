@@ -22,7 +22,7 @@ function findOptionContainer(Alpine, el) {
 
 export default function (Alpine) {
   Alpine.directive('h-list', (el) => {
-    // Tailwind's divide-y skips only `:last-child`, and an empty-state `x-if` template after the rows kept the last row's divider, so the last rendered child drops it.
+    // Tailwind's divide-y skips only `:last-child`, so an empty-state `x-if` template after the rows, or the last rows hidden with `x-show` or the `hidden` attribute, left a divider under the last visible row. The last rendered child drops it instead.
     el.classList.add('divide-solid', 'divide-y', '*:last-rendered:border-b-0');
     el.setAttribute('data-slot', 'list');
     // A listbox only permits option and group children, so a list nested in one
@@ -59,6 +59,8 @@ export default function (Alpine) {
       '[[data-slot=combobox]>*:last-of-type_&:last-of-type]:rounded-b-control',
       '[[data-slot=combobox][data-variant=popover]>*:first-of-type_&:first-of-type]:rounded-t-md',
       '[[data-slot=combobox][data-variant=popover]>*:last-of-type_&:last-of-type]:rounded-b-md',
+      '[[data-slot=combobox][data-variant=dropdown]>*:first-of-type_&:first-of-type]:rounded-t-md',
+      '[[data-slot=combobox][data-variant=dropdown]>*:last-of-type_&:last-of-type]:rounded-b-md',
       '[[data-slot=combobox][data-variant=inline]>*:first-of-type_&:first-of-type]:rounded-t-none',
       '[[data-slot=combobox][data-variant=inline]>*:last-of-type_&:last-of-type]:rounded-b-none'
     );
@@ -104,6 +106,8 @@ export default function (Alpine) {
         '[[data-slot=combobox]>*:last-of-type_&:last-of-type]:rounded-b-control',
         '[[data-slot=combobox][data-variant=popover]>*:first-of-type_&:first-of-type]:rounded-t-md',
         '[[data-slot=combobox][data-variant=popover]>*:last-of-type_&:last-of-type]:rounded-b-md',
+        '[[data-slot=combobox][data-variant=dropdown]>*:first-of-type_&:first-of-type]:rounded-t-md',
+        '[[data-slot=combobox][data-variant=dropdown]>*:last-of-type_&:last-of-type]:rounded-b-md',
         '[[data-slot=combobox][data-variant=inline]>*:first-of-type_&:first-of-type]:rounded-t-none',
         '[[data-slot=combobox][data-variant=inline]>*:last-of-type_&:last-of-type]:rounded-b-none',
         'aria-disabled:opacity-disabled',

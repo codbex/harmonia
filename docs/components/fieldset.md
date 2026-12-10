@@ -4,7 +4,23 @@ A container that groups related form elements, including labels, controls, and h
 
 ## Usage
 
-Use fieldsets to logically group related inputs, such as multiple options within a survey or sections of a settings form. Each fieldset should include a descriptive legend or label to maintain accessibility and provide context for users navigating the form.
+Use fieldsets to logically group related inputs, such as multiple options within a survey or sections of a settings form. Each fieldset should include a descriptive legend or label to maintain accessibility and provide context for users navigating the form. For a choice where the whole box is the control, use a selectable [Tile](/components/tile#selectable) instead of a field.
+
+## Behavior
+
+A field holds at most one label, one description and one error. By default a field stacks its label above its control.
+
+A field can work on its own, with no fieldset, field group or form around it. Only the responsive orientation needs a field group, whose width it follows.
+
+A field error shows only inside a field, and only while a control in that field is invalid. A control is invalid when it has `aria-invalid="true"`, or when it fails a native constraint such as `required` (see [Validation timing](#validation-timing)). For an error about several fields or the whole form, use a fieldset error.
+
+## Accessibility
+
+Screen readers read a field's description and error with its control, but only while they are shown. The control is the one the field's label points to with `for`. A [Select](/components/select), a [One-Time Password Input](/components/otp) and a [Range](/components/range) need no `for`, and the field's label names them unless they have a name of their own. Ids you add to the control's `aria-describedby` yourself are kept.
+
+A description outside a field, such as one under a legend, is not linked to anything. To have screen readers read it with the legend, add its `id` to the fieldset's `aria-describedby`.
+
+A field error is not announced when it appears. It is read when its control takes focus, for example after a failed submit, when the browser moves focus to the first invalid control. A fieldset error has `role="alert"` unless you set another role, so screen readers announce it when it appears.
 
 ## API Reference
 
@@ -19,9 +35,14 @@ x-h-field-content
 x-h-field-title
 x-h-field-description
 x-h-field-error
+x-h-fieldset-error
 ```
 
 ### Attributes
+
+::: warning
+`x-h-field-title` is deprecated and will be removed in the next major version. Use `x-h-label` instead.
+:::
 
 #### x-h-field-group
 
@@ -31,10 +52,10 @@ x-h-field-error
 
 #### x-h-field
 
-| Attribute        | Values                                       | Required | Description                                                               |
-| ---------------- | -------------------------------------------- | -------- | ------------------------------------------------------------------------- |
-| data-disabled    | boolean                                      | false    | Applies a disabled style to the field and label. Does NOT disable inputs. |
-| data-orientation | `vertical`<br/>`horizontal`<br/>`responsive` | false    | Changes the alignment of the label and input.                             |
+| Attribute        | Values                                       | Required | Description                                                                                                                                                                      |
+| ---------------- | -------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-disabled    | boolean                                      | false    | Applies a disabled style to the field and label. Does NOT disable inputs.                                                                                                        |
+| data-orientation | `vertical`<br/>`horizontal`<br/>`responsive` | false    | Changes the alignment of the label and input. A vertical field gives every control its full width, except a checkbox, radio, switch or vertical range, which keeps its own size. |
 
 #### x-h-field-description
 
@@ -59,7 +80,7 @@ By default a control with a failing native constraint (for example a `required` 
 | `interaction` | Default. Invalid styling appears only after user interaction or a submit attempt.           |
 | `immediate`   | Invalid styling appears immediately, including on page load, while the constraint is unmet. |
 
-`data-validate` is read from an ancestor, so put it on `x-h-fieldset`, `x-h-field`, or any wrapping element to control every control inside it:
+Put `data-validate` on a field, a fieldset or any element around them, and it applies to every control inside:
 
 ```html
 <fieldset x-h-fieldset data-validate="immediate">
@@ -71,16 +92,17 @@ This affects only native constraint validation (`:invalid`). Setting `aria-inval
 
 ### Data Slots
 
-| Slot                | Element                 |
-| ------------------- | ----------------------- |
-| `fieldset`          | `x-h-fieldset`          |
-| `legend`            | `x-h-legend`            |
-| `field-group`       | `x-h-field-group`       |
-| `field`             | `x-h-field`             |
-| `field-content`     | `x-h-field-content`     |
-| `field-title`       | `x-h-field-title`       |
-| `field-description` | `x-h-field-description` |
-| `field-error`       | `x-h-field-error`       |
+| Slot                | Element                        |
+| ------------------- | ------------------------------ |
+| `fieldset`          | `x-h-fieldset`                 |
+| `legend`            | `x-h-legend`                   |
+| `field-group`       | `x-h-field-group`              |
+| `field`             | `x-h-field`                    |
+| `field-content`     | `x-h-field-content`            |
+| `field-title`       | `x-h-field-title` (deprecated) |
+| `field-description` | `x-h-field-description`        |
+| `field-error`       | `x-h-field-error`              |
+| `fieldset-error`    | `x-h-fieldset-error`           |
 
 ## Examples
 
@@ -94,7 +116,7 @@ This affects only native constraint validation (`:invalid`). Setting `aria-inval
       <p x-h-field-description>Enter your card and billing information</p>
       <div x-h-field-group>
         <div x-h-field>
-          <label x-h-label for="formCardName" data-state="checked" data-indicator="end">Name on Card</label>
+          <label x-h-label for="formCardName" data-indicator="end">Name on Card</label>
           <input x-h-input id="formCardName" placeholder="John Doe" required />
         </div>
         <div x-h-field>
@@ -236,7 +258,7 @@ When you type something in the input below, it will no longer be invalid and the
 
 ### Field with description and error message
 
-When you type something in the input below, the error message will dissapear and the description will be shown.
+When you type something in the input below, the error message will disappear and the description will be shown.
 
 <LiveExample>
 
@@ -248,8 +270,47 @@ When you type something in the input below, the error message will dissapear and
         <label x-h-label for="descError">Word</label>
         <input x-h-input id="descError" placeholder="Something" required />
         <p x-h-field-error>Must not be empty!</p>
-        <p x-h-field-description data-hide-on-error="true">This filed holds random text.</p>
+        <p x-h-field-description data-hide-on-error="true">This field holds random text.</p>
       </div>
+    </div>
+  </fieldset>
+</form>
+```
+
+</LiveExample>
+
+### Error about several fields
+
+A fieldset error holds a message about several fields or the whole form, such as a check across two fields or an answer from the server. It is always shown, so add and remove it with `x-if`. Add its `id` to the `aria-describedby` of each control it is about, so screen readers read it with them. Lower the minimum below the maximum and the error disappears.
+
+<LiveExample>
+
+```html
+<form
+  x-data="{
+    min: 80,
+    max: 40,
+    get reversed() {
+      return typeof this.min === 'number' && typeof this.max === 'number' && this.min > this.max;
+    },
+  }"
+>
+  <fieldset x-h-fieldset>
+    <legend x-h-legend>Price range</legend>
+    <div x-h-field-group>
+      <div class="grid grid-cols-2 gap-4">
+        <div x-h-field>
+          <label x-h-label for="priceMin">Minimum</label>
+          <input x-h-input type="number" id="priceMin" x-model.number="min" :aria-invalid="reversed" aria-describedby="priceRangeError" />
+        </div>
+        <div x-h-field>
+          <label x-h-label for="priceMax">Maximum</label>
+          <input x-h-input type="number" id="priceMax" x-model.number="max" :aria-invalid="reversed" aria-describedby="priceRangeError" />
+        </div>
+      </div>
+      <template x-if="reversed">
+        <p x-h-fieldset-error id="priceRangeError">The minimum price must not be higher than the maximum.</p>
+      </template>
     </div>
   </fieldset>
 </form>
@@ -259,7 +320,7 @@ When you type something in the input below, the error message will dissapear and
 
 ### Responsive field
 
-_You may need to resize the window to see it switching between horizintal and vertical._
+`data-orientation="responsive"` switches the field from stacked to side by side once the field group is wide enough. _You may need to resize the window to see it switching between horizontal and vertical._
 
 <LiveExample>
 
@@ -279,6 +340,8 @@ _You may need to resize the window to see it switching between horizintal and ve
 </LiveExample>
 
 ### Horizontal field
+
+With `data-orientation="horizontal"` the label and the control sit side by side.
 
 <LiveExample>
 
@@ -364,15 +427,15 @@ In horizontal orientation the label stays beside the input, while the error and 
 
 ### Checkbox and radio groups
 
-Set `data-type` on a field group that contains only checkboxes or only radios to tighten the spacing between its fields.
+Set `data-type` on a field group that contains only checkboxes or only radios to tighten the spacing between its fields. Each fieldset names its description in `aria-describedby`.
 
 <LiveExample>
 
 ```html
 <form class="vbox gap-6">
-  <fieldset x-h-fieldset>
+  <fieldset x-h-fieldset aria-describedby="notifyHint">
     <legend x-h-legend>Notifications</legend>
-    <p x-h-field-description>Choose how you want to be notified</p>
+    <p x-h-field-description id="notifyHint">Choose how you want to be notified</p>
     <div x-h-field-group data-type="checkbox">
       <div x-h-field data-orientation="horizontal">
         <span x-h-checkbox>
@@ -394,9 +457,9 @@ Set `data-type` on a field group that contains only checkboxes or only radios to
       </div>
     </div>
   </fieldset>
-  <fieldset x-h-fieldset>
+  <fieldset x-h-fieldset aria-describedby="planHint">
     <legend x-h-legend>Plan</legend>
-    <p x-h-field-description>Pick the plan that fits your team</p>
+    <p x-h-field-description id="planHint">Pick the plan that fits your team</p>
     <div x-h-field-group data-type="radio">
       <div x-h-field data-orientation="horizontal">
         <span x-h-radio>
@@ -419,6 +482,88 @@ Set `data-type` on a field group that contains only checkboxes or only radios to
     </div>
   </fieldset>
 </form>
+```
+
+</LiveExample>
+
+### Checkbox with a description
+
+In a horizontal field, `x-h-field-content` groups a label and a description in a column beside a checkbox, radio or switch, and the control aligns with the first line of the label. With the control before it, the field reads as a consent line.
+
+<LiveExample>
+
+```html
+<form>
+  <fieldset x-h-fieldset>
+    <div x-h-field-group>
+      <div x-h-field data-orientation="horizontal">
+        <span x-h-checkbox>
+          <input type="checkbox" id="termsCheckbox" />
+        </span>
+        <div x-h-field-content>
+          <label x-h-label for="termsCheckbox">Accept the terms and conditions</label>
+          <p x-h-field-description>By checking this box you agree to the terms of service and the privacy policy.</p>
+        </div>
+      </div>
+    </div>
+  </fieldset>
+</form>
+```
+
+</LiveExample>
+
+### Switch with a description
+
+With the switch after `x-h-field-content`, the field is a settings row with the switch at the end.
+
+<LiveExample>
+
+```html
+<form>
+  <fieldset x-h-fieldset>
+    <legend x-h-legend>Security</legend>
+    <div x-h-field-group>
+      <div x-h-field data-orientation="horizontal">
+        <div x-h-field-content>
+          <label x-h-label for="mfaSwitch">Multi-factor authentication</label>
+          <p x-h-field-description>Ask for a code from the authenticator app at every sign-in.</p>
+        </div>
+        <span x-h-switch>
+          <input type="checkbox" id="mfaSwitch" checked />
+        </span>
+      </div>
+      <div x-h-field data-orientation="horizontal">
+        <div x-h-field-content>
+          <label x-h-label for="alertsSwitch">Sign-in alerts</label>
+          <p x-h-field-description>Send an email when a new device signs in.</p>
+        </div>
+        <span x-h-switch>
+          <input type="checkbox" id="alertsSwitch" />
+        </span>
+      </div>
+    </div>
+  </fieldset>
+</form>
+```
+
+</LiveExample>
+
+### Selectable tile
+
+A choice where the whole box is the control is a selectable tile. The [Tile](/components/tile#selectable) page shows checkbox and radio groups of them.
+
+<LiveExample>
+
+```html
+<label x-h-tile>
+  <span x-h-checkbox>
+    <input type="checkbox" />
+  </span>
+  <div x-h-tile-content>
+    <div x-h-tile-title>Same as billing address</div>
+    <p x-h-tile-description>Click anywhere on the tile to check it</p>
+  </div>
+</label>
 ```
 
 </LiveExample>

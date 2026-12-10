@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>file-upload fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex flex-col gap-2" style="max-width: 28rem">
+      <form id="contracts-form" onsubmit="event.preventDefault()">
+        <div id="contracts" x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files">
+          <input id="contracts-input" type="file" name="contracts" multiple accept=".pdf,image/*" />
+          <span id="contracts-text">Drop contracts here</span>
+          <button id="contracts-trigger" type="button" x-h-button x-h-file-upload-trigger>Browse files</button>
+          <ul>
+            <template x-for="file in files" :key="file">
+              <li x-text="file.name"></li>
+            </template>
+          </ul>
+        </div>
+      </form>
+
+      <div id="photos" x-h-file-upload.dropzone data-selection="append">
+        <input id="photos-input" type="file" multiple />
+      </div>
+
+      <div id="bare" x-h-file-upload.dropzone>
+        <input id="bare-input" type="file" />
+        <span>Drop one file</span>
+      </div>
+
+      <form id="resume-form" onsubmit="event.preventDefault()">
+        <button id="before" type="button">Before</button>
+        <div id="resume" x-h-file-upload>
+          <input id="resume-input" type="file" required />
+          <button id="resume-trigger" type="button" x-h-button x-h-file-upload-trigger>Upload resume</button>
+        </div>
+        <button id="resume-submit" type="submit">Send</button>
+      </form>
+
+      <div id="composer" x-h-input-group>
+        <textarea id="composer-text" x-h-textarea.group></textarea>
+        <div x-h-input-group-addon data-align="block-end">
+          <div x-h-file-upload>
+            <input id="composer-input" type="file" multiple />
+            <button id="composer-trigger" type="button" x-h-button.addon x-h-file-upload-trigger data-size="icon-sm" aria-label="Attach files">+</button>
+          </div>
+          <span id="composer-count">0/300</span>
+        </div>
+      </div>
+
+      <form id="gallery-form" onsubmit="event.preventDefault()">
+        <div
+          id="gallery"
+          x-h-file-upload.dropzone
+          x-data="{ files: [], refused: [] }"
+          x-model="files"
+          data-selection="append"
+          data-max-size="1KB"
+          data-max-files="3"
+          @file-reject="refused.push($event.detail.file.name + ':' + $event.detail.reason)"
+        >
+          <input id="gallery-input" type="file" name="gallery" multiple accept="image/*,.pdf" />
+          <span id="gallery-text">Drop files</span>
+          <button id="gallery-trigger" type="button" x-h-button x-h-file-upload-trigger>Add files</button>
+          <ul x-h-list>
+            <template x-for="file in files" :key="file">
+              <li x-h-list-item :data-name="file.name">
+                <img x-h-file-preview="file" alt="" class="size-10" />
+                <span x-text="file.name"></span>
+                <span class="size" x-h-file-size="file"></span>
+                <button type="button" class="remove" :aria-label="'Remove ' + file.name" @click="files = files.filter((f) => f !== file)">x</button>
+              </li>
+            </template>
+          </ul>
+          <ul id="gallery-refused">
+            <template x-for="item in refused">
+              <li x-text="item"></li>
+            </template>
+          </ul>
+        </div>
+        <button id="gallery-reset" type="reset">Reset</button>
+      </form>
+
+      <form id="cv-form" onsubmit="event.preventDefault()">
+        <div id="cv" x-h-input-group x-h-file-upload>
+          <input id="cv-input" type="file" name="cv" />
+          <div x-h-input-group-addon data-align="inline-start">
+            <div x-h-tag-group></div>
+          </div>
+          <div x-h-input-group-addon data-align="inline-end">
+            <button type="button" x-h-button.addon>Browse</button>
+          </div>
+        </div>
+        <button id="cv-reset" type="reset">Reset</button>
+      </form>
+
+      <div id="sorted" x-h-file-upload.dropzone>
+        <input id="sorted-input" type="file" multiple />
+        <span id="sorted-text">Drop invoices and receipts</span>
+        <div x-h-select>
+          <input id="sorted-kind" x-h-select-input aria-label="Kind" placeholder="Kind" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'Invoice'" data-value="invoice"></div>
+              <div x-h-select-option="'Receipt'" data-value="receipt"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

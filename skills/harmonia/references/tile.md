@@ -10,7 +10,7 @@ Use tiles to create visually engaging entry points to content, functionality, or
 
 ## Directives
 
-`x-h-tile-group` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-tile-group`
 - `x-h-tile`
@@ -25,9 +25,6 @@ Use tiles to create visually engaging entry points to content, functionality, or
 ## API
 
 ### Attributes
-
-> **Note:**
-> `x-h-tile-group` sets `role="list"` by default, but leaves any `role` you set in place. For a group of selectable tiles, set `role="group"` (checkboxes) or `role="radiogroup"` (radios) plus `aria-label`/`aria-labelledby` on the group.
 
 #### x-h-tile
 
@@ -57,6 +54,14 @@ Use tiles to create visually engaging entry points to content, functionality, or
 | `tile-description` | `x-h-tile-description` |
 | `tile-actions`     | `x-h-tile-actions`     |
 | `tile-footer`      | `x-h-tile-footer`      |
+
+## Accessibility
+
+A tile group is a list and each tile in it is a list item, so screen readers announce it as a list. A `role` set on the group or on a tile is kept.
+
+A group of selectable tiles is not a list. Give it `role="group"` for checkboxes or `role="radiogroup"` for radios, and name it with `aria-label` or `aria-labelledby`.
+
+A tile written as a link or a button keeps its own role. In a group, put each one inside a list item of its own, such as an `<li>` of a `<ul x-h-tile-group>`.
 
 ## Examples
 
@@ -277,7 +282,7 @@ For a single choice, give the group `role="radiogroup"` and every radio the same
 
 #### Radio group invalid
 
-Shows an invalid state. Applies both to radio and checkbox groups.s
+Shows an invalid state. Applies both to radio and checkbox groups.
 
 ```html
 <div x-h-tile-group role="radiogroup" aria-label="Plan" class="flex flex-col gap-2">

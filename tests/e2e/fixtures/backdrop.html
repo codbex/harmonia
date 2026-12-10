@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>backdrop fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div x-data="{ open: false, count: 0 }" @keydown.escape.window="open = false">
+      <button id="opener" x-h-button @click="count++; open = true">Show</button>
+      <span id="count" x-text="count"></span>
+
+      <div id="backdrop" x-h-backdrop :data-open="open" class="vbox items-center justify-center p-4">
+        <div x-h-backdrop-item class="rounded-lg bg-background p-4">
+          <p>Backdrop content.</p>
+          <button id="close" x-h-button data-variant="outline" @click="open = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Makes the document scroll, so a hold on it is observable. -->
+    <div style="height: 200rem"></div>
+  </body>
+</html>

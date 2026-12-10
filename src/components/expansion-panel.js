@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isAssignable } from '../common/assignable';
+import { followId } from '../common/follow-id';
 import { ChevronDown, createSvg } from '../common/icons';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
@@ -162,7 +163,7 @@ export default function (Alpine) {
     });
 
     button.setAttribute('id', expPanelItem._h_expPanelItem.id);
-    button.setAttribute('aria-controls', expPanelItem._h_expPanelItem.controls);
+    effect(() => button.setAttribute('aria-controls', expPanelItem._h_expPanelItem.controls));
 
     const setAttributes = () => {
       button.setAttribute('aria-expanded', expPanelItem._h_expPanelItem.expanded);
@@ -181,12 +182,13 @@ export default function (Alpine) {
     });
   });
 
-  Alpine.directive('h-exp-panel-content', (el, _, { Alpine }) => {
+  Alpine.directive('h-exp-panel-content', (el, _, { cleanup, Alpine }) => {
     el.classList.add('flex-1', 'overflow-scroll');
     el.setAttribute('data-slot', 'exp-panel-content');
     const parent = findAncestorState(Alpine, el, '_h_expPanelItem');
     if (parent) {
-      el.setAttribute('id', parent._h_expPanelItem.controls);
+      cleanup(followId(el, parent._h_expPanelItem.controls, (id) => (parent._h_expPanelItem.controls = id)));
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
       el.setAttribute('aria-labelledby', parent._h_expPanelItem.id);
     }
   });

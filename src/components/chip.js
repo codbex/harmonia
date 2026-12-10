@@ -6,7 +6,7 @@ import { Close, createSvg } from './../common/icons';
 // paints the pill, `icon` tints a leading icon (which can sit on the chip beside
 // a static label or inside its button), `states` are the interactive states of
 // the buttons inside the pill, and `separator` is the close's divider in the one
-// variant whose chip has no border colour of its own to inherit.
+// variant whose chip has no border color of its own to inherit.
 const variants = {
   default: {
     surface: ['bg-secondary'],
@@ -15,31 +15,31 @@ const variants = {
     separator: ['hover:border-foreground/20'],
   },
   primary: {
-    surface: ['bg-primary/10', 'border-primary/50'],
+    surface: ['bg-primary/5', 'border-primary/50'],
     icon: ['[&>svg]:text-primary'],
     states: ['hover:bg-primary/10', 'active:bg-primary/15', 'aria-pressed:bg-primary/15', 'inset-ring-primary/50'],
     separator: [],
   },
   positive: {
-    surface: ['bg-positive/10', 'border-positive/50'],
+    surface: ['bg-positive/5', 'border-positive/50'],
     icon: ['[&>svg]:text-positive'],
     states: ['hover:bg-positive/10', 'active:bg-positive/15', 'aria-pressed:bg-positive/15', 'inset-ring-positive/50'],
     separator: [],
   },
   negative: {
-    surface: ['bg-negative/10', 'border-negative/50'],
+    surface: ['bg-negative/5', 'border-negative/50'],
     icon: ['[&>svg]:text-negative'],
     states: ['hover:bg-negative/10', 'active:bg-negative/15', 'aria-pressed:bg-negative/15', 'inset-ring-negative/50'],
     separator: [],
   },
   warning: {
-    surface: ['bg-warning/10', 'border-warning/50'],
+    surface: ['bg-warning/5', 'border-warning/50'],
     icon: ['[&>svg]:text-warning'],
     states: ['hover:bg-warning/10', 'active:bg-warning/15', 'aria-pressed:bg-warning/15', 'inset-ring-warning/50'],
     separator: [],
   },
   information: {
-    surface: ['bg-information/10', 'border-information/50'],
+    surface: ['bg-information/5', 'border-information/50'],
     icon: ['[&>svg]:text-information'],
     states: ['hover:bg-information/10', 'active:bg-information/15', 'aria-pressed:bg-information/15', 'inset-ring-information/50'],
     separator: [],
@@ -103,7 +103,6 @@ export default function (Alpine) {
       'rounded-full',
       'text-sm',
       'leading-none',
-      'transform-gpu',
       'transition-all',
       'duration-100',
       'motion-reduce:transition-none',
@@ -152,7 +151,19 @@ export default function (Alpine) {
     if (!chip) {
       throw new Error(`${original} must be inside a ${Alpine.prefixed('h-chip')} element`);
     }
-    el.classList.add(...chipControlClasses, 'gap-1.5', 'px-2.5', 'has-[>svg]:pl-1.5', 'has-[>[data-slot=spinner]]:px-2', 'min-w-0', 'truncate', 'first:rounded-l-full', 'last:rounded-r-full');
+    el.classList.add(
+      ...chipControlClasses,
+      'gap-1.5',
+      'px-2.5',
+      'has-[>svg]:pl-1.5',
+      'has-[>[data-slot=spinner]]:px-2',
+      'min-w-0',
+      'truncate',
+      'first:rounded-l-full',
+      'rounded-r-full',
+      'has-[~[data-slot=chip-button]]:rounded-r-none',
+      'has-[~[data-slot=chip-close]]:rounded-r-none'
+    );
     el.setAttribute('data-slot', 'chip-button');
     // A chip inside a form can be its submit, so an author-set type wins.
     if (!el.hasAttribute('type')) {

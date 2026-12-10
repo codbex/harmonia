@@ -18,6 +18,10 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `Tab` / `Shift+Tab` - Moves between the year buttons and the months. Focus stays inside the open popup.
 - `Esc` - Closes the popup and returns focus to the control that opened it.
 
+## Accessibility
+
+The popup is a modal `dialog` that takes its accessible name from the trigger, so the trigger's label is what a screen reader announces when it opens. A popup that carries its own `aria-label` or `aria-labelledby` keeps that name instead.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -38,11 +42,12 @@ x-h-month-picker-popup
 
 #### x-h-month-picker-popup
 
-| Attribute           | Values                                                                                                                                                                        | Required | Description                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
-| data-align          | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the picker trigger.                    |
-| data-aria-prev-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button. |
-| data-aria-next-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.     |
+| Attribute           | Values                                                                                                                                                                        | Required | Description                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-align          | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the popup relative to the picker trigger.                                                                                             |
+| data-aria-prev-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button.                                                                          |
+| data-aria-next-year | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.                                                                              |
+| data-invalid-label  | string                                                                                                                                                                        | false    | Validation message of the input when the typed text or the bound value is not a valid month. Defaults to `Input value is not a valid month.` |
 
 ### Modifiers
 
@@ -50,19 +55,13 @@ x-h-month-picker-popup
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
 
-### Configuration
-
-You can pass a configuration object to the popup as an expression or as a value.
-
-| Key    | Description                                                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| locale | The locale of the month names as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
-
-Some locales, such as `bg-BG`, conventionally abbreviate months numerically, so the popup grid shows numbers there. The text input is unaffected because it uses the full month name.
-
 ### Model
 
 The month picker reads and writes months as `YYYY-MM` strings (e.g. `"2025-06"`). The text input displays the month using the user's locale (e.g. "June 2025"). The model value is unaffected by the display format.
+
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `June 2025` sends `2025-06`. Text typed into the input that is not a valid month is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
+
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-06`. A form reset returns the picker, and the bound model, to the month in that attribute, or to no month when the input has no `value` attribute.
 
 To clear the value, delete the text in the input, click the already selected month in the popup, or set the bound model to an empty string.
 
@@ -73,6 +72,16 @@ To clear the value, delete the text in the input, click the already selected mon
 | change | Fired on the inner input when the user picks a month from the popup or types a valid month. The event bubbles, so a listener can be placed on the `x-h-month-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
 
 There is no need to use `$watch` to react to user selection - listen for `change` instead. See [Listening for changes](#listening-for-changes).
+
+### Configuration
+
+You can pass a configuration object to the popup as an expression or as a value.
+
+| Key    | Description                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| locale | The locale of the month names as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
+
+Some locales, such as `bg-BG`, conventionally abbreviate months numerically, so the popup grid shows numbers there. The text input is unaffected because it uses the full month name.
 
 ### Validation timing
 
@@ -156,7 +165,7 @@ In a locale that writes the year before the month, such as Japanese, Chinese or 
 
 ### With translated labels
 
-Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language.
+Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language. `data-invalid-label` translates the validation message for a value that is not a valid month.
 
 <LiveExample data-exclude="generator">
 
@@ -164,7 +173,7 @@ Translate the trigger's `aria-label` and the popup's `data-aria-*` labels along 
 <div x-h-month-picker x-data="{ month: '2026-07' }">
   <input type="text" id="month-input-labels" />
   <button x-h-month-picker-trigger aria-label="Изберете месец"></button>
-  <div x-h-month-picker-popup="{ locale: 'bg-BG' }" x-model="month" data-aria-prev-year="предишна година" data-aria-next-year="следваща година"></div>
+  <div x-h-month-picker-popup="{ locale: 'bg-BG' }" x-model="month" data-aria-prev-year="предишна година" data-aria-next-year="следваща година" data-invalid-label="Невалиден месец."></div>
 </div>
 ```
 

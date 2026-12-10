@@ -30,10 +30,8 @@ test('a required checkbox shows its error after a submit attempt, not on load', 
   expect(border).not.toBe(negative);
 
   await page.locator('#policy-submit').click();
-  await settle(page);
-  ({ background, border } = await colors(page, '#policy'));
-  expect(background).toBe(negative);
-  expect(border).toBe(negative);
+  // The colors fade in, which can outlast a fixed wait, so they are polled.
+  await expect.poll(() => colors(page, '#policy')).toEqual({ background: negative, border: negative });
 });
 
 test('a required checkbox under data-validate="immediate" shows its error on load', async ({ page }) => {

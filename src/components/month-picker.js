@@ -1,9 +1,10 @@
 import { findAncestorState } from '../common/ancestor';
+import { readInputText, sendFormValue } from '../common/form-value';
 import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
 import { createMonthGrid, monthGridStep } from '../common/month-grid';
-import { setupPopover, setupTrigger } from '../common/picker-popover';
+import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { pad2 } from '../common/time';
 import { resolveLocale } from '../utils/language';
@@ -59,6 +60,7 @@ export default function (Alpine) {
       id: undefined,
       controls: `hmpc${uuidv4()}`,
       input: undefined,
+      trigger: undefined,
       state,
       inTable: modifiers.includes('table'),
     };
@@ -75,6 +77,8 @@ export default function (Alpine) {
     }
 
     applyFrameClasses(el, el._h_monthpicker.input, el._h_monthpicker.inTable);
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     const observer = sizeObserver(el);
     cleanup(() => observer.disconnect());
@@ -104,7 +108,9 @@ export default function (Alpine) {
 
     const { input } = picker._h_monthpicker;
     const dtf = createDateTimeFormatCache();
+    const invalidMessage = () => el.getAttribute('data-invalid-label') || 'Input value is not a valid month.';
 
+    cleanup(followPopupId(el, picker._h_monthpicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
@@ -180,11 +186,15 @@ export default function (Alpine) {
       });
     }
 
+    function modelValue() {
+      return selected ? `${selected.year}-${pad2(selected.month)}` : '';
+    }
+
     function syncModel(triggerInput) {
       input.value = displayValue();
       input.setCustomValidity('');
       if (el._x_model) {
-        el._x_model.set(selected ? `${selected.year}-${pad2(selected.month)}` : '');
+        el._x_model.set(modelValue());
       }
       if (triggerInput) {
         input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -208,6 +218,22 @@ export default function (Alpine) {
       return { year: Number(match[1]), month };
     }
 
+    // The month of a text the picker itself shows, such as `June 2025` or `юни 2025 г.`, or null for any other text.
+    // The text is compared with the twelve months of its year as the picker writes them in its locale,
+    // since `Date` reads month names in English only, and not in every browser.
+    // A year written in digits other than 0-9 is not found, so such a text is left to the caller.
+    function parseDisplayValue(text) {
+      const match = text.match(/\d{4}/);
+      if (!match) return null;
+      const year = Number(match[0]);
+      const wanted = text.toLocaleLowerCase(locale);
+      const format = dtf(locale, { year: 'numeric', month: 'long' });
+      for (let month = 1; month <= 12; month++) {
+        if (format.format(new Date(year, month - 1, 1)).toLocaleLowerCase(locale) === wanted) return { year, month };
+      }
+      return null;
+    }
+
     function applyModel(value) {
       if (!value) {
         selected = null;
@@ -215,7 +241,10 @@ export default function (Alpine) {
         const parsed = parseMonthValue(value);
         if (!parsed) {
           console.error(`${original}: model value is not a valid month - ${value}`);
-          input.setCustomValidity('Input value is not a valid month.');
+          // Cleared as the date picker clears a date that is not valid, so the month picked before is not shown as the selected one.
+          selected = null;
+          render();
+          input.setCustomValidity(invalidMessage());
           return;
         }
         selected = parsed;
@@ -270,15 +299,17 @@ export default function (Alpine) {
       const raw = input.value.trim();
       if (raw === '') {
         selected = null;
+        // Without `x-model` no model change follows that would draw the months again.
+        render();
         syncModel(false);
         return;
       }
-      let parsed = parseMonthValue(raw);
+      let parsed = parseMonthValue(raw) || parseDisplayValue(raw);
       if (!parsed) {
         const asDate = MONTH_RE.test(raw) ? NaN : new Date(raw);
         if (isNaN(asDate)) {
           console.error(`${original}: input value is not a valid month - ${input.value}`);
-          input.setCustomValidity('Input value is not a valid month.');
+          input.setCustomValidity(invalidMessage());
           return;
         }
         parsed = { year: asDate.getFullYear(), month: asDate.getMonth() + 1 };
@@ -296,19 +327,28 @@ export default function (Alpine) {
         getConfig((config) => {
           locale = resolveLocale(config && config.locale);
           render();
-          input.value = displayValue();
+          // Only the text of a selected month is the picker's own to write again.
+          // Without one the input holds:
+          // - nothing
+          // - text the picker refused
+          // - text that is still to be read below
+          if (selected) input.value = displayValue();
         });
       });
     } else {
       render();
     }
 
-    if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+    const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
+    if (bound) {
       const evaluateModel = evaluateLater(el.getAttribute('x-model'));
       effect(() => {
         evaluateModel((value) => applyModel(value));
       });
     }
+
+    // After the configuration and the model, which come first when they are set.
+    cleanup(readInputText(input, () => onInputChange(), bound));
 
     setupPopover(el, {
       anchor: picker,
@@ -317,11 +357,17 @@ export default function (Alpine) {
       effect,
       cleanup,
       onOpen: () => {
+        // Each opening shows the year of the selected month, or the current year without one, as the date picker's calendar does.
+        // A view left on another year would show no selection and put focus on January.
+        viewYear = selected ? selected.year : new Date().getFullYear();
         focusedMonth = null;
         render();
         monthCells[focusTargetIndex()].focus();
       },
     });
+
+    // A form gets the model value, not the text the input shows.
+    cleanup(sendFormValue(input, () => ({ shown: displayValue(), value: modelValue() })));
 
     cleanup(() => {
       el.removeEventListener('keydown', onKeyDown);

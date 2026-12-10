@@ -10,7 +10,7 @@ Use tree components for file systems, category hierarchies, or any dataset with 
 
 ## Directives
 
-`x-h-tree` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-tree`
 - `x-h-tree-item`
@@ -41,10 +41,10 @@ Use tree components for file systems, category hierarchies, or any dataset with 
 
 #### x-h-tree-indicator
 
-| Attribute      | Type                                                         | Required | Description                                                             |
-| -------------- | ------------------------------------------------------------ | -------- | ----------------------------------------------------------------------- |
-| data-indicator | `positive`<br />`negative`<br />`warning`<br />`information` | false    | The colour of the indicator.                                            |
-| data-dot       | boolean                                                      | false    | Renders a plain colour dot instead of a badge. Leave the element empty. |
+| Attribute      | Type                                                         | Required | Description                                                            |
+| -------------- | ------------------------------------------------------------ | -------- | ---------------------------------------------------------------------- |
+| data-indicator | `positive`<br />`negative`<br />`warning`<br />`information` | false    | The color of the indicator.                                            |
+| data-dot       | boolean                                                      | false    | Renders a plain color dot instead of a badge. Leave the element empty. |
 
 ### Modifiers
 
@@ -102,10 +102,6 @@ Only items that actually have children report `aria-expanded`, so assistive tech
 Set `aria-disabled="true"` on `x-h-tree-item` to disable an item. One attribute disables the whole item. It is dimmed together with everything inside it and its checkbox is disabled too, but it keeps its place in the arrow order so it is announced rather than hidden. Neither the item nor anything nested inside it can be activated, expanded or collapsed.
 
 Action buttons inside a row each need their own accessible name, either an `aria-label` or an `aria-labelledby`, since they carry an icon and no text. `x-h-tree-action` logs an error when neither is set. Indicators are decorative by default and hidden from assistive technology, so give the row's label the meaning instead, or put an `aria-label` on the indicator when it carries information nothing else conveys.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 
@@ -238,7 +234,7 @@ An indicator marks a row's status at its right edge. Leave the element empty and
 
 Put `x-h-tree-action` buttons in an actions group at the end of the row. Clicks inside it never reach the row, so an action never expands or collapses the item. Add the `autohide` modifier to reveal them only on hover, focus or selection.
 
-An action takes its colour from the row it sits on rather than setting its own, so it stays legible on a plain row and on a selected one alike.
+An action takes its color from the row it sits on rather than setting its own, so it stays legible on a plain row and on a selected one alike.
 
 ```html
 <ul x-h-tree aria-label="Playlists">

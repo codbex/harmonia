@@ -182,6 +182,79 @@ describe('h-input-group-addon', () => {
     const { ctx } = mountDirective(inputPlugin, 'h-input-group-addon', el);
     expect(ctx.cleanup).toHaveBeenCalled();
   });
+
+  // A composer: the attach button's file input is hidden behind the button.
+  it('focuses the text area on a click, not an input hidden behind a stand-in', () => {
+    const group = document.createElement('div');
+    const textarea = document.createElement('textarea');
+    const hidden = document.createElement('input');
+    hidden.setAttribute('type', 'file');
+    hidden.setAttribute('aria-hidden', 'true');
+    el.appendChild(hidden);
+    group.append(textarea, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  // The attach button opens the picker with a click on its hidden input, which bubbles up to the addon.
+  it('leaves focus alone on a click on an input inside the addon', () => {
+    const group = document.createElement('div');
+    const textarea = document.createElement('textarea');
+    const hidden = document.createElement('input');
+    hidden.setAttribute('type', 'file');
+    hidden.setAttribute('aria-hidden', 'true');
+    el.appendChild(hidden);
+    group.append(textarea, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    hidden.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).not.toBe(textarea);
+  });
+
+  // Menus, menu items and popovers carry a tabindex.
+  it('leaves focus alone on a click inside a menu in the addon', () => {
+    const group = document.createElement('div');
+    const input = document.createElement('input');
+    const menu = document.createElement('ul');
+    menu.setAttribute('tabindex', '-1');
+    const item = document.createElement('li');
+    menu.appendChild(item);
+    el.appendChild(menu);
+    group.append(input, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it('focuses the field when the group sits inside a panel that carries a tabindex', () => {
+    const panel = document.createElement('div');
+    panel.setAttribute('tabindex', '-1');
+    const group = document.createElement('div');
+    const input = document.createElement('input');
+    group.append(input, el);
+    panel.appendChild(group);
+    document.body.appendChild(panel);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('focuses the field of the group, not a checkbox in the addon', () => {
+    const group = document.createElement('div');
+    const textarea = document.createElement('textarea');
+    const checkbox = document.createElement('input');
+    checkbox.setAttribute('type', 'checkbox');
+    const count = document.createElement('span');
+    el.append(checkbox, count);
+    group.append(textarea, el);
+    document.body.appendChild(group);
+    mountDirective(inputPlugin, 'h-input-group-addon', el);
+    count.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.activeElement).toBe(textarea);
+  });
 });
 
 describe('h-input-group-text', () => {
@@ -282,6 +355,47 @@ describe('h-input-number', () => {
     const buttons = el.querySelectorAll('button');
     const stepUp = buttons[buttons.length - 1];
     expect(stepUp.getAttribute('aria-label')).toBe('Increase');
+  });
+
+  it('names the step buttons with data-decrease-label and data-increase-label', () => {
+    el.setAttribute('data-decrease-label', 'Намали');
+    el.setAttribute('data-increase-label', 'Увеличи');
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('[data-slot="step-down-trigger"]').getAttribute('aria-label')).toBe('Намали');
+    expect(el.querySelector('[data-slot="step-up-trigger"]').getAttribute('aria-label')).toBe('Увеличи');
+  });
+
+  it('sets no aria-roledescription on the input', () => {
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('input').hasAttribute('aria-roledescription')).toBe(false);
+  });
+
+  it('sets spellcheck="false" on the input', () => {
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('input').getAttribute('spellcheck')).toBe('false');
+  });
+
+  it("points the step buttons' aria-controls at an id written on the input", () => {
+    el.querySelector('input').setAttribute('id', 'qty');
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    expect(el.querySelector('input').id).toBe('qty');
+    for (const button of el.querySelectorAll('button')) {
+      expect(button.getAttribute('aria-controls')).toBe('qty');
+    }
+  });
+
+  it('follows an input id bound after the directive, and one that changes', async () => {
+    mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    const input = el.querySelector('input');
+    const buttons = el.querySelectorAll('button');
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-controls')).toBe(input.id);
+    }
+    input.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    for (const button of buttons) {
+      expect(button.getAttribute('aria-controls')).toBe('bound');
+    }
   });
 
   it('sets inputmode="decimal" on the input', () => {

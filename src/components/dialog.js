@@ -1,4 +1,7 @@
+import { findAncestorState } from '../common/ancestor';
+import { classListStartsWith } from '../common/class-list';
 import { focusTrap } from '../common/focus-trap';
+import { scrollLock } from '../common/scroll-lock';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
@@ -7,30 +10,50 @@ export default function (Alpine) {
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'dialog-overlay');
 
+    // The dialog inside registers itself here. It takes focus when nothing in it is focusable.
+    let dialog;
+    el._h_dialog_overlay = {
+      register(part) {
+        dialog = part;
+      },
+      unregister(part) {
+        // A dialog that an x-if swaps in can register before the one it replaces unregisters.
+        if (dialog === part) dialog = undefined;
+      },
+    };
+
     // Tab and Shift+Tab cycle within the dialog rather than walking out into
     // the page behind it, which is inert to the eye but not to the keyboard.
-    const trap = focusTrap(el);
+    const trap = focusTrap(el, () => dialog ?? el);
 
-    // Returns the controls of the given tag that the dialog may focus on open,
-    // skipping the ones a component has hidden behind its own UI. The OTP keeps
-    // such a field: aria-hidden and out of the tab order, so focus landing there
-    // would strand the user on a control they cannot see.
-    const candidates = (tag) => [...el.getElementsByTagName(tag)].filter((control) => control.getAttribute('aria-hidden') !== 'true' && !(control.getAttribute('tabindex') || '').startsWith('-'));
+    // The page behind it must not scroll.
+    const scroll = scrollLock();
 
     // Guarded on the live state, not a class snapshot, so a late transitionend
     // from an abandoned close cannot hide an overlay reopened mid-fade.
     const closer = transitionClose(el, () => {
       if (el.getAttribute('data-open') !== 'true') {
         el.classList.add('hidden');
+        // Released once the fade is over rather than when the close starts,
+        // so a scrollbar that takes room does not come back and reflow the
+        // page under a dialog still fading out.
+        scroll.release();
       }
     });
 
-    const observer = new MutationObserver(() => {
-      if (el.getAttribute('data-open') === 'true') {
+    // Alpine writes a bound data-open again whenever its expression re-runs, even while it stays true, so only a change opens or closes the dialog.
+    let shown = false;
+
+    const update = () => {
+      const open = el.getAttribute('data-open') === 'true';
+      if (open === shown) return;
+      shown = open;
+      if (open) {
         closer.cancel();
         // Before the autofocus cascade below, which would otherwise be recorded
         // as the opener the dialog has to hand focus back to.
         trap.trap();
+        scroll.hold();
         el.classList.remove('hidden', 'pointer-events-none');
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.remove('*:scale-95', 'opacity-0');
@@ -42,37 +65,12 @@ export default function (Alpine) {
             el.classList.remove('*:scale-95', 'opacity-0');
           });
         }
-        const inputs = candidates('INPUT');
-        if (inputs.length) {
-          for (let i = 0; i < inputs.length; i++) {
-            if (inputs[i].autofocus) {
-              inputs[i].focus();
-              return;
-            }
-          }
-          inputs[0].focus();
-          return;
-        } else {
-          const textareas = candidates('TEXTAREA');
-          if (textareas.length) {
-            for (let i = 0; i < textareas.length; i++) {
-              if (textareas[i].autofocus) {
-                textareas[i].focus();
-                return;
-              }
-            }
-            textareas[0].focus();
-            return;
-          }
-        }
-        const buttons = el.getElementsByTagName('BUTTON');
-        if (buttons.length) {
-          buttons[0].focus();
-        }
+        trap.enter();
       } else {
         trap.release();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', '*:scale-95', 'opacity-0');
+          scroll.release();
         } else {
           // pointer-events-none from the first frame of the fade, so the
           // invisible overlay stops swallowing clicks aimed at the page.
@@ -80,26 +78,45 @@ export default function (Alpine) {
           closer.schedule();
         }
       }
-    });
+    };
 
+    const observer = new MutationObserver(update);
     observer.observe(el, { attributes: true, attributeFilter: ['data-open'] });
+
+    // A bound data-open is applied before this directive runs, so one that is
+    // already true never changes afterwards. Deferred until the children have
+    // initialised, since the dialog registers then and the open path focuses a control.
+    if (el.getAttribute('data-open') === 'true') queueMicrotask(update);
 
     cleanup(() => {
       observer.disconnect();
       trap.dispose();
       closer.dispose();
+      scroll.release();
     });
   });
 
-  Alpine.directive('h-dialog', (el, _, { cleanup }) => {
-    el.classList.add('bg-background', 'fixed', 'z-50', 'vbox', 'w-full', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
-    el.setAttribute('role', 'dialog');
+  Alpine.directive('h-dialog', (el, { original }, { cleanup }) => {
+    const overlay = findAncestorState(Alpine, el, '_h_dialog_overlay');
+    if (!overlay) {
+      throw new Error(`${original} must be placed inside a dialog overlay`);
+    }
+    const customWidth = classListStartsWith(el.classList, 'max-w-');
+
+    el.classList.add('bg-background', '[--fade-color:var(--background)]', 'fixed', 'z-50', 'vbox', 'outline-none', 'transition-[opacity,scale]', 'motion-reduce:transition-none', 'duration-200', 'ease-out');
+    // A role the user set, such as alertdialog, is kept.
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
+    // Always modal, so assistive technologies treat the page behind as inert too.
+    el.setAttribute('aria-modal', 'true');
+    // So the dialog can take focus itself when it has nothing focusable inside.
+    el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'dialog');
 
     // 'inset-0' gives the fullscreen surface a definite height, which the
-    // scrolling 'dialog-content' slot needs. 'position-center' is removed
-    // rather than overridden, since it applies the centering transforms.
-    const getModeClasses = (fullscreen) => (fullscreen ? ['inset-0'] : ['position-center', 'max-w-[calc(100%-2rem)]', 'sm:max-w-lg', 'rounded-lg', 'border', 'shadow-xl']);
+    // scrolling 'dialog-content' slot needs, and 'max-w-none!' outranks a `max-w-` class the user set, so it still fills the viewport.
+    // 'position-center' is removed rather than overridden, since it applies the centering transforms.
+    const getModeClasses = (fullscreen) =>
+      fullscreen ? ['inset-0', 'w-full', 'max-w-none!'] : ['position-center', 'w-[calc(100%-2rem)]', 'max-h-[calc(100%-2rem)]', ...(customWidth ? [] : ['sm:max-w-lg']), 'rounded-lg', 'border', 'shadow-xl'];
 
     let lastFullscreen;
 
@@ -119,8 +136,11 @@ export default function (Alpine) {
     setMode(el.getAttribute('data-fullscreen') === 'true');
     observer.observe(el, { attributes: true, attributeFilter: ['data-fullscreen'] });
 
+    overlay._h_dialog_overlay.register(el);
+
     cleanup(() => {
       observer.disconnect();
+      overlay._h_dialog_overlay.unregister(el);
     });
   });
 
@@ -132,7 +152,7 @@ export default function (Alpine) {
   Alpine.directive('h-dialog-title', (el, _, { Alpine }) => {
     el.classList.add('order-1', 'text-lg', 'leading-none', 'font-semibold');
     el.setAttribute('data-slot', 'dialog-title');
-    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('role') === 'dialog');
+    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'dialog');
     if (dialog && !dialog.hasAttribute('aria-labelledby') && !dialog.hasAttribute('aria-label')) {
       if (!el.hasAttribute('id')) {
         const id = `dht${uuidv4()}`;
@@ -165,7 +185,7 @@ export default function (Alpine) {
   Alpine.directive('h-dialog-description', (el, _, { Alpine }) => {
     el.classList.add('order-3', 'col-span-full', 'text-muted-foreground', 'text-sm');
     el.setAttribute('data-slot', 'dialog-description');
-    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('role') === 'dialog');
+    const dialog = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'dialog');
     if (dialog && !dialog.hasAttribute('aria-describedby') && !dialog.hasAttribute('aria-description')) {
       if (!el.hasAttribute('id')) {
         const id = `dhd${uuidv4()}`;
@@ -184,7 +204,19 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-dialog-footer', (el) => {
-    el.classList.add('flex', 'flex-col-reverse', 'gap-2', 'px-4', 'pb-4', '[[data-slot=dialog-header]~&:not([data-slot=dialog-content]~*,.border-t)]:pt-4', '[.border-t]:pt-2', '[.border-t]:pb-2', 'sm:flex-row', 'sm:justify-end');
+    el.classList.add(
+      'flex',
+      'flex-col-reverse',
+      'gap-2',
+      'px-4',
+      'pb-4',
+      '[[data-slot=dialog-header]~&:not([data-slot=dialog-content]~*,.border-t)]:pt-4',
+      '[.border-t]:pt-2',
+      '[.border-t]:pb-2',
+      'sm:flex-row',
+      'sm:flex-wrap',
+      'sm:justify-end'
+    );
     el.setAttribute('data-slot', 'dialog-footer');
   });
 }

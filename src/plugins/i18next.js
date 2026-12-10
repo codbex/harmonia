@@ -9,6 +9,7 @@
 // same-origin document (tabs and iframes) the way the theme utility's color
 // mode does, via localStorage and the storage event.
 
+import { readStorage, writeStorage } from '../common/storage';
 import { getLanguageStorageKey } from '../utils/language';
 
 export default function (Alpine) {
@@ -53,7 +54,8 @@ export default function (Alpine) {
       // the language the user already chose. applyLanguage no-ops until
       // isInitialized, so the immediate call only acts when init already ran.
       const applyStored = () => {
-        const stored = localStorage.getItem(getLanguageStorageKey());
+        // Null where the browser refuses storage, and the language i18next was given stays.
+        const stored = readStorage(getLanguageStorageKey());
         if (stored) applyLanguage(stored);
       };
       i18next.on('initialized', applyStored);
@@ -77,8 +79,9 @@ export default function (Alpine) {
   // browser tab) changes it. The storage event never fires in the document
   // that made the change, and storage driven updates go straight to i18next
   // without re-persisting, so there is no feedback loop.
+  // If the browser refuses storage access, the language is not saved, and it lasts until the page is reloaded.
   const persistLanguage = (lng) => {
-    if (lng) localStorage.setItem(getLanguageStorageKey(), lng);
+    if (lng) writeStorage(getLanguageStorageKey(), lng);
   };
 
   const applyLanguage = (lng) => {

@@ -1,6 +1,21 @@
 import { findAncestorState } from '../common/ancestor';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
+
+// The classes behind `data-borders`. The table swaps them when the attribute
+// changes, so a bound value is followed after the table was initialized too.
+const ROW_BORDERS = ['[&_tr_td[data-slot|=table]]:border-b', '[&_tr_th[data-slot|=table]]:border-b', 'first:[&_tfoot_tr_td[data-slot|=table]]:border-t', 'first:[&_tfoot_tr_th[data-slot|=table]]:border-t'];
+const COLUMN_BORDERS = [
+  '[&_tr[data-slot|=table]]:divide-x',
+  // The pinned end cell draws the seam, so the cell before it drops its divider.
+  '[&_tr>:has(+[data-sticky=end])]:border-e-0',
+  // A pinned cell draws a line on its inner edge. The selector is no more
+  // specific than that, so the rule above still wins for a pinned start cell
+  // that sits right before a pinned end cell.
+  '[&_[data-sticky=start]]:border-e',
+  '[&_[data-sticky=end]]:border-s',
+];
+
 export default function (Alpine) {
   Alpine.directive('h-table-container', (el, { modifiers }) => {
     if (modifiers.includes('scroll')) {
@@ -21,39 +36,33 @@ export default function (Alpine) {
     }
     el.setAttribute('data-slot', 'table-container');
 
-    if (el.getAttribute('data-border') === 'true') {
-      el.classList.add('border', 'rounded-md');
-    }
+    el.classList.add('data-[border=true]:border', 'data-[border=true]:rounded-md');
   });
 
-  Alpine.directive('h-table', (el) => {
-    el.classList.add('group', 'w-full', 'caption-bottom', 'text-sm', 'border-separate', 'border-spacing-0');
-    if (el.getAttribute('data-fixed') === 'true') el.classList.add('table-fixed');
+  Alpine.directive('h-table', (el, _, { cleanup }) => {
+    el.classList.add('group', 'w-full', 'caption-bottom', 'text-sm', 'border-separate', 'border-spacing-0', 'data-[fixed=true]:table-fixed');
+    // A header button fills its cell through a percentage height, and the cell
+    // takes a percentage height too (see h-table-head). Those percentages only
+    // resolve when the table has a height of its own. Without one, the button
+    // stops short of a row that a wrapping header made taller, in every engine.
+    // A table height is only a minimum, so 1px changes nothing else.
+    el.classList.add('[&:has([data-slot=table-head-button])]:h-px');
     el.setAttribute('data-slot', 'table');
 
-    el._h_table = {
-      borders: el.getAttribute('data-borders'),
+    const applyBorders = () => {
+      const borders = el.getAttribute('data-borders');
+      const rows = borders === 'rows' || borders === 'both';
+      const columns = borders === 'columns' || borders === 'both';
+      for (const name of ROW_BORDERS) el.classList.toggle(name, rows);
+      for (const name of COLUMN_BORDERS) el.classList.toggle(name, columns);
     };
+    applyBorders();
 
-    switch (el._h_table.borders) {
-      case 'rows':
-        el.classList.add('[&_tr_td[data-slot|=table]]:border-b', '[&_tr_th[data-slot|=table]]:border-b', 'first:[&_tfoot_tr_td[data-slot|=table]]:border-t', 'first:[&_tfoot_tr_th[data-slot|=table]]:border-t');
-        break;
-      case 'columns':
-        // The pinned end cell draws the seam, so the cell before it drops its divider.
-        el.classList.add('[&_tr[data-slot|=table]]:divide-x', '[&_tr>:has(+[data-sticky=end])]:border-e-0');
-        break;
-      case 'both':
-        el.classList.add(
-          '[&_tr_td[data-slot|=table]]:border-b',
-          '[&_tr_th[data-slot|=table]]:border-b',
-          'first:[&_tfoot_tr_td[data-slot|=table]]:border-t',
-          'first:[&_tfoot_tr_th[data-slot|=table]]:border-t',
-          '[&_tr[data-slot|=table]]:divide-x',
-          '[&_tr>:has(+[data-sticky=end])]:border-e-0'
-        );
-        break;
-    }
+    const observer = new MutationObserver(applyBorders);
+    observer.observe(el, { attributes: true, attributeFilter: ['data-borders'] });
+    cleanup(() => {
+      observer.disconnect();
+    });
   });
 
   Alpine.directive('h-table-header', (el) => {
@@ -62,8 +71,12 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-table-head', (el) => {
-    const table = findAncestorState(Alpine, el, '_h_table');
+    // The one-line default has no specificity, so a `whitespace-` class on
+    // the cell wins whenever it is present, a bound one that arrives after
+    // the cell was initialized included, and the default returns when that
+    // class is removed.
     el.classList.add(
+      '[:where(&)]:whitespace-nowrap',
       'text-foreground',
       '[&[data-hoverable=true]:hover]:bg-table-hover',
       '[&[data-hoverable=true]:hover]:text-table-hover-foreground',
@@ -80,8 +93,9 @@ export default function (Alpine) {
       'text-left',
       'align-middle',
       'font-medium',
-      'whitespace-nowrap',
       '[&:has([role=checkbox])]:pr-0',
+      '[&:has(>[data-slot=table-head-button])]:p-0',
+      '[&:has(>[data-slot=table-head-button])]:h-full',
       '[&>[role=checkbox]]:flex',
       '[&>[role=checkbox]]:items-center',
       '[&[data-sticky]]:sticky',
@@ -92,20 +106,53 @@ export default function (Alpine) {
       '[&[data-sticky=start]]:start-0',
       '[&[data-sticky=end]]:end-0'
     );
-    if (table._h_table.borders === 'columns' || table._h_table.borders === 'both') {
-      el.classList.add('[&[data-sticky=start]]:border-e', '[&[data-sticky=end]]:border-s');
-    }
     el.setAttribute('data-slot', 'table-head');
   });
 
-  Alpine.directive('h-table-cell', (el, _, { Alpine }) => {
-    const table = findAncestorState(Alpine, el, '_h_table');
+  // Makes a header cell interactive, such as a sortable column. It is a
+  // real button inside the cell rather than the cell itself, which the keyboard
+  // cannot reach. The page owns the sort and the icon, if any.
+  Alpine.directive('h-table-head-button', (el, { original }) => {
+    if (el.tagName !== 'BUTTON') {
+      throw new Error(`${original} must be a button element`);
+    }
+    // The cell drops its padding only for a button that is its direct child, so a button further down would not fill it.
+    if (el.parentElement?.getAttribute('data-slot') !== 'table-head') {
+      throw new Error(`${original} must be a direct child of a ${Alpine.prefixed('h-table-head')} element`);
+    }
     el.classList.add(
+      'flex',
+      'size-full',
+      'min-h-10',
+      'px-2',
+      'items-center',
+      'justify-between',
+      'gap-2',
+      'text-left',
+      'cursor-pointer',
+      'outline-none',
+      'svg-defaults',
+      'transition-[color,box-shadow]',
+      'motion-reduce:transition-none',
+      'focus-visible:inset-ring-ring/50',
+      'focus-visible:inset-ring-[calc(var(--spacing)*0.75)]',
+      'hover:bg-table-hover',
+      'hover:text-table-hover-foreground',
+      'active:bg-table-active!',
+      'active:text-table-active-foreground!'
+    );
+    el.setAttribute('type', 'button');
+    el.setAttribute('data-slot', 'table-head-button');
+  });
+
+  Alpine.directive('h-table-cell', (el) => {
+    // See h-table-head for why the whitespace class is written this way.
+    el.classList.add(
+      '[:where(&)]:whitespace-nowrap',
       'p-2',
       '[&:has([data-slot|=cell-input])]:p-0',
       '[&:has([data-slot=table-group-button])]:p-0',
       'align-middle',
-      'whitespace-nowrap',
       '[&:has([role=checkbox])]:pr-0',
       '[&>[role=checkbox]]:flex',
       '[&>[role=checkbox]]:items-center',
@@ -123,9 +170,6 @@ export default function (Alpine) {
       '[&[data-sticky=start]]:start-0',
       '[&[data-sticky=end]]:end-0'
     );
-    if (table._h_table.borders === 'columns' || table._h_table.borders === 'both') {
-      el.classList.add('[&[data-sticky=start]]:border-e', '[&[data-sticky=end]]:border-s');
-    }
     el.setAttribute('data-slot', 'table-cell');
   });
 

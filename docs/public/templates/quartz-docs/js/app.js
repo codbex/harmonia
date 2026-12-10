@@ -34,6 +34,12 @@ document.addEventListener('alpine:init', () => {
       this._theme = mode;
       Harmonia.setColorScheme(mode);
     },
+    init() {
+      // A mode picked in another tab or frame, reaches the appearance menu too.
+      Harmonia.addColorSchemeListener((scheme, mode) => {
+        this._theme = mode;
+      });
+    },
 
     // Every page in sidebar order. Drives the previous/next pager.
     get flatPages() {
@@ -136,10 +142,11 @@ document.addEventListener('alpine:init', () => {
       this.showSidebarSheet = false;
       // The document is the scroll container, so a new page starts from its top.
       window.scrollTo(0, 0);
-      // Move focus to the fresh page, so keyboard and screen reader users are
-      // not left on the link they came from. The initial route stays untouched.
+      // Move focus to the fresh page, so keyboard and screen reader users are not left on the link they came from.
+      // The initial route stays untouched.
+      // On the next tick, since the navigation drawer closes above and hands focus back to the button that opened it.
       if (this.routedOnce) {
-        document.getElementById('page-outlet').focus({ preventScroll: true });
+        this.$nextTick(() => document.getElementById('page-outlet').focus({ preventScroll: true }));
       }
       this.routedOnce = true;
       const title = this.$store.quartz.titleFor(this.path);

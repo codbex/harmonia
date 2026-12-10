@@ -1,3 +1,7 @@
+// @vitest-environment-options {"settings":{"enableIframePageLoading":true}}
+//
+// happy-dom gives an iframe no document unless iframe page loading is enabled,
+// even a blank one. The iframe below has no src, so nothing is fetched.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDismiss, removeDismiss } from '../../src/utils/dismiss.js';
 

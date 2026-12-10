@@ -108,3 +108,23 @@ By default this control shows native-constraint errors (for example `required`) 
 ```
 
 </LiveExample>
+
+### Selectable tile
+
+A `<label x-h-tile>` wrapping the checkbox makes the whole tile the control. See the [Tile](/components/tile#checkbox-group) page for groups of selectable tiles.
+
+<LiveExample>
+
+```html
+<label x-h-tile>
+  <span x-h-checkbox>
+    <input type="checkbox" />
+  </span>
+  <div x-h-tile-content>
+    <div x-h-tile-title>Email</div>
+    <p x-h-tile-description>News and product updates</p>
+  </div>
+</label>
+```
+
+</LiveExample>

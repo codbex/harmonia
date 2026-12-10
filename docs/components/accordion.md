@@ -6,6 +6,10 @@ Organizes related content into expandable and collapsible sections, allowing use
 
 Use accordions to group related content that doesn’t need to be visible all at once, such as FAQs, settings panels, or detailed lists. Section headers must be clear and descriptive. Avoid nesting too many accordions, as excessive collapsible layers can reduce usability and overwhelm users.
 
+## Accessibility
+
+Each content is a region named after its header, so screen reader users can jump to an open section. A `role` written on the content replaces it. In an accordion where many items can be open at once, `role="group"` keeps the contents out of the landmarks.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -33,9 +37,9 @@ x-h-accordion-content
 
 #### x-h-accordion-trigger
 
-| Attribute | Type   | Required | Description                                                                        |
-| --------- | ------ | -------- | ---------------------------------------------------------------------------------- |
-| `self`    | string | true     | Sets the title of the item. Expects a string literal or a reference to a variable. |
+| Attribute | Type   | Required | Description                                                                                                                                                                                                       |
+| --------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | string | false    | Sets the title of the item. Expects a string literal or a reference to a variable. Replaces the text written inside the header, which is the title when the expression is missing or gives `null` or `undefined`. |
 
 ### Modifiers
 
@@ -111,6 +115,27 @@ Because the item id is evaluated, items rendered with `x-for` can take their id 
       <div x-h-accordion-content x-text="entry.answer"></div>
     </div>
   </template>
+</div>
+```
+
+</LiveExample>
+
+### Title written in the markup
+
+A page rendered on the server can write each title inside its header. The second item's expression gives `null`, so its header shows the written title.
+
+<LiveExample>
+
+```html
+<div x-data="{ warrantyTitle: null }" x-h-accordion>
+  <div x-h-accordion-item>
+    <h3 x-h-accordion-trigger>Shipping</h3>
+    <div x-h-accordion-content>Orders leave the warehouse within two working days.</div>
+  </div>
+  <div x-h-accordion-item>
+    <h3 x-h-accordion-trigger="warrantyTitle">Warranty</h3>
+    <div x-h-accordion-content>Every product carries a two-year warranty.</div>
+  </div>
 </div>
 ```
 

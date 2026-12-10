@@ -14,6 +14,13 @@ outline: deep
       <p class="text">Collapsible content container that organizes related information into expandable panels.</p>
     </div>
   </a>
+  <a href="./components/activity" class="card">
+    <svg-icon class="card-media" src="./images/activity.svg"></svg-icon>
+    <div class="card-content">
+      <h3>Activity</h3>
+      <p class="text">List of the steps something took, one line each, with a status, expandable detail and nested steps.</p>
+    </div>
+  </a>
   <a href="./components/alert" class="card">
     <svg-icon class="card-media" src="./images/alert.svg"></svg-icon>
     <div class="card-content">
@@ -112,6 +119,13 @@ outline: deep
       <p class="text">Compact, interactive element representing a filter or selection, with an optional dismiss button.</p>
     </div>
   </a>
+  <a href="./components/code-block" class="card">
+    <svg-icon class="card-media" src="./images/code-block.svg"></svg-icon>
+    <div class="card-content">
+      <h3>Code Block</h3>
+      <p class="text">Bordered surface for code, terminal output, logs and diffs, with a title, a copy action, line numbers and marked lines.</p>
+    </div>
+  </a>
   <a href="./components/combobox" class="card">
     <svg-icon class="card-media" src="./images/combobox.svg"></svg-icon>
     <div class="card-content">
@@ -200,7 +214,7 @@ outline: deep
     <svg-icon class="card-media" src="./images/file-upload.svg"></svg-icon>
     <div class="card-content">
       <h3>File Upload</h3>
-      <p class="text">Input for choosing one or more files, showing the selected files as tags inside the field.</p>
+      <p class="text">Input for choosing one or more files, shown as a field with tags, a drop zone with a list of the files, or an attach button.</p>
     </div>
   </a>
   <a href="./components/fab" class="card">

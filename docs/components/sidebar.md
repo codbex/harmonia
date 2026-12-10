@@ -8,13 +8,15 @@ Use sidebars for main application navigation or other persistent content that be
 
 ## Accessibility
 
-A `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only coloured. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
+An `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only colored. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
 
-A `x-h-sidebar-group-label` inside a `x-h-sidebar-group.collapsed` is the control that collapses the group, so it is given the `button` role and a tab stop, and it answers `Enter` and `Space` the way a button does. Write it as a `<button>` instead and it is left alone, since it already is one. A label in a group that does not collapse stays plain text with no role and no tab stop.
+An `x-h-sidebar-group-label` inside an `x-h-sidebar-group.collapsed` is the control that collapses the group, so it is given the `button` role and a tab stop, and it answers `Enter` and `Space` the way a button does. Write it as a `<button>` instead and it is left alone, since it already is one. A label in a group that does not collapse stays plain text with no role and no tab stop.
 
-A `x-h-sidebar-header-item` is a control only when it is written as a `button` or an `a` element, so the element itself carries the role, the tab stop and the keyboard behaviour. On any other tag it stays plain text and is never given a role or a `tabindex` it cannot honour.
+An `x-h-sidebar-header-item` is a control only when it is written as a `button` or an `a` element, so the element itself carries the role, the tab stop and the keyboard behaviour. On any other tag it stays plain text and is never given a role or a `tabindex` it cannot honour.
 
 The sidebar itself is a plain container and takes no landmark role, since only you know whether it holds the page's navigation. Wrap it, or the `x-h-sidebar-content` inside it, in a `<nav aria-label="...">` when it does.
+
+When a [Sheet](/components/sheet) that holds a sidebar opens, focus goes to the sidebar's current item, as the [Sheet with sidebar](/components/sheet#sheet-with-sidebar) example describes.
 
 ## API Reference
 
@@ -512,6 +514,35 @@ Set `data-borderless="true"` on the sidebar to drop its divider and apply a shad
 
 </LiveExample>
 
+### Scrolling content
+
+The sidebar content scrolls without showing a scrollbar. With [`x-h-fade`](/utilities/fade) on it, its top and bottom edges fade while more items lie beyond them, in the sidebar's own color.
+
+<LiveExample data-class="p-0" data-style="height:16rem">
+
+```html
+<div x-h-sidebar x-data="{ chapters: ['Welcome', 'Opening hours', 'Borrowing', 'Returns', 'Reading rooms', 'Study desks', 'Printing', 'Archives', 'Events', 'Contact'] }">
+  <div x-h-sidebar-content x-h-fade>
+    <div x-h-sidebar-group>
+      <div x-h-sidebar-group-label>Visitor guide</div>
+      <div x-h-sidebar-group-content>
+        <ul x-h-sidebar-menu>
+          <template x-for="chapter in chapters" :key="chapter">
+            <li x-h-sidebar-menu-item>
+              <a x-h-sidebar-menu-nav href="#scrolling-content">
+                <span x-text="chapter"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
 ### Sidebar right side
 
 <LiveExample data-class="p-0" data-style="height:16rem" data-exclude="generator">
@@ -773,7 +804,7 @@ Same as the previous one but with `data-size="lg"` applied to the menu elements 
                 <div x-h-avatar data-color="orange">AM</div>
                 <div class="vbox">
                   <span class="truncate">Ava Morgan</span>
-                  <span class="truncate opacity-75">Secondary informaton (can be anything)</span>
+                  <span class="truncate opacity-75">Secondary information (can be anything)</span>
                 </div>
                 <span x-h-sidebar-menu-badge>3</span>
               </button>
@@ -837,7 +868,7 @@ Same as the previous one but with `data-size="lg"` applied to the menu elements 
 
 ### Group actions
 
-A group label can carry one or more action buttons. Wrap them in `x-h-sidebar-group-actions` and place one `x-h-sidebar-group-action` button per action inside it. Each button needs its own accessible name, either an `aria-label` or an `sr-only` span. Group actions are not supported on a collapsable group label. Add the `autohide` modifier to keep the actions hidden until the group label is hovered or a button inside them is focused, while staying visible on touch devices.
+A group label can carry one or more action buttons. Wrap them in `x-h-sidebar-group-actions` and place one `x-h-sidebar-group-action` button per action inside it. Each button needs its own accessible name, either an `aria-label` or an `sr-only` span. Group actions cannot be used in the label of an `x-h-sidebar-group.collapsed`, since that label is itself the button that collapses the group. Add the `autohide` modifier to keep the actions hidden until the group label is hovered or a button inside them is focused, while staying visible on touch devices.
 
 <LiveExample data-class="p-0" data-style="height:16rem">
 
@@ -872,6 +903,66 @@ A group label can carry one or more action buttons. Wrap them in `x-h-sidebar-gr
               <svg x-h-lucide role="presentation" data-lucide="folder"></svg>
               <span>Website</span>
             </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Menu action
+
+An `x-h-sidebar-menu-action` is a second control for a menu item, such as a button that opens a menu for it. Place it after the item's `x-h-sidebar-menu-button` or `x-h-sidebar-menu-nav`, inside the same `x-h-sidebar-menu-item`, in a menu or a sub menu. It sits over the end of the menu button, which leaves room for it, so a long label is cut off before the action. Each action needs its own accessible name, either an `aria-label` or an `sr-only` span. Here the actions in the sub menu carry the `autohide` modifier.
+
+A menu action cannot be used in an `x-h-sidebar-menu-item.collapsed`, where the end of the menu button holds the collapse arrow, and the directive throws an error if attempted. Add and remove an optional action with `x-if`. An action that is only hidden, such as with `x-show`, still takes its room from the label.
+
+<LiveExample data-class="p-0" data-style="height:16rem">
+
+```html
+<div x-h-sidebar>
+  <div x-h-sidebar-content>
+    <div x-h-sidebar-group>
+      <div x-h-sidebar-group-label>Library</div>
+      <div x-h-sidebar-group-content>
+        <ul x-h-sidebar-menu>
+          <li x-h-sidebar-menu-item>
+            <a x-h-sidebar-menu-nav href="#menu-action" data-active="true">
+              <svg x-h-lucide role="presentation" data-lucide="notebook-pen"></svg>
+              <span>Field notes from the autumn survey</span>
+            </a>
+            <button x-h-sidebar-menu-action aria-label="More about the field notes">
+              <svg x-h-lucide role="presentation" data-lucide="ellipsis"></svg>
+            </button>
+          </li>
+          <li x-h-sidebar-menu-item>
+            <button x-h-sidebar-menu-button>
+              <svg x-h-lucide role="presentation" data-lucide="folder"></svg>
+              <span>Collections</span>
+            </button>
+            <button x-h-sidebar-menu-action aria-label="Add a collection">
+              <svg x-h-lucide role="presentation" data-lucide="plus"></svg>
+            </button>
+            <ul x-h-sidebar-menu-sub>
+              <li x-h-sidebar-menu-item>
+                <a x-h-sidebar-menu-nav href="#menu-action">
+                  <span>Wetland birds of the northern coast</span>
+                </a>
+                <button x-h-sidebar-menu-action.autohide aria-label="More about the wetland birds">
+                  <svg x-h-lucide role="presentation" data-lucide="ellipsis"></svg>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <a x-h-sidebar-menu-nav href="#menu-action">
+                  <span>Mosses</span>
+                </a>
+                <button x-h-sidebar-menu-action.autohide aria-label="More about the mosses">
+                  <svg x-h-lucide role="presentation" data-lucide="ellipsis"></svg>
+                </button>
+              </li>
+            </ul>
           </li>
         </ul>
       </div>
@@ -997,7 +1088,7 @@ A group label can carry one or more action buttons. Wrap them in `x-h-sidebar-gr
           <li x-h-sidebar-menu-item.collapsed>
             <button type="button" x-h-sidebar-menu-button>
               <svg x-h-lucide role="presentation" data-lucide="list-tree"></svg>
-              <span>Tree (Collapsable)</span>
+              <span>Tree (Collapsible)</span>
             </button>
             <ul x-h-sidebar-menu-sub>
               <li x-h-sidebar-menu-item>

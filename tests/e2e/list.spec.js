@@ -39,6 +39,23 @@ test('the row control fills the row, leaving only the action beside it', async (
   expect(control.width).toBeGreaterThan(row.width - action.width - 20);
 });
 
+// Alpine leaves the x-if template in the row as a sibling after the control.
+// It draws nothing, so it must not earn the row the inset an action gets, or
+// the row ends in a strip that lights up but cannot be clicked.
+test('a row gets its end inset only while the action behind an x-if is rendered', async ({ page }) => {
+  await gotoFixture(page, 'list');
+  const endPadding = () => page.locator('#conditional-row').evaluate((el) => getComputedStyle(el).paddingRight);
+  const width = (id) => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().width);
+
+  expect(await endPadding()).toBe('0px');
+  expect(await width('conditional-control')).toBe(await width('conditional-row'));
+
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#conditional')).show = true));
+  await settle(page);
+  expect(await endPadding()).toBe('8px');
+  expect(await width('conditional-control')).toBeLessThan(await width('conditional-row'));
+});
+
 test('Tab reaches the row control and then the action, and the row paints while the control has focus', async ({ page }) => {
   await gotoFixture(page, 'list');
   const resting = await bg(page, 'with-action');

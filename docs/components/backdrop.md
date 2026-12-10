@@ -4,17 +4,23 @@ A full-screen overlay that dims the page and animates its content in and out. Us
 
 ## Usage
 
-Wrap the surface you want to overlay in a backdrop and bind its `data-open` attribute to a boolean in your state. When the value becomes true the backdrop fades in and scales its content up. When it becomes false it animates back out and hides itself. The backdrop only provides the dimmed layer and the show and hide animation, so you remain in control of what it contains and of when it opens and closes.
+Use a backdrop behind a surface you build yourself, such as a command palette. For a modal dialog use a [Dialog](/components/dialog), and for a side panel a [Sheet](/components/sheet), since both bring their own overlay.
 
-Mark each direct child that should animate with `x-h-backdrop-item`. The backdrop scales its direct children as it opens and closes, and `x-h-backdrop-item` gives those children the matching transition timing so their scale and fade stay in step with the scrim. A child without it still moves, but the change is abrupt rather than smooth.
+## Behavior
+
+The backdrop shows while its `data-open` attribute is `true`. It fades in and scales its direct children up, and animates back out and hides when the value turns false. A child marked with `x-h-backdrop-item` moves in step with the scrim, while any other child changes abruptly.
+
+While a backdrop is open, the page behind it does not scroll, not even when a scroll inside the backdrop reaches its end.
 
 ## Accessibility
 
-The backdrop is focusable through `tabindex="-1"`, and its show and hide transitions respect the user's `prefers-reduced-motion` setting. Because the surrounding component owns the open state, wire up your own dismissal (for example closing on a click of the scrim or on `Esc`) to match your use case.
+When a backdrop opens, focus moves to the control inside it marked with `autofocus`. Without one, focus goes to the first field or widget, or to the first button when there is none, or to the first link when there is neither. A backdrop with nothing focusable inside takes focus itself, so a key press cannot reach the control that opened it.
 
-While it is open the backdrop keeps focus inside itself. `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought in. Closing hands focus back to whatever had it when the backdrop opened, so a keyboard user returns to the button they came from. A backdrop with nothing focusable inside holds focus on itself.
+While the backdrop is open, `Tab` and `Shift+Tab` stay inside it. Closing it returns focus to the control that had it before, usually the button that opened it.
 
-The backdrop stays a scrim rather than a dialog, so it sets no `role` or `aria-modal` of its own. If the content you put inside is a modal dialog, give that content the dialog semantics.
+The animations follow the user's reduced motion setting. The backdrop does not close itself, so close it from your page, for example on `Esc` or on a click of the scrim.
+
+The backdrop is a scrim, not a dialog, so it sets no `role` or `aria-modal`. If what you show in it is a modal dialog, add `role="dialog"`, `aria-modal="true"` and an `aria-label` yourself.
 
 ## API Reference
 
@@ -33,7 +39,7 @@ x-h-backdrop-item
 
 ## Examples
 
-A command palette where a button opens the backdrop and the scrim closes it. The results come from a [Combobox](/components/combobox), so typing filters them, the arrow keys move through them, and picking one closes the palette. `Enter` before any arrow key runs the first match.
+A command palette where a button opens the backdrop and the scrim closes it. The results come from a [Combobox](/components/combobox), so typing filters them, the arrow keys move through them, and picking one closes the palette. `Enter` before any arrow key picks the first match.
 
 <LiveExample data-class="flex flex-col items-center">
 
@@ -49,19 +55,7 @@ A command palette where a button opens the backdrop and the scrim closes it. The
   <button x-h-button @click="open = true">Open command palette</button>
 
   <div x-h-backdrop :data-open="open" @click.self="open = false" class="vbox items-center gap-4 p-4 sm:p-12">
-    <input
-      class="max-w-xl"
-      x-h-input
-      x-h-backdrop-item
-      x-ref="query"
-      type="text"
-      placeholder="Type a command..."
-      aria-label="Type a command"
-      :aria-expanded="open"
-      x-model="query"
-      x-h-focus="open"
-      @keydown.enter.prevent="if (matches.length) open = false"
-    />
+    <input class="max-w-xl" x-h-input x-h-backdrop-item x-ref="query" type="text" placeholder="Type a command..." aria-label="Type a command" :aria-expanded="open" x-model="query" @keydown.enter.prevent="if (matches.length) open = false" />
     <div x-h-combobox="$refs.query" class="w-full max-w-xl" x-h-backdrop-item>
       <ul x-h-list>
         <template x-for="command in matches" :key="command">

@@ -2,16 +2,20 @@ import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, isToday, parseDateValue, startOfWeek, toDateString } from '../common/calendar';
 import { capturePointer, DRAG_THRESHOLD, releasePointer } from '../common/drag';
 import { colorClasses, EVENT_COLORS, ringClass } from '../common/event-colors';
+import { activeElement } from '../common/focus-trap';
 import { createDateTimeFormatCache } from '../common/intl';
 import { eventInsidePicker, setupPopover } from '../common/picker-popover';
+import { syncScrollTabStop } from '../common/scroll-tab-stop';
 import { minsToTime, timeToMins } from '../common/time';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
-  Alpine.directive('h-slot-picker', (el, { expression, modifiers }, { effect, evaluateLater, cleanup, Alpine }) => {
-    el.classList.add('relative', 'flex', 'flex-col', 'bg-background', 'text-foreground');
+  Alpine.directive('h-slot-picker', (el, { original, expression, modifiers }, { effect, evaluateLater, cleanup, Alpine }) => {
+    // The ring for a focused day grid is drawn around the picker.
+    // The grid's sticky day headers paint above any outline on the grid itself.
+    el.classList.add('relative', 'flex', 'flex-col', 'bg-background', 'text-foreground', 'outline-ring/50', '[&:has([data-slot=slot-picker-day-grid]:focus-visible)]:outline-[--spacing(0.75)]');
     el.setAttribute('data-slot', 'slot-picker');
     // Expose the picker as a labeled group. Respect an author-provided aria-label.
     el.setAttribute('role', 'group');
@@ -23,10 +27,22 @@ export default function (Alpine) {
 
     let currentDate = new Date();
     currentDate.setHours(0, 0, 0, 0);
-    // The `date` last applied from the config, as YYYY-MM-DD. The config effect
-    // re-runs on any change, so only a different value may move the visible range.
+    // The `date` the page last set, as YYYY-MM-DD. The config effect re-runs on any
+    // change, so a new configuration object that still names it keeps the visible range.
     let appliedDate = null;
+    // The configuration object last applied, and the day its `date` holds as last read or written.
+    // `date` is two-way. The picker writes the day it was moved to back to it (see writeDate).
+    let boundConfig = null;
+    let heldDate = null;
+    // The day the window was last moved to, by the configured `date`, the "today" control or a day picked in the date dialog.
+    // Paging moves it along with the window.
+    // A week view starts on its week and any other window on the day itself, so a day count that changes keeps it in view.
+    let anchorDate = currentDate;
     let dayCount = 3;
+    // `days` given per breakpoint (`{ base: 1, md: 7 }`), null for a plain number.
+    let daysByBreakpoint = null;
+    // The media queries of the named breakpoints, narrowest first. Created with the first `days` given per breakpoint.
+    let breakpointQueries = null;
     let slotStart = '08:00';
     let slotEnd = '18:00';
     let slotStep = 60;
@@ -45,17 +61,31 @@ export default function (Alpine) {
     let suppressClick = false;
     // Ends any in-flight drag gesture (its move/up listeners live on window).
     let abortDrag = null;
+    // Hands the in-flight drag gesture to the node a render built for its slot (see attachSlotDrag).
+    let resumeDrag = null;
     // 'reorder' drops a dragged slot at a position in a day's list, 'slot' drops
     // it onto another slot marked `droppable`.
     let dropMode = 'reorder';
     let clickableHeaders = false;
     let dayIcons = {};
+    // What the page says about a whole day, by YYYY-MM-DD:
+    // * `description`: a description
+    // * `color`: its color
+    // * `status`: its status style
+    // * `icons`: markers in the header's top corners
+    // * `class`: custom class that gets added to the day column
+    // * `data`: extra `data-*` attributes on the day's column
+    let dayDetails = {};
     // null: the chosen day is the first visible day.
     // A weekday number: the date dialog starts its weeks on it and, with seven visible days, the window is the calendar week holding the chosen day.
     let firstDay = null;
     // Every cell, tile and tile group of the current render, by node, with the key and payload its events carry.
     const infoByNode = new WeakMap();
     const unavailableLabel = () => el.getAttribute('data-unavailable-label') || 'Not available';
+    // A slot's time as its label says it. A slot without an end is named by its start alone.
+    const timeRangeLabel = (start, end) => (end ? (el.getAttribute('data-time-range-label') || '{start} to {end}').replace('{start}', start).replace('{end}', end) : start);
+    // The name of a tile that has no description of its own.
+    const tileLabel = (index) => (el.getAttribute('data-tile-label') || 'Option {index}').replace('{index}', String(index + 1));
 
     // The picker renders no toolbar of its own. Consumers compose one from an
     // x-h-toolbar wrapping the x-h-slot-picker-* control directives, which reach
@@ -68,30 +98,52 @@ export default function (Alpine) {
     state.calendarControlsId = calControls;
     state.previous = () => {
       currentDate = addDays(currentDate, -dayCount);
-      clampCurrentDate();
-      render();
+      anchorDate = addDays(anchorDate, -dayCount);
+      showMove();
     };
     state.next = () => {
       currentDate = addDays(currentDate, dayCount);
-      clampCurrentDate();
-      render();
+      anchorDate = addDays(anchorDate, dayCount);
+      showMove();
     };
     state.today = () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
+      anchorDate = today;
       currentDate = alignWeek(today);
-      clampCurrentDate();
-      render();
+      showMove();
     };
     el._h_slot_picker = state;
 
-    // Scrollable content
+    // Scrollable content. A tab stop of its own while it can scroll, so a week of
+    // taken slots can still be scrolled from the keyboard. Its name is the visible
+    // range, set on every render. The picker draws the focus ring, so the body has none.
+    // The picker cannot clip its content, since the date dialog lives inside it, so the
+    // body takes the picker's radius at the corners it reaches - the top ones when nothing
+    // sits above it, the bottom ones always (the date dialog follows it in the DOM).
     const scrollBody = document.createElement('div');
-    scrollBody.classList.add('flex-1', 'overflow-auto', 'min-h-0');
+    scrollBody.classList.add('flex-1', 'overflow-auto', 'min-h-0', 'outline-none', 'first-rendered:rounded-t-[inherit]', 'rounded-b-[inherit]');
+    scrollBody.setAttribute('data-slot', 'slot-picker-day-grid');
+    scrollBody.setAttribute('role', 'group');
     el.appendChild(scrollBody);
 
     const dayGrid = document.createElement('div');
     scrollBody.appendChild(dayGrid);
+
+    // The body's box follows the host and the grid's size follows the slots and
+    // the responsive collapse, so both are watched.
+    const resizeObserver = new ResizeObserver(() => syncScrollTabStop(scrollBody));
+    resizeObserver.observe(scrollBody);
+    resizeObserver.observe(dayGrid);
+
+    // The day headers stick to the top of the grid, so a slot that focus scrolls into view would stop under them.
+    // The grid's scroll padding keeps the tallest header clear, like the calendar's time grid.
+    // The headers are watched, since a description row, a wrapped day name or a breakpoint changes their height.
+    let dayHeaders = [];
+    const headerObserver = new ResizeObserver(() => {
+      const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      scrollBody.style.scrollPaddingTop = `${Math.max(0, ...dayHeaders.map((hdr) => hdr.offsetHeight)) / base}rem`;
+    });
 
     // Helpers
 
@@ -101,10 +153,20 @@ export default function (Alpine) {
       return d;
     }
 
-    function toMidnight(value) {
-      const d = parseDateValue(value);
-      d.setHours(0, 0, 0, 0);
-      return d;
+    // The unreadable value last reported for each key of the configuration.
+    // It is reported once, not on every run of the configuration, and again only after the key held another value.
+    const reported = {};
+
+    // A day of the configuration (`name` is its key) at local midnight, or null when the value is empty or not a real day.
+    // An empty value means "not set" and stays silent.
+    // A value that cannot be read as a date is reported.
+    function toDay(value, name) {
+      const d = value ? parseDateValue(value) : null;
+      d?.setHours(0, 0, 0, 0);
+      const unreadable = d !== null && isNaN(d) ? String(value) : null;
+      if (unreadable !== null && unreadable !== reported[name]) console.warn(`${original}: ${name} is not a valid date - ${unreadable}`);
+      reported[name] = unreadable;
+      return unreadable === null ? d : null;
     }
 
     // A day is out of range when it falls before the start day or after the end
@@ -126,6 +188,11 @@ export default function (Alpine) {
       // A range narrower than the visible window can push the start below the start
       // day. Anchor at the start bound and let render disable the overflowing days.
       if (minStart && currentDate < minStart) currentDate = new Date(minStart);
+      // A bound that held the window back can leave the anchor outside it.
+      if (anchorDate < currentDate || anchorDate > addDays(currentDate, dayCount - 1)) anchorDate = currentDate;
+      // The week holding a bound shows days beyond it, which the anchor never names.
+      if (minDate && anchorDate < minDate) anchorDate = new Date(minDate);
+      if (maxDate && anchorDate > maxDate) anchorDate = new Date(maxDate);
     }
 
     // With seven visible days and a configured first day, the window is the calendar week holding `d`. Otherwise `d` is the first visible day.
@@ -133,9 +200,64 @@ export default function (Alpine) {
       return dayCount === 7 && firstDay !== null ? startOfWeek(d, firstDay) : d;
     }
 
+    // Writes the day the picker was moved to into the configuration's `date`, in the type it holds.
+    // The page reads the day shown from it and a day it assigns later is a new value even when `date` held it before.
+    // `Reflect.set` leaves a frozen configuration alone instead of throwing.
+    // True when the configuration is reactive, so it re-runs for the write and draws the move.
+    function writeDate() {
+      const key = toDateString(anchorDate);
+      if (!boundConfig || key === heldDate) return false;
+      heldDate = key;
+      return Reflect.set(boundConfig, 'date', boundConfig.date instanceof Date ? new Date(anchorDate) : key) && Alpine.raw(boundConfig) !== boundConfig;
+    }
+
+    // Ends a move the picker made itself. The grid is built once, by the configuration effect when the written date re-runs it.
+    function showMove() {
+      clampCurrentDate();
+      if (!writeDate()) render();
+    }
+
     function updateNavState() {
       state.canPrev = !(!!minDate && currentDate <= minDate);
       state.canNext = !(!!maxDate && addDays(currentDate, dayCount - 1) >= maxDate);
+    }
+
+    function toDayCount(value) {
+      const n = Math.round(Number(value));
+      return Number.isFinite(n) ? Math.min(7, Math.max(1, n)) : 3;
+    }
+
+    // Each variable is written out in full so the stylesheet ships it. Narrowest first.
+    const BREAKPOINTS = { sm: '--breakpoint-sm', md: '--breakpoint-md', lg: '--breakpoint-lg', xl: '--breakpoint-xl' };
+
+    // A count applies from its breakpoint up, like an `md:` class, so the widest matching one wins.
+    // Every count is read, matching or not, so the configuration effect follows one changed in place.
+    function resolveDayCount() {
+      let count = daysByBreakpoint.base;
+      for (const { name, query } of breakpointQueries) {
+        const named = daysByBreakpoint[name];
+        if (query.matches && named !== undefined) count = named;
+      }
+      return toDayCount(count);
+    }
+
+    const onBreakpointChange = () => {
+      if (!daysByBreakpoint) return;
+      const count = resolveDayCount();
+      if (count === dayCount) return;
+      dayCount = count;
+      currentDate = alignWeek(anchorDate);
+      showMove();
+    };
+
+    function watchBreakpoints() {
+      if (breakpointQueries) return;
+      const style = getComputedStyle(el);
+      breakpointQueries = Object.entries(BREAKPOINTS).map(([name, variable]) => {
+        const query = window.matchMedia(`(width >= ${style.getPropertyValue(variable).trim()})`);
+        query.addEventListener('change', onBreakpointChange);
+        return { name, query };
+      });
     }
 
     function slotKey(dateStr, start) {
@@ -197,13 +319,47 @@ export default function (Alpine) {
       return badge;
     }
 
-    // A slot or tile may carry its own `data` attributes and `class`.
-    // The data goes on before the picker's own attributes so those always win.
+    // A day's description is a pill under the header's date, in a slot's color and status.
+    // Its row never sizes the column, so a long text is cut short and shown in full on hover.
+    // A day without one gets an invisible pill, so its header stays level with a neighbour that has one.
+    // Stacked responsive days have no neighbours to line up with.
+    function makeDayDescription(tag, details) {
+      const row = document.createElement(tag);
+      row.classList.add('block', 'pt-1', 'contain-inline-size');
+      const pill = document.createElement('span');
+      pill.classList.add('inline-block', 'max-w-full', 'truncate', 'rounded-full', 'border', 'px-2', 'py-0.5', 'align-top', 'text-xs', 'font-medium');
+      row.appendChild(pill);
+      if (!details.description) {
+        pill.classList.add('invisible');
+        pill.textContent = '\u00a0';
+        if (responsive) row.classList.add('max-md:hidden');
+        return row;
+      }
+      pill.setAttribute('data-slot', 'slot-picker-day-desc');
+      pill.textContent = details.description;
+      pill.title = details.description;
+      const color = resolveColor(details.color);
+      if (color) {
+        pill.classList.add(...colorClasses(color, details.status));
+        // A filled pill has no border of its own, so it carries a transparent one and keeps the height of an outlined pill.
+        if (isFilledStatus(details.status)) pill.classList.add('border-transparent');
+      } else {
+        pill.classList.add('border-transparent', 'bg-secondary', 'text-secondary-foreground');
+      }
+      return row;
+    }
+
+    // A slot, a tile or a day may carry its own `data` attributes and `class`.
+    // A `data` entry named like an attribute the picker writes on that node itself (`own`) is skipped, so the picker's attributes always win.
+    // That holds for the ones it writes only in some states too, such as `data-colored` on a colored slot and `data-dragging` during a drag.
     // The classes go after the picker's own.
-    function applyConsumerData(node, item) {
+    const OWN_SLOT_DATA = ['slot', 'key', 'date', 'start', 'tile-index', 'color', 'status', 'colored', 'dragging', 'drop-target'];
+    const OWN_DAY_DATA = ['slot', 'date'];
+
+    function applyConsumerData(node, item, own) {
       if (!item.data || typeof item.data !== 'object') return;
       Object.entries(item.data).forEach(([name, value]) => {
-        if (value !== null && value !== undefined) node.setAttribute(`data-${name}`, String(value));
+        if (value !== null && value !== undefined && !own.includes(name.toLowerCase())) node.setAttribute(`data-${name}`, String(value));
       });
     }
 
@@ -235,6 +391,8 @@ export default function (Alpine) {
     const SELECTED_UNCOLORED = ['bg-primary', 'text-primary-foreground', 'border-transparent', 'hover:bg-primary-hover'];
     const UNSELECTED_UNCOLORED = ['hover:bg-secondary-hover', 'hover:text-secondary-foreground'];
     const cellByKey = new Map();
+    // The draggable nodes of the current render by key, with their drag options, so a drag in flight carries on after a render.
+    const dragByKey = new Map();
 
     function setCellSelected(cell, isSelected) {
       if (cell.getAttribute('data-colored') === 'true') {
@@ -267,6 +425,17 @@ export default function (Alpine) {
       return b.every((k) => set.has(k));
     }
 
+    // Marks the cells whose selected state differs from `prev`, in place.
+    // A rebuild would drop focus from a focused slot.
+    function markSelection(prev) {
+      const next = new Set(selected);
+      const before = new Set(prev);
+      [...prev.filter((k) => !next.has(k)), ...selected.filter((k) => !before.has(k))].forEach((k) => {
+        const cell = cellByKey.get(k);
+        if (cell) setCellSelected(cell, next.has(k));
+      });
+    }
+
     function selectSlot(key, payload) {
       // Without a bound model the slot is a plain action button, and an
       // unavailable slot kept clickable is one too: announce the click but never
@@ -289,14 +458,7 @@ export default function (Alpine) {
         selected = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
       }
 
-      // Update only the cells whose selected state actually changed, in place.
-      const next = new Set(selected);
-      const prevSet = new Set(prev);
-      const changed = new Set([...prev.filter((k) => !next.has(k)), ...selected.filter((k) => !prevSet.has(k))]);
-      changed.forEach((k) => {
-        const cell = cellByKey.get(k);
-        if (cell) setCellSelected(cell, next.has(k));
-      });
+      markSelection(prev);
 
       const modelVal = multiple ? [...selected] : (selected[0] ?? null);
       el._x_model.set(modelVal);
@@ -304,7 +466,7 @@ export default function (Alpine) {
       el.dispatchEvent(
         new CustomEvent('slot-click', {
           bubbles: true,
-          detail: { slot: { ...payload, key, selected: next.has(key) } },
+          detail: { slot: { ...payload, key, selected: selected.includes(key) } },
         })
       );
     }
@@ -320,7 +482,7 @@ export default function (Alpine) {
       const icons = normalizeIcons(item);
 
       const cell = document.createElement(interactive ? 'button' : 'div');
-      applyConsumerData(cell, item);
+      applyConsumerData(cell, item, OWN_SLOT_DATA);
       cell.setAttribute('data-slot', dataSlot);
       cell.setAttribute('data-key', key);
       cell.setAttribute('data-date', payload.date);
@@ -538,28 +700,43 @@ export default function (Alpine) {
       return info && info.payload.item.droppable === true ? hit : null;
     }
 
-    function attachSlotDrag(node, { raw, payload, key, suppress = false, canStart }) {
+    function attachSlotDrag(node, opts) {
+      const { key, canStart } = opts;
+      dragByKey.set(key, { node, ...opts });
       node.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
         if (canStart && !canStart(e)) return;
         suppressClick = false;
+        // The node the gesture moves and what its drop carries. A render hands them over to the node built for the same key.
+        let source = node;
+        let { raw, payload, suppress = false } = opts;
         const startX = e.clientX;
         const startY = e.clientY;
+        let lastX = startX;
+        let lastY = startY;
         const srcRect = node.getBoundingClientRect();
-        const homeList = node.parentNode;
-        // The restore anchor must be a slot, not the now indicator, which can
-        // move on its own while the drag is in flight.
-        let homeNext = node.nextElementSibling;
-        while (homeNext && !homeNext.matches(SLOT_SELECTOR)) homeNext = homeNext.nextElementSibling;
-        const origIdx = slotChildren(homeList).indexOf(node);
+        const toSlot = dropMode === 'slot';
+        let homeList = null;
+        let homeNext = null;
+        let origIdx = -1;
+        let sourceGroup = null;
+        // Where the source rests, read again for the node a render hands the gesture to.
+        const seat = () => {
+          homeList = source.parentNode;
+          // The restore anchor must be a slot, not the now indicator, which can
+          // move on its own while the drag is in flight.
+          homeNext = source.nextElementSibling;
+          while (homeNext && !homeNext.matches(SLOT_SELECTOR)) homeNext = homeNext.nextElementSibling;
+          origIdx = slotChildren(homeList).indexOf(source);
+          // A tile's own group is never its target.
+          // `source.parentNode` is the tile wrap for a tile and the day list for a cell or group (closest finds nothing there).
+          sourceGroup = toSlot ? source.parentNode.closest('[data-slot="slot-picker-slot"]') : null;
+        };
+        seat();
         let dragging = false;
         let ghost = null;
         let toRem = null;
         let pending = null;
-        const toSlot = dropMode === 'slot';
-        // A tile's own group is never its target.
-        // `node.parentNode` is the tile wrap for a tile and the day list for a cell or group (closest finds nothing there).
-        const sourceGroup = toSlot ? node.parentNode.closest('[data-slot="slot-picker-slot"]') : null;
         let dropNode = null;
         const setDropNode = (next) => {
           if (next === dropNode) return;
@@ -569,13 +746,13 @@ export default function (Alpine) {
         };
 
         const place = (list, ref) => {
-          if (node.parentNode === list && node.nextSibling === ref) return;
-          list.insertBefore(node, ref);
+          if (source.parentNode === list && source.nextSibling === ref) return;
+          list.insertBefore(source, ref);
         };
         const restoreHome = () => place(homeList, homeNext && homeNext.parentNode === homeList ? homeNext : null);
 
         const move = (me) => {
-          if (!node.isConnected) return finish(false);
+          if (!source.isConnected) return finish(false);
           if (!dragging) {
             if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
             dragging = true;
@@ -583,7 +760,7 @@ export default function (Alpine) {
             toRem = (px) => `${px / base}rem`;
             // Clone before dimming the source so the ghost keeps the slot's
             // resting look.
-            ghost = node.cloneNode(true);
+            ghost = source.cloneNode(true);
             ghost.setAttribute('data-slot', 'slot-picker-ghost');
             ghost.setAttribute('aria-hidden', 'true');
             ghost.setAttribute('inert', '');
@@ -594,8 +771,8 @@ export default function (Alpine) {
             ghost.style.width = toRem(srcRect.width);
             ghost.style.height = toRem(srcRect.height);
             el.appendChild(ghost);
-            node.setAttribute('data-dragging', 'true');
-            node.classList.add('opacity-50');
+            source.setAttribute('data-dragging', 'true');
+            source.classList.add('opacity-50');
           }
           // Nudge the scroll body when the pointer nears its edges, before any
           // rect reads so the same move lands consistently.
@@ -609,10 +786,18 @@ export default function (Alpine) {
           const elRect = el.getBoundingClientRect();
           ghost.style.left = toRem(me.clientX - elRect.left - (startX - srcRect.left));
           ghost.style.top = toRem(me.clientY - elRect.top - (startY - srcRect.top));
-          const target = resolveDayColumn(me.clientX, me.clientY);
+          lastX = me.clientX;
+          lastY = me.clientY;
+          retarget(lastX, lastY);
+        };
+
+        // Follows the pointer.
+        // The droppable slot under it when in slot mode, otherwise the place the source is parked in.
+        const retarget = (x, y) => {
+          const target = resolveDayColumn(x, y);
           if (toSlot) {
             // The source stays put. Only the target under the pointer changes.
-            setDropNode(target ? resolveDropTarget(target.list, me.clientY, node, sourceGroup) : null);
+            setDropNode(target ? resolveDropTarget(target.list, y, source, sourceGroup) : null);
             return;
           }
           if (!target) {
@@ -620,11 +805,11 @@ export default function (Alpine) {
             pending = null;
             return;
           }
-          const kids = slotChildren(target.list, node);
+          const kids = slotChildren(target.list, source);
           const ref =
             kids.find((k) => {
               const r = k.getBoundingClientRect();
-              return r.top + r.height / 2 > me.clientY;
+              return r.top + r.height / 2 > y;
             }) ?? null;
           place(target.list, ref);
           pending = { date: target.date, index: ref ? kids.indexOf(ref) : kids.length };
@@ -635,20 +820,21 @@ export default function (Alpine) {
           window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', cancel);
           abortDrag = null;
-          releasePointer(node, e);
+          resumeDrag = null;
+          releasePointer(source, e);
           if (!dragging) return;
           ghost.remove();
           const drop = dropNode;
           if (toSlot) setDropNode(null);
           else restoreHome();
-          node.removeAttribute('data-dragging');
-          node.classList.remove('opacity-50');
+          source.removeAttribute('data-dragging');
+          source.classList.remove('opacity-50');
           // The drag may have parked the node past the now indicator. Re-seat it.
           if (nowIndicatorEl && todaySlotList) positionNowIndicator();
           if (!commit) return;
           if (suppress) suppressClick = true;
           if (toSlot) {
-            if (!drop || !node.isConnected) return;
+            if (!drop || !source.isConnected) return;
             const info = infoByNode.get(drop);
             el.dispatchEvent(
               new CustomEvent('slot-drop', {
@@ -658,7 +844,7 @@ export default function (Alpine) {
             );
             return;
           }
-          if (!pending || !node.isConnected) return;
+          if (!pending || !source.isConnected) return;
           // Reinserting at the original position leaves the order unchanged.
           if (pending.date === payload.date && pending.index === origIdx) return;
           if (!explicitSlots || !explicitSlots.includes(raw)) return;
@@ -680,16 +866,29 @@ export default function (Alpine) {
         window.addEventListener('pointerup', up);
         window.addEventListener('pointercancel', cancel);
         abortDrag = () => finish(false);
+        // A render replaced every node, as a refresh of `slots` does. The gesture carries on with the node
+        // built for the same key, so the drop names the new objects, and ends when there is none.
+        resumeDrag = () => {
+          const next = dragByKey.get(key);
+          if (!next) return finish(false);
+          ({ node: source, raw, payload, suppress = false } = next);
+          capturePointer(source, e);
+          seat();
+          if (!dragging) return;
+          source.setAttribute('data-dragging', 'true');
+          source.classList.add('opacity-50');
+          retarget(lastX, lastY);
+        };
       });
     }
 
     // Build a group container for a slot that holds sub-slot tiles. The slot's own
     // time labels the group. Each tile is an individually selectable cell.
     function buildGroup({ dateStr, dayLabel, slot, key: groupKey, payload: groupPayload }) {
-      const groupTime = slot.end ? `${slot.start} to ${slot.end}` : slot.start;
+      const groupTime = timeRangeLabel(slot.start, slot.end);
 
       const container = document.createElement('div');
-      applyConsumerData(container, slot);
+      applyConsumerData(container, slot, OWN_SLOT_DATA);
       container.setAttribute('data-slot', 'slot-picker-slot');
       container.setAttribute('data-key', groupKey);
       container.setAttribute('data-date', dateStr);
@@ -704,7 +903,7 @@ export default function (Alpine) {
       const header = document.createElement('div');
       header.setAttribute('data-slot', 'slot-picker-slot-header');
       header.setAttribute('id', headerId);
-      header.classList.add('text-center', 'px-2', 'py-1.5', 'text-sm', 'font-medium', 'border-b');
+      header.classList.add('text-center', 'px-2', 'py-1.5', 'text-sm', 'font-medium', 'border-b', 'bg-object-header', 'text-object-header-foreground');
       if (slot.tooltip) header.title = String(slot.tooltip);
 
       const headerTime = document.createElement('span');
@@ -725,8 +924,8 @@ export default function (Alpine) {
 
       slot.tiles.forEach((tile, i) => {
         const key = tileKey(dateStr, slot.start, i);
-        const tileTime = tile.start ? (tile.end ? `${tile.start} to ${tile.end}` : tile.start) : groupTime;
-        const descPart = tile.description ? `, ${tile.description}` : `, Option ${i + 1}`;
+        const tileTime = tile.start ? timeRangeLabel(tile.start, tile.end) : groupTime;
+        const descPart = `, ${tile.description || tileLabel(i)}`;
         const payload = {
           date: dateStr,
           start: tile.start ?? slot.start,
@@ -936,6 +1135,7 @@ export default function (Alpine) {
     // range) would be ignored, since a running effect never re-runs for its own writes.
     let announcedFrom = null;
     let announcedTo = null;
+    let announcedDate = null;
 
     function announceRange(days) {
       const from = toDateString(days[0]);
@@ -943,14 +1143,40 @@ export default function (Alpine) {
       if (from === announcedFrom && to === announcedTo) return;
       announcedFrom = from;
       announcedTo = to;
-      queueMicrotask(() => el.dispatchEvent(new CustomEvent('range-change', { bubbles: true, detail: { from, to } })));
+      const date = toDateString(anchorDate);
+      queueMicrotask(() => el.dispatchEvent(new CustomEvent('range-change', { bubbles: true, detail: { from, to, date } })));
+    }
+
+    // The day the picker was moved to, reported as `date-change` whenever it changes.
+    // A day picked inside the range already shown moves no range, so it has an event of its own.
+    function announceDate() {
+      const date = toDateString(anchorDate);
+      if (date === announcedDate) return;
+      announcedDate = date;
+      queueMicrotask(() => el.dispatchEvent(new CustomEvent('date-change', { bubbles: true, detail: { date } })));
     }
 
     // Render
 
     const dtf = createDateTimeFormatCache();
 
+    // Focuses the node a render built in place of the focused one.
+    // That is the slot or tile with the same key, wherever it is now, or the header button of the same day.
+    // When that one is gone or no longer a button, focus moves to the first button of the day, and then to the day grid, so it never falls to the page.
+    // The day grid takes focus out of the tab order, unless it scrolls and is a tab stop already (see `syncScrollTabStop`).
+    function restoreFocus({ key, date }) {
+      const same = key !== null && Array.from(dayGrid.querySelectorAll('button[data-key]')).find((button) => button.getAttribute('data-key') === key);
+      const col = Array.from(dayGrid.children).find((c) => c.getAttribute('data-date') === date);
+      const target = same || col?.querySelector('button') || scrollBody;
+      if (target === scrollBody && !scrollBody.hasAttribute('tabindex')) scrollBody.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+
     function render() {
+      // A render replaces every node of the grid, the focused one included.
+      // Its key (a day header has none) and its day are held, so focus can follow to the new node.
+      const focused = activeElement();
+      const heldFocus = dayGrid.contains(focused) ? { key: focused.getAttribute('data-key'), date: focused.closest('[data-slot="slot-picker-day"]').getAttribute('data-date') } : null;
       const days = Array.from({ length: dayCount }, (_, i) => addDays(currentDate, i));
 
       // Reset the now-indicator bookkeeping. Today's column repopulates it below.
@@ -964,45 +1190,62 @@ export default function (Alpine) {
       // Heading: exposed as reactive state. `x-h-slot-picker-title` control renders it.
       const shortFmt = dtf(locale, { day: 'numeric', month: 'short' });
       const longFmt = dtf(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-      state.title = days.length === 1 ? longFmt.format(days[0]) : `${shortFmt.format(days[0])} - ${longFmt.format(days[days.length - 1])}`;
+      // Never read back from the state. The configuration effect would follow the title and build the grid a second time after every move of the range.
+      const title = days.length === 1 ? longFmt.format(days[0]) : `${shortFmt.format(days[0])} - ${longFmt.format(days[days.length - 1])}`;
+      state.title = title;
+      scrollBody.setAttribute('aria-label', title);
 
       dayGrid.className = '';
       if (responsive) {
         // Opt-in: collapse to a single stacked column below md, then dayCount
         // columns at md and up (md: switches the dividers from horizontal to vertical).
-        dayGrid.classList.add('grid', 'grid-cols-1', `md:grid-cols-${dayCount}`, 'divide-y', 'md:divide-y-0', 'md:divide-x');
+        // Only the side-by-side columns fill the scroll area, stretched stacked days would each end in blank space.
+        dayGrid.classList.add('grid', 'grid-cols-1', `md:grid-cols-${dayCount}`, 'divide-y', 'md:divide-y-0', 'md:divide-x', 'md:min-h-full');
       } else {
         // Default: never collapse. Always dayCount columns with vertical dividers.
         // In a narrow container the columns shrink to their day header's width,
         // then the scroll body scrolls sideways. `min-w-min` grows the grid's box
         // with its columns, so resolveDayColumn's clamp still reaches every day.
-        dayGrid.classList.add('grid', 'divide-x', 'min-w-min');
+        // `min-h-full` stretches the columns and their dividers to the bottom of a picker taller than its slots.
+        dayGrid.classList.add('grid', 'divide-x', 'min-w-min', 'min-h-full');
         dayGrid.style.gridTemplateColumns = `repeat(${dayCount},minmax(min-content,1fr))`;
       }
 
       dayGrid.innerHTML = '';
       cellByKey.clear();
+      dragByKey.clear();
       dayCols = [];
+      headerObserver.disconnect();
+      dayHeaders = [];
 
       const dayNameFmt = dtf(locale, { weekday: 'long' });
       const dateFmt = dtf(locale, { day: 'numeric', month: 'long' });
+      // A description on any visible day gives every header its row, so the headers stay level.
+      const describedRange = days.some((day) => (dayDetails[toDateString(day)] || {}).description);
 
       days.forEach((day) => {
         const dateStr = toDateString(day);
         const today = isToday(day);
         const dayLabel = `${dayNameFmt.format(day)}, ${dateFmt.format(day)}`;
+        const details = dayDetails[dateStr] || {};
 
         // Day column - a labeled group so the day is announced for its slots.
+        // The page's data never replaces the picker's own attributes, and its classes go after the picker's own.
         const col = document.createElement('div');
+        applyConsumerData(col, details, OWN_DAY_DATA);
+        col.setAttribute('data-slot', 'slot-picker-day');
+        col.setAttribute('data-date', dateStr);
         col.classList.add('flex', 'flex-col');
+        applyConsumerClass(col, details);
 
         const dayDisabled = isDayDisabled(dateStr, day.getDay()) || isDayOutOfRange(day);
         // A disabled day's header stays plain text, as inert as the rest of its column.
         const headerButton = clickableHeaders && !dayDisabled;
 
-        // Day header: 2 rows (day name + localized date), plus `dayIcons` markers
-        // in its top corners. With `clickableHeaders` it is a button dispatching
-        // `day-click`, so its rows are spans (a button may not contain divs).
+        // Day header: the day name and the localized date, the day's description
+        // when any visible day has one, and the day's icon markers in its top corners.
+        // With `clickableHeaders` it is a button dispatching `day-click`, so its
+        // rows are spans (a button may not contain divs).
         const hdr = document.createElement(headerButton ? 'button' : 'div');
         hdr.classList.add('sticky', 'top-0', 'border-b', 'p-2', 'text-center', 'bg-background', 'z-1');
         // The default layout's columns are as wide as their header's unwrapped
@@ -1032,12 +1275,19 @@ export default function (Alpine) {
         if (headerButton) dateEl.classList.add('block');
         dateEl.textContent = dateFmt.format(day);
 
-        if (today && !dayDisabled) hdr.classList.add('inset-shadow-[0_-.188rem_var(--primary)]');
+        if (today && !dayDisabled) {
+          hdr.classList.add('inset-shadow-[0_-.188rem_var(--primary)]');
+          // The line is visual only, so the day's group carries the state for assistive technology.
+          col.setAttribute('aria-current', 'date');
+        }
 
         hdr.append(nameEl, dateEl);
+        // Inside the header, so the description is part of the day's name.
+        if (describedRange) hdr.appendChild(makeDayDescription(rowTag, details));
         // Markers sit in the header's top corners like a cell's icons, so a day with markers keeps the height of its neighbours.
         // The sticky header is the badges' positioned ancestor.
-        const marks = normalizeIcons({ icons: dayIcons[dateStr] });
+        // Deprecated in 3.8.0: `dayIcons` is replaced by the `icons` of `dayDetails`. Remove this branch in the next major version.
+        const marks = normalizeIcons(details.icons ? details : { icons: dayIcons[dateStr] });
         const leftMarks = makeIconBadge(marks.left, 'left-1');
         if (leftMarks) hdr.appendChild(leftMarks);
         const rightMarks = makeIconBadge(marks.right, 'right-1');
@@ -1045,6 +1295,8 @@ export default function (Alpine) {
         // Absolute badges take no room, so reserve it on both sides (the rows stay centered), or a column as narrow as its header puts them over the day name.
         if (leftMarks || rightMarks) hdr.classList.add('px-5');
         col.appendChild(hdr);
+        dayHeaders.push(hdr);
+        headerObserver.observe(hdr);
 
         if (dayDisabled) {
           const placeholder = document.createElement('div');
@@ -1081,7 +1333,7 @@ export default function (Alpine) {
               });
             }
           } else {
-            const timeLabel = slot.end ? `${slot.start} to ${slot.end}` : slot.start;
+            const timeLabel = timeRangeLabel(slot.start, slot.end);
             const descPart = slot.description ? `, ${slot.description}` : '';
             node = buildCell({
               key,
@@ -1117,8 +1369,11 @@ export default function (Alpine) {
         else if (days.some((d) => toDateString(d) === toDateString(addDays(now, 1)))) scheduleNowTick(24 * 60);
       }
 
+      if (heldFocus) restoreFocus(heldFocus);
+      resumeDrag?.();
       updateNavState();
       announceRange(days);
+      announceDate();
     }
 
     // Calendar popover: jump the first day to any date via the shared calendar widget.
@@ -1161,9 +1416,9 @@ export default function (Alpine) {
           if (syncingCalendar) return;
           const selectedDate = calWidget.getSelected();
           if (selectedDate) {
-            currentDate = alignWeek(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()));
-            clampCurrentDate();
-            render();
+            anchorDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+            currentDate = alignWeek(anchorDate);
+            showMove();
           }
           calState.expanded = false;
           calAnchor?.focus();
@@ -1181,10 +1436,11 @@ export default function (Alpine) {
       // Catch up on any locale/firstDay/bounds config applied before this widget existed.
       syncCalendarConfig();
 
-      // Reflect the current first day in the calendar without firing a selection.
+      // Mark the day the picker was moved to in the calendar without firing a selection.
+      // The calendar deselects a marked day that is clicked, so marking the first visible day would keep it from being picked.
       syncCalendarToCurrent = () => {
         syncingCalendar = true;
-        calWidget.setSelectedAndSync(new Date(currentDate));
+        calWidget.setSelectedAndSync(new Date(anchorDate));
         calWidget.render();
         syncingCalendar = false;
       };
@@ -1240,12 +1496,17 @@ export default function (Alpine) {
     }
 
     function setConfig(config) {
-      if (!config) return;
-      let weekChanged = false;
+      // A configuration that is gone is no longer written to, so the picker's own moves render directly.
+      if (!config) {
+        boundConfig = null;
+        return;
+      }
+      const previousCount = dayCount;
+      const previousFirstDay = firstDay;
       if (config.days !== undefined) {
-        const n = Math.round(Number(config.days));
-        dayCount = Number.isFinite(n) ? Math.min(7, Math.max(1, n)) : 3;
-        weekChanged = true;
+        daysByBreakpoint = config.days !== null && typeof config.days === 'object' ? config.days : null;
+        if (daysByBreakpoint) watchBreakpoints();
+        dayCount = daysByBreakpoint ? resolveDayCount() : toDayCount(config.days);
       }
       if (config.start !== undefined) slotStart = config.start;
       if (config.end !== undefined) slotEnd = config.end;
@@ -1257,11 +1518,12 @@ export default function (Alpine) {
       if (config.draggable !== undefined) draggable = !!config.draggable;
       if (config.dropMode !== undefined) dropMode = config.dropMode === 'slot' ? 'slot' : 'reorder';
       if (config.clickableHeaders !== undefined) clickableHeaders = !!config.clickableHeaders;
+      // Deprecated in 3.8.0: `dayIcons` is replaced by the `icons` of `dayDetails`. Remove this line and the `dayIcons` variable in the next major version.
       if (config.dayIcons !== undefined) dayIcons = config.dayIcons && typeof config.dayIcons === 'object' ? config.dayIcons : {};
+      if (config.dayDetails !== undefined) dayDetails = config.dayDetails && typeof config.dayDetails === 'object' ? config.dayDetails : {};
       let calChanged = false;
       if (config.firstDay !== undefined) {
         firstDay = config.firstDay === null ? null : Number(config.firstDay) || 0;
-        weekChanged = true;
         calChanged = true;
       }
       if (config.locale !== undefined) {
@@ -1271,27 +1533,37 @@ export default function (Alpine) {
       if (config.disabledDates !== undefined) disabledDates = Array.isArray(config.disabledDates) ? config.disabledDates : [];
       if (config.disabledDays !== undefined) disabledDays = Array.isArray(config.disabledDays) ? config.disabledDays : [];
       if (config.minDate !== undefined) {
-        minDate = config.minDate ? toMidnight(config.minDate) : null;
+        minDate = toDay(config.minDate, 'minDate');
         calChanged = true;
       }
       if (config.maxDate !== undefined) {
-        maxDate = config.maxDate ? toMidnight(config.maxDate) : null;
+        maxDate = toDay(config.maxDate, 'maxDate');
         calChanged = true;
       }
       if (calChanged) syncCalendarConfig();
       // Last, so a week alignment sees this call's days and first day.
-      // A picker that just became a week view aligns the window it already shows.
+      // A picker that just became a week view shows the week of its anchor, one that just left it starts on the anchor.
+      // Any other configuration leaves the window where the user paged it.
+      const weekChanged = dayCount !== previousCount || (dayCount === 7 && firstDay !== previousFirstDay);
       let dateChanged = false;
-      if (config.date !== undefined) {
-        const next = toMidnight(config.date);
+      // A `date` that is missing, empty or not a real day counts as not set.
+      // The picker keeps the day it shows, and the configuration effect writes that day back.
+      const next = toDay(config.date, 'date');
+      if (next) {
         const key = toDateString(next);
-        if (key !== appliedDate) {
+        // `date` holds the day shown, so another day is one the page set.
+        // A new configuration object that repeats the page's last date is a reload, and keeps the days in view.
+        if (key !== heldDate && !(config !== boundConfig && key === appliedDate)) {
           appliedDate = key;
-          currentDate = next;
+          anchorDate = next;
           dateChanged = true;
         }
+        heldDate = key;
+      } else {
+        heldDate = null;
       }
-      if (dateChanged || weekChanged) currentDate = alignWeek(currentDate);
+      boundConfig = config;
+      if (dateChanged || weekChanged) currentDate = alignWeek(anchorDate);
       clampCurrentDate();
     }
 
@@ -1300,6 +1572,9 @@ export default function (Alpine) {
       effect(() =>
         evaluate((config) => {
           setConfig(config);
+          // A `date` that counts as not set, one a bound held back or one a reload repeated is not the day shown.
+          // A running effect never re-runs for its own write, so the grid is still built once.
+          writeDate();
           render();
         })
       );
@@ -1307,19 +1582,23 @@ export default function (Alpine) {
       render();
     }
 
-    // x-model: sync selection from an external value. A click already updates
-    // cells in place and writes the model, so skip the rebuild when nothing changed.
+    // x-model: sync selection from an external value, marking the cells in place as a click does.
+    // A click has already written the model, so nothing differs then.
     effect(() => {
       if (!hasModel()) return;
       const val = el._x_model.get();
       const desired = val === null || val === undefined || val === '' ? [] : Array.isArray(val) ? val.map(String) : [String(val)];
       if (sameSelection(desired, selected)) return;
+      const prev = selected;
       selected = desired;
-      render();
+      markSelection(prev);
     });
 
     cleanup(() => {
       abortDrag?.();
+      breakpointQueries?.forEach(({ query }) => query.removeEventListener('change', onBreakpointChange));
+      resizeObserver.disconnect();
+      headerObserver.disconnect();
       cancelLongPress();
       el.removeEventListener('contextmenu', onContextMenu);
       el.removeEventListener('keydown', onKeyDown);

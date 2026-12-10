@@ -1,4 +1,5 @@
 import { rejectModelEventModifiers } from '../common/model';
+import { followName, handFocus, nameByLabel } from '../common/stand-in';
 
 export default function (Alpine) {
   Alpine.directive('h-range', (el, { original, modifiers }, { Alpine, effect, cleanup }) => {
@@ -74,6 +75,9 @@ export default function (Alpine) {
     else el.classList.add('h-2', 'w-full');
     el.setAttribute('data-slot', 'range');
     el.setAttribute('data-orientation', vertical ? 'vertical' : 'horizontal');
+    // A name the author set stays - `data-label` for the one handle, `aria-label` or `aria-labelledby` for the group of two.
+    // Read before any default is written.
+    const authorNamed = dual ? el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby') : el.hasAttribute('data-label');
     if (dual) {
       el.setAttribute('role', 'group');
       if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
@@ -283,6 +287,11 @@ export default function (Alpine) {
     el.addEventListener('pointerup', onPointerUp);
     el.addEventListener('pointercancel', onPointerUp);
 
+    // A press on the slider is the slider's own. A label that wraps the slider would
+    // take the click that follows as a click on itself and move focus to the first handle.
+    const onClick = (event) => event.preventDefault();
+    el.addEventListener('click', onClick);
+
     const handleListeners = handles.map((handle, index) => {
       const onKeyDown = (event) => {
         if (isDisabled()) return;
@@ -348,6 +357,17 @@ export default function (Alpine) {
     const stateObserver = new MutationObserver(applyState);
     stateObserver.observe(input, { attributeFilter: ['disabled', 'aria-invalid'] });
 
+    // A label whose `for` points at the input names the slider (the handle, or the group of two)
+    // in place of the default, and without one the label of the field around it does.
+    // The description and the error of that field are linked to the handles.
+    const unfollowName = followName(Alpine, el, input, {
+      targets: () => handles,
+      named(labelIds) {
+        if (!authorNamed) nameByLabel(dual ? el : handles[0], labelIds, dual ? 'Range' : 'Value');
+      },
+    });
+    const releaseFocus = handFocus(input, () => handles[0]);
+
     // Form reset restores the input's default, then the slider follows it
     // back to its initial values on the next tick.
     const formEl = input.form;
@@ -356,7 +376,12 @@ export default function (Alpine) {
       clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         const values = initialValues();
-        if (values[0] === state.values[0] && (!dual || values[1] === state.values[1])) return;
+        // A reset takes back what a submit attempt marked, as it does for a native control.
+        nativeInvalid = false;
+        if (values[0] === state.values[0] && (!dual || values[1] === state.values[1])) {
+          syncValidity();
+          return;
+        }
         if (el._x_model) el._x_model.set(dual ? [...values] : values[0]);
         state.values = values;
         dispatch('input');
@@ -415,6 +440,8 @@ export default function (Alpine) {
 
     cleanup(() => {
       stateObserver.disconnect();
+      unfollowName();
+      releaseFocus();
       clearTimeout(resetTimer);
       if (formEl) formEl.removeEventListener('reset', onFormReset);
       input.removeEventListener('invalid', onInvalid);
@@ -422,6 +449,7 @@ export default function (Alpine) {
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerup', onPointerUp);
       el.removeEventListener('pointercancel', onPointerUp);
+      el.removeEventListener('click', onClick);
       handles.forEach((handle, index) => {
         handle.removeEventListener('keydown', handleListeners[index].onKeyDown);
         if (autoTooltips) {

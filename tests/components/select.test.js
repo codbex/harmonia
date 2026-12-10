@@ -13,6 +13,9 @@ vi.mock('../../src/common/input-size.js', () => ({
   sizeObserver: vi.fn().mockReturnValue({ disconnect: vi.fn() }),
 }));
 
+import { autoUpdate, size } from '@floating-ui/dom';
+import fieldsetPlugin from '../../src/components/fieldset.js';
+import labelPlugin from '../../src/components/label.js';
 import selectPlugin from '../../src/components/select.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -52,11 +55,11 @@ describe('h-select', () => {
 });
 
 describe('h-select-input', () => {
-  function createSelectInputSetup({ field = false } = {}) {
+  function createSelectInputSetup({ field = false, label = field } = {}) {
     const container = document.createElement('div');
     const selectEl = document.createElement('div');
     selectEl._h_select = {
-      fieldLabelId: undefined,
+      labelId: undefined,
       ariaLabelledby: undefined,
       ariaLabel: undefined,
       trigger: undefined,
@@ -74,12 +77,13 @@ describe('h-select-input', () => {
     const input = document.createElement('input');
     input.type = 'text';
     selectEl.appendChild(input);
+    // The real field and label, so the select joins its field as it does in a page.
+    if (field) mountDirective(fieldsetPlugin, 'h-field', container);
     let fieldLabel;
-    if (field) {
-      container.setAttribute('data-slot', 'field');
+    if (label) {
       fieldLabel = document.createElement('label');
-      fieldLabel.setAttribute('data-slot', 'field-label');
       container.appendChild(fieldLabel);
+      mountDirective(labelPlugin, 'h-label', fieldLabel);
     }
     container.appendChild(selectEl);
     document.body.appendChild(container);
@@ -320,6 +324,18 @@ describe('h-select-input', () => {
     expect(trigger.getAttribute('type')).toBe('button');
   });
 
+  // The same size as a text field's, which stays at 16px on small screens.
+  it('gives the trigger the text size of the text fields', () => {
+    const { input, selectEl } = createSelectInputSetup();
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    const trigger = selectEl.querySelector('[data-slot="select-input"]');
+    expect(trigger.classList.contains('text-base')).toBe(true);
+    expect(trigger.classList.contains('md:text-sm')).toBe(true);
+  });
+
   it('forwards aria-label and aria-labelledby from the input to the trigger', () => {
     const { input, selectEl } = createSelectInputSetup();
     input.setAttribute('aria-label', 'Country');
@@ -348,7 +364,7 @@ describe('h-select-input', () => {
       original: 'x-h-select-input',
       expression: '',
     });
-    expect(fieldLabel.getAttribute('id')).toMatch(/^hsil/);
+    expect(fieldLabel.getAttribute('id')).toMatch(/^hfl/);
     expect(selectEl._h_select.trigger.getAttribute('aria-labelledby')).toBe(fieldLabel.getAttribute('id'));
   });
 
@@ -360,6 +376,129 @@ describe('h-select-input', () => {
       expression: '',
     });
     expect(selectEl._h_select.trigger.getAttribute('aria-labelledby')).toBe('my-label');
+  });
+
+  it('prefers an author aria-label over the field label', () => {
+    const { input, selectEl } = createSelectInputSetup({ field: true });
+    input.setAttribute('aria-label', 'Country');
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    expect(selectEl._h_select.trigger.getAttribute('aria-label')).toBe('Country');
+    expect(selectEl._h_select.trigger.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it('takes a field label that mounts after it, and gives it up when the label leaves', () => {
+    const { container, input, selectEl } = createSelectInputSetup({ field: true, label: false });
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    const trigger = selectEl._h_select.trigger;
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+
+    const late = document.createElement('label');
+    container.appendChild(late);
+    const { ctx } = mountDirective(labelPlugin, 'h-label', late);
+    expect(trigger.getAttribute('aria-labelledby')).toBe(late.id);
+
+    ctx.cleanup.mock.calls[0][0]();
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it('takes no label and joins nothing outside a field', () => {
+    const { input, selectEl, fieldLabel } = createSelectInputSetup({ label: true });
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    expect(selectEl._h_select.trigger.hasAttribute('aria-labelledby')).toBe(false);
+    expect(fieldLabel.hasAttribute('id')).toBe(false);
+  });
+
+  // No label can point at the trigger through the id of the input, so the select passes it on.
+  describe('a label whose for points at the input, with no field', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+    // A label left in the document would still point at the id the next test uses.
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    function pointed({ inputAttrs = {} } = {}) {
+      const { input, selectEl, fieldLabel } = createSelectInputSetup({ label: true });
+      input.id = 'fruit';
+      for (const [name, value] of Object.entries(inputAttrs)) input.setAttribute(name, value);
+      fieldLabel.setAttribute('for', 'fruit');
+      const { ctx } = mountDirective(selectPlugin, 'h-select-input', input, { original: 'x-h-select-input', expression: '' });
+      return { trigger: selectEl._h_select.trigger, label: fieldLabel, ctx };
+    }
+
+    it('names the trigger', () => {
+      const { trigger, label } = pointed();
+      expect(label.id).toMatch(/^hfl/);
+      expect(trigger.getAttribute('aria-labelledby')).toBe(label.id);
+    });
+
+    it('gives way to an aria-label or aria-labelledby on the input', () => {
+      const labelled = pointed({ inputAttrs: { 'aria-label': 'Country' } });
+      expect(labelled.trigger.getAttribute('aria-label')).toBe('Country');
+      expect(labelled.trigger.hasAttribute('aria-labelledby')).toBe(false);
+      document.body.innerHTML = '';
+
+      const referenced = pointed({ inputAttrs: { 'aria-labelledby': 'heading-id' } });
+      expect(referenced.trigger.getAttribute('aria-labelledby')).toBe('heading-id');
+    });
+
+    it('is given up when the label is removed, and no longer followed after cleanup', async () => {
+      const { trigger, label, ctx } = pointed();
+      label.remove();
+      await flush();
+      expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+
+      for (const [cleanup] of ctx.cleanup.mock.calls) cleanup();
+      document.body.appendChild(label);
+      await flush();
+      expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+    });
+  });
+
+  it('names its trigger as the element a field describes', () => {
+    const { container, input, selectEl } = createSelectInputSetup({ field: true });
+    const register = vi.spyOn(container._h_field, 'register');
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    const [, control] = register.mock.calls.find(([name]) => name === 'control');
+    expect(control.targets()).toEqual([selectEl._h_select.trigger]);
+  });
+
+  // The browser focuses the input on a failed submit, and a label pointing at it does too.
+  it('hands focus that lands on the input over to the trigger', async () => {
+    const { input, selectEl } = createSelectInputSetup();
+    mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    input.focus();
+    await flushMicrotasks();
+    expect(document.activeElement).toBe(selectEl._h_select.trigger);
+  });
+
+  it('leaves its field and stops handing focus over on cleanup', async () => {
+    const { container, input } = createSelectInputSetup({ field: true });
+    const unregister = vi.spyOn(container._h_field, 'unregister');
+    const { ctx } = mountDirective(selectPlugin, 'h-select-input', input, {
+      original: 'x-h-select-input',
+      expression: '',
+    });
+    ctx.cleanup.mock.calls[0][0]();
+    expect(unregister.mock.calls.map(([name]) => name)).toEqual(['control']);
+    input.focus();
+    await flushMicrotasks();
+    expect(document.activeElement).toBe(input);
   });
 
   it('sets the trigger id from data-id and leaves the input id alone', () => {
@@ -465,7 +604,7 @@ describe('h-select-input model binding', () => {
     document.body.innerHTML = '';
   });
 
-  function createModelSelect(initialValue, { labels = { apple: 'Apple', banana: 'Banana' }, model = true } = {}) {
+  function createModelSelect(initialValue, { labels = { apple: 'Apple', banana: 'Banana' }, model = true, number = false } = {}) {
     const store = createMockAlpine().reactive({ value: initialValue });
     const root = document.createElement('div');
     document.body.appendChild(root);
@@ -481,6 +620,8 @@ describe('h-select-input model binding', () => {
     // x-model writes the value to the input as well.
     if (model) {
       input._x_model = { get: () => store.value, set: (value) => (store.value = value) };
+      // The modifier lives in the attribute name, which is where the directive reads it.
+      if (number) input.setAttribute('x-model.number', 'value');
       input.value = initialValue ?? '';
     } else input.value = initialValue;
     root.appendChild(input);
@@ -604,6 +745,92 @@ describe('h-select-input model binding', () => {
     await flushMicrotasks();
     expect(display(root).innerText).toBe('Banana');
   });
+
+  // data-value is an attribute, so it is always a string, while an id from a
+  // JSON API is a number. The option has to be found by the string form.
+  it('selects the option whose data-value is the string form of a number model', async () => {
+    const { root, store, options, state } = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' } });
+    await flushMicrotasks();
+    expect(state.label).toEqual(['Two']);
+    expect(isSelected(options[2])).toBe(true);
+    expect(isSelected(options[1])).toBe(false);
+    expect(display(root).innerText).toBe('Two');
+    store.value = 1;
+    expect(state.label).toEqual(['One']);
+    expect(isSelected(options[1])).toBe(true);
+    expect(isSelected(options[2])).toBe(false);
+  });
+
+  it('selects the options of an array of numbers', async () => {
+    const { store, options, state } = createModelSelect([1, 2], { labels: { 1: 'One', 2: 'Two' } });
+    await flushMicrotasks();
+    expect(state.multiple).toBe(true);
+    expect(state.label).toEqual(['One', 'Two']);
+    store.value = [2];
+    expect(state.label).toEqual(['Two']);
+    expect(isSelected(options[1])).toBe(false);
+    expect(isSelected(options[2])).toBe(true);
+  });
+
+  // Without x-model.number a pick is a string, like on a native select, and a
+  // string pick still removes the number item it names.
+  it('writes a pick back as a string without x-model.number', () => {
+    const single = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' } });
+    single.root._h_model.set('1');
+    expect(single.store.value).toBe('1');
+    const multiple = createModelSelect([1], { labels: { 1: 'One', 2: 'Two' } });
+    multiple.root._h_model.set('2');
+    expect(multiple.store.value).toEqual([1, '2']);
+    multiple.root._h_model.set('1');
+    expect(multiple.store.value).toEqual(['2']);
+  });
+
+  it('writes a pick back as a number with x-model.number', () => {
+    const { root, store, state } = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' }, number: true });
+    root._h_model.set('1');
+    expect(store.value).toBe(1);
+    expect(state.label).toEqual(['One']);
+  });
+
+  it('pushes and removes numbers in an array model with x-model.number', () => {
+    const { root, store } = createModelSelect([], { labels: { 1: 'One', 2: 'Two' }, number: true });
+    root._h_model.set('2');
+    expect(store.value).toEqual([2]);
+    root._h_model.set('1');
+    expect(store.value).toEqual([2, 1]);
+    root._h_model.set('2');
+    expect(store.value).toEqual([1]);
+  });
+
+  it('keeps a data-value that does not read as a number a string under x-model.number', () => {
+    const { root, store } = createModelSelect('', { labels: { apple: 'Apple' }, number: true });
+    root._h_model.set('apple');
+    expect(store.value).toBe('apple');
+  });
+
+  // A re-click of the selected option clears only a clearable select, and a
+  // cleared number model is null, the value Alpine's own .number writes for
+  // an empty one. A string model still clears to ''.
+  it('clears a number model to null on a clearable re-click and leaves it alone otherwise', async () => {
+    const kept = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' }, number: true });
+    await flushMicrotasks();
+    kept.options[2].click();
+    expect(kept.store.value).toBe(2);
+    expect(kept.state.label).toEqual(['Two']);
+
+    const cleared = createModelSelect(2, { labels: { 1: 'One', 2: 'Two' }, number: true });
+    cleared.root.setAttribute('data-clearable', 'true');
+    await flushMicrotasks();
+    cleared.options[2].click();
+    expect(cleared.store.value).toBe(null);
+    expect(cleared.state.label).toEqual([]);
+
+    const string = createModelSelect('banana');
+    string.root.setAttribute('data-clearable', 'true');
+    await flushMicrotasks();
+    string.options.banana.click();
+    expect(string.store.value).toBe('');
+  });
 });
 
 // The trigger label is refreshed once per select per microtask, not once per
@@ -665,7 +892,7 @@ function createSelectPopupSetup(stateOverrides = {}) {
   const selectEl = document.createElement('div');
   const fakeTrigger = document.createElement('button');
   selectEl._h_select = {
-    fieldLabelId: undefined,
+    labelId: undefined,
     ariaLabelledby: undefined,
     ariaLabel: undefined,
     trigger: fakeTrigger,
@@ -776,11 +1003,38 @@ describe('h-select-content', () => {
       content.dispatchEvent(new Event('transitionend'));
       expect(content.classList.contains('hidden')).toBe(false);
     });
+
+    it('limits the popup to the room in view, 4px from the edge', () => {
+      const { selectEl, content } = mountReactiveContent();
+      selectEl._h_select.expanded = true;
+      autoUpdate.mock.calls.at(-1)[2]();
+      const { apply } = size.mock.calls.at(-1)[0];
+      apply({ availableWidth: 300, availableHeight: 200, elements: { floating: content } });
+      expect(content.style.maxWidth).toBe('296px');
+      expect(content.style.maxHeight).toBe('196px');
+      // Less room than the 4px left to the edge is no room at all, never a
+      // negative size the browser would ignore.
+      apply({ availableWidth: 2, availableHeight: -8, elements: { floating: content } });
+      expect(content.style.maxWidth).toBe('0px');
+      expect(content.style.maxHeight).toBe('0px');
+    });
   });
 });
 
 describe('h-select-list', () => {
   const mountList = (list) => mountDirective(selectPlugin, 'h-select-list', list, { original: 'x-h-select-list' });
+
+  it('keeps an id written on the list, follows a bound one that changes, and registers itself', async () => {
+    const { list, selectEl } = createSelectPopupSetup();
+    list.setAttribute('id', '1st.list');
+    mountList(list);
+    expect(list.getAttribute('id')).toBe('1st.list');
+    expect(selectEl._h_select.controls).toBe('1st.list');
+    expect(selectEl._h_select.list).toBe(list);
+    list.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(selectEl._h_select.controls).toBe('bound');
+  });
 
   it('is the listbox and the scroll container', () => {
     const { list, selectEl } = createSelectPopupSetup();
@@ -852,6 +1106,34 @@ describe('h-select-group', () => {
     // Without the role the listbox owns a generic element and the group label is
     // dropped.
     expect(el.getAttribute('role')).toBe('group');
+  });
+
+  function mountGroupWithLabel({ groupAttrs = {}, labelId } = {}) {
+    const group = document.createElement('div');
+    for (const [name, value] of Object.entries(groupAttrs)) group.setAttribute(name, value);
+    document.body.appendChild(group);
+    mountDirective(selectPlugin, 'h-select-group', group);
+    const label = document.createElement('div');
+    if (labelId) label.setAttribute('id', labelId);
+    group.appendChild(label);
+    mountDirective(selectPlugin, 'h-select-label', label);
+    return { group, label };
+  }
+
+  it('is named by its label, keeping an id written on the label and following a bound one', async () => {
+    const { group, label } = mountGroupWithLabel({ labelId: 'own' });
+    expect(label.getAttribute('id')).toBe('own');
+    expect(group.getAttribute('aria-labelledby')).toBe('own');
+    label.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(group.getAttribute('aria-labelledby')).toBe('bound');
+  });
+
+  it('keeps a name written on the group', () => {
+    expect(mountGroupWithLabel({ groupAttrs: { 'aria-labelledby': 'heading' } }).group.getAttribute('aria-labelledby')).toBe('heading');
+    const { group } = mountGroupWithLabel({ groupAttrs: { 'aria-label': 'Fruits' } });
+    expect(group.getAttribute('aria-label')).toBe('Fruits');
+    expect(group.hasAttribute('aria-labelledby')).toBe(false);
   });
 });
 
@@ -1028,6 +1310,24 @@ describe('h-select-option', () => {
     expect(model).toEqual(['apple']);
   });
 
+  // data-value is always a string, so the listener matches a model value by
+  // its string form, and a re-click of the current number never rewrites it.
+  it('matches a number model by the string form of data-value', () => {
+    const { host, option, state } = mountOption({ expression: "'Two'" }, { value: '2' });
+    expect(state.listeners[0](2)).toBe('Two');
+    expect(option.getAttribute('aria-selected')).toBe('true');
+    expect(state.listeners[0]([2])).toBe('Two');
+    expect(state.listeners[0](3)).toBe('');
+    expect(option.getAttribute('aria-selected')).toBe('false');
+    const set = vi.fn();
+    host._h_model = { get: () => 2, set };
+    option.click();
+    expect(set).not.toHaveBeenCalled();
+    host.setAttribute('data-clearable', 'true');
+    option.click();
+    expect(set).toHaveBeenCalledWith('');
+  });
+
   it('reads data-include-desc on the search element into reactive state', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -1054,6 +1354,12 @@ describe('h-select-search', () => {
 
   // The combobox has to be the focusable input. On the wrapper the role sat on an
   // element no keyboard user could reach.
+  it("follows the list's id in aria-controls", () => {
+    const { host, input } = mountSearch();
+    host._h_select.controls = 'own';
+    expect(input.getAttribute('aria-controls')).toBe('own');
+  });
+
   it('puts the combobox semantics on the input, not on the row', () => {
     const { host, search, input } = mountSearch();
     expect(input.getAttribute('role')).toBe('combobox');
@@ -1075,6 +1381,14 @@ describe('h-select-search', () => {
   it('gives the search input its own data-slot so it cannot be mistaken for the trigger', () => {
     expect(mountSearch().input.getAttribute('data-slot')).toBe('select-search-input');
   });
+
+  // A text field below 16px makes Safari on iPhone zoom the page when it takes focus.
+  it('gives the search input the text size of the text fields', () => {
+    const { input } = mountSearch();
+    expect(input.classList.contains('text-base')).toBe(true);
+    expect(input.classList.contains('md:text-sm')).toBe(true);
+    expect(input.classList.contains('text-sm')).toBe(false);
+  });
 });
 
 describe('h-select-input keyboard navigation', () => {
@@ -1088,17 +1402,17 @@ describe('h-select-input keyboard navigation', () => {
     return event;
   }
 
-  // onKeyDown is registered on the select root inside onClick, so the whole
-  // chain has to be mounted and the trigger clicked before keys do anything.
-  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false } = {}) {
+  // onKeyDown listens on the select root and acts only while the list is open,
+  // so the whole chain has to be mounted and the list opened before keys do anything.
+  function createOpenSelect({ count = 5, disabled = [], bareDisabled = [], hidden = [], descriptions = {}, labels, search = false, action = false, inputContext = {}, parent = document.body } = {}) {
     const root = document.createElement('div');
-    document.body.appendChild(root);
+    parent.appendChild(root);
     mountDirective(selectPlugin, 'h-select', root, { modifiers: [] });
 
     const input = document.createElement('input');
     input.type = 'text';
     root.appendChild(input);
-    mountDirective(selectPlugin, 'h-select-input', input, { original: 'x-h-select-input', expression: '' });
+    const { ctx: inputCtx } = mountDirective(selectPlugin, 'h-select-input', input, { original: 'x-h-select-input', expression: '' }, inputContext);
 
     const content = document.createElement('div');
     root.appendChild(content);
@@ -1131,12 +1445,21 @@ describe('h-select-input keyboard navigation', () => {
       options.push(option);
     }
 
-    // Open with Enter on the trigger rather than a click, and without bubbling:
-    // the mock's nextTick is synchronous, so a click would still be propagating
-    // when the outside-dismiss listener lands on the document and would close
-    // the list again, and a bubbling Enter would reach the root's own handler.
+    // The action sits in the content after the list, outside the listbox.
+    let actionEl, actionCleanup;
+    if (action) {
+      actionEl = document.createElement('button');
+      actionEl.textContent = 'Load more';
+      content.appendChild(actionEl);
+      const { ctx } = mountDirective(selectPlugin, 'h-select-action', actionEl, { original: 'x-h-select-action' });
+      actionCleanup = () => ctx.cleanup.mock.calls[0][0]();
+    }
+
+    // Open with Enter on the trigger rather than a click: the mock's nextTick is
+    // synchronous, so a click would still be propagating when the outside-dismiss
+    // listener lands on the document and would close the list again.
     root._h_select.trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-    return { root, content, list, options, input, state: root._h_select };
+    return { root, content, list, options, input, inputCtx, action: actionEl, actionCleanup, state: root._h_select };
   }
 
   const tabIndexes = (options) => options.map((option) => option.getAttribute('tabindex'));
@@ -1171,6 +1494,130 @@ describe('h-select-input keyboard navigation', () => {
       expect(document.activeElement).toBe(options[0]);
       keydown(root, 'ArrowUp');
       expect(document.activeElement).toBe(options[2]);
+    });
+
+    // An x-if can swap the list for another one after the select has opened it.
+    it('walks the list that replaced the one it opened with', () => {
+      const { root, content, list, options } = createOpenSelect({ count: 1 });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+
+      const next = document.createElement('div');
+      content.appendChild(next);
+      mountDirective(selectPlugin, 'h-select-list', next, { original: 'x-h-select-list' });
+      const option = document.createElement('div');
+      next.appendChild(option);
+      mountDirective(selectPlugin, 'h-select-option', option, { original: 'x-h-select-option', expression: "'New'" }, { evaluateLater: () => (cb) => cb('New') });
+      list.remove();
+
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(option);
+    });
+  });
+
+  describe('when keys are handled', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // Alpine's nextTick runs in a setTimeout, a task after the list opened, when
+    // focus may already be in its search field. A nextTick that never runs
+    // stands for a key pressed in between.
+    it('handles a key pressed before the next tick', () => {
+      const held = createMockAlpine();
+      held.nextTick = () => {};
+      const { root, options } = createOpenSelect({ count: 3, inputContext: { Alpine: held } });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+    });
+
+    it('keeps the list open after the Enter on the trigger that opened it', () => {
+      const { root, state } = createOpenSelect({ count: 3 });
+      keydown(root, 'Escape');
+      expect(state.expanded).toBe(false);
+      // A bubbling Enter reaches the root after the trigger's own handler opened the list.
+      keydown(state.trigger, 'Enter');
+      expect(state.expanded).toBe(true);
+    });
+
+    // The trigger's own toggle runs a task after the key. A close from the
+    // root handler in between would be undone by it, and the list would stay open.
+    it('closes the list on Space on the trigger', () => {
+      vi.useFakeTimers();
+      const { state } = createOpenSelect({ count: 3 });
+      keydown(state.trigger, ' ');
+      vi.runAllTimers();
+      expect(state.expanded).toBe(false);
+    });
+
+    it('does nothing while the list is closed', () => {
+      const { root, options, state } = createOpenSelect({ count: 3 });
+      keydown(root, 'Escape');
+      keydown(root, 'ArrowDown');
+      expect(options).not.toContain(document.activeElement);
+      expect(document.activeElement).toBe(state.trigger);
+    });
+
+    it('stops listening on cleanup', () => {
+      const { root, options, inputCtx } = createOpenSelect({ count: 3 });
+      for (const [fn] of inputCtx.cleanup.mock.calls) fn();
+      keydown(root, 'ArrowDown');
+      expect(options).not.toContain(document.activeElement);
+    });
+  });
+
+  // The trigger comes after the popup in the DOM, and the popup stays rendered
+  // while it fades out. The browser's own Tab has to go on from the trigger,
+  // past a popup that can no longer take focus, so the key is never prevented.
+  describe('Tab', () => {
+    it('closes the list, hands focus to the trigger and takes the popup out of the tab order', () => {
+      const { root, content, options, state } = createOpenSelect({ count: 2 });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+      const event = keydown(options[0], 'Tab');
+      expect(event.defaultPrevented).toBe(false);
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(state.trigger);
+      expect(content.hasAttribute('inert')).toBe(true);
+    });
+
+    it('lets the popup take focus again on its next opening', () => {
+      const { root, content, state } = createOpenSelect({ count: 2 });
+      keydown(root, 'Tab');
+      expect(content.hasAttribute('inert')).toBe(true);
+      keydown(state.trigger, 'Enter');
+      expect(state.expanded).toBe(true);
+      expect(content.hasAttribute('inert')).toBe(false);
+    });
+
+    it('closes the list from the search field', () => {
+      const { content, state } = createOpenSelect({ count: 2, search: true });
+      const search = content.querySelector('[data-slot=select-search-input]');
+      const event = keydown(search, 'Tab');
+      expect(event.defaultPrevented).toBe(false);
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(state.trigger);
+      expect(content.hasAttribute('inert')).toBe(true);
+    });
+  });
+
+  // The document click that closes the list arrives for a pick too.
+  describe('click that closes the list', () => {
+    it('leaves focus where a click outside the select put it', () => {
+      const { state } = createOpenSelect({ count: 1 });
+      const other = document.createElement('input');
+      document.body.appendChild(other);
+      other.focus();
+      other.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(other);
+    });
+
+    it('hands focus back to the trigger after a click inside the select', () => {
+      const { list, state } = createOpenSelect({ count: 1 });
+      list.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(false);
+      expect(document.activeElement).toBe(state.trigger);
     });
   });
 
@@ -1353,6 +1800,16 @@ describe('h-select-input keyboard navigation', () => {
       // The stop is released so the search input owns focus.
       expect(tabIndexes(options)).toEqual(['-1', '-1']);
     });
+
+    // A modifier pressed on its own, such as the command key of a shortcut, types nothing.
+    it('leaves focus on the option when a modifier key is pressed', () => {
+      const { root, options } = createOpenSelect({ count: 2, search: true });
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+      for (const key of ['Control', 'Shift', 'Alt', 'Meta']) keydown(options[0], key);
+      expect(document.activeElement).toBe(options[0]);
+      expect(tabIndexes(options)).toEqual(['0', '-1']);
+    });
   });
 
   describe('activation guard', () => {
@@ -1416,6 +1873,166 @@ describe('h-select-input keyboard navigation', () => {
     it('still closes the list on Enter over an enabled option', () => {
       const { options, state } = setupWithModel({ count: 2 });
       keydown(options[0], 'Enter');
+      expect(state.expanded).toBe(false);
+    });
+  });
+
+  describe('custom action', () => {
+    it('throws outside a select', () => {
+      const button = document.createElement('button');
+      document.body.appendChild(button);
+      expect(() => mountDirective(selectPlugin, 'h-select-action', button, { original: 'x-h-select-action' })).toThrow('must be inside');
+    });
+
+    it('throws on an element that is not a button', () => {
+      const { content } = createOpenSelect({ count: 1 });
+      const div = document.createElement('div');
+      content.appendChild(div);
+      expect(() => mountDirective(selectPlugin, 'h-select-action', div, { original: 'x-h-select-action' })).toThrow('must be a button');
+    });
+
+    it('is a button styled like an option, under a hairline, and not a tab stop', () => {
+      const { action, list } = createOpenSelect({ count: 1, action: true });
+      expect(action.getAttribute('data-slot')).toBe('select-action');
+      expect(action.getAttribute('type')).toBe('button');
+      expect(action.getAttribute('tabindex')).toBe('-1');
+      expect(action.classList.contains('rounded-sm')).toBe(true);
+      expect(action.classList.contains('m-1')).toBe(true);
+      expect(action.classList.contains('border-t')).toBe(false);
+      expect(list.classList.contains('[&:has(~[data-slot=select-action])]:border-b')).toBe(true);
+    });
+
+    // The highlight is the action's only focus indicator, so the busy look
+    // must not take it from an action that holds keyboard focus.
+    it('goes plain while busy only when it does not hold keyboard focus', () => {
+      const { action } = createOpenSelect({ count: 1, action: true });
+      expect(action.classList.contains('aria-busy:not-focus-visible:bg-transparent')).toBe(true);
+      expect(action.classList.contains('aria-busy:not-focus-visible:text-foreground')).toBe(true);
+      expect(action.classList.contains('aria-busy:bg-transparent')).toBe(false);
+      expect(action.classList.contains('aria-busy:text-foreground')).toBe(false);
+    });
+
+    it('registers with the select and leaves on cleanup', () => {
+      const { action, state, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      expect(state.actions.length).toBe(1);
+      expect(state.actions[0]).toBe(action);
+      actionCleanup();
+      expect(state.actions.length).toBe(0);
+    });
+
+    it('a click on the action leaves the list open', () => {
+      const { action, list, state } = createOpenSelect({ count: 1, action: true });
+      action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(true);
+      // The document dismiss is live: a click elsewhere in the panel still closes.
+      list.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(state.expanded).toBe(false);
+    });
+
+    // The native button must get to fire its own click, so the root handler
+    // may neither prevent the key nor close the list.
+    it('Enter and Space on the action leave the list open and the key unprevented', () => {
+      for (const key of ['Enter', ' ']) {
+        const { action, state } = createOpenSelect({ count: 1, action: true });
+        const event = keydown(action, key);
+        expect(event.defaultPrevented).toBe(false);
+        expect(state.expanded).toBe(true);
+      }
+    });
+
+    it('ArrowDown moves from the last option to the action and on to the first option', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, action: true });
+      keydown(root, 'ArrowDown');
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[1]);
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(action);
+      expect(action.getAttribute('tabindex')).toBe('0');
+      expect(tabIndexes(options)).toEqual(['-1', '-1']);
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+      expect(action.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('ArrowUp lands on the action from the first option and when nothing is focused yet', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, action: true });
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(options[1]);
+      keydown(root, 'Home');
+      expect(document.activeElement).toBe(options[0]);
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+    });
+
+    it('End stays on the last option', () => {
+      const { root, options } = createOpenSelect({ count: 2, action: true });
+      keydown(root, 'End');
+      expect(document.activeElement).toBe(options[1]);
+    });
+
+    it('skips a disabled action', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, action: true });
+      action.disabled = true;
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(options[1]);
+      keydown(root, 'ArrowDown');
+      expect(document.activeElement).toBe(options[0]);
+    });
+
+    it('typeahead ignores the action', () => {
+      const { root, options, action } = createOpenSelect({ count: 2, labels: ['Apple', 'Banana'], action: true });
+      keydown(root, 'l');
+      expect(document.activeElement).not.toBe(action);
+      keydown(root, 'b');
+      expect(document.activeElement).toBe(options[1]);
+    });
+
+    it('a printable key drops the tab stop from the action on its way to the search', () => {
+      const { root, content, action } = createOpenSelect({ count: 1, action: true, search: true });
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+      keydown(root, 'a');
+      expect(action.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(content.querySelector('[data-slot=select-search-input]'));
+    });
+
+    // Alpine destroys a tree before removing it, so the action still holds
+    // focus when its cleanup runs.
+    it('hands focus to the list when removed while focused', () => {
+      const { root, list, action, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      keydown(root, 'ArrowUp');
+      expect(document.activeElement).toBe(action);
+      actionCleanup();
+      expect(document.activeElement).toBe(list);
+    });
+
+    // document.activeElement stops at the host of a shadow tree, such as the
+    // one a doc example renders in, so the focused action has to be looked up through it.
+    it('hands focus to the list when removed while focused inside a shadow tree', () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      const { root, list, action, actionCleanup } = createOpenSelect({ count: 1, action: true, parent: shadow });
+      keydown(root, 'ArrowUp');
+      expect(shadow.activeElement).toBe(action);
+      expect(document.activeElement).toBe(host);
+      actionCleanup();
+      expect(shadow.activeElement).toBe(list);
+    });
+
+    it('leaves focus alone when removed while unfocused', () => {
+      const { root, options, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      keydown(root, 'ArrowDown');
+      actionCleanup();
+      expect(document.activeElement).toBe(options[0]);
+    });
+
+    it('cleanup removes the listeners', () => {
+      const { action, state, actionCleanup } = createOpenSelect({ count: 1, action: true });
+      actionCleanup();
+      action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       expect(state.expanded).toBe(false);
     });
   });

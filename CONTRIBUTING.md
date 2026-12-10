@@ -66,6 +66,8 @@ So a breaking change forces a major bump. There is no backwards-incompatible cha
 
 A breaking change is always recorded in `CHANGELOG.md` with the `- **Breaking: ...**` prefix described under [Changelog](#changelog), and the release intro paragraph says what breaks.
 
+Only documented usage is public API. Removing styling or behaviour for a combination that no documentation page, template or example ever showed is not a breaking change.
+
 A version containing `alpha`, `beta` or `rc` is published to npm under the `next` tag rather than `latest`, so a prerelease never reaches consumers installing `@codbex/harmonia` by default.
 
 ## Support policy
@@ -106,7 +108,7 @@ Consumers then write `x-h-badge` in their markup.
 Harmonia ships two builds, and a new component has to be wired into both:
 
 - `src/index.js` is the browser and CDN build. It calls `Alpine.plugin(...)` and registers everything automatically.
-- `src/module.js` is the ESM build. It needs a named `XxxComponent` export **and** a line in `registerComponents`.
+- `src/module.js` is the ESM build. It needs a named PascalCase export such as `Accordion` **and** a line in `registerComponents`.
 
 Forgetting one of the two silently breaks that build target for everyone using it, so [tests/entry-points.test.js](tests/entry-points.test.js) compares what the two entry points register and `npm test` fails when they disagree.
 
@@ -126,19 +128,29 @@ const state = findAncestorState(Alpine, el, '_h_accordion');
 
 Use the helper rather than writing the lookup by hand and throw a clear error when nothing is found, so a misplaced child produces a useful message instead of a confusing crash.
 
-These `_h_*` objects are for internal use only. They are not part of the public API and must never be referenced from markup or documentation.
+When a parent needs one of its children, the child registers itself. The parent never searches for it with `querySelector`. The child calls `register` on the parent's object when it initialises and `unregister` in its `cleanup`. The parent forgets a child only while it is still the registered one, because an `x-if` that swaps one child for another can add the new one first. See the slides in [src/components/carousel.js](src/components/carousel.js), or the label, description and error of a field in [src/components/fieldset.js](src/components/fieldset.js). A child that is also used on its own, such as a label outside a field, registers only when it finds the parent. A child that a page may move after it was initialised follows its own place with a `MutationObserver` and registers again, because Alpine does not initialise a moved element a second time. A sidebar moved into a sheet is one such example. See [src/components/sidebar.js](src/components/sidebar.js).
+
+These `_h_*` objects are for internal use only. They are not part of the public API and must never be referenced from markup or documentation. When a consumer needs to drive a component from outside, give the directive an expression that names the other element (such as `x-h-combobox="$refs.fruit"`), or let the component attach its own listeners or dispatch events.
+
+### Composing rather than building in
+
+When a component shows controls a consumer might want to arrange differently, prefer small behaviour-only directives that the consumer combines with existing components such as `x-h-button`, `x-h-toolbar` and `x-h-icon`. Do not render a fallback automatically when the consumer leaves those controls out, and only create an optional internal element once the control that needs it is present.
+
+### Dispatching events
+
+An event that a directive dispatches while rendering must be sent from a `queueMicrotask` callback, and only when its value differs from the last one sent (see `announceRange` in `src/components/slot-picker.js`). Sent synchronously, it is missed by an `@event` listener written after the directive on the same element, and a handler that updates the component's configuration has no effect. The unit-test helpers do not reproduce the second problem, so cover it with an end-to-end test.
 
 ### Building the DOM
 
 Build elements with `createElement` and set text with `textContent`. Never use `innerHTML` or template strings containing markup, and never accept HTML from a consumer.
 
-For icons, use `createSvg({ icon, classes, attrs })` from [src/common/icons.js](src/common/icons.js) instead of writing SVG markup inline. Other shared helpers live in `src/common/` (calendar maths, class lists, input sizing) and `src/utils/` (`uuid`, theming, breakpoint listeners, focus handling).
+Icons are the SVG files in `icons/`. The build turns them into `src/common/icon-data.js`, which is generated and must not be edited by hand. Use `createSvg({ icon: 'chevron-down', classes, attrs })` from [src/common/icons.js](src/common/icons.js) instead of writing SVG markup inline. Other shared helpers live in `src/common/` (calendar maths, class lists, input sizing) and `src/utils/` (`uuid`, theming, breakpoint listeners, focus handling).
 
 ### Styling
 
 Styling is driven from JavaScript, not from hand-written CSS. Directives add Tailwind utility classes with `classList.add(...)` and set `data-slot` and `data-size` attributes, which lets children adapt to an ancestor's size through selectors like `[[data-size=sm]_&]:h-8`.
 
-Design tokens (the oklch colour variables for light and dark mode) live in [src/styles/globals.css](src/styles/globals.css). Prefer `bg-<token>` and `text-<token>` utilities over raw CSS variables, and reach for `var(--primary)` only in an inline style where no utility will do.
+Design tokens (the oklch color variables for light and dark mode) live in [src/styles/globals.css](src/styles/globals.css). Prefer `bg-<token>` and `text-<token>` utilities over raw CSS variables, and reach for `var(--primary)` only in an inline style where no utility will do.
 
 There are two things that are not immediately obvious:
 
@@ -147,15 +159,26 @@ There are two things that are not immediately obvious:
 
 Use `rem` rather than `px` everywhere, including inline styles set from JavaScript, unless `rem` isn't an option or pixels are a better fit. When you measure something with `getBoundingClientRect`, convert the result before applying it.
 
-If you add, rename, or remove a CSS variable in `globals.css`, mirror the change in the `colorVars`, `shadowVars`, `fontVars`, or `othersVars` arrays in [docs/public/theming/generator.html](docs/public/theming/generator.html). A variable missing from those arrays falls through to a generic text input in the theme generator, so a colour would lose its colour picker.
+A few more rules keep the styling consistent:
+
+- **Classes before inline styles in docs and templates.** When a shipped class covers a value (`text-right`, `w-12`), use it, and keep inline styles for values no class covers. Inside `src/`, a one-off value for a single element becomes an inline style rather than a new class.
+- **A theme variable that needs a utility gets a named class.** Add it with `@utility` in `src/styles/harmonia.css` (as `opacity-disabled` is) rather than writing `opacity-(--opacity-disabled)` in a component.
+- **One transition class for color and focus ring.** Use `transition-[color,box-shadow]`. Putting `transition-colors` and `transition-shadow` on the same element silently loses one of them.
+- **Siblings that draw nothing still count as siblings.** Alpine leaves its `<template>` elements in place, and an element hidden with `x-show` or the `hidden` attribute stays in the document, so `:last-child`, `last:` and `divide-y` see them. Use the `first-rendered` and `last-rendered` variants from `globals.css` (for example `*:last-rendered:border-b-0`), which skip both.
+- **Optional parts are added and removed with `x-if`.** A selector that asks whether a part is there (`has-[>svg]`, `[[data-slot=code-block-header]~&]`) still counts one hidden with `x-show` or the `hidden` attribute, and the doc pages say so. Don't write a hidden-state selector into a class name to change that. Where a hidden part must not shape the layout, use `first-rendered` / `last-rendered`, or let the layout decide. The card header has one explicit column, and the action's own `col-start-2` adds the second only while the action is rendered. `tests/e2e/hidden-parts.spec.js` compares a hidden part with a removed one for every case that holds.
+- **`:has()` cannot be nested**, not even inside `:not()`. Browsers drop the whole rule without a warning. Write the base rule and override it with a later, more specific one.
+- **Text is readable by default.** Primary text and icons use `text-foreground`. `text-muted-foreground` is for secondary parts such as descriptions, and never with an extra opacity.
+
+If you add, rename, or remove a CSS variable in `globals.css`, mirror the change in the `colorVars`, `shadowVars`, `fontVars`, or `othersVars` arrays in [docs/public/theming/generator.html](docs/public/theming/generator.html). A variable missing from those arrays falls through to a generic text input in the theme generator, so a color would lose its color picker.
 
 ### Floating panels
 
-A menu, popover, select list, picker popup or tooltip is positioned next to its trigger with [floating-ui](https://floating-ui.com/) and kept in place with `autoUpdate`. Panels use floating-ui's default `absolute` strategy. Menus are the exception and use `fixed`, because they also open at pointer coordinates as context menus. Three things to keep in mind:
+A menu, popover, select list, picker popup or tooltip is positioned next to its trigger with [floating-ui](https://floating-ui.com/) and kept in place with `autoUpdate`. Panels use floating-ui's default `absolute` strategy. Menus are the exception and use `fixed`, because they also open at pointer coordinates as context menus. Four things to keep in mind:
 
 - **Do not move a panel that moves focus into itself to `fixed`.** `focus()` and `scrollIntoView()` scroll every scrollable ancestor to reveal the element, and a fixed panel does not follow, so the page scrolled away from under the input while the popup stayed put. That is why the date and time picker popups went from `fixed` to `absolute` in version 0.9.1 (commit `8736297`), and the calendar overflow popover showed the same symptom when it went back to `fixed` (issue #132).
 - **Keep the ancestors of a panel unpositioned.** An `absolute` panel anchors to the nearest positioned ancestor and is clipped by any `overflow` container between the two. The select root is deliberately not positioned for this reason.
 - **A transform counts as positioning.** Any `transform`, `translate` or `filter` on an ancestor creates a containing block and a stacking context for the panel. The `transform-gpu` class on form fields once trapped every dropdown inside its own field (v2.3.1).
+- **Never mask an element that can hold a panel.** A mask (`mask-image`, the `fade-*` classes) hides everything inside the element past its edges, a panel opened from inside it too, whatever its positioning. Fade the edges of such an element with the overlay fade in `src/common/edge-fade.js`, which `x-h-fade`, the tab list and the breadcrumb share.
 
 ### Data slots
 
@@ -175,6 +198,10 @@ Every event listener a directive adds must be removed in its `cleanup` callback.
 ### Accessibility
 
 Accessibility is a requirement. Components need correct ARIA roles and states, full keyboard operability, and an accessible name. Follow the existing pattern of setting a sensible default `aria-label` only when the author has not already provided one.
+
+Keep an attribute the author set only when it has several meaningful values to choose from, such as `aria-label`, `role` or `id`. An `id` on an element the author wrote is never replaced, including one bound with `:id` that changes later. Give such an element its id through `followId` in `src/common/follow-id.js`, which keeps the author's id, follows a later change and uses a generated id only while the element has none. The part that points at the element, through `aria-controls` for example, writes that attribute in an effect so it follows the id. When the component's purpose fixes the value, set it every time - a decorative icon is always `aria-hidden="true"`, and a trigger that only toggles something is always `type="button"`. An `<svg>` or `<img>` that the consumer placed inside a component is theirs to label, so never add `aria-hidden` or `alt` to it.
+
+Do not read `input.labels` to find the labels of a control. After a label's `for` or the input's `id` changes, Firefox keeps returning the list it had before, until a node is added or removed somewhere on the page. WebKit does the same after an `id` change, until it discards the list, so the wrong result comes and goes, making it even worse. Every read also makes the browser walk the whole tree. Ask each label for its `control` instead, which is current in every browser. `followLabels` in `src/common/stand-in.js` follows the labels of a hidden input this way, and the time picker's `nameDialog` reads them once when its popup opens. The unit test of a component that reads labels asserts that the `labels` getter is never called. An end-to-end test for a bound `for` or `id` changes only that attribute, because a node added or removed in the same step makes the browser read the list again and hides the problem. Firefox is the browser that shows it every time.
 
 When a state can be expressed with an `aria-*` attribute (`aria-pressed`, `aria-expanded`, `aria-selected`, `aria-checked`, `aria-disabled`, and so on), use that attribute and style from it. Do not add a `data-*` attribute for the same state.
 
@@ -217,6 +244,10 @@ Documentation lives in `docs/` and is built with [VitePress](https://vitepress.d
 
 Documentation is written for the people using the component, so describe what it does and how to use it, not how it works internally. Behaviour a user can observe ("adapts to light and dark mode automatically") belongs in the docs. Implementation detail does not.
 
+Every statement has to be true. The sentence that introduces an example, and every sentence under Usage, Behavior or Accessibility, must describe what the example beside it and the component actually do. If it does not, change the example or remove the sentence.
+
+Public files (the documentation, `README.md`, this guide and `SECURITY.md`) state the rule as it stands now, not the reasoning or history behind a change.
+
 ### Page structure
 
 Every page follows the same structure and [tests/docs-structure.test.js](tests/docs-structure.test.js) will fail if it does not:
@@ -225,13 +256,19 @@ Every page follows the same structure and [tests/docs-structure.test.js](tests/d
 # Title
 One-paragraph description
 ## Usage
+## Installation        (optional, opt-in plugins only)
+## Behavior            (optional)
 ## Keyboard Handling   (optional)
 ## Accessibility       (optional)
 ## API Reference
 ## Examples
 ```
 
-Under `## API Reference`, sections appear in a fixed order - `### Component attribute(s)`, then optionally `### Attributes`, `### Modifiers`, `### Model`, `### Events`, `### Configuration`, `### CSS Variables` and `### Data Slots`. The Data Slots table (`| Slot | Element |`) lists every `data-slot` value the page's directives produce, and it is required on every page that documents a directive with a slot of its own. Example variants are `###` subsections under the single `## Examples` heading.
+`## Usage` is a short summary of when to use the component and optionally, when to use another one instead, if the component is similar or easily confused with another. It does not explain markup, attributes or code, and the structure test fails when it contains a code block, an `x-h-` directive or a `data-` attribute. `## Installation` exists only on opt-in plugin pages and holds the steps that load the plugin.
+
+`## Behavior` describes how the component behaves in general, for example what it does on its own when its content overflows. A detail that only concerns one variant, attribute, option or pattern goes in the sentence that introduces the example showing it. If no example shows it yet, add one. Requirements for assistive technology go under `## Accessibility` and keys under `## Keyboard Handling`. Do not repeat what an API table or an example already says.
+
+Under `## API Reference`, sections appear in a fixed order - `### Component attribute(s)`, then optionally `### Attributes`, `### Modifiers`, `### Model`, `### Events`, `### Configuration`, `### CSS Variables` and `### Data Slots`. The Data Slots table (`| Slot | Element |`) lists every `data-slot` value the page's directives produce, and it is required on every page that documents a directive with a slot of its own. Native HTML attributes such as `disabled`, `readonly` or `required` do not get rows in the Attributes tables. Show them in an example instead. Example variants are `###` subsections under the single `## Examples` heading.
 
 Run `npx vitest run tests/docs-structure.test.js` after editing documentation.
 
@@ -253,16 +290,20 @@ The fence is the single source of truth. VitePress highlights it for display, an
 
 Examples render inside a shadow DOM and are subject to the same Tailwind scanning rule as everything else, so they can only use classes that already exist in `src/`. For a one-off need such as a fixed height, use an inline `style` attribute.
 
+The example templates in `docs/public/templates/` are not the place to show off a new feature. Update them only to fix an error, to replace a deprecated value or to remove a workaround that a release made unnecessary, without changing how they look, and demonstrate the feature with one example on the documentation page where it fits best.
+
 ### Generated files
 
 Two sets of files are generated from the documentation and must never be hand-edited:
 
-- **`skills/`** is the agent-facing transcription of the docs, rebuilt by `npm run agent-docs:generate` (and by `npm run build`). [tests/agent-docs.test.js](tests/agent-docs.test.js) fails when it is stale. To change agent-facing content, edit the source documentation and regenerate.
-- **The theme generator fragments** in `docs/public/theming/` are rebuilt by `npm run theming:generate`. They are gitignored build artifacts, produced fresh during deployment. Any component documentation page with live examples is picked up automatically.
+- **`skills/`** is the agent-facing transcription of the docs, rebuilt by `npm run agent-docs:generate` (and by `npm run build`). It covers the component, chart, layout, utility and plugin pages, the main guides (installation, dark mode, theming, testing, extending utility classes) and the utility class pages. [tests/agent-docs.test.js](tests/agent-docs.test.js) fails when it is stale. To change agent-facing content, edit the source documentation and regenerate.
+- **The theme generator fragments** in `docs/public/theming/` are rebuilt by `npm run theming:generate`. They are gitignored build artifacts, produced fresh during deployment. Any component documentation page with live examples is picked up automatically. If the example should not be included in the theme generator, add `data-exclude="generator"` to the `LiveExample` element.
+
+The build also writes the version from `package.json` into `.claude-plugin/plugin.json`, so that file never needs a manual bump.
 
 ### Changelog
 
-Any changes to the library itself, must be recorded in the `CHANGELOG.md` file. Changes to the GitHub workflows, documentation, etc. must not be mentioned there, unless they somehow affect the library itself.
+Any changes to the library itself, must be recorded in the `CHANGELOG.md` file. Changes to the GitHub workflows, documentation, etc. must not be mentioned there, unless they somehow affect the library itself. An entry says what changed, not how to use it. Usage belongs in the documentation.
 
 When a change breaks existing usage, record it in `CHANGELOG.md` with this exact bullet prefix:
 
@@ -271,6 +312,12 @@ When a change breaks existing usage, record it in `CHANGELOG.md` with this exact
 ```
 
 The migration guide shipped to consumers and coding agents is generated from those bullets, so a breaking change written any other way will not appear in it.
+
+When something is deprecated instead of removed, so that a minor release stays compatible, note its planned removal in three places:
+
+- documentation ("deprecated and will be removed in the next major version")
+- a `- **Deprecated: ...**` changelog bullet
+- a code comment where the old value is still accepted (`Deprecated in X.Y.Z: ... Remove this branch in the next major version.`, see `resolveColor` in `src/common/chart.js`).
 
 ## Tests
 
@@ -285,6 +332,8 @@ npx vitest run -t "name substring"                  # a single test
 ```
 
 Unit tests use Vitest with happy-dom, and mirror the layout of `src/` under `tests/`. Directives are tested **without** real Alpine. [tests/test-utils.js](tests/test-utils.js) provides `mountDirective`, `createMockAlpine`, and `createMockContext` (a small reactivity stand-in). Mount your directive with those helpers and assert on the DOM, the attributes, and the state it produces. Every component test asserts the `data-slot` its directive sets.
+
+A rule that has to hold for every component is checked the same way, with an assertion in each component's own test (plus a check in `tests/docs-structure.test.js` that the documentation covers it), never with a test that searches the source code.
 
 ### End-to-end tests
 
@@ -301,6 +350,8 @@ The build step is required, because the suite exercises the built `dist/` output
 Write an end-to-end test only for what a unit test cannot see - real Alpine initialisation and `x-model` use, real CSS and layout, floating element positioning, focus and tab order, CSS transitions, pointer dragging, and theme switching. Everything else stays as a unit test.
 
 Locate Harmonia elements by their `data-slot`, scoped to an id in the fixture, rather than by class names or DOM position.
+
+To test what happens at the end of a scrolling area, set its `scrollTop` and then send one wheel. Firefox scrolls at most one page per wheel event and keeps the wheels that follow on the same area, so one large wheel does not reach the end and a second wheel does not move on to the page.
 
 Locally the suite runs on Chromium. CI adds Firefox and WebKit. You can try all three locally with `CI=1 npx playwright test`, but the results are only really dependable inside the CI containers. WebKit in particular usually fails on an up-to-date machine, because Playwright's bundled WebKit build is not compatible with the newer system libraries shipped with most Linux distributions. A WebKit failure on your own machine is therefore not, by itself, evidence of a bug.
 
@@ -324,12 +375,12 @@ Everything in the Legal section applies unchanged. You are the one certifying th
 
 Large machine-generated pull requests that no human has reviewed line by line will be closed.
 
-If you direct a coding agent at this repository, the rules it has to follow are in the [AGENTS.md](AGENTS.md) file. `CLAUDE.md` just links to it.
+If you direct a coding agent at this repository, the rules it has to follow are in the [AGENTS.md](AGENTS.md) file and the files in [agents/](agents/) that it points to. `CLAUDE.md` just links to `AGENTS.md`.
 
 ## Keeping this file in sync
 
-`CONTRIBUTING.md` and [AGENTS.md](AGENTS.md) describe the same conventions for two different audiences. This file for people, `AGENTS.md` for coding agents. They are maintained separately and duplicate each other on purpose, because each is written in the form its reader needs.
+`CONTRIBUTING.md` and [AGENTS.md](AGENTS.md), together with the files in [agents/](agents/) that it points to, describe the same conventions for two different audiences. This file for people, `AGENTS.md` and `agents/` for coding agents. They are maintained separately and duplicate each other on purpose, because each is written in the form its reader needs.
 
-That only works if they stay in agreement. **When you change a convention in one file, make the matching change in the other, in the same pull request.** A rule that exists in one file and contradicts the other is a bug.
+That only works if they stay in agreement. **When you change a convention on one side, make the matching change on the other, in the same pull request.** A rule that exists on one side and contradicts the other is a bug.
 
-The exception is instructions that only make sense as constraints on a coding agent. Those stay in `AGENTS.md` alone and have no counterpart here.
+The exception is instructions that only make sense as constraints on a coding agent. Those stay in `AGENTS.md` or `agents/` alone and have no counterpart here.

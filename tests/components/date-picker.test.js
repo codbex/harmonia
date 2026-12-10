@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datepickerPlugin from '../../src/components/date-picker.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
 
 function createDatePickerEl() {
   const el = document.createElement('div');
@@ -41,6 +41,13 @@ describe('h-date-picker', () => {
     const el = createDatePickerEl();
     mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
     expect(el.getAttribute('data-slot')).toBe('date-picker');
+  });
+
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = createDatePickerEl();
+    el.setAttribute('dir', 'rtl');
+    mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+    expect(el.getAttribute('dir')).toBe('ltr');
   });
 
   it('sets data-slot="cell-input-date" with table modifier', () => {
@@ -200,6 +207,24 @@ describe('h-date-picker-trigger', () => {
   it('sets aria-controls', () => {
     mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
     expect(triggerEl.getAttribute('aria-controls')).toBe('cal-1');
+  });
+
+  it('is given an id, which the popup names itself by', () => {
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
+    expect(triggerEl.getAttribute('id')).toMatch(/^hpt/);
+  });
+
+  it('keeps an id of its own', () => {
+    triggerEl.setAttribute('id', 'open-calendar');
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
+    expect(triggerEl.getAttribute('id')).toBe('open-calendar');
+  });
+
+  it('registers on the picker and takes the registration back on cleanup', () => {
+    const { ctx } = mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' });
+    expect(wrapperEl._h_datepicker.trigger).toBe(triggerEl);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(wrapperEl._h_datepicker.trigger).toBeUndefined();
   });
 
   it('sets aria-haspopup="dialog"', () => {
@@ -376,6 +401,122 @@ describe('h-date-picker-popup', () => {
     expect(calEl.getAttribute('data-slot')).toBe('date-picker-calendar');
   });
 
+  it('carries the id the trigger names in aria-controls', () => {
+    const el = createDatePickerEl();
+    mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', trigger, { original: 'h-date-picker-trigger' });
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', popup, { original: 'h-date-picker-popup', expression: '' });
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  function mountTriggerAndPopup(popupId) {
+    const el = createDatePickerEl();
+    mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date');
+    const popup = document.createElement('div');
+    if (popupId) popup.setAttribute('id', popupId);
+    el.append(trigger, popup);
+    mountDirective(datepickerPlugin, 'h-date-picker-trigger', trigger, { original: 'h-date-picker-trigger' });
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', popup, { original: 'h-date-picker-popup', expression: '' });
+    return { trigger, popup };
+  }
+
+  it('keeps an id written on the popup, and the trigger names it', () => {
+    const { trigger, popup } = mountTriggerAndPopup('own');
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(trigger.getAttribute('aria-controls')).toBe('own');
+  });
+
+  it('follows a bound id on the popup that arrives or changes later', async () => {
+    const { trigger, popup } = mountTriggerAndPopup();
+    popup.setAttribute('id', 'bound');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(trigger.getAttribute('aria-controls')).toBe('bound');
+    // A bound id set back to null leaves the popup with its own id again.
+    popup.removeAttribute('id');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  // The dialog's name comes from the shared picker popover helper
+  // (src/common/picker-popover.js), exercised here through its consumer with
+  // the real root, trigger and popup mounted together.
+  describe('dialog name', () => {
+    function mountPicker({ trigger: triggerAttrs = { 'aria-label': 'Choose date' }, popup: popupAttrs = {} } = {}) {
+      const el = createDatePickerEl();
+      mountDirective(datepickerPlugin, 'h-date-picker', el, { original: 'h-date-picker' });
+      const trigger = document.createElement('button');
+      for (const [name, value] of Object.entries(triggerAttrs)) trigger.setAttribute(name, value);
+      const popup = document.createElement('div');
+      for (const [name, value] of Object.entries(popupAttrs)) popup.setAttribute(name, value);
+      el.append(trigger, popup);
+      mountDirective(datepickerPlugin, 'h-date-picker-trigger', trigger, { original: 'h-date-picker-trigger' });
+      mountDirective(datepickerPlugin, 'h-date-picker-popup', popup, { original: 'h-date-picker-popup', expression: '' });
+      return { state: el._h_datepicker.state, trigger, popup };
+    }
+
+    it('is named after its trigger while it is open', () => {
+      const { state, trigger, popup } = mountPicker();
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+      state.expanded = true;
+      expect(document.getElementById(popup.getAttribute('aria-labelledby'))).toBe(trigger);
+      state.expanded = false;
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('takes the reference of a trigger named with aria-labelledby, which is not followed through the trigger', () => {
+      const { state, popup } = mountPicker({ trigger: { 'aria-labelledby': 'delivery-label' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('delivery-label');
+    });
+
+    it('reads the trigger again on every open', () => {
+      const { state, trigger, popup } = mountPicker();
+      state.expanded = true;
+      state.expanded = false;
+      trigger.setAttribute('id', 'late-id');
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('late-id');
+    });
+
+    it('keeps an aria-label written on the popup', () => {
+      const { state, popup } = mountPicker({ popup: { 'aria-label': 'Departure calendar' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-label')).toBe('Departure calendar');
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('keeps an aria-labelledby written on the popup, open and closed', () => {
+      const { state, popup } = mountPicker({ popup: { 'aria-labelledby': 'own-title' } });
+      state.expanded = true;
+      expect(popup.getAttribute('aria-labelledby')).toBe('own-title');
+      state.expanded = false;
+      expect(popup.getAttribute('aria-labelledby')).toBe('own-title');
+    });
+
+    it('gives way to a label that reaches the popup after it was open once', () => {
+      const { state, popup } = mountPicker();
+      state.expanded = true;
+      state.expanded = false;
+      popup.setAttribute('aria-label', 'Trip dates');
+      state.expanded = true;
+      expect(popup.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('writes nothing when no trigger is registered', () => {
+      const { wrapper, calEl } = createPopupSetup();
+      wrapper._h_datepicker.state = createMockAlpine().reactive({ expanded: false });
+      mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });
+      wrapper._h_datepicker.state.expanded = true;
+      expect(calEl.hasAttribute('aria-labelledby')).toBe(false);
+    });
+  });
+
   it('does not add shadow-input class', () => {
     const { calEl } = createPopupSetup();
     mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });
@@ -530,6 +671,236 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('refuses a typed day that does not exist in its month (de-DE "31.02.2026")', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '31.02.2026',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'de-DE' }) });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    inputChangeHandler();
+
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(modelSet).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it('reports a date it refuses with data-invalid-label, from the input and from the model', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '31.02.2026',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    calEl.setAttribute('data-invalid-label', 'Невалидна дата.');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => 'not-a-date', set: vi.fn() }, configurable: true });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'de-DE' }) });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалидна дата.');
+
+    input.setCustomValidity.mockClear();
+    inputChangeHandler();
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалидна дата.');
+    consoleSpy.mockRestore();
+  });
+
+  // Like Alpine, the mock reads the configuration again on a model change, before the model's own update.
+  it('makes the input valid again once a model that was not a date holds a date', () => {
+    const wrapper = document.createElement('div');
+    const input = { addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(), value: '', setCustomValidity: vi.fn() };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    calEl.setAttribute('x-model', 'date');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+    const state = createMockAlpine().reactive({ date: 'not a date' });
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => state.date, set: (v) => (state.date = v) }, configurable: true });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'date' ? state.date : { locale: 'en-US' }) });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Input value is not a valid date.');
+
+    state.date = '2026-06-10';
+    expect(input.value).toBe('6/10/2026');
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('');
+    consoleSpy.mockRestore();
+  });
+
+  it('refuses a typed date that does not match the display format (de-DE "06/09/2026")', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '06/09/2026',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'de-DE' }) });
+
+    // The browser's own parser would read this as 9 June and write it to the model.
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    inputChangeHandler();
+
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(modelSet).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  // Mounts a popup with an empty model, types `value` into its input, and returns what the `change` does.
+  function typeInto(config, value) {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    input.value = value;
+    inputChangeHandler();
+    const errors = consoleSpy.mock.calls.length;
+    consoleSpy.mockRestore();
+    return { input, modelSet, errors };
+  }
+
+  it('reads a typed date with the weekday its format shows (en-US "Fri, 6/19/2026")', () => {
+    // The text the picker itself writes for a pick, with one digit edited.
+    const options = { weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric' };
+    const { modelSet, errors } = typeInto({ locale: 'en-US', options }, 'Fri, 6/19/2026');
+    expect(errors).toBe(0);
+    expect(modelSet).toHaveBeenCalledWith('2026-06-19');
+  });
+
+  it('refuses a typed date in a calendar other than the Gregorian one (th-TH "5/3/2570")', () => {
+    // The browser's own parser would read this Buddhist year as 3 May 2570 and write it to the model.
+    const { input, modelSet, errors } = typeInto({ locale: 'th-TH' }, '5/3/2570');
+    expect(errors).toBe(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(modelSet).not.toHaveBeenCalled();
+  });
+
+  it('reads a typed ISO date in a calendar other than the Gregorian one (th-TH "2027-03-05")', () => {
+    const { modelSet, errors } = typeInto({ locale: 'th-TH' }, '2027-03-05');
+    expect(errors).toBe(0);
+    expect(modelSet).toHaveBeenCalledWith('2027-03-05');
+  });
+
+  it('refuses a typed range with a third date', () => {
+    const { input, modelSet, errors } = typeInto({ locale: 'en-US', range: true }, '6/1/2026 - 6/5/2026 - 6/9/2026');
+    expect(errors).toBe(1);
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date range.');
+    expect(modelSet).not.toHaveBeenCalled();
+  });
+
+  it('parses manual input typed without the locale suffix (bg-BG "07.06.1990")', () => {
+    const wrapper = document.createElement('div');
+    let inputChangeHandler;
+    const input = {
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'change') inputChangeHandler = handler;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '07.06.1990',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const modelSet = vi.fn();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => '', set: modelSet }, configurable: true });
+
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'bg-BG' }) });
+
+    const consoleSpy = vi.spyOn(console, 'error');
+    inputChangeHandler();
+
+    expect(consoleSpy).not.toHaveBeenCalled();
+    expect(modelSet).toHaveBeenCalledWith('1990-06-07');
+    consoleSpy.mockRestore();
+  });
+
+  it('refuses a model day that does not exist in its month', () => {
+    const wrapper = document.createElement('div');
+    const input = {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      value: '',
+      setCustomValidity: vi.fn(),
+    };
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    calEl.setAttribute('x-model', 'd');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+
+    const store = createMockAlpine().reactive({ value: '2026-02-31' });
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => store.value, set: (v) => (store.value = v) }, configurable: true });
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' }, { evaluateLater: () => (cb) => cb(store.value) });
+
+    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date.');
+    expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    consoleSpy.mockRestore();
+  });
+
   it('does not error when a calendar day click fires a synthetic change event (ar-SA)', () => {
     // Regression: dayClick -> modelChange(true) -> onSelectionChanged fires synthetic change on input.
     // onInputChange must skip non-trusted events (isTrusted: false) to avoid parsing errors.
@@ -607,11 +978,20 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  // A real input in a form, for a test of what the picker hands the form.
+  function formField(name) {
+    const form = document.body.appendChild(document.createElement('form'));
+    const field = form.appendChild(document.createElement('input'));
+    field.name = name;
+    return field;
+  }
+
   // Single-mode popup with a model harness, for the clear paths.
-  function createSingleModelPopup() {
+  // A test that needs a real input hands its own over as `input`.
+  function createSingleModelPopup({ input: field } = {}) {
     const wrapper = document.createElement('div');
     let inputChangeHandler;
-    const input = {
+    const input = field ?? {
       addEventListener: vi.fn((event, handler) => {
         if (event === 'change') inputChangeHandler = handler;
       }),
@@ -697,10 +1077,10 @@ describe('h-date-picker-popup', () => {
     expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
   });
 
-  function createRangePopup() {
+  function createRangePopup({ attrs = {}, model: initialModel, input: field } = {}) {
     const wrapper = document.createElement('div');
     let inputChangeHandler;
-    const input = {
+    const input = field ?? {
       addEventListener: vi.fn((event, handler) => {
         if (event === 'change') inputChangeHandler = handler;
       }),
@@ -712,21 +1092,107 @@ describe('h-date-picker-popup', () => {
     const state = { expanded: true };
     wrapper._h_datepicker = { state, input, controls: 'ctrl-1' };
     const calEl = document.createElement('div');
+    for (const [name, value] of Object.entries(attrs)) calEl.setAttribute(name, value);
     wrapper.appendChild(calEl);
     document.body.appendChild(wrapper);
 
-    let model;
+    let model = initialModel;
     const modelSet = vi.fn((v) => (model = v));
     Object.defineProperty(calEl, '_x_model', {
       value: { get: () => model, set: modelSet },
       configurable: true,
     });
 
-    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ range: true, locale: 'en-US', order: 'YMD', delimiter: '-' }) });
+    const config = { range: true, locale: 'en-US', order: 'YMD', delimiter: '-' };
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? config : model) });
 
     const cell = (day) => calEl.querySelector(`td[data-day="${day}"]`);
     return { calEl, input, state, modelSet, getModel: () => model, getHandler: () => inputChangeHandler, cell };
   }
+
+  // A form gets the date as the model holds it, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const input = formField('due');
+    const { cell, getModel } = createSingleModelPopup({ input });
+    expect(collectForm(input.form)).toEqual([['due', '']]);
+    cell(12).click();
+    expect(getModel()).toMatch(/^\d{4}-\d{2}-12$/);
+    expect(input.value).not.toBe(getModel());
+    expect(collectForm(input.form)).toEqual([['due', getModel()]]);
+  });
+
+  // A popup without x-model, whose input holds `text` when the popup starts.
+  function createPlainPopup(text, config) {
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    input.value = text;
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.append(input, calEl);
+    document.body.appendChild(wrapper);
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+    return { calEl, input };
+  }
+
+  // Without x-model the input is the only place the date is kept. Its text is a
+  // `value` attribute, or what a browser wrote back after a reload.
+  it('reads the date its input holds at the start, in the model and the display format', () => {
+    for (const text of ['2026-06-18', '6/18/2026']) {
+      const { calEl, input } = createPlainPopup(text, { locale: 'en-US' });
+      expect(calEl.querySelector('td[aria-selected="true"]').dataset.day).toBe('18');
+      expect(input.value).toBe('6/18/2026');
+      expect(input.validationMessage).toBe('');
+    }
+  });
+
+  it('range mode: reads the range its input holds at the start', () => {
+    const { calEl, input } = createPlainPopup('2026-06-18 - 2026-06-25', { range: true, locale: 'en-US' });
+    expect(calEl.querySelectorAll('td[aria-selected="true"]')).toHaveLength(8);
+    expect(input.value).toBe('6/18/2026 - 6/25/2026');
+  });
+
+  it('reports text at the start that is not a date', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { calEl, input } = createPlainPopup('someday', { locale: 'en-US' });
+    expect(consoleSpy).toHaveBeenCalled();
+    expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    expect(input.value).toBe('someday');
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+    consoleSpy.mockRestore();
+  });
+
+  // A reset writes the input's default value over the text shown and fires no change.
+  it('takes the default value of its input after a form reset', () => {
+    vi.useFakeTimers();
+    try {
+      const input = formField('due');
+      const { calEl, cell, getModel } = createSingleModelPopup({ input });
+      cell(12).click();
+      expect(getModel()).toMatch(/^\d{4}-\d{2}-12$/);
+
+      // A dispatched reset changes no field here, so the input is emptied by hand, as a browser does before the picker reads it.
+      input.value = '';
+      input.form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(getModel()).toBe('');
+      expect(calEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A range has no single value, so it goes as one ISO 8601 interval, with the end left empty until it is picked.
+  it('range mode: sends one ISO 8601 interval in a form', () => {
+    const input = formField('stay');
+    const { cell, getModel } = createRangePopup({ input });
+    cell(5).click();
+    expect(getModel().start).toMatch(/^\d{4}-\d{2}-05$/);
+    expect(collectForm(input.form)).toEqual([['stay', `${getModel().start}/`]]);
+    cell(9).click();
+    expect(collectForm(input.form)).toEqual([['stay', `${getModel().start}/${getModel().end}`]]);
+    expect(getModel().end).toMatch(/^\d{4}-\d{2}-09$/);
+  });
 
   it('range mode: a partial pick keeps the popover open and writes a partial model', () => {
     const { cell, state, getModel } = createRangePopup();
@@ -763,6 +1229,22 @@ describe('h-date-picker-popup', () => {
     const consoleSpy = vi.spyOn(console, 'error');
     getHandler()({ isTrusted: true });
     expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid date range.');
+    consoleSpy.mockRestore();
+  });
+
+  it('range mode: an invalid range model sets the date range message', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input } = createRangePopup({ model: { start: 'bad', end: '2026-06-20' } });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Input value is not a valid date range.');
+    consoleSpy.mockRestore();
+  });
+
+  it('range mode: data-invalid-label replaces the date range message', () => {
+    const { input, getHandler } = createRangePopup({ attrs: { 'data-invalid-label': 'Невалиден период.' } });
+    input.value = 'not a date - also bad';
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getHandler()({ isTrusted: true });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалиден период.');
     consoleSpy.mockRestore();
   });
 

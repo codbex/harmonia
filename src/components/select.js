@@ -1,7 +1,11 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
+import { activeElement } from '../common/focus-trap';
+import { followId } from '../common/follow-id';
+import { findModelAttribute } from '../common/model';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
+import { followName, handFocus } from '../common/stand-in';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -35,11 +39,14 @@ function scheduleLabelRefresh(select) {
 export default function (Alpine) {
   Alpine.directive('h-select', (el, { modifiers }, { Alpine, cleanup }) => {
     el._h_select = Alpine.reactive({
-      fieldLabelId: undefined,
+      labelId: undefined,
       ariaLabelledby: undefined,
       ariaLabel: undefined,
       trigger: undefined,
       controls: `hsc${uuidv4()}`,
+      list: undefined,
+      actions: [],
+      sealContent: undefined,
       expanded: false,
       multiple: false,
       label: [],
@@ -106,33 +113,37 @@ export default function (Alpine) {
     }
 
     const select = findAncestorState(Alpine, el, '_h_select');
-    const label = (() => {
-      const field = Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'field');
-      if (field) {
-        return field.querySelector('[data-slot=field-label]');
-      }
-      return;
-    })();
 
     if (!select) {
       throw new Error(`${original} must be inside a select element`);
     } else if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+      // Alpine applies x-model.number to the events it listens for, never to a
+      // value written through _x_model.set, so the select applies it itself,
+      // with Alpine's own conversion - a value that reads as a number becomes
+      // that number, an empty one null, anything else stays a string.
+      const number = findModelAttribute(Alpine, el)?.name.split('.').includes('number');
+      const parse = (value) => {
+        if (!number) return value;
+        const parsed = value ? parseFloat(value) : null;
+        return Number.isNaN(parsed) ? value : parsed;
+      };
+      // data-value is always a string, so a model holding a number is matched by its string form, just like a native select.
       select._h_model.set = (value) => {
         if (select._h_select.multiple) {
-          const vIndex = el._x_model.get().indexOf(value);
+          const vIndex = el._x_model.get().findIndex((item) => String(item) === value);
           if (vIndex > -1) {
             const newArr = el._x_model.get();
             newArr.splice(vIndex, 1);
             el._x_model.set(newArr);
           } else {
             const arr = el._x_model.get();
-            arr.push(value);
+            arr.push(parse(value));
             el._x_model.set(arr);
           }
-        } else if (el._x_model.get() !== value) {
-          el._x_model.set(value);
+        } else if (String(el._x_model.get()) !== value) {
+          el._x_model.set(parse(value));
         } else {
-          el._x_model.set('');
+          el._x_model.set(parse(''));
         }
         el.dispatchEvent(new Event('change', { bubbles: true }));
       };
@@ -167,16 +178,16 @@ export default function (Alpine) {
     displayValue.classList.add('text-left', 'truncate', 'w-full');
     fakeTrigger.appendChild(displayValue);
     fakeTrigger.setAttribute('type', 'button');
-    fakeTrigger.classList.add('flex', 'items-center', 'justify-between', 'gap-2', 'outline-none', 'pl-3', 'pr-2', 'size-full', '[&[aria-expanded=true]>svg]:rotate-180');
+    fakeTrigger.classList.add('flex', 'items-center', 'justify-between', 'gap-2', 'outline-none', 'pl-3', 'pr-2', 'size-full', 'text-base', 'md:text-sm', '[&[aria-expanded=true]>svg]:rotate-180');
     select._h_select.trigger = fakeTrigger;
 
     // The trigger stands in for the input in the accessibility tree, so what the
     // user writes on the hidden input has to be applied to the trigger instead.
-    // A field label is only the fallback, since an explicit aria-labelledby says
-    // more about what the user meant.
+    // A label whose `for` points at the input, or the label of the field, is only the
+    // fallback, since an explicit aria-labelledby or aria-label says more about what the user meant.
     function applyLabel() {
-      const labelledby = el.getAttribute('aria-labelledby') || select._h_select.fieldLabelId;
       const ariaLabel = el.getAttribute('aria-label');
+      const labelledby = el.getAttribute('aria-labelledby') || (ariaLabel ? undefined : select._h_select.labelId);
       select._h_select.ariaLabelledby = labelledby;
       select._h_select.ariaLabel = ariaLabel;
       if (labelledby) fakeTrigger.setAttribute('aria-labelledby', labelledby);
@@ -247,25 +258,20 @@ export default function (Alpine) {
       renderInvalid();
     }
 
-    let labelObserver;
-
-    if (label) {
-      if (!label.hasAttribute('id')) {
-        label.setAttribute('id', `hsil${uuidv4()}`);
-      }
-      select._h_select.fieldLabelId = label.getAttribute('id');
-
-      labelObserver = new MutationObserver(() => {
-        select._h_select.fieldLabelId = label.getAttribute('id');
-        applyLabel();
-      });
-
-      labelObserver.observe(label, { attributes: true, attributeFilter: ['id'] });
-    }
-
     applyLabel();
     applyId();
     applyState();
+
+    // A label whose `for` points at the input names the trigger, and without one the label of the
+    // field around it does. The description and the error of that field are linked to the trigger.
+    const unfollowName = followName(Alpine, el, el, {
+      targets: () => [fakeTrigger],
+      named(ids) {
+        select._h_select.labelId = ids;
+        applyLabel();
+      },
+    });
+    const releaseFocus = handFocus(el, () => fakeTrigger);
 
     function getPlaceholder() {
       if (!select._h_select.label.length) {
@@ -306,7 +312,7 @@ export default function (Alpine) {
     });
 
     fakeTrigger.setAttribute('data-slot', 'select-input');
-    fakeTrigger.setAttribute('aria-controls', select._h_select.controls);
+    effect(() => fakeTrigger.setAttribute('aria-controls', select._h_select.controls));
     fakeTrigger.setAttribute('aria-haspopup', 'listbox');
     fakeTrigger.setAttribute('role', 'combobox');
 
@@ -325,27 +331,40 @@ export default function (Alpine) {
 
     const close = (focusSelect = false) => {
       select._h_select.expanded = false;
-      removeDismiss(el, 'click', close);
-      el.parentElement.removeEventListener('keydown', onKeyDown);
+      removeDismiss(el, 'click', onDismiss);
       if (focusSelect) fakeTrigger.focus();
     };
 
-    let list;
+    // A click inside the select, such as a pick, hands focus back to the trigger.
+    // A click anywhere else has already moved focus to what the user clicked, and it has to stay there.
+    // We read the path rather than the target, which is the host element for a select inside a shadow tree.
+    const onDismiss = (event) => close(event.composedPath().includes(select));
 
     // An option the search has filtered out is not on screen, so the keyboard
     // passes over it. A disabled one is on screen and stays reachable, since
     // aria-disabled announces it as unavailable rather than hiding it, and
     // onActivate is what refuses to act on it. Read per keypress, so options
-    // added or filtered while the list is open are picked up.
+    // added or filtered while the list is open are picked up, and so is a list
+    // that replaced the one the select started with.
     function getFocusableOptions() {
+      const list = select._h_select.list;
       if (!list) return [];
       return Array.from(list.querySelectorAll('[role=option]')).filter((option) => !option.classList.contains('hidden'));
     }
 
+    // A custom action is the last stop of the arrow order, after the options.
+    // A natively disabled button cannot take focus and a hidden one is off screen, so neither may swallow a keypress.
+    function getActions() {
+      return select._h_select.actions.filter((action) => !action.disabled && (action.checkVisibility?.() ?? true));
+    }
+
     // Options find "the current one" through the roving tabindex, so the stop
     // has to be moved explicitly rather than just followed by focus.
+    // It can sit on the custom action too, which lives outside the list.
+    // An option the search hides gives its stop up itself, and an action can
+    // hold it while it is disabled, so every action is asked.
     function clearTabStop() {
-      const current = list?.querySelector('[role=option][tabindex="0"]');
+      const current = [...getFocusableOptions(), ...select._h_select.actions].find((stop) => stop.getAttribute('tabindex') === '0');
       if (current) current.setAttribute('tabindex', '-1');
     }
 
@@ -367,23 +386,26 @@ export default function (Alpine) {
     }
 
     const onKeyDown = (event) => {
+      // Enter and Space on the trigger are the trigger's own toggle (onPress).
+      // The Enter that opens the list must not go on to close it again here, and a Space that closed it here would be undone by that toggle, which runs a task later.
+      if (!select._h_select.expanded || (event.target === fakeTrigger && (event.key === 'Enter' || event.key === ' '))) return;
       switch (event.key) {
         case 'Down':
         case 'ArrowDown': {
           event.preventDefault();
-          const options = getFocusableOptions();
-          if (!options.length) break;
-          const current = options.findIndex((option) => option.getAttribute('tabindex') === '0');
-          moveFocus(current === -1 ? options[0] : options[(current + 1) % options.length]);
+          const stops = [...getFocusableOptions(), ...getActions()];
+          if (!stops.length) break;
+          const current = stops.findIndex((stop) => stop.getAttribute('tabindex') === '0');
+          moveFocus(current === -1 ? stops[0] : stops[(current + 1) % stops.length]);
           break;
         }
         case 'Up':
         case 'ArrowUp': {
           event.preventDefault();
-          const options = getFocusableOptions();
-          if (!options.length) break;
-          const current = options.findIndex((option) => option.getAttribute('tabindex') === '0');
-          moveFocus(current === -1 ? options[options.length - 1] : options[(current - 1 + options.length) % options.length]);
+          const stops = [...getFocusableOptions(), ...getActions()];
+          if (!stops.length) break;
+          const current = stops.findIndex((stop) => stop.getAttribute('tabindex') === '0');
+          moveFocus(current === -1 ? stops[stops.length - 1] : stops[(current - 1 + stops.length) % stops.length]);
           break;
         }
         case 'Home':
@@ -414,11 +436,16 @@ export default function (Alpine) {
           close(true);
           break;
         case 'Tab':
-          close();
+          // The trigger comes after the popup in the DOM, and the popup stays rendered while it fades out.
+          // Left alone, Tab from an option would land on the trigger, and Shift+Tab from the trigger on the search field or the current option of a popup that is about to disappear.
+          // The popup stops taking focus and the trigger takes it, both before the browser moves focus, and its own Tab goes from the trigger to the control after or before the select.
+          select._h_select.sealContent?.();
+          close(true);
           break;
         case 'Control':
         case 'Shift':
         case 'Alt':
+        case 'Meta':
           break;
         default:
           if (select._h_select.focusSearch) {
@@ -438,16 +465,11 @@ export default function (Alpine) {
 
     const onClick = () => {
       select._h_select.expanded = !select._h_select.expanded;
-      if (select._h_select.expanded && !list) {
-        list = select.querySelector(`#${select._h_select.controls}`);
-      }
       Alpine.nextTick(() => {
         if (select._h_select.expanded) {
-          addDismiss(el, 'click', close);
-          el.parentElement.addEventListener('keydown', onKeyDown);
+          addDismiss(el, 'click', onDismiss);
         } else {
-          removeDismiss(el, 'click', close);
-          el.parentElement.removeEventListener('keydown', onKeyDown);
+          removeDismiss(el, 'click', onDismiss);
         }
       });
     };
@@ -468,6 +490,10 @@ export default function (Alpine) {
 
     fakeTrigger.addEventListener('keydown', onPress);
     fakeTrigger.addEventListener('click', onClick);
+    // Listens for the select's whole lifecycle and acts only while the list is open.
+    // A listener added on open would be attached in Alpine.nextTick, a setTimeout that runs a task after the list opened, when focus may already be in its search field.
+    // A key pressed in between would be lost.
+    el.parentElement.addEventListener('keydown', onKeyDown);
 
     const chevronDown = createSvg({
       icon: ChevronDown,
@@ -513,14 +539,13 @@ export default function (Alpine) {
       fakeTrigger.removeEventListener('click', onClick);
       fakeTrigger.removeEventListener('keydown', onPress);
       el.parentElement.removeEventListener('keydown', onKeyDown);
-      removeDismiss(el, 'click', close);
+      removeDismiss(el, 'click', onDismiss);
       el.removeEventListener('change', onInputChange);
       el.removeEventListener('invalid', onInvalid);
       form?.removeEventListener('reset', onReset);
       observer.disconnect();
-      if (labelObserver) {
-        labelObserver.disconnect();
-      }
+      unfollowName();
+      releaseFocus();
     });
   });
 
@@ -557,6 +582,11 @@ export default function (Alpine) {
       throw new Error(`${original}: trigger not found`);
     }
 
+    // The popup stays rendered while it fades out, with its search field and its current option still tab stops.
+    // Tab closes the list, so the select calls this before the browser moves focus, and the popup cannot catch it on its way out.
+    const seal = () => el.setAttribute('inert', '');
+    select._h_select.sealContent = seal;
+
     let autoUpdateCleanup;
 
     function updatePosition() {
@@ -569,8 +599,8 @@ export default function (Alpine) {
           size({
             apply({ availableWidth, availableHeight, elements }) {
               Object.assign(elements.floating.style, {
-                maxWidth: `${Math.max(0, availableWidth) - 4}px`,
-                maxHeight: `${Math.max(0, availableHeight) - 4}px`,
+                maxWidth: `${Math.max(0, availableWidth - 4)}px`,
+                maxHeight: `${Math.max(0, availableHeight - 4)}px`,
               });
             },
           }),
@@ -600,6 +630,7 @@ export default function (Alpine) {
       if (select._h_select.expanded) {
         closer.cancel();
         el.classList.remove('hidden', 'pointer-events-none');
+        el.removeAttribute('inert');
         autoUpdateCleanup = autoUpdate(select._h_select.trigger, el, updatePosition);
       } else {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -620,20 +651,29 @@ export default function (Alpine) {
 
     cleanup(() => {
       closer.dispose();
+      if (select._h_select.sealContent === seal) select._h_select.sealContent = undefined;
     });
   });
 
-  Alpine.directive('h-select-list', (el, { original }, { effect, Alpine }) => {
+  Alpine.directive('h-select-list', (el, { original }, { effect, cleanup, Alpine }) => {
     const select = findAncestorState(Alpine, el, '_h_select');
     if (!select) {
       throw new Error(`${original} must be inside a select element`);
     }
 
-    el.classList.add('p-1', 'min-h-0', 'overflow-x-hidden', 'overflow-y-auto');
+    // A hairline above a custom action, full-bleed like the search row's.
+    // It is keyed on the action following the list, so it goes with the action.
+    el.classList.add('p-1', 'min-h-0', 'overflow-x-hidden', 'overflow-y-auto', '[&:has(~[data-slot=select-action])]:border-b');
     el.setAttribute('data-slot', 'select-list');
     el.setAttribute('role', 'listbox');
-    el.setAttribute('id', select._h_select.controls);
+    cleanup(followId(el, select._h_select.controls, (id) => (select._h_select.controls = id)));
     el.setAttribute('tabindex', '-1');
+
+    // The select reaches its list through this registration, whatever its id.
+    select._h_select.list = el;
+    cleanup(() => {
+      if (select._h_select.list === el) select._h_select.list = undefined;
+    });
 
     // The listbox carries the same name as the trigger, so it has to be left
     // nameless when there is none. Writing the missing value would point
@@ -671,13 +711,13 @@ export default function (Alpine) {
     searchInput.setAttribute('data-slot', 'select-search-input');
     searchInput.setAttribute('aria-label', el.getAttribute('aria-label') || 'Search');
     searchInput.setAttribute('aria-autocomplete', select._h_select.filterType === FilterType.none ? 'both' : 'list');
-    searchInput.setAttribute('aria-controls', select._h_select.controls);
+    effect(() => searchInput.setAttribute('aria-controls', select._h_select.controls));
     searchInput.setAttribute('aria-haspopup', 'listbox');
     searchInput.setAttribute('role', 'combobox');
     searchInput.setAttribute('autocomplete', 'off');
     searchInput.setAttribute('autocorrect', 'off');
     searchInput.setAttribute('spellcheck', 'false');
-    searchInput.classList.add('placeholder:text-muted-foreground', 'size-full', 'bg-transparent', 'text-sm', 'outline-hidden', 'disabled:cursor-not-allowed', 'disabled:opacity-disabled');
+    searchInput.classList.add('placeholder:text-muted-foreground', 'size-full', 'bg-transparent', 'text-base', 'md:text-sm', 'outline-hidden', 'disabled:cursor-not-allowed', 'disabled:opacity-disabled');
     el.appendChild(searchIcon);
     el.appendChild(searchInput);
 
@@ -685,8 +725,9 @@ export default function (Alpine) {
       searchInput.focus();
     };
 
+    // The keys that act on the list, rather than on the text, go on to the select.
     function onActivate(event) {
-      if (event.type === 'keydown' && (event.key === 'Escape' || event.key === 'ArrowDown' || event.key === 'Down')) return;
+      if (event.type === 'keydown' && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'ArrowDown' || event.key === 'Down')) return;
       event.stopPropagation();
     }
 
@@ -722,6 +763,72 @@ export default function (Alpine) {
     });
   });
 
+  Alpine.directive('h-select-action', (el, { original }, { cleanup, Alpine }) => {
+    if (el.tagName !== 'BUTTON') {
+      throw new Error(`${original} must be a button`);
+    }
+    const select = findAncestorState(Alpine, el, '_h_select');
+    if (!select) {
+      throw new Error(`${original} must be inside an h-select element`);
+    }
+    el.classList.add(
+      'focus:bg-primary',
+      'focus:text-primary-foreground',
+      'hover:bg-secondary-hover',
+      'hover:text-secondary-foreground',
+      'aria-busy:not-focus-visible:bg-transparent',
+      'aria-busy:not-focus-visible:text-foreground',
+      'flex',
+      'm-1',
+      'cursor-default',
+      'items-center',
+      'gap-2',
+      'rounded-sm',
+      'py-1.5',
+      'px-2',
+      'text-sm',
+      'outline-hidden',
+      'select-none',
+      'disabled:pointer-events-none',
+      'disabled:opacity-disabled',
+      'svg-defaults',
+      '[&>svg]:text-inherit'
+    );
+    el.setAttribute('data-slot', 'select-action');
+    el.setAttribute('type', 'button');
+    // Reached with the arrow keys like an option, never a stray tab stop.
+    el.setAttribute('tabindex', '-1');
+
+    // The select puts its actions in the arrow order through this registration.
+    select._h_select.actions.push(el);
+
+    // A click must not reach the document dismiss, and Enter or Space must
+    // activate the button itself rather than close the list, so neither
+    // bubbles to the root. Every other key still does.
+    function onActivate(event) {
+      if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+      event.stopPropagation();
+    }
+
+    el.addEventListener('click', onActivate);
+    el.addEventListener('keydown', onActivate);
+
+    cleanup(() => {
+      el.removeEventListener('click', onActivate);
+      el.removeEventListener('keydown', onActivate);
+      const index = select._h_select.actions.indexOf(el);
+      if (index > -1) select._h_select.actions.splice(index, 1);
+      // Alpine destroys a tree before removing it, so an action removed while
+      // it holds focus (the last page has loaded) is still the active element
+      // here. Left alone, focus would drop to the body and strand the keyboard
+      // with the list open. The listbox keeps the arrow keys and Escape working.
+      // Looked up through shadow roots, since document.activeElement stops at the host of a select inside one.
+      if (activeElement() === el) {
+        select._h_select.list?.focus();
+      }
+    });
+  });
+
   Alpine.directive('h-select-group', (el, _, { effect }) => {
     el.setAttribute('data-slot', 'select-group');
     el.setAttribute('role', 'group');
@@ -729,22 +836,23 @@ export default function (Alpine) {
       labelledby: undefined,
     });
 
-    effect(() => {
-      if (el._h_selectGroup.labelledby) {
-        el.setAttribute('aria-labelledby', el._h_selectGroup.labelledby);
-      }
-    });
+    // A name the user gave the group is kept.
+    if (!el.hasAttribute('aria-labelledby') && !el.hasAttribute('aria-label')) {
+      effect(() => {
+        if (el._h_selectGroup.labelledby) {
+          el.setAttribute('aria-labelledby', el._h_selectGroup.labelledby);
+        }
+      });
+    }
   });
 
-  Alpine.directive('h-select-label', (el) => {
+  Alpine.directive('h-select-label', (el, _, { cleanup }) => {
     el.classList.add('text-muted-foreground', 'px-2', 'py-1.5', 'text-xs');
     el.setAttribute('data-slot', 'select-label');
 
     const selectGroup = findAncestorState(Alpine, el, '_h_selectGroup');
     if (selectGroup) {
-      const id = `hsl${uuidv4()}`;
-      el.setAttribute('id', id);
-      selectGroup._h_selectGroup.labelledby = id;
+      cleanup(followId(el, `hsl${uuidv4()}`, (id) => (selectGroup._h_selectGroup.labelledby = id)));
     }
   });
 
@@ -834,10 +942,13 @@ export default function (Alpine) {
 
     const getLabel = evaluateLater(expression);
 
+    // data-value is always a string, so a model holding a number is matched by its string form, like a native select.
+    const matches = (item) => String(item) === getValue();
+
     // The value's own type decides the comparison, since an option can run
     // against a model the mode flag has not caught up with yet.
     const onModelChange = (value) => {
-      return setSelectedState(Array.isArray(value) ? value.includes(getValue()) : value === getValue());
+      return setSelectedState(Array.isArray(value) ? value.some(matches) : matches(value));
     };
 
     // Registered before the label effect below, so the label refresh it
@@ -897,7 +1008,7 @@ export default function (Alpine) {
           event.stopPropagation();
           // The model setter is itself the toggle for the multiple case.
           select._h_model.set(getValue());
-        } else if (select._h_model.get() !== getValue()) {
+        } else if (!matches(select._h_model.get())) {
           select._h_model.set(getValue());
         } else if (select.getAttribute('data-clearable') === 'true') {
           select._h_model.set('');

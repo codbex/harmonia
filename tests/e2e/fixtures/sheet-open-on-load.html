@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sheet open on load fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <!-- Open from the start, as a sheet a deep link opens is. -->
+    <div x-data="{ open: true }" @keydown.escape.window="open = false">
+      <button id="opener" x-h-button @click="open = true">Show</button>
+
+      <div id="overlay" x-h-sheet-overlay="open">
+        <div id="sheet" x-h-sheet data-align="right" class="vbox gap-4 p-4" aria-label="Open on load">
+          <input id="name" x-h-input aria-label="Name" />
+          <button id="close" x-h-button data-variant="outline" @click="open = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Makes the document scroll, so a hold on it is observable. -->
+    <div style="height: 200rem"></div>
+  </body>
+</html>

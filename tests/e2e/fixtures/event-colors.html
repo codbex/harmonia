@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>event colors fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script>
+      // Every event color in every status, as slots, day pills, month pills and timed events.
+      const COLORS = ["blue", "red", "green", "yellow", "purple", "pink", "indigo", "orange", "gray", "teal"];
+      const STATUSES = ["confirmed", "unconfirmed", "rejected"];
+      const pad = (n) => String(n).padStart(2, "0");
+      const time = (minutes) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+
+      // One day per status, one slot per color.
+      function slotPicker() {
+        const slots = [];
+        STATUSES.forEach((status, s) => {
+          COLORS.forEach((color, c) => {
+            slots.push({ date: `2025-06-${15 + s}`, start: time(480 + c * 30), end: time(510 + c * 30), color, status, description: `${color} ${status}` });
+          });
+        });
+        return { date: "2025-06-15", days: 3, multiple: true, slots };
+      }
+
+      // The keys of every slot above, so a bound model shows them all selected.
+      function allSlotKeys() {
+        return slotPicker().slots.map((slot) => `${slot.date}T${slot.start}`);
+      }
+
+      // Five day pills per picker.
+      function pillPicker(status, from) {
+        const dayDetails = {};
+        COLORS.slice(from, from + 5).forEach((color, i) => {
+          dayDetails[`2025-06-${15 + i}`] = { description: `${color} ${status}`, color, status };
+        });
+        return { date: "2025-06-15", days: 5, slots: [], dayDetails };
+      }
+
+      // A month with every color in every status, and one day that overflows into "+N more".
+      function monthCalendar() {
+        const events = [];
+        STATUSES.forEach((status, s) => {
+          COLORS.forEach((color, c) => {
+            const day = 1 + s * 10 + c;
+            events.push({ title: `${color} ${status}`, start: `2025-06-${pad(day)}T09:00`, end: `2025-06-${pad(day)}T10:00`, color, status });
+          });
+        });
+        COLORS.forEach((color) => events.push({ title: `${color} confirmed`, start: "2025-06-01T09:00", end: "2025-06-01T10:00", color }));
+        return { view: "month", date: "2025-06-15", events };
+      }
+
+      // An hour-long event per color and status, so each shows its start time under the title.
+      function weekCalendar() {
+        const events = [];
+        STATUSES.forEach((status, s) => {
+          COLORS.forEach((color, c) => {
+            const k = s * 10 + c;
+            const day = 15 + (k % 7);
+            const hour = 8 + Math.floor(k / 7) * 2;
+            events.push({ title: `${color} ${status}`, start: `2025-06-${day}T${pad(hour)}:00`, end: `2025-06-${day}T${pad(hour + 1)}:00`, color, status });
+          });
+        });
+        return { view: "week", date: "2025-06-15", scrollTo: "08:00", events };
+      }
+    </script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div x-data="{ config: slotPicker() }">
+      <div id="slots" x-h-slot-picker="config" style="height: 40rem"></div>
+    </div>
+    <div x-data="{ config: slotPicker(), picked: allSlotKeys() }">
+      <div id="slots-selected" x-h-slot-picker="config" x-model="picked" style="height: 40rem"></div>
+    </div>
+    <div x-data="{ a: pillPicker('confirmed', 0), b: pillPicker('confirmed', 5), c: pillPicker('unconfirmed', 0), d: pillPicker('unconfirmed', 5), e: pillPicker('rejected', 0), f: pillPicker('rejected', 5) }">
+      <div id="pills-confirmed-1" x-h-slot-picker="a" style="height: 8rem"></div>
+      <div id="pills-confirmed-2" x-h-slot-picker="b" style="height: 8rem"></div>
+      <div id="pills-unconfirmed-1" x-h-slot-picker="c" style="height: 8rem"></div>
+      <div id="pills-unconfirmed-2" x-h-slot-picker="d" style="height: 8rem"></div>
+      <div id="pills-rejected-1" x-h-slot-picker="e" style="height: 8rem"></div>
+      <div id="pills-rejected-2" x-h-slot-picker="f" style="height: 8rem"></div>
+    </div>
+
+    <div id="surface-page" x-data="{ month: monthCalendar(), week: weekCalendar() }">
+      <div id="month-page" x-h-calendar="month" style="height: 48rem"></div>
+      <div id="week-page" x-h-calendar="week" style="height: 40rem"></div>
+    </div>
+    <!-- The Card page's flush content, at the card's top and bottom edge. -->
+    <div id="surface-card" x-h-card data-type="object" x-data="{ month: monthCalendar(), week: weekCalendar() }">
+      <div x-h-card-content.flush class="overflow-hidden">
+        <div id="month-card" x-h-calendar="month" style="height: 48rem"></div>
+      </div>
+      <div x-h-card-content.flush class="overflow-hidden">
+        <div id="week-card" x-h-calendar="week" style="height: 40rem"></div>
+      </div>
+    </div>
+  </body>
+</html>

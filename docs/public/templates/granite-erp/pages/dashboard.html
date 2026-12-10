@@ -22,10 +22,14 @@
         <div x-h-card-title>Revenue and expenses</div>
         <div x-h-card-description>Monthly totals in thousands of dollars</div>
         <div x-h-card-action>
-          <div x-h-button-group :data-orientation="isSmallScreen ? 'vertical' : 'horizontal'" x-model="period" aria-label="Chart period">
-            <button x-h-button data-variant="outline" x-h-button-group-radio="'6m'">6 months</button>
-            <button x-h-button data-variant="outline" x-h-button-group-radio="'12m'">12 months</button>
-          </div>
+          <button x-h-button x-h-menu-trigger.dropdown data-variant="transparent" data-size="icon" aria-label="Chart period">
+            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+          </button>
+          <ul x-h-menu data-align="bottom-end">
+            <div x-h-menu-label data-inset="true">Period</div>
+            <li x-h-menu-radio-item="'6m'" x-model="period">6 months</li>
+            <li x-h-menu-radio-item="'12m'" x-model="period">12 months</li>
+          </ul>
         </div>
       </div>
       <div x-h-card-content>

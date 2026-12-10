@@ -1,5 +1,9 @@
+import { findAncestorState } from '../common/ancestor';
+
 export default function (Alpine) {
   Alpine.directive('h-tile-group', (el) => {
+    // Lets a tile find the group it is in.
+    el._h_tile_group = {};
     el.classList.add('group/tile-group', 'gap-2');
     if (!el.hasAttribute('role')) el.setAttribute('role', 'list');
     el.setAttribute('data-slot', 'tile-group');
@@ -24,6 +28,13 @@ export default function (Alpine) {
       'focus-ring'
     );
     el.setAttribute('data-slot', 'tile');
+
+    // A list may only hold list items, so a tile in a group that is a list is one.
+    // A label, a link and a button keep their own role, and so does a tile the user gave one.
+    const group = findAncestorState(Alpine, el, '_h_tile_group');
+    if (group?.getAttribute('role') === 'list' && !el.hasAttribute('role') && !['LABEL', 'A', 'BUTTON'].includes(el.tagName)) {
+      el.setAttribute('role', 'listitem');
+    }
 
     if (el.tagName === 'LABEL') {
       el.classList.add(
@@ -58,7 +69,7 @@ export default function (Alpine) {
           el.classList.add('border', 'shadow-sm');
           break;
         case 'muted':
-          el.classList.add('bg-muted', '[--badge-ring:var(--muted)]');
+          el.classList.add('bg-muted', '[--badge-ring:var(--muted)]', '[--fade-color:var(--muted)]');
           break;
         default:
           el.classList.add('border', 'bg-transparent', 'border-transparent');
@@ -73,7 +84,6 @@ export default function (Alpine) {
 
   Alpine.directive('h-tile-media', (el) => {
     el.classList.add('flex', 'shrink-0', 'items-center', 'justify-center', 'gap-2', 'group-has-[[data-slot=tile-description]]/tile:self-start', '[&_svg]:pointer-events-none', 'group-has-[[data-slot=tile-description]]/tile:translate-y-0.5');
-    el.setAttribute('role', 'list');
     el.setAttribute('data-slot', 'tile-media');
 
     switch (el.getAttribute('data-variant')) {

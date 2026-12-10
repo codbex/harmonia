@@ -159,6 +159,23 @@ test('Tab and Shift+Tab cycle between the header and an open grid', async ({ pag
   expect(await activeLabel(page)).toBe('June 2025');
 });
 
+// A value set before the first opening, in today's month: the day the calendar
+// focuses must also be its tab stop, or Shift+Tab moves to today.
+test('the calendar opens on the selected day as its tab stop, and Shift+Tab leaves the days', async ({ page }) => {
+  await page.evaluate(() => {
+    window.Alpine.$data(document.getElementById('model')).date = '2025-06-20';
+  });
+  await page.locator('#trigger').focus();
+  await page.keyboard.press('Enter');
+  await expect(calendar(page)).toBeVisible();
+  await settle(page);
+
+  expect(await page.evaluate(() => document.activeElement.getAttribute('data-day'))).toBe('20');
+  await expect(calendar(page).locator('td[tabindex="0"]')).toHaveAttribute('data-day', '20');
+  await page.keyboard.press('Shift+Tab');
+  expect(await activeLabel(page)).toBe('next month');
+});
+
 // The focused day's outline, read once the popover's focus has settled on a day.
 async function focusedDayOutline(page) {
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('gridcell');

@@ -4,8 +4,9 @@
 // The docs/ tree is the source of truth for components: this script transcribes
 // each directive-bearing doc into an agent-optimized reference file, builds the
 // SKILL.md router (with a generated component index) and an llms.txt index.
-// Each reference carries the doc's Usage prose, API tables, Keyboard Handling
-// and Accessibility sections, and the FULL Examples section verbatim (every
+// Each reference carries the doc's Usage, Installation and Behavior prose, API
+// tables, Keyboard Handling and Accessibility sections, and the FULL Examples
+// section verbatim (every
 // ```html block with its headings and surrounding prose - the examples are
 // already written in the exact syntax a consumer types), plus a link to the
 // component's page on the docs site. VitePress-only markup is normalized:
@@ -19,7 +20,14 @@
 // src/styles/harmonia.css - the authoritative Tailwind safelist - so agents get
 // the exact set of available classes rather than assuming all of Tailwind.
 //
-// Run with `npm run agent-docs:generate`; it also runs automatically on build.
+// The guide pages at the docs root (GUIDES) and every docs/utility-classes/*
+// page are transcribed whole, after the same normalization, because they have
+// no directive template to parse. Guides get their own index group, the
+// utility-class pages are linked from references/utility-classes.md. The
+// package version from package.json is stamped into SKILL.md and llms.txt and
+// replaces the docs' __H_VER__ placeholder.
+//
+// Run with `npm run agent-docs:generate`. It also runs automatically on build.
 // The pure transform() is exported so tests/agent-docs.test.js can assert the
 // committed output is not stale without touching the filesystem.
 
@@ -50,6 +58,29 @@ const DOCS_URL = 'https://www.codbex.com/harmonia';
 const CHANGELOG_PATH = path.join(ROOT, 'CHANGELOG.md');
 const CHANGELOG_URL = 'https://github.com/codbex/harmonia/blob/main/CHANGELOG.md';
 const MIGRATION_LABEL = 'Migration';
+
+// The version the skill documents and the Alpine.js range it needs.
+const PACKAGE_JSON = path.join(ROOT, 'package.json');
+
+// Guide pages at the docs root, transcribed whole into references/<slug>.md.
+// Their opening paragraphs introduce the page to a reader of the site rather
+// than summing it up, so the index summary is set here. Overview pages, the
+// coding-agent page and the support policy are left out on purpose.
+const GUIDES_LABEL = 'Guides';
+const GUIDES = [
+  { slug: 'installation', summary: 'Script tag, ES module and WebJar setup, CDN links and font configuration.' },
+  { slug: 'dark-mode', summary: 'The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page.' },
+  { slug: 'custom-themes', summary: 'Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).' },
+  { slug: 'testing', summary: 'Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets.' },
+  { slug: 'extend-utility-classes', summary: 'Compiling any Tailwind class Harmonia does not ship, breakpoint and state variants of shipped classes included, with `harmonia-extend.css` in your own Tailwind CSS v4 build.' },
+  { slug: 'rtl-support', summary: 'Right-to-left languages are not officially supported yet.' },
+];
+
+// docs/utility-classes/*.md explain what each class does, Harmonia-only ones
+// (hbox, tile-*, fade-*) included. The prefix keeps their references apart from
+// the components (docs/utility-classes/tile.md vs docs/components/tile.md).
+const UTILITY_PAGES_DIR = 'utility-classes';
+const UTILITY_PAGE_PREFIX = 'utility-classes-';
 
 // Doc subdirectories to transcribe, in index order. `requireDirectives` marks
 // the directive-bearing groups where a missing directive block signals drift.
@@ -194,12 +225,15 @@ function removeSkillIgnored(md) {
 // plain markdown blockquote: the opening line becomes `> **Label:** Title`,
 // body lines get a `> ` prefix, and the closing `:::` is dropped. Fence-aware.
 // Unknown container types fall back to the capitalized type name so no
-// container can ever pass through unconverted.
+// container can ever pass through unconverted. A `::: code-group` only shows
+// its fences as tabs on the site, so its marker lines are dropped and the
+// fences (whose `html [NPM]` info strings name the tab) pass through as they are.
 const CONTAINER_LABELS = { info: 'Note', tip: 'Tip', warning: 'Warning', danger: 'Caution', details: 'Details' };
 function convertContainers(md) {
   const lines = md.split('\n');
   let inFence = false;
   let inContainer = false;
+  let inCodeGroup = false;
   const out = [];
   for (const line of lines) {
     if (/^\s*```/.test(line)) {
@@ -212,6 +246,14 @@ function convertContainers(md) {
       continue;
     }
     const open = /^:{3,}\s*(\S+)\s*(.*)$/.exec(line);
+    if (open && !inContainer && !inCodeGroup && open[1].toLowerCase() === 'code-group') {
+      inCodeGroup = true;
+      continue;
+    }
+    if (inCodeGroup && /^:{3,}\s*$/.test(line)) {
+      inCodeGroup = false;
+      continue;
+    }
     if (open && !inContainer) {
       inContainer = true;
       const type = open[1].toLowerCase();
@@ -294,7 +336,8 @@ function extractApi(lines, mask) {
 }
 
 // Verbatim body of the H2 section with the given name (`## Usage`,
-// `## Behavior`, `## Keyboard Handling`, `## Accessibility`, `## Examples` -
+// `## Installation`, `## Behavior`, `## Keyboard Handling`, `## Accessibility`,
+// `## Examples` -
 // the canonical section set enforced by tests/docs-structure.test.js),
 // normalized for a standalone reference (internal links and VitePress wrappers
 // removed). Returns null when the section is missing or empty.
@@ -307,43 +350,22 @@ function extractSection(lines, mask, name) {
   return body || null;
 }
 
-// Collects every ```html block in the doc (fence-aware). Used only to detect
-// `x-model` usage across all examples (including ones inside API Reference).
-function extractExampleBlocks(lines) {
-  const blocks = [];
-  let i = 0;
-  while (i < lines.length) {
-    if (/^\s*```html\s*$/.test(lines[i])) {
-      i++;
-      const buf = [];
-      while (i < lines.length && !/^\s*```/.test(lines[i])) {
-        buf.push(lines[i]);
-        i++;
-      }
-      blocks.push({ code: buf.join('\n').replace(/\s+$/, '') });
-    }
-    i++;
-  }
-  return blocks;
-}
-
 function parseDoc(text) {
   const lines = convertContainers(removeExcludedExamples(removeSkillIgnored(text.replace(/\r\n/g, '\n')))).split('\n');
   const mask = computeFenceMask(lines);
   const { title, description } = extractTitleAndDescription(lines, mask);
   const { directives, apiDetails } = extractApi(lines, mask);
-  const hasModel = extractExampleBlocks(lines).some((b) => /x-model/.test(b.code));
   return {
     title,
     description,
     directives,
     apiDetails,
     usage: extractSection(lines, mask, 'Usage'),
+    installation: extractSection(lines, mask, 'Installation'),
     behavior: extractSection(lines, mask, 'Behavior'),
     keyboard: extractSection(lines, mask, 'Keyboard Handling'),
     accessibility: extractSection(lines, mask, 'Accessibility'),
     examples: extractSection(lines, mask, 'Examples'),
-    hasModel,
   };
 }
 
@@ -388,6 +410,13 @@ function renderReference(doc, docUrl) {
     out.push('');
   }
 
+  if (doc.installation) {
+    out.push('## Installation');
+    out.push('');
+    out.push(doc.installation);
+    out.push('');
+  }
+
   if (doc.behavior) {
     out.push('## Behavior');
     out.push('');
@@ -403,7 +432,7 @@ function renderReference(doc, docUrl) {
   } else if (doc.directives.length > 1) {
     out.push('## Directives');
     out.push('');
-    out.push(`\`${doc.directives[0]}\` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):`);
+    out.push('These directives make up one component. Arrange them as the Examples show:');
     out.push('');
     for (const d of doc.directives) out.push(`- \`${d}\``);
     out.push('');
@@ -427,13 +456,6 @@ function renderReference(doc, docUrl) {
     out.push('## Accessibility');
     out.push('');
     out.push(doc.accessibility);
-    out.push('');
-  }
-
-  if (doc.hasModel) {
-    out.push('## Binding');
-    out.push('');
-    out.push('Binds through Alpine `x-model`. See the Examples for the expected value shape.');
     out.push('');
   }
 
@@ -463,12 +485,36 @@ function renderReference(doc, docUrl) {
   );
 }
 
+// A guide or utility-class page has no directive template to parse, so it is
+// transcribed whole: leading frontmatter dropped, the same normalization as a
+// component section, the docs' __H_VER__ placeholder replaced with the package
+// version (as docs/.vitepress/config.js does for the site), plus the docs link.
+function renderGuide(text, docUrl, version) {
+  const source = text.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
+  let body = stripComponentWrappers(stripInternalLinks(convertContainers(removeExcludedExamples(removeSkillIgnored(source)))));
+  if (version) body = body.replace(/__H_VER__/g, version);
+  return (
+    [body.trim(), '', `Full docs: ${docUrl}`]
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimEnd() + '\n'
+  );
+}
+
 const SKILL_FRONTMATTER = `---
 name: harmonia
-description: How to build UIs with the Harmonia Alpine.js component library (@codbex/harmonia). Use when adding, wiring, or styling Harmonia UI components (x-h-* directives such as buttons, dialogs, selects, tables, date pickers) in a project that depends on @codbex/harmonia.
+description: How to build UIs with the Harmonia Alpine.js component library (@codbex/harmonia). Use when adding, wiring, styling or theming Harmonia UI components (x-h-* directives such as buttons, dialogs, selects, tables, date pickers), choosing its utility classes, writing tests against Harmonia markup, or upgrading between Harmonia versions, in a project that depends on @codbex/harmonia.
 ---`;
 
-function renderSkill(index) {
+// One line naming the documented version, so an agent can tell when the skill
+// it reads does not match the version the project has installed.
+function versionLine(pkg) {
+  if (!pkg) return null;
+  const alpine = pkg.alpine ? ` (Alpine.js ${pkg.alpine})` : '';
+  return `This skill documents \`@codbex/harmonia\` ${pkg.version}${alpine}. If the project has a different version installed, read the copy shipped in \`node_modules/@codbex/harmonia/skills/harmonia/\` instead, which matches it, and check [Migration](references/migration.md) for breaking changes in between.`;
+}
+
+function renderSkill(index, pkg) {
   const out = [];
   out.push(SKILL_FRONTMATTER);
   out.push('');
@@ -482,10 +528,15 @@ function renderSkill(index) {
   out.push('');
   out.push(`Full documentation: ${DOCS_URL}/`);
   out.push('');
+  const version = versionLine(pkg);
+  if (version) {
+    out.push(version);
+    out.push('');
+  }
   out.push('## How to use this skill');
   out.push('');
   out.push(
-    'Find the component in the index below and open its file under `references/`. Each reference lists the directive set, its attributes, whether it binds with `x-model`, its `data-slot` values, and working examples you can adapt. Load only the reference(s) you need.'
+    'Find the component in the index below and open its file under `references/`. Each reference lists the directive set, its attributes, its `x-model` binding (under Model), its `data-slot` values, and working examples you can adapt. For setup, dark mode, theming, testing, or classes Harmonia does not ship, open the matching guide. Load only the reference(s) you need.'
   );
   out.push('');
   out.push('## Setup');
@@ -512,6 +563,10 @@ function renderSkill(index) {
   out.push('');
   out.push("Import the CSS (`@codbex/harmonia/dist/harmonia.css`) too. For selective registration, import named exports (`import { Button, Card } from '@codbex/harmonia'`) and call `Alpine.plugin(Button)` per component.");
   out.push('');
+  out.push(
+    'Fonts are not bundled. Harmonia uses Open Sans by default and expects the page to load it. The same `dist/` files can be served from any npm CDN, and the opt-in plugins (Lucide, i18next) ship bundles of their own. The [Installation](references/installation.md) guide covers all of this.'
+  );
+  out.push('');
   out.push('## Conventions that apply to every component');
   out.push('');
   out.push('- **Directive prefix.** Alpine directives registered as `h-<name>` are written as `x-h-<name>` in HTML (for example `x-h-button`, `x-h-date-picker`).');
@@ -519,20 +574,21 @@ function renderSkill(index) {
     '- **Values are Alpine expressions.** A string literal must be quoted inside the attribute value: `x-h-accordion-trigger="\'Section title\'"`, not `x-h-accordion-trigger="Section title"`. A bare word is read as a variable reference.'
   );
   out.push(
-    '- **Compound components nest.** Many components are a set of directives (root plus children). They must be nested as the reference example shows; the library throws a descriptive error at runtime if a required ancestor is missing.'
+    '- **Compound components are directive sets.** Arrange them as the reference examples show. Most nest inside a root directive, while a few (tooltip, popover) sit right after their trigger. A child placed outside the parent it needs throws a descriptive error at runtime.'
   );
   out.push('- **Modifiers are dot suffixes.** For example `x-h-accordion.single`, `x-h-accordion-item.default`.');
   out.push(
     '- **Styling is attribute-driven.** Common attributes are `data-size` (for example `sm` / `md`), `data-variant` (for example `primary` / `negative`), and `data-align` for popovers/menus. See each reference for the exact values.'
   );
   out.push(
-    '- **`data-slot` is public API.** Every component sets `data-slot` on its element and on the key elements it creates, and each reference lists the values under "Data Slots". Select Harmonia elements in tests, scripts and CSS with `[data-slot="..."]`, never by Tailwind class, tag name or DOM position, and never set or change `data-slot` on a Harmonia element yourself.'
+    '- **`data-slot` is public API.** Every component sets `data-slot` on its element and on the key elements it creates, and each reference lists the values under "Data Slots". Select Harmonia elements in tests, scripts and CSS with `[data-slot="..."]`, never by Tailwind class, tag name or DOM position, and never set or change `data-slot` on a Harmonia element yourself. See the [Testing](references/testing.md) guide.'
   );
   out.push(
-    '- **Utility classes are a curated subset, NOT all of Tailwind.** Only the classes compiled into `harmonia.css` exist; an arbitrary Tailwind class that is not shipped (for example `h-80`, `gap-20`, `bg-red-450`) silently does nothing. Before using any utility class, confirm it is in the [Utility classes](references/utility-classes.md) reference, and for a one-off value with no matching class use an inline `style`.'
+    '- **Utility classes are a curated subset, NOT all of Tailwind.** Only the classes compiled into `harmonia.css` exist. An arbitrary Tailwind class that is not shipped (for example `h-80`, `gap-20`, `bg-red-450`) silently does nothing. Before using any utility class, confirm it is in the [Utility classes](references/utility-classes.md) reference, which also links a page per class family explaining what the classes do, Harmonia-only ones such as `hbox`, `vbox`, `tile-*` and `fade-*` included. For a value with no matching class, use an inline `style`, or, when the project runs its own Tailwind CSS v4 build, compile any other Tailwind class with `harmonia-extend.css`, a breakpoint or state variant of a shipped class included (for example `md:border-r` or `lg:pl-8`). See [Extend Utility Classes](references/extend-utility-classes.md).'
   );
   out.push('- **Form controls use `x-model`.** Inputs, selects, checkboxes, radios, ranges, switches, and the date/time pickers bind their value with Alpine `x-model`.');
-  out.push('- **Light and dark modes** are handled automatically.');
+  out.push('- **Light and dark modes** are handled automatically. To switch or scope the color scheme, see the [Dark Mode](references/dark-mode.md) guide and the [Theme](references/theme.md) utility.');
+  out.push('- **Theming uses CSS variables.** Change colors, fonts, radius and shadows by overriding the theme variables. See the [Theme Customization](references/custom-themes.md) guide.');
   out.push('- **Accessibility.** Components set sensible ARIA roles and a default `aria-label` only when the author has not set one; provide your own labels where the content is not self-describing.');
   out.push('');
   out.push('## Component index');
@@ -563,12 +619,16 @@ function renderIndex(groups) {
   return out.join('\n');
 }
 
-function renderLlms(groups) {
+function renderLlms(groups, pkg) {
   const out = [];
   out.push('# Harmonia');
   out.push('');
   out.push(`> A UI component library for Alpine.js (@codbex/harmonia). Components are \`x-h-*\` directives added to plain HTML. Full usage per component is in the linked reference files; start from SKILL.md. Docs site: ${DOCS_URL}/`);
   out.push('');
+  if (pkg) {
+    out.push(`Documents version ${pkg.version}${pkg.alpine ? ` (Alpine.js ${pkg.alpine})` : ''}.`);
+    out.push('');
+  }
   for (const group of groups) {
     if (!group.entries.length) continue;
     out.push(`## ${group.label}`);
@@ -806,17 +866,27 @@ function parseUtilityCss(cssText) {
   return { tailwind, custom, prefixGroups, important };
 }
 
-function renderUtilityClasses(cssText) {
+// pages: [{ title, summary, href }] for the transcribed docs/utility-classes/*
+// references, listed so an agent can look up what a class does.
+function renderUtilityClasses(cssText, pages = []) {
   const { tailwind, custom, prefixGroups, important } = parseUtilityCss(cssText);
   const out = [];
   out.push('# Utility classes');
   out.push('');
   out.push(
-    'Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name.'
+    'Harmonia ships a curated subset of Tailwind utility classes. **Only the classes listed on this page are compiled into `harmonia.css` and exist at runtime.** A Tailwind class that is not listed here - for example `h-80`, `gap-20`, or `bg-red-450` - is NOT available and does nothing. When you need a value that has no matching class, use an inline `style` instead of guessing a class name. A project with its own Tailwind CSS v4 build can compile any other Tailwind class, a breakpoint or state variant of a listed class included, with `harmonia-extend.css` instead (see [Extend Utility Classes](extend-utility-classes.md)).'
   );
   out.push('');
   out.push('This list is generated from `src/styles/harmonia.css` (the Tailwind safelist), so it is exhaustive and authoritative.');
   out.push('');
+  if (pages.length) {
+    out.push('## What each class does');
+    out.push('');
+    out.push('Each class family has its own reference with the class names, what they do, and examples:');
+    out.push('');
+    for (const page of pages) out.push(`- [${page.title}](${page.href})${page.summary ? `: ${page.summary}` : ''}`);
+    out.push('');
+  }
   out.push('## Modifiers');
   out.push('');
   out.push('- **Negative:** the negated forms that ship are listed explicitly in the sections below with the `-` already shown (for example `-translate-x-4`). No other class accepts a leading `-`.');
@@ -832,7 +902,7 @@ function renderUtilityClasses(cssText) {
   out.push('### Responsive prefixes');
   out.push('');
   out.push(
-    'A breakpoint prefix works ONLY on the classes listed under it - prefixing any other class does nothing. Write it before the class (for example `md:grid-cols-3`, `lg:w-1/2`, `max-md:rounded-none`). Responsive variants are available for exactly these classes and no others.'
+    'A breakpoint prefix works ONLY on the classes listed under it - prefixing any other class does nothing. Write it before the class (for example `md:grid-cols-3`, `lg:w-1/2`, `max-md:rounded-none`). Responsive variants are available for exactly these classes and no others. To put a breakpoint on any other class, compile it with `harmonia-extend.css` (see [Extend Utility Classes](extend-utility-classes.md)), when the project runs its own Tailwind CSS v4 build.'
   );
   out.push('');
   // Min-width families (sm:/md:/...) before max-width families (max-sm:/...).
@@ -875,7 +945,10 @@ function renderUtilityClasses(cssText) {
 
 // ---------------------------------------------------------------------------
 // Pure transform: inputs -> { files, warnings }
-// inputs: [{ category, label, requireDirectives, slug, text }]
+// inputs: [{ category, label, requireDirectives, slug, text }] for the SOURCES
+// docs, plus { category: 'guide', slug, summary, text }, { category:
+// 'utility-page', slug, text }, { category: 'utility-css' | 'changelog', text }
+// and { category: 'package', version, alpine }.
 // ---------------------------------------------------------------------------
 
 function transform(inputs) {
@@ -884,7 +957,11 @@ function transform(inputs) {
   const seen = new Map();
   const groupsByLabel = new Map();
 
-  const componentInputs = inputs.filter((i) => i.category !== 'utility-css' && i.category !== 'changelog');
+  const packageInput = inputs.find((i) => i.category === 'package');
+  const pkg = packageInput ? { version: packageInput.version, alpine: packageInput.alpine } : null;
+
+  const sourceDirs = new Set(SOURCES.map((s) => s.dir));
+  const componentInputs = inputs.filter((i) => sourceDirs.has(i.category));
   const ordered = [...componentInputs].sort((a, b) => (a.category === b.category ? a.slug.localeCompare(b.slug) : 0));
 
   for (const input of ordered) {
@@ -919,10 +996,45 @@ function transform(inputs) {
     if (g) groups.push(g);
   }
 
+  // Guides: whole pages from the docs root, indexed ahead of the components
+  // because setup comes first.
+  const guideEntries = [];
+  for (const input of inputs.filter((i) => i.category === 'guide')) {
+    const { title, description } = parseDoc(input.text);
+    if (!title) {
+      throw new Error(`generate-agent-docs: ${input.slug}.md has no H1 title`);
+    }
+    if (seen.has(input.slug)) {
+      throw new Error(`generate-agent-docs: duplicate slug "${input.slug}" (guide vs ${seen.get(input.slug)})`);
+    }
+    seen.set(input.slug, 'guide');
+    files[`references/${input.slug}.md`] = renderGuide(input.text, `${DOCS_URL}/${input.slug}.html`, pkg && pkg.version);
+    guideEntries.push({
+      slug: input.slug,
+      title,
+      summary: input.summary || firstSentence(description) || title,
+      href: `references/${input.slug}.md`,
+    });
+  }
+  if (guideEntries.length) groups.unshift({ label: GUIDES_LABEL, entries: guideEntries });
+
+  // Utility-class pages: transcribed whole and linked from the allowlist
+  // reference below, not from the SKILL.md index.
+  const utilityPages = [];
+  for (const input of inputs.filter((i) => i.category === 'utility-page')) {
+    const { title, description } = parseDoc(input.text);
+    if (!title) {
+      throw new Error(`generate-agent-docs: ${UTILITY_PAGES_DIR}/${input.slug}.md has no H1 title`);
+    }
+    const slug = `${UTILITY_PAGE_PREFIX}${input.slug}`;
+    files[`references/${slug}.md`] = renderGuide(input.text, `${DOCS_URL}/${UTILITY_PAGES_DIR}/${input.slug}.html`, pkg && pkg.version);
+    utilityPages.push({ title, summary: firstSentence(description), href: `${slug}.md` });
+  }
+
   // Utility classes: generated from the harmonia.css safelist (see readInputs).
   const utilityCss = inputs.find((i) => i.category === 'utility-css');
   if (utilityCss) {
-    files['references/utility-classes.md'] = renderUtilityClasses(utilityCss.text);
+    files['references/utility-classes.md'] = renderUtilityClasses(utilityCss.text, utilityPages);
     groups.push({
       label: UTILITY_LABEL,
       entries: [
@@ -957,8 +1069,8 @@ function transform(inputs) {
     });
   }
 
-  files['SKILL.md'] = renderSkill(renderIndex(groups));
-  files['llms.txt'] = renderLlms(groups);
+  files['SKILL.md'] = renderSkill(renderIndex(groups), pkg);
+  files['llms.txt'] = renderLlms(groups, pkg);
 
   return { files, warnings };
 }
@@ -1020,9 +1132,29 @@ function readInputs() {
       });
     }
   }
+  for (const guide of GUIDES) {
+    const mdPath = path.join(DOCS_DIR, `${guide.slug}.md`);
+    if (!fs.existsSync(mdPath)) {
+      throw new Error(`generate-agent-docs: guide not found: docs/${guide.slug}.md (update GUIDES)`);
+    }
+    inputs.push({ category: 'guide', slug: guide.slug, summary: guide.summary, text: expandSnippets(fs.readFileSync(mdPath, 'utf8'), mdPath) });
+  }
+  const utilityPagesDir = path.join(DOCS_DIR, UTILITY_PAGES_DIR);
+  if (fs.existsSync(utilityPagesDir)) {
+    const pages = fs
+      .readdirSync(utilityPagesDir)
+      .filter((f) => f.endsWith('.md'))
+      .sort();
+    for (const file of pages) {
+      const mdPath = path.join(utilityPagesDir, file);
+      inputs.push({ category: 'utility-page', slug: file.replace(/\.md$/, ''), text: expandSnippets(fs.readFileSync(mdPath, 'utf8'), mdPath) });
+    }
+  }
   if (fs.existsSync(HARMONIA_CSS)) {
     inputs.push({ category: 'utility-css', slug: 'utility-classes', text: fs.readFileSync(HARMONIA_CSS, 'utf8') });
   }
+  const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON, 'utf8'));
+  inputs.push({ category: 'package', version: pkg.version, alpine: (pkg.peerDependencies || {}).alpinejs });
   if (fs.existsSync(CHANGELOG_PATH)) {
     inputs.push({ category: 'changelog', slug: 'migration', text: fs.readFileSync(CHANGELOG_PATH, 'utf8') });
   }
@@ -1048,6 +1180,6 @@ function main() {
   console.warn(`generate-agent-docs: wrote ${refCount} references to ${path.relative(ROOT, REF_DIR)}${warnings.length ? ` (${warnings.length} warning(s))` : ''}`);
 }
 
-module.exports = { transform, parseDoc, outline, readInputs, extractBreakingChanges, SOURCES, OUT_DIR, REF_DIR, DOCS_DIR, DOCS_URL };
+module.exports = { transform, parseDoc, outline, readInputs, extractBreakingChanges, SOURCES, GUIDES, OUT_DIR, REF_DIR, DOCS_DIR, DOCS_URL };
 
 if (require.main === module) main();

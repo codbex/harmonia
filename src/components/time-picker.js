@@ -1,9 +1,11 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
-import { focusTrap } from '../common/focus-trap';
+import { activeElement, focusTrap } from '../common/focus-trap';
+import { followId } from '../common/follow-id';
+import { sendFormValue } from '../common/form-value';
 import { releasePickerTrap } from '../common/picker-popover';
 import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, userInvalidInputClasses } from '../common/shared-classes';
-import { dayPeriodLabels, formatTimeDisplay, getSelectedTime, partsToValue24 } from '../common/time';
+import { dayPeriods, formatTimeDisplay, getSelectedTime, isTime, localeUses12Hour, parseTimeDisplay, partsToValue24 } from '../common/time';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import { resolveLocale } from '../utils/language';
@@ -25,12 +27,14 @@ function scrollIntoCenter(container, element, behavior = 'instant') {
 
 export default function (Alpine) {
   Alpine.directive('h-time-picker', (el, { expression, modifiers }, { evaluateLater, cleanup, effect, Alpine }) => {
+    const locale = resolveLocale();
     el._h_timepicker = Alpine.reactive({
-      id: undefined,
+      input: undefined,
       controls: `htpc${uuidv4()}`,
       expanded: false,
-      is12Hour: false,
-      locale: resolveLocale(),
+      is12Hour: localeUses12Hour(locale),
+      locale,
+      periods: dayPeriods(locale),
       seconds: undefined,
       focusInput: undefined,
       close(focus = false) {
@@ -110,6 +114,8 @@ export default function (Alpine) {
       );
       el.setAttribute('data-slot', 'time-picker');
     }
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
     el.setAttribute('tabindex', '-1');
     el.appendChild(
       createSvg({
@@ -128,9 +134,17 @@ export default function (Alpine) {
       effect(() => {
         getConfig((config) => {
           if (config) {
-            el._h_timepicker.locale = resolveLocale(config['locale']);
-            el._h_timepicker.seconds = config['seconds'];
-            el._h_timepicker.is12Hour = config['is12Hour'] === true;
+            const locale = resolveLocale(config['locale']);
+            // Taken again only for a new locale, since a new object re-runs every effect that reads it.
+            if (locale !== el._h_timepicker.locale) {
+              el._h_timepicker.locale = locale;
+              el._h_timepicker.periods = dayPeriods(locale);
+            }
+            // Written only when the configuration sets it.
+            // Left out, the input takes it from its value, and a configuration read again must not take that back, or the value loses its seconds.
+            if (config['seconds'] !== undefined) el._h_timepicker.seconds = config['seconds'];
+            // An explicit `is12Hour` decides, otherwise the locale's own clock does.
+            el._h_timepicker.is12Hour = typeof config['is12Hour'] === 'boolean' ? config['is12Hour'] : localeUses12Hour(locale);
           }
         });
       });
@@ -138,10 +152,9 @@ export default function (Alpine) {
 
     const handler = (event) => {
       if (event.type === 'keydown' && event.key !== 'Enter') return;
-      const input = el.querySelector('input');
+      const input = el._h_timepicker.input;
       if (input && (input.readOnly || input.disabled)) return;
       el._h_timepicker.expanded = !el._h_timepicker.expanded;
-      el.setAttribute('aria-expanded', el._h_timepicker.expanded);
       Alpine.nextTick(() => {
         if (el._h_timepicker.expanded) {
           addDismiss(el, 'click', el._h_timepicker.close);
@@ -166,12 +179,13 @@ export default function (Alpine) {
 
   Alpine.directive('h-time-picker-input', (el, { original }, { effect, cleanup, Alpine }) => {
     if (el.tagName !== 'INPUT') {
-      throw new Error(`${original} must be a readonly input of type "text"`);
+      throw new Error(`${original} must be an input of type "text"`);
     }
     const timepicker = findAncestorState(Alpine, el, '_h_timepicker');
     if (!timepicker) {
       throw new Error(`${original} must be inside a time-picker element`);
     }
+    timepicker._h_timepicker.input = el;
     timepicker._h_timepicker.focusInput = () => {
       el.focus();
     };
@@ -180,13 +194,19 @@ export default function (Alpine) {
         el.dispatchEvent(new Event('change', { bubbles: true }));
       });
     };
+    // The text the picker last wrote to the input.
+    // When the input holds anything else, somebody else wrote it.
+    let shown;
+    const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     const updateDisplay = (value24h) => {
-      el.value = formatTimeDisplay(value24h, { is12Hour: timepicker._h_timepicker.is12Hour, seconds: timepicker._h_timepicker.seconds });
+      // Through the native setter, past the `value` the input gets below, which is there for what somebody else writes.
+      nativeValue.set.call(el, formatTimeDisplay(value24h, { is12Hour: timepicker._h_timepicker.is12Hour, seconds: timepicker._h_timepicker.seconds, periods: timepicker._h_timepicker.periods }));
+      shown = el.value;
     };
     timepicker._h_time.setDisplay = updateDisplay;
 
     const seedParts = (rawTime) => {
-      const { hour, minute, second, period } = getSelectedTime(rawTime, timepicker._h_timepicker.is12Hour);
+      const { hour, minute, second, period } = getSelectedTime(rawTime, timepicker._h_timepicker.is12Hour, timepicker._h_timepicker.periods.h11);
 
       if (timepicker._h_timepicker.seconds === undefined) {
         timepicker._h_timepicker.seconds = !!second;
@@ -200,15 +220,54 @@ export default function (Alpine) {
       timepicker._h_time.parts.period = period;
     };
 
-    if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
+    // The hours the clock counts and whether it has seconds, which a bound locale, `is12Hour` or `seconds` can change while the value stays.
+    const clock = () => (timepicker._h_timepicker.is12Hour ? (timepicker._h_timepicker.periods.h11 ? 'h11' : 'h12') : 'h23') + (timepicker._h_timepicker.seconds ? ':s' : '');
+    let lastClock = clock();
+
+    const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
+    if (bound) {
       timepicker._h_time.model = el._x_model;
-      effect(() => {
-        const value = el._x_model.get() || '';
-        updateDisplay(value);
-        // A model write must also re-seed the selected parts, or the popup
-        // keeps the old selection and the next pick recombines with it. The
-        // guard stops a pick committed through updateModel from re-entering.
-        if (value === timepicker._h_time.lastModelValue) return;
+    } else {
+      // Without `x-model` the input is the only place the time is kept, and its value is the text shown.
+      // The 24-hour value is kept here, so that text can be written again for a new clock.
+      let value24h;
+      timepicker._h_time.model = {
+        get() {
+          // A value somebody else wrote to the input, as a form reset does, is the new 24-hour value.
+          // A browser that restores the fields of a page after a reload, as Firefox does, writes back
+          // the text the picker showed, such as `09:33 PM`. That text is read back into its time.
+          if (el.value !== shown) value24h = parseTimeDisplay(el.value, timepicker._h_timepicker.periods) ?? el.value;
+          return value24h;
+        },
+        // The text is written by `setDisplay`, which follows every write.
+        set(newValue) {
+          value24h = newValue;
+        },
+      };
+    }
+
+    // The value last reported as not a time, so it is reported once and not on every pass.
+    let reported;
+    // The picker's time. A value that is not a time counts as none and is reported, an empty one is not.
+    const readValue = () => {
+      const value = timepicker._h_time.model.get() || '';
+      if (!value || isTime(value)) {
+        reported = undefined;
+        return value;
+      }
+      if (value !== reported) console.error(`${original}: value is not a valid time - ${value}`);
+      reported = value;
+      return '';
+    };
+
+    const sync = () => {
+      const value = readValue();
+      // A model write must also re-seed the selected parts, or the popup
+      // keeps the old selection and the next pick recombines with it. The
+      // guard stops a pick committed through updateModel from re-entering.
+      // A new clock re-seeds them too, so the popup selects the same time,
+      // and so do `seconds` switched on, or it selects no second and writes no pick.
+      if (value !== timepicker._h_time.lastModelValue || clock() !== lastClock) {
         timepicker._h_time.lastModelValue = value;
         if (!value) {
           timepicker._h_time.parts.hour = null;
@@ -218,24 +277,58 @@ export default function (Alpine) {
         } else {
           seedParts(value);
         }
+        // After the parts, since seeding them is what takes `seconds` from a value that has them.
+        lastClock = clock();
         timepicker._h_time.refresh?.();
-      });
-    } else {
-      timepicker._h_time.model = {
+      }
+      // After the parts, for the same reason. Written first, a value with seconds
+      // that arrives after load would be shown without them on a 12-hour clock.
+      updateDisplay(value);
+    };
+    // For a picker without `x-model` too, so its input and its popup follow a bound locale, `is12Hour` or `seconds`.
+    effect(sync);
+
+    // A reset writes the input's default value over the text shown. With `x-model` there is no listener,
+    // since Alpine takes the reset value into the model itself, and the text written first would become that value.
+    const form = bound ? null : el.form;
+    let resetTimer;
+    const onReset = () => {
+      clearTimeout(resetTimer);
+      // The browser resets the input after the event, so the value is read a task later.
+      resetTimer = setTimeout(sync);
+    };
+    form?.addEventListener('reset', onReset);
+
+    // A bound `:value` that changes and a script that sets the value fire no event either.
+    // The value is a property, so seeing the assignment is the only way to follow it,
+    // and the input gets a `value` of its own for that, as the file upload's input does.
+    // Not with `x-model`, where the model is the value and the effect above follows it.
+    let queued = false;
+    let removed = false;
+    if (!bound) {
+      Object.defineProperty(el, 'value', {
+        configurable: true,
+        enumerable: false,
         get() {
-          return el.value;
+          return nativeValue.get.call(this);
         },
-        set(newValue) {
-          el.value = newValue;
+        set(value) {
+          nativeValue.set.call(this, value);
+          if (queued) return;
+          queued = true;
+          // A microtask later. Alpine writes a bound value inside its own effect,
+          // which would then take the picker's clock for its own data, run again
+          // on a new clock and write its old value over a time picked since.
+          queueMicrotask(() => {
+            queued = false;
+            if (!removed) sync();
+          });
         },
-      };
+      });
     }
-    if (el.hasAttribute('id')) {
-      timepicker._h_timepicker.id = el.getAttribute('id');
-    } else {
-      timepicker._h_timepicker.id = `htp${uuidv4()}`;
-      el.setAttribute('id', timepicker._h_timepicker.id);
-    }
+
+    // A form gets the time as the model holds it, not the text the input shows.
+    cleanup(sendFormValue(el, () => ({ shown, value: readValue() })));
     el.classList.add(
       'appearance-none',
       'cursor-pointer',
@@ -252,28 +345,21 @@ export default function (Alpine) {
       'truncate'
     );
     el.setAttribute('aria-autocomplete', 'none');
-    el.setAttribute('aria-controls', timepicker._h_timepicker.controls);
+    effect(() => el.setAttribute('aria-controls', timepicker._h_timepicker.controls));
     el.setAttribute('aria-expanded', 'false');
     el.setAttribute('aria-haspopup', 'dialog');
     el.setAttribute('type', 'text');
     el.setAttribute('data-slot', 'time-picker-input');
 
-    const rawTime = timepicker._h_time.model.get();
-
-    if (rawTime) {
-      seedParts(rawTime);
-      updateDisplay(rawTime);
-    }
-
-    const is12Hour = timepicker._h_timepicker.is12Hour;
-    const hasSeconds = timepicker._h_timepicker.seconds;
-    let placeholder;
-    if (hasSeconds) {
-      placeholder = is12Hour ? '--:--:-- --' : '--:--:--';
-    } else {
-      placeholder = is12Hour ? '--:-- --' : '--:--';
-    }
-    el.setAttribute('placeholder', placeholder);
+    // In an effect, so a bound locale, `is12Hour` or `seconds` that changes is followed, as the value shown is.
+    effect(() => {
+      let placeholder = timepicker._h_timepicker.seconds ? '--:--:--' : '--:--';
+      if (timepicker._h_timepicker.is12Hour) {
+        // The day period goes on the side the locale writes it.
+        placeholder = timepicker._h_timepicker.periods.first ? `-- ${placeholder}` : `${placeholder} --`;
+      }
+      el.setAttribute('placeholder', placeholder);
+    });
 
     const preventInput = (event) => {
       event.preventDefault();
@@ -289,11 +375,19 @@ export default function (Alpine) {
     cleanup(() => {
       el.removeEventListener('beforeinput', preventInput);
       el.removeEventListener('paste', preventInput);
+      form?.removeEventListener('reset', onReset);
+      clearTimeout(resetTimer);
+      removed = true;
+      if (!bound) delete el.value;
+      if (timepicker._h_timepicker.input === el) timepicker._h_timepicker.input = undefined;
     });
   });
 
-  Alpine.directive('h-time-picker-popup', (el, _, { effect, cleanup, Alpine }) => {
+  Alpine.directive('h-time-picker-popup', (el, { original }, { effect, cleanup, Alpine }) => {
     const timepicker = findAncestorState(Alpine, el, '_h_timepicker');
+    if (!timepicker) {
+      throw new Error(`${original} must be inside a time-picker element`);
+    }
     el.classList.add(
       'overflow-hidden',
       'outline-none',
@@ -314,12 +408,11 @@ export default function (Alpine) {
       'opacity-0',
       'scale-95'
     );
-    el.setAttribute('id', timepicker._h_timepicker.controls);
+    cleanup(followId(el, timepicker._h_timepicker.controls, (id) => (timepicker._h_timepicker.controls = id)));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('data-slot', 'time-picker-popup');
-    el.setAttribute('aria-labelledby', timepicker._h_timepicker.id);
 
     const optionClasses = [
       'px-3.5',
@@ -356,9 +449,9 @@ export default function (Alpine) {
     const getCurrentTime = () => {
       let date = new Date();
       let hour = date.getHours();
-      timepicker._h_time.parts.period = hour >= 12 ? dayPeriodLabels.pm : dayPeriodLabels.am;
+      timepicker._h_time.parts.period = hour >= 12 ? 'pm' : 'am';
       if (timepicker._h_timepicker.is12Hour) {
-        hour = date.getHours() % 12 || 12;
+        hour = timepicker._h_timepicker.periods.h11 ? date.getHours() % 12 : date.getHours() % 12 || 12;
       }
       let minute = date.getMinutes();
       timepicker._h_time.parts.hour = hour < 10 ? `0${hour}` : hour.toString();
@@ -370,6 +463,12 @@ export default function (Alpine) {
       updateModel();
       timepicker._h_timepicker.close();
     };
+
+    // The first and last hour option shown. 1-12, 0-11 where the locale's 12-hour clock counts from 0 (ja-JP), or 0-23.
+    function hourRange() {
+      if (!timepicker._h_timepicker.is12Hour) return [0, 23];
+      return timepicker._h_timepicker.periods.h11 ? [0, 11] : [1, 12];
+    }
 
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -394,11 +493,7 @@ export default function (Alpine) {
             event.target.setAttribute('tabindex', '-1');
             let prevElem = event.target.previousElementSibling;
             if (prevElem === null || prevElem.classList.contains('hidden')) {
-              if (inHoursList && timepicker._h_timepicker.is12Hour) {
-                prevElem = list.children[12];
-              } else {
-                prevElem = list.lastChild;
-              }
+              prevElem = inHoursList ? list.children[hourRange()[1]] : list.lastChild;
             }
             prevElem.setAttribute('tabindex', '0');
             prevElem.focus();
@@ -409,11 +504,7 @@ export default function (Alpine) {
             event.target.setAttribute('tabindex', '-1');
             let nextElem = event.target.nextElementSibling;
             if (nextElem === null || nextElem.classList.contains('hidden')) {
-              if (inHoursList && timepicker._h_timepicker.is12Hour) {
-                nextElem = list.children[1];
-              } else {
-                nextElem = list.firstChild;
-              }
+              nextElem = inHoursList ? list.children[hourRange()[0]] : list.firstChild;
             }
             nextElem.setAttribute('tabindex', '0');
             nextElem.focus();
@@ -421,18 +512,8 @@ export default function (Alpine) {
           }
           case 'Home':
           case 'PageUp': {
-            let firstChild;
-            if (list.firstChild === event.target) {
-              break;
-            } else if (inHoursList && timepicker._h_timepicker.is12Hour) {
-              if (list.children[1] === event.target) {
-                break;
-              } else {
-                firstChild = list.children[1];
-              }
-            } else {
-              firstChild = list.firstChild;
-            }
+            const firstChild = inHoursList ? list.children[hourRange()[0]] : list.firstChild;
+            if (firstChild === event.target) break;
             event.target.setAttribute('tabindex', '-1');
             firstChild.setAttribute('tabindex', '0');
             firstChild.focus();
@@ -440,18 +521,8 @@ export default function (Alpine) {
           }
           case 'End':
           case 'PageDown': {
-            let lastElem;
-            if (list.lastChild === event.target) {
-              break;
-            } else if (inHoursList && timepicker._h_timepicker.is12Hour) {
-              if (list.children[12] !== event.target) {
-                lastElem = list.children[12];
-              } else {
-                break;
-              }
-            } else {
-              lastElem = list.lastChild;
-            }
+            const lastElem = inHoursList ? list.children[hourRange()[1]] : list.lastChild;
+            if (lastElem === event.target) break;
             event.target.setAttribute('tabindex', '-1');
             lastElem.setAttribute('tabindex', '0');
             lastElem.focus();
@@ -459,7 +530,9 @@ export default function (Alpine) {
           }
           case 'Right':
           case 'ArrowRight': {
+            // The next column shown, past a hidden seconds or day period column.
             let nextColumn = event.target.parentElement.nextElementSibling;
+            while (nextColumn?.hidden) nextColumn = nextColumn.nextElementSibling;
             if (nextColumn) {
               const child = nextColumn.querySelector('li[tabindex="0"]');
               child.focus();
@@ -469,6 +542,7 @@ export default function (Alpine) {
           case 'Left':
           case 'ArrowLeft': {
             let prevColumn = event.target.parentElement.previousElementSibling;
+            while (prevColumn?.hidden) prevColumn = prevColumn.previousElementSibling;
             if (prevColumn) {
               const child = prevColumn.querySelector('li[tabindex="0"]');
               child.focus();
@@ -498,7 +572,7 @@ export default function (Alpine) {
         } else if (event.target.parentElement.getAttribute('data-type') === 'seconds') {
           timepicker._h_time.parts.second = event.target.innerText;
         } else if (event.target.parentElement.getAttribute('data-type') === 'period') {
-          timepicker._h_time.parts.period = event.target.innerText;
+          timepicker._h_time.parts.period = event.target === am ? 'am' : 'pm';
         }
         render();
         updateModel();
@@ -506,7 +580,7 @@ export default function (Alpine) {
     }
 
     const timeContainer = document.createElement('div');
-    timeContainer.classList.add('hbox', 'max-h-[14rem]', '[&>ul]:border-r', '[&>ul:last-of-type]:border-r-0');
+    timeContainer.classList.add('hbox', 'max-h-[14rem]', '[&>ul]:border-r', '[&>ul]:last-rendered:border-r-0');
     if (el.firstChild) el.classList.add('border-b');
     timeContainer.setAttribute('role', 'group');
     timeContainer.addEventListener('click', setTime);
@@ -552,9 +626,8 @@ export default function (Alpine) {
 
     const secondsList = document.createElement('ul');
     secondsList.classList.add('flex-1', 'overflow-y-auto', '[scrollbar-width:thin]');
-    if (!timepicker._h_timepicker.seconds) {
-      secondsList.classList.add('hidden');
-    }
+    // Hidden with the attribute, which the last-rendered border rule skips.
+    secondsList.hidden = !timepicker._h_timepicker.seconds;
     secondsList.setAttribute('role', 'listbox');
     secondsList.setAttribute('tabindex', '-1');
     secondsList.setAttribute('aria-label', el.getAttribute('data-label-seconds') ?? 'Select second');
@@ -573,10 +646,9 @@ export default function (Alpine) {
     }
 
     const periodList = document.createElement('ul');
-    periodList.classList.add('flex-1', 'overflow-y-auto', '[scrollbar-width:thin]');
-    if (!timepicker._h_timepicker.is12Hour) {
-      periodList.classList.add('hidden');
-    }
+    // The day periods are the locale's words and can be wider than an hour, so their column is never narrower than they are.
+    periodList.classList.add('flex-1', 'min-w-max', 'overflow-y-auto', '[scrollbar-width:thin]');
+    periodList.hidden = !timepicker._h_timepicker.is12Hour;
     periodList.setAttribute('role', 'listbox');
     periodList.setAttribute('tabindex', '-1');
     periodList.setAttribute('aria-label', el.getAttribute('data-label-meridiem') ?? 'Select meridiem');
@@ -588,7 +660,6 @@ export default function (Alpine) {
     am.setAttribute('role', 'option');
     am.setAttribute('tabindex', '-1');
     am.setAttribute('aria-selected', false);
-    am.innerText = dayPeriodLabels.am;
     periodList.appendChild(am);
 
     const pm = document.createElement('li');
@@ -596,7 +667,6 @@ export default function (Alpine) {
     pm.setAttribute('role', 'option');
     pm.setAttribute('tabindex', '-1');
     pm.setAttribute('aria-selected', false);
-    pm.innerText = dayPeriodLabels.pm;
     periodList.appendChild(pm);
 
     const footer = document.createElement('div');
@@ -631,45 +701,40 @@ export default function (Alpine) {
     let selectedSecond;
     let selectedPeriod;
 
+    // Moves focus into the first column shown. The day periods where the locale writes them first, otherwise the hours.
+    function focusFirstColumn() {
+      if (timepicker._h_timepicker.is12Hour && timepicker._h_timepicker.periods.first) {
+        (selectedPeriod ?? periodList.firstChild).focus();
+      } else {
+        (selectedHour ?? hoursList.children[hourRange()[0]]).focus();
+      }
+    }
+
     function render() {
+      // Taken before anything is hidden. Chromium takes focus from a hidden option as soon as the layout is read below.
+      const focused = activeElement();
       // Recomputed from scratch so a cleared part cannot leave a stale
       // reference that the open effect would still focus and scroll to.
       selectedHour = undefined;
       selectedMinute = undefined;
       selectedSecond = undefined;
       selectedPeriod = undefined;
-      if (timepicker._h_timepicker.is12Hour) {
-        hoursList.firstChild.classList.add('hidden');
-        for (let h = 1; h < 13; h++) {
-          if (hoursList.children[h].innerText === timepicker._h_time.parts.hour) {
-            hoursList.children[h].setAttribute('tabindex', '0');
-            hoursList.children[h].setAttribute('aria-selected', true);
-            selectedHour = hoursList.children[h];
-          } else {
-            hoursList.children[h].setAttribute('tabindex', '-1');
-            hoursList.children[h].setAttribute('aria-selected', false);
-          }
-        }
-        for (let h = 13; h < hoursList.children.length; h++) {
-          hoursList.children[h].classList.add('hidden');
-          hoursList.children[h].setAttribute('tabindex', '-1');
-          hoursList.children[h].setAttribute('aria-selected', false);
-        }
-      } else {
-        for (let h = 0; h < hoursList.children.length; h++) {
-          hoursList.children[h].classList.remove('hidden');
-          if (hoursList.children[h].innerText === timepicker._h_time.parts.hour) {
-            hoursList.children[h].setAttribute('tabindex', '0');
-            hoursList.children[h].setAttribute('aria-selected', true);
-            selectedHour = hoursList.children[h];
-          } else {
-            hoursList.children[h].setAttribute('tabindex', '-1');
-            hoursList.children[h].setAttribute('aria-selected', false);
-          }
+      const [firstHour, lastHour] = hourRange();
+      for (let h = 0; h < hoursList.children.length; h++) {
+        const option = hoursList.children[h];
+        const shown = h >= firstHour && h <= lastHour;
+        option.classList.toggle('hidden', !shown);
+        if (shown && option.innerText === timepicker._h_time.parts.hour) {
+          option.setAttribute('tabindex', '0');
+          option.setAttribute('aria-selected', true);
+          selectedHour = option;
+        } else {
+          option.setAttribute('tabindex', '-1');
+          option.setAttribute('aria-selected', false);
         }
       }
       if (!selectedHour) {
-        hoursList.children[timepicker._h_timepicker.is12Hour ? 1 : 0].setAttribute('tabindex', '0');
+        hoursList.children[firstHour].setAttribute('tabindex', '0');
       }
 
       for (let m = 0; m < minutesList.children.length; m++) {
@@ -687,7 +752,7 @@ export default function (Alpine) {
       }
 
       if (timepicker._h_timepicker.seconds) {
-        secondsList.classList.remove('hidden');
+        secondsList.hidden = false;
         for (let s = 0; s < secondsList.children.length; s++) {
           if (secondsList.children[s].innerText === timepicker._h_time.parts.second) {
             secondsList.children[s].setAttribute('tabindex', '0');
@@ -707,7 +772,7 @@ export default function (Alpine) {
           okButton.disabled = timepicker._h_time.parts.hour && timepicker._h_time.parts.minute && timepicker._h_time.parts.second ? false : true;
         }
       } else {
-        secondsList.classList.add('hidden');
+        secondsList.hidden = true;
         if (timepicker._h_timepicker.is12Hour) {
           okButton.disabled = timepicker._h_time.parts.hour && timepicker._h_time.parts.minute && timepicker._h_time.parts.period ? false : true;
         } else {
@@ -716,23 +781,38 @@ export default function (Alpine) {
       }
 
       if (timepicker._h_timepicker.is12Hour) {
-        periodList.classList.remove('hidden');
-        for (let p = 0; p < periodList.children.length; p++) {
-          if (periodList.children[p].innerText === timepicker._h_time.parts.period) {
-            periodList.children[p].setAttribute('tabindex', '0');
-            periodList.children[p].setAttribute('aria-selected', true);
-            selectedPeriod = periodList.children[p];
+        periodList.hidden = false;
+        // The day period column goes on the side the locale writes it.
+        // It is moved only when it is not there yet, so a focused option keeps its focus.
+        const first = timepicker._h_timepicker.periods.first;
+        if (first && timeContainer.firstElementChild !== periodList) timeContainer.prepend(periodList);
+        else if (!first && timeContainer.lastElementChild !== periodList) timeContainer.append(periodList);
+        // Written on every render, so a change of locale is followed.
+        am.textContent = timepicker._h_timepicker.periods.am;
+        pm.textContent = timepicker._h_timepicker.periods.pm;
+        for (const [option, period] of [
+          [am, 'am'],
+          [pm, 'pm'],
+        ]) {
+          if (period === timepicker._h_time.parts.period) {
+            option.setAttribute('tabindex', '0');
+            option.setAttribute('aria-selected', true);
+            selectedPeriod = option;
           } else {
-            periodList.children[p].setAttribute('tabindex', '-1');
-            periodList.children[p].setAttribute('aria-selected', false);
+            option.setAttribute('tabindex', '-1');
+            option.setAttribute('aria-selected', false);
           }
         }
         if (!selectedPeriod) {
           periodList.firstChild.setAttribute('tabindex', '0');
         }
       } else {
-        periodList.classList.add('hidden');
+        periodList.hidden = true;
       }
+
+      // A new clock or `seconds` switched off while the popup is open can hide the focused option or its column.
+      // Focus would fall to the page, where `Esc` no longer reaches the popup, so it moves to the first column.
+      if (el.contains(focused) && (focused.classList.contains('hidden') || focused.closest('ul[hidden]'))) focusFirstColumn();
     }
 
     timepicker._h_time.refresh = render;
@@ -759,13 +839,7 @@ export default function (Alpine) {
         el.classList.remove('scale-95', 'opacity-0');
         if (focusFirstItem) {
           focusFirstItem = false;
-          Alpine.nextTick(() => {
-            if (selectedHour) {
-              selectedHour.focus();
-            } else {
-              hoursList.children[timepicker._h_timepicker.is12Hour ? 1 : 0].focus();
-            }
-          });
+          Alpine.nextTick(focusFirstColumn);
         }
       });
     }
@@ -785,8 +859,44 @@ export default function (Alpine) {
     // The popup is a modal dialog, so Tab and Shift+Tab cycle inside it.
     const trap = focusTrap(el);
 
+    // The attribute written here while the popup is open. It is taken back on
+    // close, so a closed popup holds only what the user wrote and every open
+    // can tell the two apart by a plain look at the attributes.
+    let named;
+
+    // The dialog is named like the input that opens it, in the order the input takes its own name.
+    // Read on every open, so a label, an id or a `for` that is bound and arrives later is followed.
+    // Each label is asked for its control.
+    // `input.labels` is not read, since Firefox and WebKit do not update that list when a `for` or an `id` changed.
+    function nameDialog() {
+      if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
+      const input = timepicker._h_timepicker.input;
+      let labelledby = input?.getAttribute('aria-labelledby');
+      const label = input?.getAttribute('aria-label');
+      if (!labelledby && !label && input) {
+        const ids = [];
+        for (const part of input.getRootNode().querySelectorAll('label')) {
+          if (part.control !== input) continue;
+          if (!part.id) part.id = `htpl${uuidv4()}`;
+          ids.push(part.id);
+        }
+        labelledby = ids.join(' ');
+      }
+      named = labelledby ? 'aria-labelledby' : 'aria-label';
+      el.setAttribute(named, labelledby || label || 'Select time');
+    }
+
+    // Whether the popup is already open, so a configuration read again while it is open only redraws the lists instead of opening it a second time.
+    let shown = false;
+
     effect(() => {
       if (timepicker._h_timepicker.expanded) {
+        if (shown) {
+          render();
+          return;
+        }
+        shown = true;
+        nameDialog();
         // Before focus moves in, so the trap remembers the opener.
         trap.trap();
         render();
@@ -797,7 +907,12 @@ export default function (Alpine) {
         if (selectedMinute) scrollIntoCenter(selectedMinute.parentElement, selectedMinute);
         if (selectedSecond && timepicker._h_timepicker.seconds) scrollIntoCenter(selectedSecond.parentElement, selectedSecond);
       } else {
+        shown = false;
         releasePickerTrap(el, trap);
+        if (named) {
+          el.removeAttribute(named);
+          named = undefined;
+        }
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', 'scale-95', 'opacity-0');
           Object.assign(el.style, {

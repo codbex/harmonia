@@ -4,7 +4,7 @@ An accessible player for a single audio source with a play/pause button, a seek 
 
 ## Usage
 
-Use the audio player when you need to offer audio playback (music, voice notes, podcast episodes, sound previews, etc). Wrap an `<audio>` element in `x-h-audio-player` and give it a `src`, or add `<source>` children so the browser can pick a format it supports. For a recording inside a chat message use the [Bubble](/components/bubble) audio attachment instead, which renders the same controls in the message's colors.
+Use the audio player when you need to offer audio playback (music, voice notes, podcast episodes, sound previews, etc). For a recording inside a chat message use the [Bubble](/components/bubble) audio attachment instead, which renders the same controls in the message's colors.
 
 ## Behavior
 

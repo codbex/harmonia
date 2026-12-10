@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import monthPickerPlugin from '../../src/components/month-picker.js';
-import { mountDirective } from '../test-utils.js';
+import { collectForm, mountDirective } from '../test-utils.js';
 
 function createWrapper() {
   const el = document.createElement('div');
@@ -22,11 +22,12 @@ function createWrapper() {
 
 // Popup mounted on a hand-built picker state with a fabricated input, so the
 // input's change handler and setCustomValidity calls can be asserted directly
-// (mirrors the date-picker popup tests).
-function createPopupSetup() {
+// (mirrors the date-picker popup tests). A test that needs a real input, such
+// as one in a form, hands its own over as `input`.
+function createPopupSetup({ input: field } = {}) {
   const wrapper = document.createElement('div');
   let inputChangeHandler;
-  const input = {
+  const input = field ?? {
     addEventListener: vi.fn((event, handler) => {
       if (event === 'change') inputChangeHandler = handler;
     }),
@@ -80,6 +81,13 @@ describe('h-month-picker', () => {
     expect(el.getAttribute('data-slot')).toBe('month-picker');
     expect(el.querySelector('input').getAttribute('type')).toBe('text');
     expect(el.querySelector('input').getAttribute('id')).toBeTruthy();
+  });
+
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = createWrapper();
+    el.setAttribute('dir', 'rtl');
+    mountDirective(monthPickerPlugin, 'h-month-picker', el, { original: 'h-month-picker' });
+    expect(el.getAttribute('dir')).toBe('ltr');
   });
 
   it('sets data-slot="cell-input-month" with the table modifier', () => {
@@ -166,6 +174,45 @@ describe('h-month-picker-popup', () => {
     expect(popup.getAttribute('data-slot')).toBe('month-picker-calendar');
     expect(popup.classList.contains('absolute')).toBe(true);
     expect(popup.classList.contains('hidden')).toBe(true);
+  });
+
+  it('carries the id the trigger names in aria-controls', () => {
+    const el = createWrapper();
+    mountDirective(monthPickerPlugin, 'h-month-picker', el, { original: 'h-month-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose month');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-trigger', trigger, { original: 'h-month-picker-trigger' });
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  it('keeps an id written on the popup, and the trigger names it', () => {
+    const el = createWrapper();
+    mountDirective(monthPickerPlugin, 'h-month-picker', el, { original: 'h-month-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose month');
+    const popup = document.createElement('div');
+    popup.setAttribute('id', 'own');
+    el.append(trigger, popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-trigger', trigger, { original: 'h-month-picker-trigger' });
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(trigger.getAttribute('aria-controls')).toBe('own');
+  });
+
+  it('is named after its trigger while it is open', () => {
+    const el = createWrapper();
+    mountDirective(monthPickerPlugin, 'h-month-picker', el, { original: 'h-month-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose month');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-trigger', trigger, { original: 'h-month-picker-trigger' });
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    el._h_monthpicker.state.expanded = true;
+    expect(document.getElementById(popup.getAttribute('aria-labelledby'))).toBe(trigger);
   });
 
   it('warns and returns early when not inside a month picker', () => {
@@ -356,15 +403,125 @@ describe('h-month-picker-popup', () => {
     expect(input.value).not.toBe('');
   });
 
-  it('reports an invalid model value and leaves the selection unchanged', () => {
+  // The month picked before is not shown as the selected one, as in the date picker.
+  it('reports a model value that is not a month and clears the selection', () => {
     const { popup, input } = createPopupSetup();
     withModel(popup);
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-13') });
+    let model = '2025-06';
+    // Kept so the model can be read again, as Alpine does when it changes.
+    const effects = [];
+    const effect = (fn) => {
+      effects.push(fn);
+      fn();
+    };
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb(model), effect });
+    expect(popup.querySelector('[aria-selected="true"]').dataset.month).toBe('5');
+    expect(consoleSpy).not.toHaveBeenCalled();
+
+    model = '2025-13';
+    effects.forEach((fn) => fn());
 
     expect(consoleSpy).toHaveBeenCalled();
-    expect(input.setCustomValidity).toHaveBeenCalledWith('Input value is not a valid month.');
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Input value is not a valid month.');
     expect(popup.querySelector('[aria-selected="true"]')).toBeNull();
+    // The input keeps its text.
+    expect(input.value).toBe('June 2025');
+    consoleSpy.mockRestore();
+  });
+
+  // Without x-model the input is the only place the month is kept. Its text is a
+  // `value` attribute, or what a browser wrote back after a reload.
+  it('reads the text its input holds at the start, in the model and the display form', () => {
+    for (const [text, month] of [
+      ['2025-06', '5'],
+      ['March 2025', '2'],
+    ]) {
+      const { popup, input } = createPopupSetup();
+      input.value = text;
+      mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+      expect(popup.querySelector('[aria-selected="true"]').dataset.month).toBe(month);
+      expect(input.value).toBe(month === '5' ? 'June 2025' : 'March 2025');
+      expect(input.dispatchEvent).not.toHaveBeenCalled();
+    }
+  });
+
+  // `Date` reads month names in English only, so the text is compared with the months as the picker writes them.
+  it('reads its own text back in a language other than English, whatever the case', () => {
+    const shown = new Intl.DateTimeFormat('bg-BG', { year: 'numeric', month: 'long' }).format(new Date(2025, 11, 1));
+    for (const text of [shown, shown.toLocaleUpperCase('bg-BG')]) {
+      const { popup, input } = createPopupSetup();
+      input.value = text;
+      mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup', expression: "{ locale: 'bg-BG' }" }, { evaluateLater: () => (cb) => cb({ locale: 'bg-BG' }) });
+      expect(popup.querySelector('[aria-selected="true"]').dataset.month).toBe('11');
+      expect(input.value).toBe(shown);
+      expect(input.setCustomValidity).toHaveBeenLastCalledWith('');
+    }
+  });
+
+  it('reads a typed month in the language of the picker', () => {
+    const { popup, input, getHandler } = createPopupSetup();
+    withModel(popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup', expression: "{ locale: 'bg-BG' }" }, { evaluateLater: () => (cb) => cb({ locale: 'bg-BG' }) });
+
+    input.value = new Intl.DateTimeFormat('bg-BG', { year: 'numeric', month: 'long' }).format(new Date(2025, 5, 1));
+    getHandler()({ isTrusted: true });
+
+    expect(popup._x_model.value).toBe('2025-06');
+  });
+
+  it('writes its model over the text its input holds at the start', () => {
+    const { popup, input } = createPopupSetup();
+    input.value = 'March 2025';
+    withModel(popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-06') });
+    expect(popup.querySelector('[aria-selected="true"]').dataset.month).toBe('5');
+    expect(input.value).toBe('June 2025');
+  });
+
+  // A reset writes the input's default value over the text shown and fires no change.
+  it('takes the default value of its input after a form reset', () => {
+    vi.useFakeTimers();
+    try {
+      const form = document.body.appendChild(document.createElement('form'));
+      const field = form.appendChild(document.createElement('input'));
+      const { popup } = createPopupSetup({ input: field });
+      withModel(popup);
+      mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+      popup.querySelectorAll('[data-month]')[5].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      expect(popup._x_model.value).toMatch(/^\d{4}-06$/);
+
+      // A dispatched reset changes no field here, so the input is emptied by hand, as a browser does before the picker reads it.
+      field.value = '';
+      form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(popup._x_model.value).toBe('');
+      expect(popup.querySelector('[aria-selected="true"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('skips a locale tag that cannot be read', () => {
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { popup } = createPopupSetup();
+    expect(() => mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup', expression: "{ locale: 'en_US' }" }, { evaluateLater: () => (cb) => cb({ locale: 'en_US' }) })).not.toThrow();
+    expect(popup.querySelectorAll('[data-month]')).toHaveLength(12);
+    consoleSpy.mockRestore();
+  });
+
+  it('reports a month it refuses with data-invalid-label, from the model and from the input', () => {
+    const { popup, input, getHandler } = createPopupSetup();
+    popup.setAttribute('data-invalid-label', 'Невалиден месец.');
+    withModel(popup);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-13') });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалиден месец.');
+
+    input.value = 'garbage';
+    getHandler()({ isTrusted: true });
+    expect(input.setCustomValidity).toHaveBeenLastCalledWith('Невалиден месец.');
     consoleSpy.mockRestore();
   });
 
@@ -378,6 +535,22 @@ describe('h-month-picker-popup', () => {
 
     expect(popup._x_model.value).toBe('2025-06');
     expect(popup.querySelector('[data-month="5"]').getAttribute('aria-selected')).toBe('true');
+  });
+
+  // A form gets the month as the model holds it, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const field = form.appendChild(document.createElement('input'));
+    field.name = 'period';
+    const { popup } = createPopupSetup({ input: field });
+    withModel(popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+    expect(collectForm(form)).toEqual([['period', '']]);
+
+    popup.querySelectorAll('[data-month]')[5].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(popup._x_model.value).toMatch(/^\d{4}-06$/);
+    expect(field.value).toMatch(/^June \d{4}$/);
+    expect(collectForm(form)).toEqual([['period', popup._x_model.value]]);
   });
 
   it('rejects invalid typed values with a custom validity', () => {
@@ -448,6 +621,50 @@ describe('h-month-picker-popup', () => {
 
     wrapper._h_monthpicker.state.expanded = true;
     expect(document.activeElement).toBe(popup.querySelector('[data-month="5"]'));
+  });
+
+  // A view left on another year would show no selection and put focus on January.
+  it('reopens on the year of the selected month after the view was moved', () => {
+    const wrapper = createWrapper();
+    mountDirective(monthPickerPlugin, 'h-month-picker', wrapper, { original: 'h-month-picker' });
+    const popup = document.createElement('div');
+    wrapper.appendChild(popup);
+    withModel(popup);
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-06') });
+
+    wrapper._h_monthpicker.state.expanded = true;
+    popup.querySelector('button[aria-label="next year"]').click();
+    popup.querySelector('button[aria-label="next year"]').click();
+    expect(popup.querySelector('h2').textContent).toBe('2027');
+    wrapper._h_monthpicker.state.expanded = false;
+    wrapper._h_monthpicker.state.expanded = true;
+
+    expect(popup.querySelector('h2').textContent).toBe('2025');
+    expect(document.activeElement).toBe(popup.querySelector('[data-month="5"]'));
+    expect(document.activeElement.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('reopens on the current year when no month is selected', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 7, 3, 12, 0, 0));
+    try {
+      const wrapper = createWrapper();
+      mountDirective(monthPickerPlugin, 'h-month-picker', wrapper, { original: 'h-month-picker' });
+      const popup = document.createElement('div');
+      wrapper.appendChild(popup);
+      mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
+
+      wrapper._h_monthpicker.state.expanded = true;
+      popup.querySelector('button[aria-label="previous year"]').click();
+      expect(popup.querySelector('h2').textContent).toBe('2025');
+      wrapper._h_monthpicker.state.expanded = false;
+      wrapper._h_monthpicker.state.expanded = true;
+
+      expect(popup.querySelector('h2').textContent).toBe('2026');
+      expect(document.activeElement).toBe(popup.querySelector('[data-month="7"]'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('cleanup removes the keyboard and click listeners', () => {

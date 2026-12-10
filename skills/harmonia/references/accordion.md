@@ -10,7 +10,7 @@ Use accordions to group related content that doesn’t need to be visible all at
 
 ## Directives
 
-`x-h-accordion` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-accordion`
 - `x-h-accordion-item`
@@ -35,9 +35,9 @@ Use accordions to group related content that doesn’t need to be visible all at
 
 #### x-h-accordion-trigger
 
-| Attribute | Type   | Required | Description                                                                        |
-| --------- | ------ | -------- | ---------------------------------------------------------------------------------- |
-| `self`    | string | true     | Sets the title of the item. Expects a string literal or a reference to a variable. |
+| Attribute | Type   | Required | Description                                                                                                                                                                                                       |
+| --------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | string | false    | Sets the title of the item. Expects a string literal or a reference to a variable. Replaces the text written inside the header, which is the title when the expression is missing or gives `null` or `undefined`. |
 
 ### Modifiers
 
@@ -62,6 +62,10 @@ Use accordions to group related content that doesn’t need to be visible all at
 | `accordion-header`  | `x-h-accordion-trigger`                   |
 | `accordion-trigger` | Button created by `x-h-accordion-trigger` |
 | `accordion-content` | `x-h-accordion-content`                   |
+
+## Accessibility
+
+Each content is a region named after its header, so screen reader users can jump to an open section. A `role` written on the content replaces it. In an accordion where many items can be open at once, `role="group"` keeps the contents out of the landmarks.
 
 ## Examples
 
@@ -107,6 +111,23 @@ Because the item id is evaluated, items rendered with `x-for` can take their id 
       <div x-h-accordion-content x-text="entry.answer"></div>
     </div>
   </template>
+</div>
+```
+
+### Title written in the markup
+
+A page rendered on the server can write each title inside its header. The second item's expression gives `null`, so its header shows the written title.
+
+```html
+<div x-data="{ warrantyTitle: null }" x-h-accordion>
+  <div x-h-accordion-item>
+    <h3 x-h-accordion-trigger>Shipping</h3>
+    <div x-h-accordion-content>Orders leave the warehouse within two working days.</div>
+  </div>
+  <div x-h-accordion-item>
+    <h3 x-h-accordion-trigger="warrantyTitle">Warranty</h3>
+    <div x-h-accordion-content>Every product carries a two-year warranty.</div>
+  </div>
 </div>
 ```
 

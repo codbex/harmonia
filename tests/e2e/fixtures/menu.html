@@ -34,6 +34,69 @@
       </ul>
     </div>
 
+    <!-- Where focus goes after a pick. Kept apart from the menu above, whose item order the arrow key test walks. -->
+    <div x-data="{ renaming: false }" class="mt-4 flex items-start gap-4">
+      <button id="pick-trigger" x-h-button x-h-menu-trigger.dropdown>File</button>
+      <ul id="pick-menu" x-h-menu>
+        <li id="pick-copy" x-h-menu-item>Copy</li>
+        <li id="pick-rename" x-h-menu-item @click="renaming = true">Rename</li>
+        <li id="pick-sub" x-h-menu-sub>
+          <span id="pick-sub-label">Move to</span>
+          <ul id="pick-submenu" x-h-menu.sub>
+            <li id="pick-archive" x-h-menu-item>Archive</li>
+          </ul>
+        </li>
+      </ul>
+      <div x-h-dialog-overlay :data-open="renaming">
+        <div x-h-dialog aria-label="Rename the file">
+          <button id="pick-dialog-close" type="button" @click="renaming = false">Close</button>
+        </div>
+      </div>
+
+      <div id="context-area" x-h-menu-trigger class="border border-dashed p-4">
+        <button id="context-button" type="button">report.pdf</button>
+      </div>
+      <ul id="context-menu" x-h-menu aria-label="File actions">
+        <li id="context-open" x-h-menu-item>Open</li>
+      </ul>
+    </div>
+
+    <!-- A menu that stays open on a click inside it, with a submenu that does too and one that does not. -->
+    <div x-data="{ grid: false, outline: false, history: false }" class="mt-4">
+      <button id="view-trigger" x-h-button x-h-menu-trigger.dropdown>View</button>
+      <ul id="view-menu" x-h-menu data-innerclicks="true">
+        <li id="view-grid" x-h-menu-checkbox-item x-model="grid">Grid</li>
+        <li id="view-panels" x-h-menu-sub>
+          <span>Panels</span>
+          <ul id="view-panels-menu" x-h-menu.sub data-innerclicks="true">
+            <li id="view-outline" x-h-menu-checkbox-item x-model="outline">Outline</li>
+            <li id="view-history" x-h-menu-checkbox-item x-model="history">History</li>
+          </ul>
+        </li>
+        <li id="view-zoom" x-h-menu-sub>
+          <span>Zoom</span>
+          <ul id="view-zoom-menu" x-h-menu.sub>
+            <li id="view-fit" x-h-menu-item>Fit to window</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <!-- A menu that closes on a click inside it, with a submenu that stays open. -->
+    <div x-data="{ bold: false, italic: false }" class="mt-4">
+      <button id="format-trigger" x-h-button x-h-menu-trigger.dropdown>Format</button>
+      <ul id="format-menu" x-h-menu>
+        <li id="format-clear" x-h-menu-item>Clear formatting</li>
+        <li id="format-text" x-h-menu-sub>
+          <span>Text</span>
+          <ul id="format-text-menu" x-h-menu.sub data-innerclicks="true">
+            <li id="format-bold" x-h-menu-checkbox-item x-model="bold">Bold</li>
+            <li id="format-italic" x-h-menu-checkbox-item x-model="italic">Italic</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
     <div style="position: fixed; right: 0.5rem; bottom: 0.5rem">
       <button id="pinned-trigger" x-h-button x-h-menu-trigger.dropdown>Pinned</button>
       <ul id="pinned-menu" x-h-menu>

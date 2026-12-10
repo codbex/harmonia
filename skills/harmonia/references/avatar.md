@@ -6,15 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use avatars to visually identify users or related entities in lists, profiles, or collaborative features. Choose the appropriate variant based on available data - images for personal recognition, initials or icons as fallbacks.
-
-## Behavior
-
-An avatar is a control only when it is written as a `button` or an `a` element, so the element itself carries the role, the tab stop and the keyboard behavior. On any other tag it stays a plain avatar and is never given a role or a `tabindex` it cannot honor.
+Use avatars to visually identify users or related entities in lists, profiles, or collaborative features. Show a photo when one is available, and initials or an icon otherwise.
 
 ## Directives
 
-`x-h-avatar` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-avatar`
 - `x-h-avatar-image`
@@ -52,11 +48,11 @@ An avatar is a control only when it is written as a `button` or an `a` element, 
 
 ### Fallback
 
-When the image link does not return an image, the fallback text is shown.
+The fallback is shown when the image fails to load.
 
 ```html
 <div x-h-avatar>
-  <img x-h-avatar-image src="/harmonia/logo/non-existant.svg" alt="@harmonia" />
+  <img x-h-avatar-image src="/harmonia/logo/missing.svg" alt="@harmonia" />
   <div x-h-avatar-fallback>HM</div>
 </div>
 ```
@@ -90,8 +86,8 @@ You can change the avatar shape by using the `rounded-` classes.
 ### Icon-only
 
 ```html
-<div x-h-avatar aria-label="user">
-  <svg x-h-icon data-icon="circle-user" role="presentaion"></svg>
+<div x-h-avatar>
+  <svg x-h-icon data-icon="circle-user" role="img" aria-label="User"></svg>
 </div>
 ```
 
@@ -133,7 +129,7 @@ Inside an active sidebar menu button or menu nav, a variant avatar switches to t
 
 ### Colors
 
-Use `data-color` to fill the avatar with one of Harmonia's standard palette colors. This is independent of the semantic `data-variant` and is well suited to color-coded initials.
+Use `data-color` to fill the avatar with a standard palette color, such as for color-coded initials.
 
 ```html
 <div x-h-avatar data-color="red">RE</div>
@@ -152,7 +148,7 @@ Use `data-color` to fill the avatar with one of Harmonia's standard palette colo
 
 ### Interactive
 
-To make an avatar interactive, write it as a `button` or an `a` element instead of a `div`. Use a `button` when the avatar acts on the page, and an `a` with an `href` when it leads somewhere.
+To make an avatar interactive, write it as a `button` when it acts on the page, or as an `a` with an `href` when it leads somewhere. An avatar on any other element is not interactive.
 
 ```html
 <button x-h-avatar>HM</button>

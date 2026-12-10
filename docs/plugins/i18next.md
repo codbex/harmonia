@@ -8,7 +8,11 @@ This plugin is **not** part of the default Harmonia bundle. You opt in by loadin
 
 ## Usage
 
-This plugin is opt-in, so you load it yourself. Load i18next and Harmonia first, then add the plugin.
+Use it when a page built with Alpine and Harmonia shows its text in more than one language and i18next manages the translations.
+
+## Installation
+
+Load i18next and Harmonia first, then add the plugin.
 
 ### CDN
 
@@ -50,30 +54,7 @@ i18next.init({
 });
 ```
 
-Initialization is asynchronous: until it completes, translated elements show their fallback text (or their key when no fallback is provided), then re-render as soon as i18next reports `initialized`. Translations also re-render on `languageChanged`, `loaded` and on resource bundle changes (`added` / `removed`), including when you call `i18next.changeLanguage(...)` directly on the global.
-
-### Language synchronization across tabs and iframes
-
-Languages switched through `$i18n.changeLanguage` are saved to localStorage (under the `codbex.harmonia.language` key by default) and propagate to every other same-origin document that uses the plugin, exactly like the color mode does. Embedded iframes and other browser tabs follow immediately. A document that loads later (an iframe added to the page, a new tab, a reload) adopts the stored language as soon as its own i18next instance initializes, overriding the configured `lng`. Calling `i18next.changeLanguage(...)` directly on the global updates only the current document.
-
-The storage key is configurable through the `Harmonia.plugins.i18next` object, for example to keep the languages of two apps on one origin separate. Only documents using the same key stay in sync. Set it before Alpine starts:
-
-```html
-<script src="https://unpkg.com/@codbex/harmonia/dist/harmonia-i18next.min.js"></script>
-<script>
-  Harmonia.plugins.i18next.setLanguageStorageKey('myapp.language');
-</script>
-```
-
-With the ESM build, import the functions instead:
-
-```js
-import { setLanguageStorageKey } from '@codbex/harmonia';
-
-setLanguageStorageKey('myapp.language');
-```
-
-Because the stored language is applied after i18next initializes, a page briefly renders in its configured `lng` first. To start in the stored language directly, seed the init with it:
+A page renders in its configured `lng` until the stored language is applied after initialization. To start in the stored language directly, seed the init with it:
 
 ```js
 i18next.init({
@@ -81,6 +62,14 @@ i18next.init({
   // ...
 });
 ```
+
+## Behavior
+
+Until i18next has initialized, translated elements show their fallback text, or their key when there is none. They re-render once it has, and again whenever the language changes or resources are loaded, added or removed, including through `i18next.changeLanguage(...)` on the global.
+
+A language switched through `$i18n.changeLanguage` is saved to localStorage, and every other same-origin tab and iframe that uses the plugin follows it at once, exactly like the color mode. A document that loads later adopts the stored language once its own i18next has initialized, overriding the configured `lng`. Calling `i18next.changeLanguage(...)` on the global updates only the current document. Only documents using the same storage key stay in sync, so two apps on one origin can keep their languages apart through the [Configuration](#configuration).
+
+Where the browser refuses access to local storage, such as in a sandboxed iframe, a switched language is not saved or shared with other tabs and iframes, and lasts until the page is reloaded.
 
 ## API Reference
 
@@ -165,7 +154,7 @@ this.$i18n.changeLanguage('de');
 
 ### Configuration
 
-The plugin adds an `i18next` object to `Harmonia.plugins` (the ESM build exports the same functions by name) for configuring the [language synchronization](#language-synchronization-across-tabs-and-iframes):
+The plugin adds an `i18next` object to `Harmonia.plugins` (the ESM build exports the same functions by name) for configuring the [language synchronization](#behavior):
 
 | Function              | Description                                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------- |

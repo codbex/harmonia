@@ -86,6 +86,13 @@ describe('h-badge', () => {
     expect(el.classList.contains('bg-negative')).toBe(false);
   });
 
+  it('includes the compact size classes', () => {
+    mountDirective(badgePlugin, 'h-badge', el);
+    for (const cls of ['data-[size=sm]:h-5', 'data-[size=sm]:min-w-5', 'data-[size=sm]:px-1', 'data-[size=sm]:py-0']) {
+      expect(el.classList.contains(cls), cls).toBe(true);
+    }
+  });
+
   it('calls cleanup', () => {
     const { ctx } = mountDirective(badgePlugin, 'h-badge', el);
     expect(ctx.cleanup).toHaveBeenCalled();

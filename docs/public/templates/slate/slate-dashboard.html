@@ -14,7 +14,7 @@
   </head>
   <body class="hbox size-full bg-sidebar" x-data="DashboardController">
     <div x-h-sheet-overlay="showSidebarSheet">
-      <div x-h-sheet id="sidebar-sheet" data-align="left" x-ref="sidebarSheet"></div>
+      <div x-h-sheet id="sidebar-sheet" data-align="left" aria-label="Navigation" x-ref="sidebarSheet" @keydown.escape.window="showSidebarSheet = false"></div>
     </div>
 
     <div x-ref="sidebarSlot" style="order: 1">
@@ -412,7 +412,7 @@
             <nav x-h-pagination>
               <ul x-h-pagination-content>
                 <li x-h-pagination-item>
-                  <button x-h-pagination-link.previous aria-label="Previous page" :disabled="page === 1" @click="page = Math.max(1, page - 1)">
+                  <button x-h-pagination-link.previous :disabled="page === 1" @click="page = Math.max(1, page - 1)">
                     <svg x-h-lucide role="presentation" data-lucide="chevron-left"></svg>
                     <span x-h-pagination-link-label>Previous</span>
                   </button>
@@ -423,7 +423,7 @@
                   </li>
                 </template>
                 <li x-h-pagination-item>
-                  <button x-h-pagination-link.next aria-label="Next page" :disabled="page === pageCount" @click="page = Math.min(pageCount, page + 1)">
+                  <button x-h-pagination-link.next :disabled="page === pageCount" @click="page = Math.min(pageCount, page + 1)">
                     <span x-h-pagination-link-label>Next</span>
                     <svg x-h-lucide role="presentation" data-lucide="chevron-right"></svg>
                   </button>
@@ -479,7 +479,7 @@
                       <label x-h-label id="st-style-label" for="st-style">Style</label>
                       <p x-h-text.muted>The same switcher lives in the toolbar user menu.</p>
                     </div>
-                    <button x-h-button data-variant="outline" id="st-style" aria-labelledby="st-date-format-label" x-h-menu-trigger.dropdown.chevron>
+                    <button x-h-button data-variant="outline" id="st-style" aria-labelledby="st-style-label st-style" x-h-menu-trigger.dropdown.chevron>
                       <!-- svg placeholders on purpose: x-h-lucide renders them in place,
                            so the x-show bindings keep switching the visible icon. -->
                       <svg x-h-lucide x-show="settings.theme === 'light'" role="presentation" data-lucide="sun"></svg>
@@ -834,9 +834,16 @@
                 this.$refs.sidebarSlot.appendChild(this.$refs.sidebar);
               }
             }, 1024);
+            // A mode picked in another tab or frame, such as the docs page that
+            // embeds this template, reaches the style controls too.
+            this.colorSchemeListener = (scheme, mode) => {
+              this.settings.theme = mode;
+            };
+            Harmonia.addColorSchemeListener(this.colorSchemeListener);
           },
           destroy() {
             this.sidebarBreakpointListener.remove();
+            Harmonia.removeColorSchemeListener(this.colorSchemeListener);
           },
         }));
       });

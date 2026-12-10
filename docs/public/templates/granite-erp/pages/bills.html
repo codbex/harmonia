@@ -73,7 +73,7 @@
     </table>
   </div>
 
-  <div x-h-alert data-variant="information" x-show="$store.erp.overdueBillCount">
+  <div x-h-alert role="note" data-variant="information" x-show="$store.erp.overdueBillCount">
     <svg x-h-lucide role="presentation" data-lucide="circle-alert"></svg>
     <div x-h-alert-title x-text="$store.erp.overdueBillCount + (($store.erp.overdueBillCount === 1) ? ' bill is overdue' : ' bills are overdue')"></div>
     <div x-h-alert-description>Paying an overdue bill immediately updates the dashboard and the reports page.</div>

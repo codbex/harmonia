@@ -27,6 +27,8 @@ describe('h-backdrop', () => {
     expect(el.classList.contains('bg-black/60')).toBe(true);
     expect(el.classList.contains('opacity-0')).toBe(true);
     expect(el.classList.contains('*:scale-95')).toBe(true);
+    // It takes focus itself when it has nothing focusable inside.
+    expect(el.classList.contains('outline-none')).toBe(true);
   });
 
   it('sets tabindex="-1"', () => {
@@ -73,6 +75,9 @@ describe('h-backdrop open and close', () => {
     mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     document.body.innerHTML = '';
     vi.useRealTimers();
+    // The scroll hold is shared by every overlay, so a test that left it held
+    // would hold the document into the next one.
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   // MutationObserver callbacks need a task turn to be delivered.
@@ -122,6 +127,81 @@ describe('h-backdrop open and close', () => {
     pending.forEach((fn) => fn());
     expect(el.classList.contains('opacity-0')).toBe(false);
   });
+
+  it('holds the page scroll while open and releases it once hidden', async () => {
+    mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.setAttribute('data-open', 'false');
+    await flush();
+    // Still held through the fade, so the page does not reflow under it.
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.dispatchEvent(new Event('transitionend'));
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('keeps holding the page scroll when the opening fade finishes', async () => {
+    mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    el.dispatchEvent(new Event('transitionend'));
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('keeps holding the page scroll when reopened mid-fade', async () => {
+    mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    el.setAttribute('data-open', 'false');
+    await flush();
+    el.setAttribute('data-open', 'true');
+    await flush();
+    el.dispatchEvent(new Event('transitionend'));
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('releases the page scroll at once under reduced motion', async () => {
+    window.matchMedia.mockReturnValue({ matches: true, addListener: vi.fn(), removeListener: vi.fn() });
+    try {
+      mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+      el.setAttribute('data-open', 'true');
+      await flush();
+      expect(document.documentElement.style.overflow).toBe('hidden');
+      el.setAttribute('data-open', 'false');
+      await flush();
+      expect(document.documentElement.style.overflow).toBe('');
+    } finally {
+      window.matchMedia.mockReturnValue({ matches: false, addListener: vi.fn(), removeListener: vi.fn() });
+    }
+  });
+
+  it('releases the page scroll on cleanup while open', async () => {
+    mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+    el.setAttribute('data-open', 'true');
+    await flush();
+    mounted.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  // Alpine applies a bound :data-open before the directive runs, so a backdrop
+  // that is open when it initialises never sees the attribute change.
+  it('opens when data-open is already true when it initialises', async () => {
+    el.setAttribute('data-open', 'true');
+    mounted = mountDirective(backdropPlugin, 'h-backdrop', el);
+    // Deferred until the children have initialised, as the dialog overlay does.
+    expect(el.classList.contains('hidden')).toBe(true);
+    await flush();
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(el.classList.contains('opacity-0')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.setAttribute('data-open', 'false');
+    await flush();
+    el.dispatchEvent(new Event('transitionend'));
+    expect(el.classList.contains('hidden')).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
 });
 
 describe('h-backdrop focus containment', () => {
@@ -154,6 +234,9 @@ describe('h-backdrop focus containment', () => {
     // rather than just dropped, or it keeps trapping into the next test.
     mounted?.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
     document.body.innerHTML = '';
+    // The scroll hold is shared by every overlay, so a test that left it held
+    // would hold the document into the next one.
+    expect(document.documentElement.style.overflow).toBe('');
   });
 
   async function open() {
@@ -206,9 +289,51 @@ describe('h-backdrop focus containment', () => {
     expect(document.activeElement).toBe(first);
   });
 
+  // Left on the page, focus stayed on the opener, where Enter and Space ran
+  // its action again behind the scrim.
+  it('moves focus to its first control on open', async () => {
+    await open();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('starts on a field before a plain button', async () => {
+    el.replaceChildren(last, first);
+    await open();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('takes focus itself when it has nothing focusable inside', async () => {
+    el.replaceChildren();
+    await open();
+    expect(document.activeElement).toBe(el);
+  });
+
+  // The backdrop focuses a control of its own on open, so the opener has to be
+  // recorded before that.
+  it('returns focus to the opener rather than the control it focused', async () => {
+    await open();
+    expect(document.activeElement).toBe(first);
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('returns focus to whatever opened it', async () => {
     await open();
     first.focus();
+    el.setAttribute('data-open', 'false');
+    await flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  // Alpine writes a bound data-open again whenever its expression re-runs, even
+  // while it stays true, and the observer reports that write too.
+  it('keeps focus and the opener when data-open is written again while open', async () => {
+    await open();
+    last.focus();
+    el.setAttribute('data-open', 'true');
+    await flush();
+    expect(document.activeElement).toBe(last);
     el.setAttribute('data-open', 'false');
     await flush();
     expect(document.activeElement).toBe(opener);

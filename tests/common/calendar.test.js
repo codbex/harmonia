@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCalendarWidget, dateOrderMap, forwardCalendarNavAria, isDisabled, isoWeekParts, mondayOfIsoWeek, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../../src/common/calendar';
+import { addMonths, createCalendarWidget, dateOrderMap, forwardCalendarNavAria, isDisabled, isoWeekParts, mondayOfIsoWeek, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../../src/common/calendar';
 import { createMockAlpine } from '../test-utils.js';
 
 const noop = () => {};
@@ -36,6 +36,16 @@ describe('nextFocusDate', () => {
     expect(toDateString(nextFocusDate(base, 'PageDown'))).toBe('2026-07-15');
   });
 
+  it('PageUp/PageDown land on the last day of a shorter month', () => {
+    const step = (y, m, d, key) => toDateString(nextFocusDate(new Date(y, m - 1, d), key));
+    expect(step(2026, 3, 31, 'PageUp')).toBe('2026-02-28');
+    expect(step(2028, 3, 31, 'PageUp')).toBe('2028-02-29');
+    expect(step(2026, 1, 31, 'PageDown')).toBe('2026-02-28');
+    expect(step(2026, 5, 31, 'PageDown')).toBe('2026-06-30');
+    expect(step(2026, 12, 31, 'PageDown')).toBe('2027-01-31');
+    expect(step(2026, 1, 31, 'PageUp')).toBe('2025-12-31');
+  });
+
   it('returns null for non-navigation keys', () => {
     expect(nextFocusDate(base, 'a')).toBeNull();
     expect(nextFocusDate(base, 'Enter')).toBeNull();
@@ -44,6 +54,30 @@ describe('nextFocusDate', () => {
   it('does not mutate the input date', () => {
     nextFocusDate(base, 'ArrowRight');
     expect(toDateString(base)).toBe('2026-06-15');
+  });
+});
+
+describe('addMonths', () => {
+  const shift = (y, m, d, months) => toDateString(addMonths(new Date(y, m - 1, d), months));
+
+  it('keeps the day of the month', () => {
+    expect(shift(2026, 6, 15, 1)).toBe('2026-07-15');
+    expect(shift(2026, 6, 15, -1)).toBe('2026-05-15');
+    expect(shift(2026, 6, 15, 12)).toBe('2027-06-15');
+  });
+
+  it('lands on the last day of a shorter month', () => {
+    expect(shift(2026, 1, 31, 1)).toBe('2026-02-28');
+    expect(shift(2026, 3, 31, -1)).toBe('2026-02-28');
+    expect(shift(2028, 2, 29, 12)).toBe('2029-02-28');
+    expect(shift(2028, 2, 29, -12)).toBe('2027-02-28');
+    expect(shift(2026, 12, 31, 1)).toBe('2027-01-31');
+  });
+
+  it('does not mutate the input date', () => {
+    const date = new Date(2026, 0, 31);
+    addMonths(date, 1);
+    expect(toDateString(date)).toBe('2026-01-31');
   });
 });
 
@@ -110,6 +144,18 @@ describe('parseDateValue', () => {
     const d = parseDateValue('June 19, 2026');
     expect(d.getMonth()).toBe(5);
   });
+
+  it('returns an invalid date for an ISO day that does not exist', () => {
+    expect(isNaN(parseDateValue('2026-02-31'))).toBe(true);
+  });
+
+  it('returns an invalid date for an ISO date-time whose day does not exist', () => {
+    // The Date constructor reads it as 3 March.
+    expect(isNaN(parseDateValue('2026-02-31T10:00'))).toBe(true);
+    const d = parseDateValue('2026-02-28T10:00');
+    expect(d.getDate()).toBe(28);
+    expect(d.getHours()).toBe(10);
+  });
 });
 
 describe('sameDay', () => {
@@ -168,6 +214,13 @@ describe('createCalendarWidget', () => {
     createCalendarWidget('test', el, defaultCallbacks);
     expect(el.querySelector('div')).toBeTruthy();
     expect(el.querySelector('table')).toBeTruthy();
+  });
+
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = makeEl();
+    el.setAttribute('dir', 'rtl');
+    createCalendarWidget('test', el, defaultCallbacks);
+    expect(el.getAttribute('dir')).toBe('ltr');
   });
 
   it('creates 4 navigation buttons and 2 view toggles', () => {
@@ -282,13 +335,13 @@ describe('createCalendarWidget', () => {
     expect(parsed.getDate()).toBe(18);
   });
 
-  it('buildInputParser sets inputParser to null for non-Gregorian calendars (e.g. fa-IR)', () => {
+  it('reads only an ISO date for non-Gregorian calendars (e.g. fa-IR)', () => {
     const el = makeEl();
     const widget = createCalendarWidget('test', el, defaultCallbacks);
     widget.setConfig({ locale: 'fa-IR' });
-    // fa-IR uses Persian calendar - parseDisplayValue falls back to new Date()
-    // which may return Invalid Date for a Gregorian string, but it shouldn't throw
-    expect(() => widget.parseDisplayValue('1405/03/29')).not.toThrow();
+    // fa-IR uses the Persian calendar, which the Date constructor would read as a Gregorian year 1405.
+    expect(isNaN(widget.parseDisplayValue('1405/03/29'))).toBe(true);
+    expect(widget.parseDisplayValue('2026-06-19').getFullYear()).toBe(2026);
   });
 
   it('buildInputParser builds digitNormalizer for ar-SA (Arabic-Indic digits)', () => {
@@ -733,6 +786,21 @@ describe('createCalendarWidget month and year selection', () => {
       expect(ui.heading.textContent).toBe('December 2025');
     });
 
+    it('PageUp and PageDown from the 31st land on the last day of a shorter month', () => {
+      const { ui } = setup({ model: '2026-03-31' });
+      ui.day(31).focus();
+      key(ui.day(31), 'PageUp');
+      expect(ui.heading.textContent).toBe('February 2026');
+      expect(document.activeElement).toBe(ui.day(28));
+      key(ui.day(28), 'PageUp');
+      key(ui.day(28), 'End');
+      expect(ui.heading.textContent).toBe('January 2026');
+      expect(document.activeElement).toBe(ui.day(31));
+      key(ui.day(31), 'PageDown');
+      expect(ui.heading.textContent).toBe('February 2026');
+      expect(document.activeElement).toBe(ui.day(28));
+    });
+
     it('always has a day tab stop, falling back to the selection, today or the 1st', () => {
       const { el, ui } = setup({ model: '2025-03-10' });
       const stops = () => [...el.querySelectorAll('td[tabindex="0"]')].map((c) => c.getAttribute('data-day'));
@@ -747,6 +815,129 @@ describe('createCalendarWidget month and year selection', () => {
     it('still gives today the tab stop when nothing is focused or selected', () => {
       const { el } = setup();
       expect([...el.querySelectorAll('td[tabindex="0"]')].map((c) => c.getAttribute('data-day'))).toEqual(['24']);
+    });
+
+    const stops = (el) => [...el.querySelectorAll('td[tabindex="0"]')].map((c) => c.getAttribute('data-day'));
+
+    it('gives the selected day the tab stop over today', () => {
+      const { el } = setup({ model: '2026-09-10' });
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    it('gives a range the tab stop on its start', () => {
+      const { el } = setup({ model: { start: '2026-09-10', end: '2026-09-20' }, config: { range: true } });
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    it('focusDay focuses the selected day as the tab stop, and arrows start from it', () => {
+      const { el, widget, ui } = setup({ model: '2026-09-10' });
+      widget.focusDay();
+      expect(document.activeElement).toBe(ui.day(10));
+      expect(stops(el)).toEqual(['10']);
+      key(ui.day(10), 'ArrowRight');
+      expect(document.activeElement).toBe(ui.day(11));
+    });
+
+    it('focusDay starts again on the selection, leaving the month and day of an earlier opening', () => {
+      const { el, widget, ui } = setup({ model: '2026-09-10' });
+      widget.focusDay();
+      key(ui.day(10), 'ArrowRight');
+      key(ui.day(11), 'PageDown');
+      expect(ui.heading.textContent).toBe('October 2026');
+      widget.focusDay();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(10));
+      expect(stops(el)).toEqual(['10']);
+      key(ui.day(10), 'ArrowRight');
+      expect(document.activeElement).toBe(ui.day(11));
+    });
+
+    it('focusDay without a value shows the current month and focuses today', () => {
+      const { widget, ui } = setup();
+      ui.nextMonth.click();
+      widget.focusDay();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(24));
+    });
+
+    it('focusDay with a model that is not a date shows the current month and focuses today', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { widget, ui } = setup({ model: '2026-02-31' });
+      widget.focusDay();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(24));
+      consoleSpy.mockRestore();
+    });
+
+    // A value the page sets after the first render, such as one loaded from a server.
+    it('gives a value set later in the shown month the tab stop', () => {
+      const { el, widget } = setup({ model: '' });
+      expect(stops(el)).toEqual(['24']);
+      el._x_model.set('2026-09-10');
+      widget.applyModel('2026-09-10');
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    // Alpine reads the configuration again on a model change, before the model's own update.
+    it('gives a value set later the tab stop when the configuration is read again first', () => {
+      const { el, widget } = setup({ model: '' });
+      el._x_model.set('2026-09-10');
+      widget.setConfig({ locale: 'en-US' });
+      widget.applyModel('2026-09-10');
+      expect(stops(el)).toEqual(['10']);
+    });
+
+    it('gives a range set later in the shown month the tab stop on its start', () => {
+      const { el, widget } = setup({ model: { start: '2026-09-10', end: '2026-09-12' }, config: { range: true } });
+      expect(stops(el)).toEqual(['10']);
+      const range = { start: '2026-09-20', end: '2026-09-22' };
+      el._x_model.set(range);
+      widget.applyModel(range);
+      expect(stops(el)).toEqual(['20']);
+    });
+
+    it('clears the range when the model holds a range that is not valid', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { el, widget } = setup({ model: { start: '2026-09-10', end: '2026-09-12' }, config: { range: true } });
+      const invalid = { start: 'not a date', end: '2026-09-12' };
+      el._x_model.set(invalid);
+      widget.applyModel(invalid);
+      expect(el.querySelectorAll('td[aria-selected="true"]').length).toBe(0);
+      expect(widget.getSelected()).toEqual({ start: undefined, end: undefined });
+      expect(stops(el)).toEqual(['24']);
+      consoleSpy.mockRestore();
+    });
+
+    it('gives today the tab stop when the page clears the value', () => {
+      const { el, widget } = setup({ model: '2026-09-10' });
+      el._x_model.set('');
+      widget.applyModel('');
+      expect(stops(el)).toEqual(['24']);
+    });
+
+    it('keeps the tab stop on a focused day when the page sets a value', () => {
+      const { el, widget, ui } = setup({ model: '' });
+      ui.day(24).focus();
+      el._x_model.set('2026-09-10');
+      widget.applyModel('2026-09-10');
+      expect(stops(el)).toEqual(['24']);
+      expect(document.activeElement).toBe(ui.day(24));
+    });
+
+    it('a month pick focuses the min day instead of a day before it', () => {
+      const { ui } = setup({ model: '2026-10-05', config: { min: '2026-09-10' } });
+      ui.monthToggle().click();
+      ui.month(8).click();
+      expect(ui.heading.textContent).toBe('September 2026');
+      expect(document.activeElement).toBe(ui.day(10));
+    });
+
+    it('a year pick focuses the max day instead of a day after it', () => {
+      const { ui } = setup({ model: '2026-03-25', config: { max: '2027-03-20' } });
+      ui.yearToggle().click();
+      ui.year(2027).click();
+      expect(ui.heading.textContent).toBe('March 2027');
+      expect(document.activeElement).toBe(ui.day(20));
     });
   });
 

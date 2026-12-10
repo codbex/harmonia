@@ -6,7 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-This plugin is opt-in, so you load it yourself. Load Lucide and Harmonia first, then add the plugin.
+Use it when a page shows Lucide icons, including in markup that Alpine adds or replaces at runtime. For the icons that come with Harmonia, use the Icon component.
+
+## Installation
+
+Load Lucide and Harmonia first, then add the plugin.
 
 ### CDN
 

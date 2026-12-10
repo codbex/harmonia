@@ -6,7 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide one or more `series`, each a list of numeric `data` points, and a matching `labels` array naming the categories. Use multiple series to compare values side by side (grouped) or as parts of a total (`stacked`). Use a bar chart to compare discrete categories. For trends over an ordered sequence use a Line Chart, and for parts of a whole use a Pie Chart.
+Use a bar chart to compare discrete categories, with multiple series side by side (grouped) or as parts of a total (`stacked`). For trends over an ordered sequence use a Line Chart, and for parts of a whole use a Pie Chart.
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## Directive
 
@@ -19,6 +23,10 @@ Give the chart a container with an explicit height (charts fill their parent). P
 | Attribute      | Type                                 | Required | Description                                                                                       |
 | -------------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------- |
 | data-font-size | `xs`<br />`sm`<br />`base`<br />`lg` | false    | Changes the size of all chart text, such as labels, axis ticks, and the legend. Defaults to `xs`. |
+
+### Events
+
+When `tooltip` is enabled, hovering and clicking bars emit bubbling `CustomEvent`s on the chart element - `chart-hover`, `chart-leave`, and `chart-click`. See the events reference for the shared `detail` shape.
 
 ### Configuration
 
@@ -37,19 +45,12 @@ Give the chart a container with an explicit height (charts fill their parent). P
 | `valueFormat` | `(value) => string`                   | locale number          | Formats values in tooltips and numeric axis ticks.                                                       |
 | `palette`     | string[]                              | `color-1` to `color-9` | Chart colors cycled for series without an explicit `color`. See Colors for more information.  |
 | `seriesLabel` | string                                | `Series {index}`       | Template naming a series that has no `name`. `{index}` is substituted.                                   |
-| `tableLabels` | `{ category? }`                       | English defaults       | Column headers of the hidden data table read by screen readers.                                          |
+| `tableLabels` | `{ category? }`                       | `Category`             | Column headers of the hidden data table read by screen readers.                                          |
+| `emptyLabel`  | string                                | `No data`              | Text shown when there is nothing to draw.                                                                |
 
 #### Colors
 
 A series `color` (and the `palette` entries) is one of the chart colors `color-1` to `color-12`. They paint with the theme's `--chart-color-1` to `--chart-color-12` variables (see Theme Customization). By default, they map to blue, red, green, orange, purple, teal, pink, indigo, yellow, gray, white and black. The standard color names (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`, `gray`, `white` and `black`) are deprecated. They still work but they will be removed in the next major version.
-
-### Accessibility
-
-The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its values, so screen-reader users get the underlying numbers (the visual bars, axes, and legend are marked decorative). It defaults to the accessible name "Bar chart". Set an `aria-label` attribute on the element to give it a more meaningful name.
-
-### Events
-
-When `tooltip` is enabled, hovering and clicking bars emit bubbling `CustomEvent`s on the chart element - `chart-hover`, `chart-leave`, and `chart-click`. See the events reference for the shared `detail` shape.
 
 ### Data Slots
 
@@ -65,6 +66,10 @@ When `tooltip` is enabled, hovering and clicking bars emit bubbling `CustomEvent
 | `chart-tooltip`       | The hover tooltip                         |
 | `chart-table`         | The data table for assistive technologies |
 | `chart-empty`         | The message shown when there is no data   |
+
+## Accessibility
+
+The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its values, so screen-reader users get the underlying numbers (the visual bars, axes, and legend are marked decorative). It defaults to the accessible name "Bar chart". Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name.
 
 ## Examples
 

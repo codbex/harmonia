@@ -139,6 +139,7 @@
 @source inline("leading-{none,normal,snug,relaxed}{!,}");
 @source inline("leading-{4..8}{!,}");
 @source inline("line-clamp-{1..6}");
+@source inline("line-clamp-none{!,}");
 .leading-tight {
   line-height: var(--leading-tight);
 }
@@ -152,7 +153,7 @@
 @source inline("capitalize");
 @source inline("truncate");
 @source inline("align-middle");
-@source inline("whitespace-{nowrap,pre,pre-wrap,pre-line}");
+@source inline("whitespace-{normal,nowrap,pre,pre-wrap,pre-line}");
 @source inline("wrap-{break-word,anywhere}");
 @source inline("rotate-{90,180,270}");
 @source inline("resize-none");
@@ -231,7 +232,7 @@
 }
 
 @source inline(
-  "bg-{card,background,primary,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative-foreground,positive,positive-foreground,warning,warning-foreground,information,information-foreground,sidebar}"
+  "bg-{card,background,primary,primary/5,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative/5,negative-foreground,positive,positive/5,positive-foreground,warning,warning/5,warning-foreground,information,information/5,information-foreground,sidebar}"
 );
 @source inline("fill-{current,primary,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative-foreground,positive,positive-foreground,warning,warning-foreground,information,information-foreground}");
 /* prettier-ignore */
@@ -242,6 +243,12 @@
 /* Standard color palette (500 step) for general use */
 @source inline("{bg,text}-{white,black}");
 @source inline("{bg,text}-{red,orange,yellow,green,blue,purple,pink,indigo,gray,teal}-500");
+/* Additional complimentary colors */
+@source inline("bg-{red-600,orange-700,yellow-300,green-700,blue-600,purple-600,pink-600,indigo-600,gray-600,teal-700}");
+@source inline("text-yellow-950");
+@source inline("border-current");
+@source inline("text-{red,orange,yellow,green,blue,purple,pink,indigo,gray,teal}-700");
+@source inline("dark:text-{red,orange,yellow,green,blue,purple,pink,indigo,gray,teal}-400");
 /* SVG paint utilities for the charts (same palette) */
 @source inline("{fill,stroke}-{white,black}");
 @source inline("{fill,stroke}-{red,orange,yellow,green,blue,purple,pink,indigo,gray,teal}-500");

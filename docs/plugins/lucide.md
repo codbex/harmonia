@@ -8,7 +8,11 @@ This plugin is **not** part of the default Harmonia bundle. You opt in by loadin
 
 ## Usage
 
-This plugin is opt-in, so you load it yourself. Load Lucide and Harmonia first, then add the plugin.
+Use it when a page shows Lucide icons, including in markup that Alpine adds or replaces at runtime. For the icons that come with Harmonia, use the [Icon](/components/icon) component.
+
+## Installation
+
+Load Lucide and Harmonia first, then add the plugin.
 
 ### CDN
 

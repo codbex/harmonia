@@ -10,7 +10,7 @@ Use tags to highlight keywords, categories, statuses, or shortcuts in a concise 
 
 ## Directives
 
-`x-h-tag` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-tag`
 - `x-h-tag-group`

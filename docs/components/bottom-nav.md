@@ -6,13 +6,9 @@ A bar of top-level destinations along the bottom of the screen, each an icon ove
 
 Use a bottom navigation for the three to five most important destinations of an application, and keep the set the same on every screen. Each destination is a place to go, not an action to perform. When there is a need for more destinations than there can fit comfortably, or with a nested hierarchy, reach for a [Sidebar](/components/sidebar) or a [Navigation Menu](/components/navigation-menu).
 
-Give the bar an expression naming the value that holds the current destination, and give each item its own value. The component compares the two, marks the matching item as current and writes the item's value back when it is tapped, so a single variable drives both the highlight and the navigation.
+## Behavior
 
-Destinations are anchors or buttons. Use an `<a>` with an `href` when each destination is a real URL, and a `<button>` when the bar swaps content in place.
-
-Use `data-position="sticky"` to keep the bar at the bottom as the content scrolls. Reach for `fixed` only when it has to overlay the content rather than sit alongside it. On a long page, `data-hide-on-scroll` lets the bar slide out of the way while people read.
-
-Keep labels to a single word. They can be hidden altogether with `data-labels="false"`, which leaves an icon-only bar, but then each destination needs an `aria-label`.
+The bar compares its value with the value of each item, marks the matching item as current and writes the item's value back when it is tapped, so a single variable drives both the highlight and the navigation.
 
 ## Accessibility
 
@@ -96,6 +92,8 @@ Override it on any ancestor to change the height, on `:root` for the whole appli
 ## Examples
 
 ### Basic
+
+Keep each label to a single word.
 
 <LiveExample data-class="p-0 pt-12">
 
@@ -211,7 +209,7 @@ A floating bar sets no position of its own, so combine it with `data-position` a
 
 ### Switching content
 
-The bar's expression is an ordinary Alpine value, so the same variable that drives the highlight can drive what the screen shows.
+Use buttons when the bar swaps content in place. The bar's expression is an ordinary Alpine value, so the same variable that drives the highlight can drive what the screen shows.
 
 <LiveExample data-class="p-0" data-exclude="generator">
 
@@ -362,7 +360,7 @@ Use anchors when each destination is a real URL. The current one is still marked
 
 ### Docked to the bottom
 
-`data-position="sticky"` keeps the bar at the bottom as the content scrolls past it. Scroll to the end and the last row appears above the bar rather than under it.
+`data-position="sticky"` keeps the bar at the bottom as the content scrolls past it. Scroll to the end and the last row appears above the bar rather than under it. Use `fixed` only when the bar has to overlay the content.
 
 <LiveExample data-class="p-0" data-style="height:14rem" data-exclude="generator">
 

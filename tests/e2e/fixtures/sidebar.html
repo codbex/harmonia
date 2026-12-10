@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sidebar fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div id="sidebar" x-h-sidebar>
+      <div x-h-sidebar-content>
+        <div x-h-sidebar-group>
+          <div x-h-sidebar-group-content>
+            <ul x-h-sidebar-menu>
+              <li x-h-sidebar-menu-item>
+                <button id="with-action" x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </button>
+                <button type="button" x-h-sidebar-menu-action aria-label="More about the statements">
+                  <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button id="without-action" x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <a id="nav-with-action" x-h-sidebar-menu-nav href="#statements">
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </a>
+                <button type="button" x-h-sidebar-menu-action aria-label="More about the statements">
+                  <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                </button>
+              </li>
+              <!-- Actions inside a sub menu, under a button that has none of its own. -->
+              <li x-h-sidebar-menu-item>
+                <button id="above-sub-actions" x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Quarterly financial statements 2026</span>
+                </button>
+                <ul x-h-sidebar-menu-sub>
+                  <li x-h-sidebar-menu-item>
+                    <button id="sub-with-action" x-h-sidebar-menu-button data-active="true">
+                      <span>Quarterly financial statements 2026</span>
+                    </button>
+                    <button type="button" x-h-sidebar-menu-action aria-label="More about the statements">
+                      <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                    </button>
+                  </li>
+                  <li x-h-sidebar-menu-item>
+                    <button id="sub-autohide" x-h-sidebar-menu-button>
+                      <span>Budget</span>
+                    </button>
+                    <button type="button" x-h-sidebar-menu-action.autohide aria-label="More about the budget">
+                      <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                    </button>
+                  </li>
+                  <li x-h-sidebar-menu-item>
+                    <button id="sub-plain" x-h-sidebar-menu-button>
+                      <span>Forecast</span>
+                    </button>
+                  </li>
+                  <li x-h-sidebar-menu-item>
+                    <button id="sub-sm" x-h-sidebar-menu-button data-size="sm">
+                      <span>Notes</span>
+                    </button>
+                  </li>
+                  <li x-h-sidebar-menu-item>
+                    <button id="sub-lg" x-h-sidebar-menu-button data-size="lg">
+                      <span>Audit</span>
+                    </button>
+                  </li>
+                </ul>
+              </li>
+              <!-- An action beside a sub menu that is always shown, which makes the item taller than its button. -->
+              <li x-h-sidebar-menu-item>
+                <button id="with-sub" x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Archive</span>
+                </button>
+                <button type="button" x-h-sidebar-menu-action aria-label="More about the archive">
+                  <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                </button>
+                <ul x-h-sidebar-menu-sub>
+                  <li x-h-sidebar-menu-item>
+                    <button x-h-sidebar-menu-button><span>2025</span></button>
+                  </li>
+                  <li x-h-sidebar-menu-item>
+                    <button x-h-sidebar-menu-button><span>2024</span></button>
+                  </li>
+                </ul>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button id="lg-with-sub" x-h-sidebar-menu-button data-size="lg">
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Templates</span>
+                </button>
+                <button type="button" x-h-sidebar-menu-action aria-label="More about the templates">
+                  <svg x-h-icon data-icon="circle-info" role="presentation"></svg>
+                </button>
+                <ul x-h-sidebar-menu-sub>
+                  <li x-h-sidebar-menu-item>
+                    <button x-h-sidebar-menu-button><span>Invoices</span></button>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

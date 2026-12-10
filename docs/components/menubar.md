@@ -4,11 +4,11 @@ A horizontal bar of always-visible command menus, like the "File Edit View" menu
 
 ## Usage
 
-Place a `x-h-menubar-trigger` button next to a `x-h-menu` inside each `x-h-menubar-item` to get a dropdown per top-level item. All dropdowns are powered by the existing Menu component, so all menu features - submenus, labels, separators, checkbox and radio items - are available inside them. Clicking a trigger toggles its menu. While a menu is open, hovering or focusing a sibling trigger switches to that menu without an extra click, just like in desktop applications.
+Use a menubar for the commands of an application grouped under several top-level menus, as in a desktop editor. For site or app navigation with dropdowns, use a [Navigation Menu](/components/navigation-menu), and for a single set of actions, a [Menu](/components/menu).
 
-::: info aria-label is required
-`x-h-menubar` requires an `aria-label` attribute so assistive technologies can announce what the menubar controls.
-:::
+## Behavior
+
+Clicking a trigger toggles its menu. While a menu is open, hovering or focusing another trigger switches to its menu without an extra click, just like in desktop applications.
 
 ## Keyboard Handling
 
@@ -35,7 +35,7 @@ Once a menu is open, the full Menu keyboard handling applies:
 
 ## Accessibility
 
-The menubar follows the WAI-ARIA menubar pattern. The bar has `role="menubar"` with horizontal orientation, every trigger is a `menuitem` that reports its popup state through `aria-haspopup` and `aria-expanded`, and a roving tab stop keeps the whole bar a single entry in the page's Tab order.
+The menubar requires an `aria-label` so assistive technologies can announce what it controls. It follows the WAI-ARIA menubar pattern. The bar has `role="menubar"` with horizontal orientation, every trigger is a `menuitem` that reports its popup state through `aria-haspopup` and `aria-expanded`, and a roving tab stop keeps the whole bar a single entry in the page's Tab order.
 
 A trigger disabled with the native `disabled` attribute is left out of the roving tab stop and the arrow order. A trigger with `aria-disabled="true"` keeps its place in both, so it is still announced, but its menu will not open. Both are dimmed to match. Prefer `aria-disabled` when the item should stay discoverable by screen readers.
 
@@ -80,6 +80,8 @@ x-h-menubar-trigger
 ## Examples
 
 ### Basic
+
+Each `x-h-menubar-item` holds an `x-h-menubar-trigger` button next to an `x-h-menu`.
 
 <LiveExample data-class="flex flex-col items-start">
 
@@ -227,6 +229,8 @@ The `data-size` attribute changes the height of the triggers and matches the but
 </LiveExample>
 
 ### With submenus and checkbox items
+
+The dropdowns are menus, so submenus, labels, separators, checkbox and radio items all work inside them.
 
 <LiveExample data-class="flex flex-col items-start">
 

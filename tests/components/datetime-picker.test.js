@@ -10,7 +10,7 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datetimePlugin from '../../src/components/datetime-picker.js';
-import { mountDirective } from '../test-utils.js';
+import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
 
 function createWrapperEl() {
   const el = document.createElement('div');
@@ -37,6 +37,13 @@ describe('h-datetime-picker', () => {
     expect(el.getAttribute('data-slot')).toBe('datetime-picker');
     expect(el.classList.contains('flex')).toBe(true);
     expect(el.classList.contains('items-center')).toBe(true);
+  });
+
+  it('lays out left to right even on a right-to-left page', () => {
+    const el = createWrapperEl();
+    el.setAttribute('dir', 'rtl');
+    mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });
+    expect(el.getAttribute('dir')).toBe('ltr');
   });
 
   it('sets data-slot="cell-input-datetime" with table modifier', () => {
@@ -113,6 +120,15 @@ describe('h-datetime-picker-trigger', () => {
     expect(() => mountDirective(datetimePlugin, 'h-datetime-picker-trigger', div, { original: 'h-datetime-picker-trigger' })).toThrow();
   });
 
+  it('keeps an id written on the trigger, and gives it one back when a bound id is removed', async () => {
+    triggerEl.setAttribute('id', 'own');
+    mountDirective(datetimePlugin, 'h-datetime-picker-trigger', triggerEl, { original: 'h-datetime-picker-trigger' });
+    expect(triggerEl.id).toBe('own');
+    triggerEl.removeAttribute('id');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(triggerEl.id).not.toBe('');
+  });
+
   it('readonly input: a click does not open the popover and the trigger is aria-disabled', () => {
     const input = document.createElement('input');
     input.setAttribute('readonly', '');
@@ -143,7 +159,9 @@ describe('h-datetime-picker-trigger', () => {
 });
 
 describe('h-datetime-picker-popup', () => {
-  function createPopup({ config = {}, model, attrs = {} } = {}) {
+  // `config` may be a function, and `scope` a mock reactive object holding the model in `dt`, so a test can change either after mounting.
+  // `form` is a form to put the picker in.
+  function createPopup({ config = {}, model, attrs = {}, scope, form } = {}) {
     const wrapper = document.createElement('div');
     const input = document.createElement('input');
     wrapper.appendChild(input);
@@ -154,17 +172,25 @@ describe('h-datetime-picker-popup', () => {
     popupEl.setAttribute('x-model', 'dt');
     Object.entries(attrs).forEach(([k, v]) => popupEl.setAttribute(k, v));
     wrapper.appendChild(popupEl);
-    document.body.appendChild(wrapper);
+    (form ?? document.body).appendChild(wrapper);
 
     let modelValue = model;
-    if (model !== undefined) {
+    const getValue = () => (scope ? scope.dt : modelValue);
+    const setValue = (v) => (scope ? (scope.dt = v) : (modelValue = v));
+    if (model !== undefined || scope) {
       Object.defineProperty(popupEl, '_x_model', {
-        value: { get: () => modelValue, set: (v) => (modelValue = v) },
+        value: { get: getValue, set: setValue },
         configurable: true,
       });
     }
 
-    const { ctx } = mountDirective(datetimePlugin, 'h-datetime-picker-popup', popupEl, { original: 'h-datetime-picker-popup', expression: 'config' }, { evaluateLater: (expr) => (cb) => cb(expr === 'dt' ? modelValue : config) });
+    const { ctx } = mountDirective(
+      datetimePlugin,
+      'h-datetime-picker-popup',
+      popupEl,
+      { original: 'h-datetime-picker-popup', expression: 'config' },
+      { evaluateLater: (expr) => (cb) => cb(expr === 'dt' ? getValue() : typeof config === 'function' ? config() : config) }
+    );
 
     const seg = (type) => popupEl.querySelector(`[role="spinbutton"][data-part="${type}"]`);
     const disp = (type) => {
@@ -178,12 +204,168 @@ describe('h-datetime-picker-popup', () => {
         target.dispatchEvent(new InputEvent('beforeinput', { data: ch, inputType: 'insertText', bubbles: true, cancelable: true }));
       }
     };
-    return { wrapper, popupEl, input, seg, disp, dayCell, key, type, ctx, changeEvents, getModel: () => modelValue };
+    return { wrapper, popupEl, input, seg, disp, dayCell, key, type, ctx, changeEvents, getModel: getValue };
   }
 
   it('sets data-slot="datetime-picker-calendar"', () => {
     const { popupEl } = createPopup();
     expect(popupEl.getAttribute('data-slot')).toBe('datetime-picker-calendar');
+  });
+
+  // A form gets the date and time as the model holds them, not the text the input shows.
+  it('sends its model value in a form', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const { input } = createPopup({ model: '2025-06-25T14:30', form });
+    input.name = 'when';
+    expect(input.value).not.toBe('2025-06-25T14:30');
+    expect(collectForm(form)).toEqual([['when', '2025-06-25T14:30']]);
+  });
+
+  // The input already shows the day, and the model is still empty.
+  it('sends nothing in a form until a date and a complete time are chosen', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const { input, dayCell, getModel } = createPopup({ model: '', form });
+    input.name = 'when';
+    dayCell(12).click();
+    expect(input.value).not.toBe('');
+    expect(getModel()).toBe('');
+    expect(collectForm(form)).toEqual([['when', '']]);
+  });
+
+  // A popup without x-model, whose input holds `text` when the popup starts.
+  function createPlainPopup(text, config = { locale: 'en-US' }, form) {
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    input.value = text;
+    const changeEvents = [];
+    wrapper.addEventListener('change', (event) => changeEvents.push(event));
+    wrapper._h_datetimepicker = { state: { expanded: false }, input, controls: 'c1' };
+    const popupEl = document.createElement('div');
+    wrapper.append(input, popupEl);
+    (form ?? document.body).appendChild(wrapper);
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', popupEl, { original: 'h-datetime-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb(config) });
+    const selectedDay = () => popupEl.querySelector('td[aria-selected="true"]')?.dataset.day;
+    return { popupEl, input, changeEvents, selectedDay, dayCell: (d) => popupEl.querySelector(`td[data-day="${d}"]`) };
+  }
+
+  // Without x-model the input is the only place the value is kept. A `value` attribute holds the model format.
+  it('reads the model format its input holds at the start', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    const { input, changeEvents, selectedDay } = createPlainPopup('2025-06-25T14:30', undefined, form);
+    input.name = 'when';
+    expect(selectedDay()).toBe('25');
+    expect(input.value).toBe('6/25/2025 14:30');
+    expect(collectForm(form)).toEqual([['when', '2025-06-25T14:30']]);
+    expect(changeEvents).toHaveLength(0);
+  });
+
+  // A browser that restores the fields of a page after a reload writes back the text the picker showed.
+  it('reads its own text back at the start, on either clock', () => {
+    for (const [text, config, value] of [
+      ['6/25/2025 14:30', { locale: 'en-US' }, '2025-06-25T14:30'],
+      ['6/25/2025 14:30:05', { locale: 'en-US', seconds: true }, '2025-06-25T14:30:05'],
+      ['6/25/2025 02:30 PM', { locale: 'en-US', is12Hour: true }, '2025-06-25T14:30'],
+      // A day period written before the time, with a space of its own.
+      [
+        `2025/6/25 ${new Intl.DateTimeFormat('ja-JP', { hour: 'numeric', hour12: true }).formatToParts(new Date(2025, 5, 25, 14)).find((part) => part.type === 'dayPeriod').value} 02:30`,
+        { locale: 'ja-JP', is12Hour: true },
+        '2025-06-25T14:30',
+      ],
+    ]) {
+      const form = document.body.appendChild(document.createElement('form'));
+      const { input, selectedDay } = createPlainPopup(text, config, form);
+      input.name = 'when';
+      expect(selectedDay(), text).toBe('25');
+      expect(input.value, text).toBe(text);
+      expect(collectForm(form), text).toEqual([['when', value]]);
+    }
+  });
+
+  // The input cannot be typed into, so text the picker cannot read is not left in it.
+  it('clears text at the start that it cannot read', () => {
+    const { input, selectedDay } = createPlainPopup('sometime soon');
+    expect(input.value).toBe('');
+    expect(selectedDay()).toBeUndefined();
+  });
+
+  // A reset writes the input's default value over the text shown and fires no change.
+  it('takes the default value of its input after a form reset', () => {
+    vi.useFakeTimers();
+    try {
+      const form = document.body.appendChild(document.createElement('form'));
+      const { popupEl, input, getModel, changeEvents } = createPopup({ model: '2025-06-25T14:30', form });
+
+      // A dispatched reset changes no field here, so the input is emptied by hand, as a browser does before the picker reads it.
+      input.value = '';
+      form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(getModel()).toBe('');
+      expect(input.value).toBe('');
+      expect(popupEl.querySelector('td[aria-selected="true"]')).toBeNull();
+      expect(changeEvents).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A day picked without a time is no value yet, but the input shows it, and a reset takes it away too.
+  it('a form reset clears a day picked without a time', () => {
+    vi.useFakeTimers();
+    try {
+      const form = document.body.appendChild(document.createElement('form'));
+      const { input, dayCell, selectedDay } = createPlainPopup('', undefined, form);
+      dayCell(12).click();
+      expect(input.value).not.toBe('');
+
+      input.value = '';
+      form.dispatchEvent(new Event('reset'));
+      vi.runAllTimers();
+
+      expect(input.value).toBe('');
+      expect(selectedDay()).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('carries the id the trigger names in aria-controls', () => {
+    const el = createWrapperEl();
+    mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date and time');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(datetimePlugin, 'h-datetime-picker-trigger', trigger, { original: 'h-datetime-picker-trigger' });
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', popup, { original: 'h-datetime-picker-popup' });
+    expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBe(popup);
+  });
+
+  it('keeps an id written on the popup, and the trigger names it', () => {
+    const el = createWrapperEl();
+    mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date and time');
+    const popup = document.createElement('div');
+    popup.setAttribute('id', 'own');
+    el.append(trigger, popup);
+    mountDirective(datetimePlugin, 'h-datetime-picker-trigger', trigger, { original: 'h-datetime-picker-trigger' });
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', popup, { original: 'h-datetime-picker-popup' });
+    expect(popup.getAttribute('id')).toBe('own');
+    expect(trigger.getAttribute('aria-controls')).toBe('own');
+  });
+
+  it('is named after its trigger while it is open', () => {
+    const el = createWrapperEl();
+    mountDirective(datetimePlugin, 'h-datetime-picker', el, { original: 'h-datetime-picker' });
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', 'Choose date and time');
+    const popup = document.createElement('div');
+    el.append(trigger, popup);
+    mountDirective(datetimePlugin, 'h-datetime-picker-trigger', trigger, { original: 'h-datetime-picker-trigger' });
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', popup, { original: 'h-datetime-picker-popup' });
+    el._h_datetimepicker.state.expanded = true;
+    expect(document.getElementById(popup.getAttribute('aria-labelledby'))).toBe(trigger);
   });
 
   it('forwards data-aria-* labels onto the calendar nav buttons', () => {
@@ -343,6 +525,101 @@ describe('h-datetime-picker-popup', () => {
     key(seg('period'), 'ArrowUp'); // PM -> 13:00
     dayCell(10).click();
     expect(getModel()).toBe(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-10T13:00`);
+  });
+
+  it('announces a segment without a value with data-label-empty, "empty" by default', () => {
+    const english = createPopup({ config: { is12Hour: true } });
+    const translated = createPopup({ config: { is12Hour: true }, attrs: { 'data-label-empty': 'празно' } });
+    for (const type of ['hour', 'minute', 'period']) {
+      expect(english.seg(type).getAttribute('aria-valuetext'), type).toBe('empty');
+      expect(translated.seg(type).getAttribute('aria-valuetext'), type).toBe('празно');
+    }
+  });
+
+  it('writes the day period after the time where the locale does', () => {
+    const now = new Date();
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15`;
+    const { seg, disp, input, key, getModel } = createPopup({ config: { locale: 'en-US', is12Hour: true }, model: `${day}T14:30` });
+    expect(disp('period')).toBe('PM');
+    expect(seg('period').getAttribute('aria-valuetext')).toBe('PM');
+    expect(input.value.endsWith(' 02:30 PM')).toBe(true);
+    key(seg('period'), 'a');
+    expect(disp('period')).toBe('AM');
+    expect(getModel()).toBe(`${day}T02:30`);
+  });
+
+  it('counts the hours from 0 where the locale does', () => {
+    const now = new Date();
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15`;
+    const { seg, disp, input, key, getModel } = createPopup({ config: { locale: 'ja-JP', is12Hour: true }, model: `${day}T00:05` });
+    expect(disp('hour')).toBe('00');
+    expect(seg('hour').getAttribute('aria-valuemin')).toBe('0');
+    expect(seg('hour').getAttribute('aria-valuemax')).toBe('11');
+    expect(input.value.endsWith(' 午前 00:05')).toBe(true);
+    key(seg('hour'), 'ArrowDown');
+    expect(disp('hour')).toBe('11');
+    key(seg('hour'), 'ArrowUp');
+    expect(disp('hour')).toBe('00');
+    expect(getModel()).toBe(`${day}T00:05`);
+
+    const noon = createPopup({ config: { locale: 'ja-JP', is12Hour: true }, model: `${day}T12:30` });
+    expect(noon.disp('hour')).toBe('00');
+    expect(noon.disp('period')).toBe('午後');
+    expect(noon.getModel()).toBe(`${day}T12:30`);
+  });
+
+  it('shows the value in a bound locale and clock that change', () => {
+    const now = new Date();
+    const scope = createMockAlpine().reactive({ locale: 'en-US', is12Hour: true });
+    const { seg, input } = createPopup({
+      config: () => ({ locale: scope.locale, is12Hour: scope.is12Hour }),
+      model: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15T14:30`,
+    });
+    expect(input.value).toBe(`${now.getMonth() + 1}/15/${now.getFullYear()} 02:30 PM`);
+    scope.locale = 'ja-JP';
+    expect(input.value).toBe(`${now.getFullYear()}/${now.getMonth() + 1}/15 午後 02:30`);
+    scope.is12Hour = false;
+    expect(input.value).toBe(`${now.getFullYear()}/${now.getMonth() + 1}/15 14:30`);
+    expect(seg('hour').value).toBe('14');
+    expect(seg('period')).toBeNull();
+  });
+
+  it('clears the day of a model whose date is not valid', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const now = new Date();
+    const scope = createMockAlpine().reactive({ dt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15T14:30` });
+    const { popupEl, input, getModel } = createPopup({ config: { locale: 'en-US' }, scope });
+    expect(popupEl.querySelector('td[aria-selected="true"]')).not.toBeNull();
+    scope.dt = '2026-02-31T15:00';
+    expect(popupEl.querySelector('td[aria-selected="true"]')).toBeNull();
+    expect(input.value).toBe('15:00');
+    expect(getModel()).toBe('2026-02-31T15:00');
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('2026-02-31T15:00'));
+    error.mockRestore();
+  });
+
+  it('writes the day period before the time where the locale does', () => {
+    const now = new Date();
+    const { seg, disp, input } = createPopup({ config: { locale: 'ja-JP', is12Hour: true }, model: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-15T14:30` });
+    expect(disp('period')).toBe('午後');
+    expect(seg('period').getAttribute('aria-valuetext')).toBe('午後');
+    expect(input.value.endsWith(' 午後 02:30')).toBe(true);
+  });
+
+  it('places the day period segment on the side the locale writes it', () => {
+    const order = (popup) => [...popup.querySelectorAll('[data-part]')].map((segment) => segment.getAttribute('data-part'));
+    expect(order(createPopup({ config: { locale: 'en-US', is12Hour: true } }).popupEl)).toEqual(['hour', 'minute', 'period']);
+    expect(order(createPopup({ config: { locale: 'bg-BG', is12Hour: true, seconds: true } }).popupEl)).toEqual(['hour', 'minute', 'second', 'period']);
+    expect(order(createPopup({ config: { locale: 'ja-JP', is12Hour: true } }).popupEl)).toEqual(['period', 'hour', 'minute']);
+  });
+
+  it('moves between a day period segment written first and the hour with Left and Right', () => {
+    const { seg, key } = createPopup({ config: { locale: 'ja-JP', is12Hour: true } });
+    seg('period').focus();
+    key(seg('period'), 'ArrowRight');
+    expect(document.activeElement).toBe(seg('hour'));
+    key(seg('hour'), 'ArrowLeft');
+    expect(document.activeElement).toBe(seg('period'));
   });
 
   it('does not close the popover when a day is selected', () => {

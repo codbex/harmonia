@@ -81,12 +81,87 @@ test('a real drag onto a droppable slot highlights it and reports the drop', asy
   expect(await logText(page)).toContain('drop b1 onto f1');
 });
 
+// A background refresh replaces the slots while the pointer is down (#192).
+test('a drag survives a refresh of the slots and drops the refreshed slot onto the refreshed target', async ({ page }) => {
+  const booking = cell(page, '2025-06-15T09:00');
+  const free = cell(page, '2025-06-15T10:00');
+  const from = await center(booking);
+  const to = await center(free);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await expect(free).toHaveAttribute('data-drop-target', 'true');
+  const old = await booking.elementHandle();
+  await page.evaluate(() => {
+    const picker = document.querySelector('#picker');
+    const data = window.Alpine.$data(picker);
+    data.config.slots = data.config.slots.map((slot) => ({ ...slot }));
+    picker.addEventListener('slot-drop', (event) => {
+      const slots = window.Alpine.$data(picker).config.slots;
+      window.dropNamesRefreshed = event.detail.slot.item === slots[0] && event.detail.target.item === slots[1];
+    });
+  });
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  // No pointer move since the refresh: the new nodes take over the drag and the target at once.
+  await expect(booking).toHaveAttribute('data-dragging', 'true');
+  await expect(free).toHaveAttribute('data-drop-target', 'true');
+  await expect(page.locator('#picker [data-slot="slot-picker-ghost"]')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator('#picker [data-slot="slot-picker-ghost"]')).toHaveCount(0);
+  await expect(booking).not.toHaveAttribute('data-dragging', 'true');
+  expect(await logText(page)).toContain('drop b1 onto f1');
+  expect(await page.evaluate(() => window.dropNamesRefreshed)).toBe(true);
+});
+
 test('a clickable day header dispatches day-click from the keyboard', async ({ page }) => {
   const header = page.locator('#picker [data-slot="slot-picker-header"]').first();
   await expect(header).toHaveJSProperty('tagName', 'BUTTON');
   await header.focus();
   await page.keyboard.press('Enter');
   expect(await logText(page)).toContain('day 2025-06-15');
+});
+
+test('a day description keeps the headers level and is cut short instead of widening its day', async ({ page }) => {
+  await settle(page);
+  const layout = await page.locator('#described').evaluate((picker) => {
+    const headers = [...picker.querySelectorAll('[data-slot="slot-picker-header"]')];
+    const columns = [...picker.querySelectorAll('[data-slot="slot-picker-day"]')];
+    const pill = picker.querySelector('[data-slot="slot-picker-day-desc"]');
+    const grid = picker.querySelector('[data-slot="slot-picker-day-grid"]');
+    return {
+      bottoms: headers.map((header) => header.getBoundingClientRect().bottom),
+      // The pill of every header, the invisible ones of days without a description included.
+      pills: headers.map((header) => header.children[2]?.firstElementChild.getBoundingClientRect().height ?? 0),
+      widths: columns.map((column) => column.getBoundingClientRect().width),
+      cut: pill.scrollWidth - pill.clientWidth,
+      overflow: grid.scrollWidth - grid.clientWidth,
+    };
+  });
+  expect(Math.max(...layout.bottoms) - Math.min(...layout.bottoms)).toBeLessThan(0.5);
+  expect(layout.pills[0]).toBeGreaterThan(0);
+  expect(new Set(layout.pills).size).toBe(1);
+  expect(Math.max(...layout.widths) - Math.min(...layout.widths)).toBeLessThan(1);
+  expect(layout.cut).toBeGreaterThan(0);
+  expect(layout.overflow).toBe(0);
+});
+
+// The day headers stick to the top of the grid, and a description makes them taller.
+// Walking back up a scrolled day from the keyboard must never leave the focused slot hidden under its header.
+// Chromium and WebKit bring the slot fully into view, Firefox leaves one that already shows in part where it is.
+test('a slot focused from the keyboard is never hidden under its day header', async ({ page }) => {
+  const cells = page.locator('#described [data-slot="slot-picker-day"]').first().locator('[data-slot="slot-picker-cell"]');
+  const count = await cells.count();
+  await cells.last().focus();
+  expect(await page.locator('#described [data-slot="slot-picker-day-grid"]').evaluate((grid) => grid.scrollTop)).toBeGreaterThan(0);
+  for (let i = 1; i < count; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const shown = await page.evaluate(() => {
+      const cell = document.activeElement;
+      const header = cell.closest('[data-slot="slot-picker-day"]').querySelector('[data-slot="slot-picker-header"]');
+      return cell.getBoundingClientRect().bottom - header.getBoundingClientRect().bottom;
+    });
+    expect(shown).toBeGreaterThan(0);
+  }
 });
 
 const weekCell = (page, key) => page.locator(`#week [data-slot="slot-picker-cell"][data-key="${key}"]`);
@@ -129,4 +204,239 @@ test('slots assigned in a range-change handler render when the date changes in t
   await expect(desc).toHaveText('Loaded 2025-06-15');
   await page.locator('#range-go').click();
   await expect(desc).toHaveText('Loaded 2025-06-22');
+});
+
+// Seven days in 22rem overflow sideways, so the grid is a tab stop of its own
+// ahead of its slots. Given room for every column and slot, it leaves the tab
+// order again, and keeps the focus it holds.
+test('the day grid is a tab stop that scrolls with the keyboard while it overflows', async ({ page }) => {
+  const grid = page.locator('#week [data-slot="slot-picker-day-grid"]');
+  await expect(grid).toHaveAttribute('tabindex', '0');
+  await expect(grid).toHaveAttribute('role', 'group');
+  await weekCell(page, '2025-06-16T09:00').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(grid).toBeFocused();
+  // The ring is drawn around the picker, above the grid's sticky day headers.
+  await expect(page.locator('#week')).toHaveCSS('outline-width', '3px');
+  const before = await grid.evaluate((el) => el.scrollLeft);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => grid.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
+  await page.locator('#week').evaluate((el) => {
+    el.style.width = '80rem';
+    el.style.height = '60rem';
+  });
+  await expect(grid).toHaveAttribute('tabindex', '-1');
+  await expect(grid).toBeFocused();
+  await weekCell(page, '2025-06-16T09:00').focus();
+  await page.locator('#week').evaluate((el) => (el.style.height = '61rem'));
+  await expect(grid).not.toHaveAttribute('tabindex');
+});
+
+// The scroll area's height against the bottom of its grid and of every day column.
+const gridLayout = (page, id) =>
+  page.locator(`${id} [data-slot="slot-picker-day-grid"]`).evaluate((area) => {
+    const bottom = (el) => el.getBoundingClientRect().bottom;
+    return {
+      areaBottom: bottom(area),
+      gridBottom: bottom(area.firstElementChild),
+      columnBottoms: [...area.firstElementChild.children].map(bottom),
+      overflow: area.scrollHeight - area.clientHeight,
+      tabindex: area.getAttribute('tabindex'),
+    };
+  });
+
+test('the day columns reach the bottom of a picker taller than its slots and scroll when it is shorter', async ({ page }) => {
+  const tall = await gridLayout(page, '#picker');
+  expect(tall.columnBottoms).toHaveLength(3);
+  for (const columnBottom of tall.columnBottoms) expect(Math.abs(columnBottom - tall.areaBottom)).toBeLessThan(0.5);
+  expect(tall.overflow).toBe(0);
+  expect(tall.tabindex).toBeNull();
+  await page.locator('#picker').evaluate((el) => (el.style.height = '8rem'));
+  await expect(page.locator('#picker [data-slot="slot-picker-day-grid"]')).toHaveAttribute('tabindex', '0');
+  const short = await gridLayout(page, '#picker');
+  expect(short.overflow).toBeGreaterThan(0);
+  for (const columnBottom of short.columnBottoms) expect(columnBottom).toBeGreaterThan(short.areaBottom);
+});
+
+test('a responsive picker fills its height side by side and keeps stacked days at their own height', async ({ page }) => {
+  const wide = await gridLayout(page, '#stacked');
+  for (const columnBottom of wide.columnBottoms) expect(Math.abs(columnBottom - wide.areaBottom)).toBeLessThan(0.5);
+  // Below md the three days stack and end well above the bottom of the 30rem picker.
+  await page.setViewportSize({ width: 600, height: 720 });
+  await expect
+    .poll(async () => {
+      const stacked = await gridLayout(page, '#stacked');
+      return stacked.areaBottom - stacked.gridBottom;
+    })
+    .toBeGreaterThan(50);
+  expect((await gridLayout(page, '#stacked')).overflow).toBe(0);
+});
+
+// The picker reads the breakpoints from the stylesheet, which ships a theme
+// variable only while the library names it. 18 June 2025 is a Wednesday.
+test('a day count per breakpoint follows the viewport and keeps the chosen day in view', async ({ page }) => {
+  const breakpoints = await page.evaluate(() => ['sm', 'md', 'lg', 'xl'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(`--breakpoint-${name}`).trim()));
+  expect(breakpoints).toEqual(['40rem', '48rem', '64rem', '80rem']);
+  const headers = page.locator('#adaptive [data-slot="slot-picker-header"]');
+  await expect(headers).toHaveCount(7);
+  await expect(headers.first()).toContainText('June 16');
+  // One pixel below md, where an `md:` class stops applying too.
+  await page.setViewportSize({ width: 767, height: 720 });
+  await expect(headers).toHaveCount(1);
+  await expect(headers.first()).toContainText('June 18');
+  await page.setViewportSize({ width: 768, height: 720 });
+  await expect(headers).toHaveCount(7);
+  await expect(headers.first()).toContainText('June 16');
+  await expect(page.locator('#adaptive-log')).toHaveText('2025-06-16 to 2025-06-22 | 2025-06-18 to 2025-06-18 | 2025-06-16 to 2025-06-22');
+});
+
+// Every render empties the grid and builds its columns anew, so the columns
+// added count the renders. A render that reads back reactive state it wrote
+// runs a second time, through the configuration effect.
+const watchColumns = (page, id) =>
+  page.locator(`${id} [data-slot="slot-picker-day-grid"]`).evaluate((area) => {
+    area.columnsAdded = 0;
+    new MutationObserver((records) => records.forEach((record) => (area.columnsAdded += record.addedNodes.length))).observe(area.firstElementChild, { childList: true });
+  });
+const columnsAdded = (page, id) => page.locator(`${id} [data-slot="slot-picker-day-grid"]`).evaluate((area) => area.columnsAdded);
+
+test('a move of the visible range builds the day grid once', async ({ page }) => {
+  await watchColumns(page, '#picker');
+  await page.locator('#next').click();
+  await expect(page.locator('#picker [data-slot="slot-picker-header"]').first()).toContainText('June 18');
+  expect(await columnsAdded(page, '#picker')).toBe(3);
+  await watchColumns(page, '#adaptive');
+  await page.setViewportSize({ width: 767, height: 720 });
+  await expect(page.locator('#adaptive [data-slot="slot-picker-header"]')).toHaveCount(1);
+  expect(await columnsAdded(page, '#adaptive')).toBe(1);
+  // The move writes the day shown to a `date` the page reads, which re-runs the configuration.
+  await watchColumns(page, '#sync');
+  await page.locator('#sync-next').click();
+  await expect(page.locator('#sync [data-slot="slot-picker-header"]').first()).toContainText('June 18');
+  expect(await columnsAdded(page, '#sync')).toBe(3);
+});
+
+// Alpine drops an assignment of the value a property already holds. The picker
+// keeps `date` on the day it shows, so the opening day is a new value again.
+test('a date the configuration held before moves the range back after paging', async ({ page }) => {
+  const first = page.locator('#sync [data-slot="slot-picker-header"]').first();
+  const date = page.locator('#sync-date');
+  await expect(date).toHaveText('2025-06-15');
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 18');
+  await expect(date).toHaveText('2025-06-18');
+  await page.locator('#sync-back').click();
+  await expect(first).toContainText('June 15');
+  await expect(date).toHaveText('2025-06-15');
+  await expect(page.locator('#sync-dates')).toHaveText('2025-06-15 | 2025-06-18 | 2025-06-15');
+});
+
+// A reload that still names the opening day is not a move. The new object takes
+// the day in view, so the text bound to it does not fall back to the opening day.
+test('a new configuration object that repeats its date keeps the days in view and takes the day shown', async ({ page }) => {
+  const first = page.locator('#sync [data-slot="slot-picker-header"]').first();
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 18');
+  await page.locator('#sync-reload').click();
+  await expect(page.locator('#sync [data-slot="slot-picker-cell"]')).toHaveCount(1);
+  await expect(first).toContainText('June 18');
+  await expect(page.locator('#sync-date')).toHaveText('2025-06-18');
+});
+
+// The configuration effect no longer follows the old object, so the picker must draw its own move.
+test('paging still moves the range after the configuration becomes null', async ({ page }) => {
+  const first = page.locator('#cleared [data-slot="slot-picker-header"]').first();
+  await expect(first).toContainText('June 15');
+  await page.locator('#cleared-clear').click();
+  await page.locator('#cleared-next').click();
+  await expect(first).toContainText('June 18');
+});
+
+// `date` is two-way, so a page can bind an input to it, and clearing that input writes an empty value.
+// Only a value that cannot be read as a date is worth a warning.
+test('an empty or impossible date keeps the days in view and takes the day shown back', async ({ page }) => {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'warning' || message.type() === 'error') problems.push(message.text());
+  });
+  const first = page.locator('#sync [data-slot="slot-picker-header"]').first();
+  const date = page.locator('#sync-date');
+  const setDate = (value) => page.evaluate((next) => (window.Alpine.$data(document.querySelector('#sync')).sync.date = next), value);
+  await page.locator('#sync-next').click();
+  await expect(date).toHaveText('2025-06-18');
+  await setDate('');
+  await expect(date).toHaveText('2025-06-18');
+  await expect(first).toContainText('June 18');
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 21');
+  await expect(date).toHaveText('2025-06-21');
+  expect(problems).toEqual([]);
+  await setDate('2025-02-31');
+  await expect(date).toHaveText('2025-06-21');
+  await expect(first).toContainText('June 21');
+  expect(problems).toEqual(['x-h-slot-picker: date is not a valid date - 2025-02-31']);
+  // The picker never rewrites a bound, and every move runs the configuration again. It still warns once.
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#sync')).sync.minDate = '2025-02-31'));
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 24');
+  await page.locator('#sync-next').click();
+  await expect(first).toContainText('June 27');
+  expect(problems).toEqual(['x-h-slot-picker: date is not a valid date - 2025-02-31', 'x-h-slot-picker: minDate is not a valid date - 2025-02-31']);
+});
+
+// A render replaces every node of the day grid, the focused slot included.
+test('a refresh of the slots keeps focus on the focused slot, and on its day once the slot is no longer a button', async ({ page }) => {
+  const booking = cell(page, '2025-06-15T09:00');
+  await booking.focus();
+  const old = await booking.elementHandle();
+  await page.evaluate(() => {
+    const data = window.Alpine.$data(document.querySelector('#picker'));
+    data.config.slots = data.config.slots.map((slot) => ({ ...slot }));
+  });
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(booking).toBeFocused();
+  // The first button of the day is its header, since the headers of this picker are buttons.
+  await page.evaluate(() => {
+    const data = window.Alpine.$data(document.querySelector('#picker'));
+    data.config.slots = data.config.slots.map((slot) => (slot.id === 'b1' ? { ...slot, clickable: false } : slot));
+  });
+  await expect(booking).toHaveJSProperty('tagName', 'DIV');
+  await expect(page.locator('#picker [data-slot="slot-picker-header"]').first()).toBeFocused();
+});
+
+// A rebuild would replace the focused slot and leave focus on the page.
+test('a model changed from outside marks the slots in place and keeps focus', async ({ page }) => {
+  const cells = page.locator('#sync [data-slot="slot-picker-cell"]');
+  await cells.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(cells.first()).toHaveAttribute('aria-pressed', 'true');
+  await watchColumns(page, '#sync');
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#sync')).picked = '2025-06-15T10:00'));
+  await expect(cells.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(cells.first()).toHaveAttribute('aria-pressed', 'false');
+  await expect(cells.first()).toBeFocused();
+  expect(await columnsAdded(page, '#sync')).toBe(0);
+});
+
+test('the day grid is named by the visible range', async ({ page }) => {
+  const grid = page.locator('#picker [data-slot="slot-picker-day-grid"]');
+  const title = page.locator('#picker [data-slot="slot-picker-title"]');
+  const first = await title.innerText();
+  await expect(grid).toHaveAccessibleName(first);
+  await page.locator('#next').click();
+  await expect(title).not.toHaveText(first);
+  await expect(grid).toHaveAccessibleName(await title.innerText());
+});
+
+test('a rounded picker clips its day grid to the corners it reaches', async ({ page }) => {
+  for (const id of ['#week', '#picker']) await page.locator(id).evaluate((el) => (el.style.borderRadius = '0.5rem'));
+  // Nothing sits above #week's grid, so all four of its corners follow the picker.
+  const week = page.locator('#week [data-slot="slot-picker-day-grid"]');
+  await expect(week).toHaveCSS('border-top-left-radius', '8px');
+  await expect(week).toHaveCSS('border-bottom-right-radius', '8px');
+  // #picker's toolbar holds the top corners, so only the grid's bottom ones round.
+  const picker = page.locator('#picker [data-slot="slot-picker-day-grid"]');
+  await expect(picker).toHaveCSS('border-top-left-radius', '0px');
+  await expect(picker).toHaveCSS('border-bottom-left-radius', '8px');
 });

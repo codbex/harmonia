@@ -36,6 +36,18 @@ describe('transitionClose', () => {
     expect(finish).toHaveBeenCalledTimes(1);
   });
 
+  it('waits for the fallback delay a longer fade passes', () => {
+    vi.useFakeTimers();
+    const el = document.createElement('div');
+    const finish = vi.fn();
+    const closer = transitionClose(el, finish, 350);
+    closer.schedule();
+    vi.advanceTimersByTime(349);
+    expect(finish).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
+
   it('cancel disarms a scheduled fallback', () => {
     vi.useFakeTimers();
     const el = document.createElement('div');

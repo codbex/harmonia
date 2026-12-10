@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 // The generator is CommonJS (like the other scripts/*.cjs); pull it in via require.
 const require = createRequire(import.meta.url);
-const { transform, readInputs, OUT_DIR, REF_DIR, DOCS_URL } = require('../scripts/generate-agent-docs.cjs');
+const { transform, readInputs, GUIDES, OUT_DIR, REF_DIR, DOCS_URL } = require('../scripts/generate-agent-docs.cjs');
+const { version } = require('../package.json');
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -85,12 +86,14 @@ describe('agent docs (skills/harmonia)', () => {
     }
   });
 
-  it('carries Usage constraints and Keyboard Handling into references', () => {
+  it('carries Behavior constraints, Installation and Keyboard Handling into references', () => {
     // The split layout's nesting rule lives in a ::: info container inside
-    // ## Usage; losing either the section or the container drops a constraint
+    // ## Behavior. Losing either the section or the container drops a constraint
     // whose violation fails silently at runtime.
     expect(files['references/split.md']).toContain('MUST be direct children');
     expect(files['references/select.md']).toContain('## Keyboard Handling');
+    expect(files['references/i18next.md']).toContain('## Installation');
+    expect(files['references/lucide.md']).toContain('## Installation');
   });
 
   it('links every reference to its docs-site page', () => {
@@ -101,6 +104,28 @@ describe('agent docs (skills/harmonia)', () => {
     expect(files['references/select.md']).toContain(`Full docs: ${DOCS_URL}/components/select.html`);
     expect(files['SKILL.md']).toContain(DOCS_URL);
     expect(files['llms.txt']).toContain(DOCS_URL);
+  });
+
+  it('makes no guessed binding or nesting claims', () => {
+    // x-model support comes from the doc's own ### Model section (carried under
+    // ## API), and not every directive set nests inside its first directive (a
+    // tooltip sits after its trigger), so the generator infers neither.
+    for (const [rel, content] of Object.entries(files)) {
+      if (!rel.startsWith('references/')) continue;
+      expect(content, `skills/harmonia/${rel} has a guessed Binding section`).not.toMatch(/^## Binding$/m);
+      expect(content, `skills/harmonia/${rel} names a root directive`).not.toContain('is the root');
+    }
+  });
+
+  it('transcribes the guides and stamps the package version', () => {
+    for (const { slug } of GUIDES) {
+      expect(files[`references/${slug}.md`], `the ${slug} guide was not transcribed`).toBeDefined();
+      expect(files['SKILL.md'], `SKILL.md does not index the ${slug} guide`).toContain(`(references/${slug}.md)`);
+    }
+    expect(files['references/installation.md']).toContain(`@codbex/harmonia@${version}/dist/harmonia.min.js`);
+    expect(files['references/installation.md']).not.toContain('__H_VER__');
+    expect(files['SKILL.md']).toContain(`\`@codbex/harmonia\` ${version}`);
+    expect(files['llms.txt']).toContain(`Documents version ${version}`);
   });
 
   it('generates a reference for every component', () => {
@@ -122,6 +147,16 @@ describe('utility-class allowlist (references/utility-classes.md)', () => {
 
   it('is generated from the harmonia.css safelist', () => {
     expect(ref, 'utility-classes reference was not generated').toBeTruthy();
+  });
+
+  it('links every transcribed utility-class page', () => {
+    const pages = Object.keys(files)
+      .filter((rel) => /^references\/utility-classes-.+\.md$/.test(rel))
+      .map((rel) => rel.slice('references/'.length));
+    expect(pages.length, 'no docs/utility-classes pages were transcribed').toBeGreaterThan(0);
+    for (const page of pages) {
+      expect(ref, `utility-classes.md does not link ${page}`).toContain(`(${page})`);
+    }
   });
 
   it('lists real Harmonia utility classes', () => {

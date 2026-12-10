@@ -14,6 +14,13 @@ describe('h-spinner', () => {
     expect(el.classList.contains('animate-spin')).toBe(true);
   });
 
+  it('takes the text color with data-variant="foreground" and inside a select action', () => {
+    const el = document.createElement('div');
+    mountDirective(spinnerPlugin, 'h-spinner', el);
+    expect(el.classList.contains('data-[variant=foreground]:border-current')).toBe(true);
+    expect(el.classList.contains('[[data-slot=select-action]_&]:border-current')).toBe(true);
+  });
+
   it('sets role=status and data-slot attributes', () => {
     const el = document.createElement('div');
     mountDirective(spinnerPlugin, 'h-spinner', el);

@@ -6,13 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use a combobox when the set of choices is too long to browse and the user is expected to narrow it down by typing, as in a search field, an autocomplete, or a command palette. The defining feature is that the user types into a text field, so reach for a combobox only when that is what you want. For a command palette, pair it with a Backdrop.
+Use a combobox when there are too many choices to browse and the user narrows them down by typing, as in a search field, an autocomplete or a command palette in a Backdrop. For a list of actions opened from a button, use Menu. For a fixed set of choices to read through, use Listbox, and for a form control that works like a native `<select>`, use Select.
 
-For anything opened from a button rather than typed into, use Menu instead, which is the better fit for a dropdown and handles the trigger, the popover and the keyboard for you. When the user should read through a fixed set of choices, use Listbox, and for a form control that behaves like a native `<select>`, use Select.
+## Behavior
 
-Give the directive the text field that drives it, and fill the popup with an x-h-list of options exactly as a listbox does. The component handles moving through the options and activating one, while filtering, showing and hiding the popup stay yours.
-
-Activating an option clicks it, so the `@click` you already write for the mouse serves the keyboard too.
+The options are a List. The combobox highlights and picks options, and you filter them and show or hide the panel. Picking an option with `Enter` clicks it, so one `@click` handler serves both the mouse and the keyboard. Clicking an option does not take focus from the text field.
 
 ## Directive
 
@@ -24,10 +22,10 @@ Activating an option clicks it, so the `@click` you already write for the mouse 
 
 #### x-h-combobox
 
-| Attribute      | Type                                   | Required | Description                                                                                                                                                                                                                                                                     |
-| -------------- | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `self`         | element                                | true     | The text field that drives the combobox. The component reads the keyboard from it and reports the highlighted option on it.                                                                                                                                                     |
-| `data-variant` | `listbox`<br />`popover`<br />`inline` | false    | The style of the panel. `listbox` (the default) is the bordered panel shared with a listbox. `popover` gives it the surface, shadow and rounded corners of a popover. `inline` removes the background, border, shadow and rounded corners for nesting inside another component. |
+| Attribute      | Type                                                   | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`         | element                                                | true     | The text field that controls the combobox, such as `$refs.query`.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `data-variant` | `listbox`<br />`popover`<br />`dropdown`<br />`inline` | false    | The look of the panel. `listbox` (the default) is the bordered panel of a listbox. `popover` has the surface, shadow and rounded corners of a popover. `dropdown` has the same surface, is as wide as the field or the input group around it, and is placed below the field, or above it when it does not fit below and there is more room above. `inline` has no background, border, shadow or rounded corners, for use inside another component. |
 
 ### Data Slots
 
@@ -37,30 +35,24 @@ Activating an option clicks it, so the `@click` you already write for the mouse 
 
 ## Keyboard Handling
 
-The combobox is not a stop in the tab order of its own. It is reached through its text field, and only takes the keys that field does not need for editing:
+Focus stays in the text field. While the panel has options, the combobox takes these keys:
 
-- `Up` / `Down` - Moves the highlight to the previous or next option, wrapping around at the ends. The first press enters the list from the near end.
-- `Enter` - Activates the highlighted option by clicking it. A disabled option is left alone.
+- `Down` / `Up` - Highlights the next or previous option, wrapping around at the ends. The first press highlights the first or the last option.
+- `Enter` - Clicks the highlighted option, unless it is disabled.
 
-Everything else goes to the field, typing, `Home` and `End` included. Nothing is highlighted until the user presses an arrow key, so `Enter` before that is left alone too and you are free to bind your own handler for it, for example to open the first result.
-
-The highlight is dropped again as soon as focus leaves the field and the list, so returning to the field starts unmarked just like the first visit and a handler bound to `Enter` behaves the same way every time. Moving between the field and the list, which is what clicking an option does, counts as staying.
+All other keys, including `Home` and `End`, stay with the text field. Until an arrow key highlights an option, `Enter` is left to the field, so you can bind your own handler, for example to pick the first result. The highlight is cleared when focus leaves the field and the panel.
 
 ## Accessibility
 
-The component gives the text field the `combobox` role, points its `aria-controls` at the popup, and sets `aria-autocomplete="list"`, in each case only when you have not set the attribute yourself. As the user moves through the options it keeps `aria-activedescendant` on the field pointing at the highlighted one, which is what lets a screen reader announce the option while the cursor stays in the field. The attribute is removed when the highlight is dropped, so it never names an option once focus has moved on.
+The text field gets the `combobox` role, an `aria-controls` that points at the panel and `aria-autocomplete="list"`, unless you set them yourself. `aria-activedescendant` on the field names the highlighted option, so a screen reader announces it while focus stays in the field.
 
-Two things remain yours, because only you know them: bind `aria-expanded` on the field to whether the popup is showing, and give the field an accessible name with `aria-label` or a matching `<label>`.
+Bind `aria-expanded` on the field to whether the panel is shown, and name the field with a `<label>` or an `aria-label`.
 
-The component never writes `aria-selected`. When a persistent selection is meaningful, bind it yourself and `x-h-list-item` will style the selected option.
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
+The combobox does not set `aria-selected`. To mark the chosen option, bind `aria-selected` on it, and it is styled as selected.
 
 ## Examples
 
-Type to filter the options, use the arrow keys to move through them, and press `Enter` to pick the highlighted one. Nothing is highlighted until an arrow key is pressed.
+Type to filter the options, use the arrow keys to highlight one and press `Enter` to pick it.
 
 ```html
 <div x-data="{ query: '', picked: '', fruits: ['Apple', 'Apricot', 'Banana', 'Blackberry', 'Blueberry', 'Cherry', 'Peach'] }">
@@ -78,7 +70,7 @@ Type to filter the options, use the arrow keys to move through them, and press `
 
 ### Grouped options
 
-Options can be split across several lists with a header on each, exactly as in a listbox. The arrow keys cross the group boundaries.
+Split the options into several lists, each with a header, as in a listbox. The arrow keys move across the groups.
 
 ```html
 <div
@@ -109,7 +101,7 @@ Options can be split across several lists with a header on each, exactly as in a
 
 ### Popover variant
 
-A combobox popup usually floats over the page, and `data-variant="popover"` gives the panel the surface, shadow and rounded corners of a popover. Positioning stays yours, here through a `relative` wrapper and an absolutely placed panel that shows while there is something to search for.
+The popover variant leaves placing the panel to you, here with a `relative` wrapper and an absolutely positioned panel that shows while there is text to search for. To have the panel placed for you, use the dropdown variant.
 
 ```html
 <div x-data="{ query: '', picked: '', fruits: ['Apple', 'Apricot', 'Banana', 'Blackberry', 'Blueberry', 'Cherry', 'Peach'] }">
@@ -127,9 +119,45 @@ A combobox popup usually floats over the page, and `data-variant="popover"` give
 </div>
 ```
 
+### Dropdown variant
+
+The dropdown variant places the panel against its text field and keeps it there as the page or the dialog's content scrolls, so here it floats over the dialog's footer instead of being cut off by the dialog's content. Do not wrap the field and the panel in a `relative` element, because inside a scrolling area such as the dialog's content, that element cuts the panel off again.
+
+```html
+<div x-data="{ open: false, query: '', assignee: '', contacts: ['Anna Petrova', 'Boris Ivanov', 'Boyana Georgieva', 'Bozhidar Kolev', 'Branimir Stoev', 'Diana Nikolova'] }">
+  <button x-h-button @click="open = true">Assign the order</button>
+  <div x-h-dialog-overlay :data-open="open">
+    <div x-h-dialog>
+      <div x-h-dialog-header class="border-b">
+        <h2 x-h-dialog-title>Assign the order</h2>
+      </div>
+      <div x-h-dialog-content class="grid gap-4">
+        <p>Order 1024, Thursday 4 June</p>
+        <div x-h-field>
+          <label x-h-label for="assignee">Contact</label>
+          <input x-h-input id="assignee" x-ref="assignee" type="text" placeholder="Search by name..." autocomplete="off" x-model="query" :aria-expanded="query !== ''" />
+          <div x-h-combobox="$refs.assignee" data-variant="dropdown" x-show="query">
+            <ul x-h-list>
+              <template x-for="name in contacts.filter((n) => n.toLowerCase().includes(query.toLowerCase()))" :key="name">
+                <li x-h-list-item @click="assignee = name; query = ''" :aria-selected="assignee === name" x-text="name"></li>
+              </template>
+            </ul>
+          </div>
+        </div>
+        <p x-h-text.sm.muted x-text="assignee ? 'Assigned to ' + assignee : 'Nobody assigned yet'"></p>
+      </div>
+      <div x-h-dialog-footer class="border-t">
+        <button x-h-button data-variant="outline" @click="open = false">Cancel</button>
+        <button x-h-button data-variant="primary" @click="open = false">Assign</button>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
 ### Inline variant
 
-`data-variant="inline"` removes the background, border, shadow and rounded corners, so the panel blends into a component that draws its own frame, as the popup of a command palette does.
+The inline variant fits inside a component that draws its own frame, such as the popup of a command palette.
 
 ```html
 <div x-data="{ query: '', picked: '', fruits: ['Apple', 'Apricot', 'Banana', 'Blackberry', 'Blueberry', 'Cherry', 'Peach'] }">
@@ -146,6 +174,57 @@ A combobox popup usually floats over the page, and `data-variant="popover"` give
     </div>
   </div>
   <p x-h-text.sm.muted class="mt-4" x-text="picked ? 'Picked: ' + picked : 'Nothing picked yet'"></p>
+</div>
+```
+
+### Remote results
+
+For results loaded from a server, `x-model.debounce` waits until the user pauses typing, so a request is not sent for every key, and a request counter keeps only the answer to the latest query. While a request runs, a spinner shows in the field and `aria-busy` on the panel tells screen readers that the results are updating. Here a stand-in server answers after a delay.
+
+```html
+<div
+  x-data="{
+    query: '',
+    results: [],
+    loading: false,
+    request: 0,
+    picked: '',
+    cities: ['Amsterdam', 'Athens', 'Barcelona', 'Belgrade', 'Berlin', 'Bern', 'Bratislava', 'Brussels', 'Bucharest', 'Budapest', 'Copenhagen', 'Dublin', 'Lisbon', 'Madrid', 'Paris', 'Prague', 'Rome', 'Sofia', 'Vienna', 'Warsaw'],
+    fetchCities(text) {
+      return new Promise((resolve) => setTimeout(() => resolve(this.cities.filter((c) => c.toLowerCase().startsWith(text.toLowerCase()))), 600));
+    },
+    async search(text) {
+      const request = ++this.request;
+      if (!text) {
+        this.results = [];
+        this.loading = false;
+        return;
+      }
+      this.loading = true;
+      const found = await this.fetchCities(text);
+      if (request !== this.request) return;
+      this.results = found;
+      this.loading = false;
+    }
+  }"
+  x-init="$watch('query', (text) => search(text))"
+>
+  <div x-h-input-group>
+    <input x-h-input.group x-ref="city" type="text" placeholder="Search cities..." aria-label="Search cities" autocomplete="off" x-model.debounce.300ms="query" :aria-expanded="results.length > 0" />
+    <template x-if="loading">
+      <div x-h-input-group-addon data-align="inline-end">
+        <span x-h-spinner></span>
+      </div>
+    </template>
+  </div>
+  <div x-h-combobox="$refs.city" data-variant="dropdown" x-show="results.length" :aria-busy="loading">
+    <ul x-h-list>
+      <template x-for="city in results" :key="city">
+        <li x-h-list-item @click="picked = city; query = ''" :aria-selected="picked === city" x-text="city"></li>
+      </template>
+    </ul>
+  </div>
+  <p x-h-text.sm.muted class="mt-4" x-text="picked ? 'Picked: ' + picked : 'Type to search'"></p>
 </div>
 ```
 

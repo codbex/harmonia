@@ -1,3 +1,5 @@
+import { readStorage, writeStorage } from '../common/storage';
+
 let colorSchemeKey = 'codbex.harmonia.colorMode';
 
 const callbacks = [];
@@ -12,16 +14,38 @@ let systemQuery = null;
 // bundle (Astro, Next, SvelteKit) without touching a browser API at load time.
 const hasDom = () => typeof window !== 'undefined' && typeof document !== 'undefined';
 
-const readSavedScheme = () => {
-  if (typeof localStorage === 'undefined') return null;
-  return localStorage.getItem(colorSchemeKey);
+const readSavedScheme = () => readStorage(colorSchemeKey);
+
+// The selected mode when the browser refuses storage access (see `src/common/storage.js`).
+// `getColorScheme()` falls back to it, so the mode selected on this page is still reported there.
+// It is null whenever the mode is in storage.
+let unsavedMode = null;
+
+const saveScheme = (mode) => {
+  unsavedMode = writeStorage(colorSchemeKey, mode) ? null : mode;
 };
+
+// The scheme and mode the listeners were last told about, seeded by initColorScheme with what
+// the page loaded in, so a call that changes neither, such as selecting the active mode again, notifies no one.
+let lastScheme = null;
+let lastMode = null;
 
 // `scheme` is what the document now shows, `mode` is what the user selected. The two differ
 // only under `auto`, where the mode cannot be recovered from the scheme.
 const onColorSchemeChange = (scheme, mode) => {
-  for (let i = 0; i < callbacks.length; i++) {
-    callbacks[i](scheme, mode);
+  if (scheme === lastScheme && mode === lastMode) return;
+  lastScheme = scheme;
+  lastMode = mode;
+  // Runs over a copy, because a listener may remove itself or another listener while it is called.
+  // Removing from the list being walked would move the next listener into the slot just visited, and it would miss this change.
+  for (const callback of [...callbacks]) {
+    // An earlier listener removed this one, so it must not be called anymore.
+    if (!callbacks.includes(callback)) continue;
+    callback(scheme, mode);
+    // The listener changed the color scheme itself. That newer change has already been
+    // reported to every listener, so reporting this older one to the rest would leave them
+    // with a scheme and mode that are no longer current.
+    if (scheme !== lastScheme || mode !== lastMode) return;
   }
 };
 
@@ -50,19 +74,19 @@ const unwatchSystem = () => {
 };
 
 // Applies a color scheme mode to this document: toggles the `dark` class, manages the
-// auto `matchMedia` change listener, and notifies registered listeners. localStorage is
-// written only when `persist` is true (storage-event driven updates must not re-persist,
+// auto `matchMedia` change listener, and notifies registered listeners. The mode is
+// saved only when `persist` is true (storage-event driven updates must not re-persist,
 // to avoid bouncing the change back to the frames it came from).
 const applyMode = (mode, persist) => {
   if (mode === 'dark') {
     document.documentElement.classList.add('dark');
     unwatchSystem();
-    if (persist) localStorage.setItem(colorSchemeKey, 'dark');
+    if (persist) saveScheme('dark');
     onColorSchemeChange('dark', 'dark');
   } else if (mode === 'light') {
     document.documentElement.classList.remove('dark');
     unwatchSystem();
-    if (persist) localStorage.setItem(colorSchemeKey, 'light');
+    if (persist) saveScheme('light');
     onColorSchemeChange('light', 'light');
   } else {
     let scheme;
@@ -76,7 +100,7 @@ const applyMode = (mode, persist) => {
     watchSystem();
     // Persisted before notifying, like the two branches above, so a listener that calls
     // getColorScheme() already sees the new mode.
-    if (persist) localStorage.setItem(colorSchemeKey, 'auto');
+    if (persist) saveScheme('auto');
     onColorSchemeChange(scheme, 'auto');
   }
 };
@@ -103,6 +127,8 @@ const initColorScheme = () => {
     }
     watchSystem();
   }
+  lastScheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  lastMode = savedScheme === 'dark' || savedScheme === 'light' ? savedScheme : 'auto';
   window.addEventListener('storage', onStorage);
 };
 
@@ -111,11 +137,7 @@ const setColorScheme = (mode) => {
   applyMode(mode, true);
 };
 
-const getColorScheme = () => {
-  const theme = readSavedScheme();
-  if (theme) return theme;
-  return 'auto';
-};
+const getColorScheme = () => readSavedScheme() || unsavedMode || 'auto';
 
 const getSystemColorScheme = () => {
   if (hasDom() && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
