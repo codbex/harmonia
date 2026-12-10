@@ -170,6 +170,41 @@ describe('h-accordion-trigger', () => {
     rootEl.appendChild(orphanHeader);
     expect(() => mountDirective(accordionPlugin, 'h-accordion-trigger', orphanHeader, { original: 'h-accordion-trigger', expression: '' })).toThrow();
   });
+
+  it('takes the text written inside the header as the title when there is no expression', () => {
+    triggerEl.textContent = '\n  Shipping\n  and returns\n';
+    const evaluateLater = vi.fn();
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: '' }, { evaluateLater });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.textContent).toBe('Shipping and returns');
+    expect(triggerEl.childNodes.length).toBe(1);
+    expect(triggerEl.firstChild).toBe(btn);
+    expect(evaluateLater).not.toHaveBeenCalled();
+  });
+
+  it.each([null, undefined])('takes the text written inside the header as the title when the expression gives %s', (value) => {
+    triggerEl.textContent = 'Shipping';
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb(value) });
+    expect(triggerEl.querySelector('button').textContent).toBe('Shipping');
+    expect(triggerEl.childNodes.length).toBe(1);
+  });
+
+  it('replaces the text written inside the header with the title of the expression', () => {
+    triggerEl.textContent = 'Shipping';
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb('Returns') });
+    expect(triggerEl.querySelector('button').textContent).toBe('Returns');
+    expect(triggerEl.textContent).toBe('Returns');
+  });
+
+  it('shows the text written inside the header again when the expression turns null', () => {
+    triggerEl.textContent = 'Shipping';
+    const state = createMockAlpine().reactive({ title: 'Returns' });
+    mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'h-accordion-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb(state.title) });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.textContent).toBe('Returns');
+    state.title = null;
+    expect(btn.textContent).toBe('Shipping');
+  });
 });
 
 describe('single mode', () => {

@@ -63,7 +63,11 @@ export default function (Alpine) {
     el.setAttribute('tabIndex', '-1');
     el.setAttribute('data-slot', 'accordion-header');
 
-    const getLabel = evaluateLater(expression);
+    // The text written inside the header is the title when the expression is missing or gives null or undefined.
+    const fallback = el.textContent.replace(/\s+/g, ' ').trim();
+    el.replaceChildren();
+
+    const getLabel = expression ? evaluateLater(expression) : (receive) => receive();
 
     const chevronDown = createSvg({
       icon: ChevronDown,
@@ -98,7 +102,7 @@ export default function (Alpine) {
 
     effect(() => {
       getLabel((label) => {
-        button.innerText = label;
+        button.innerText = label ?? fallback;
         button.appendChild(chevronDown);
       });
     });

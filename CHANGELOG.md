@@ -12,6 +12,7 @@ Some fixes change what an existing page shows or sends. A time picker now correc
 
 ### Accordion
 
+- **New: the title can be written inside the header.** Text inside `x-h-accordion-trigger` is the title when the trigger has no expression or its expression gives `null` or `undefined`, and an expression that gives a title replaces it.
 - **Fixed: an `id` written on the content was replaced.** The content now keeps it, including a bound one that changes later, and the trigger's `aria-controls` points at it.
 - **Fixed: content that grew after its item opened was cut off.** An open item kept the height it had when it opened, so content added later, or a nested accordion opened inside it, was hidden below that height. An open item now grows and shrinks with its content.
 - **Fixed: an item opened and closed again right away showed its content for a moment.** When the open state changed twice in quick succession, the content faded in while the item was closed and then vanished. It now stays hidden.
