@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture, settle } from './helpers.js';
+import { FIXED_TIME, animationsDone, gotoFixture } from './helpers.js';
 
 const calendar = (page) => page.locator('[data-slot=date-picker-calendar]');
+
+// The popup focuses a day in the same nextTick that attaches its outside click listener.
+const dayFocused = (page) => expect(calendar(page).locator('[role=gridcell]:focus')).toHaveCount(1);
+
+// A close is synchronous, so a popup read as open right after the action stayed open.
+async function expectOpen(page) {
+  await expect(page.locator('#trigger')).toHaveAttribute('aria-expanded', 'true');
+  await expect(calendar(page)).not.toHaveClass(/opacity-0/);
+}
 
 // setFixedTime keeps "today" deterministic without freezing the setTimeout
 // driven transitions (clock.install would).
@@ -13,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 async function openCalendar(page) {
   await page.locator('#trigger').click();
   await expect(calendar(page)).toBeVisible();
-  await settle(page);
+  await dayFocused(page);
 }
 
 test('the trigger opens a calendar on the fixed current month', async ({ page }) => {
@@ -53,7 +62,7 @@ test('arrow keys move the real gridcell focus and Enter selects', async ({ page 
   await page.locator('#trigger').focus();
   await page.keyboard.press('Enter');
   await expect(calendar(page)).toBeVisible();
-  await settle(page);
+  await dayFocused(page);
 
   const focusedDay = () => page.evaluate(() => document.activeElement.textContent.trim());
   expect(await focusedDay()).toBe('20');
@@ -71,7 +80,7 @@ test('the first arrow press moves from the visibly focused day', async ({ page }
   await page.locator('#trigger').focus();
   await page.keyboard.press('Enter');
   await expect(calendar(page)).toBeVisible();
-  await settle(page);
+  await dayFocused(page);
 
   const focusedDay = () => page.evaluate(() => document.activeElement.textContent.trim());
   expect(await focusedDay()).toBe('15'); // today under the fixed clock
@@ -81,6 +90,7 @@ test('the first arrow press moves from the visibly focused day', async ({ page }
 
 test('the popup is positioned inside the viewport', async ({ page }) => {
   await openCalendar(page);
+  await animationsDone(calendar(page));
   const box = await calendar(page).boundingBox();
   const viewport = page.viewportSize();
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -97,13 +107,14 @@ const activeLabel = (page) => page.evaluate(() => document.activeElement.getAttr
 
 test('the month toggle is a real toggle button that keeps the popup open and its size', async ({ page }) => {
   await openCalendar(page);
+  await animationsDone(calendar(page));
   const before = await calendar(page).boundingBox();
   await expect(monthToggle(page)).toHaveAttribute('aria-pressed', 'false');
   await monthToggle(page).click();
-  await settle(page);
-  await expect(calendar(page)).toBeVisible();
+  await expectOpen(page);
   await expect(monthToggle(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(calendar(page).locator('td[aria-label="June 2025"]')).toBeVisible();
+  await animationsDone(calendar(page));
   const after = await calendar(page).boundingBox();
   expect(after.width).toBeCloseTo(before.width, 0);
   expect(after.height).toBeCloseTo(before.height, 0);
@@ -113,18 +124,16 @@ test('picking a month shows its days, focuses a day and leaves the model alone',
   await openCalendar(page);
   await monthToggle(page).click();
   await calendar(page).locator('td[aria-label="September 2025"]').click();
-  await settle(page);
-  await expect(calendar(page)).toBeVisible();
+  await expectOpen(page);
   await expect(monthToggle(page)).toHaveText('September');
   await expect(monthToggle(page)).toHaveAttribute('aria-pressed', 'false');
-  expect(await page.evaluate(() => document.activeElement.getAttribute('data-day'))).toBe('15');
+  await expect.poll(() => page.evaluate(() => document.activeElement.getAttribute('data-day'))).toBe('15');
   await expect(page.locator('#model')).toHaveText('');
 });
 
 test('the year list opens on the selected year with the year buttons in place of the month buttons', async ({ page }) => {
   await openCalendar(page);
   await yearToggle(page).click();
-  await settle(page);
   await expect(calendar(page).getByRole('button', { name: 'previous year' })).toBeVisible();
   await expect(calendar(page).getByRole('button', { name: 'next year' })).toBeVisible();
   await expect(calendar(page).getByRole('button', { name: 'previous month' })).toBeHidden();
@@ -137,7 +146,6 @@ test('the year list opens on the selected year with the year buttons in place of
   await calendar(page).getByRole('button', { name: 'next year' }).click();
   await expect(yearToggle(page)).toHaveText('2026');
   await yearCell(page, 2030).click();
-  await settle(page);
   await expect(yearToggle(page)).toHaveText('2030');
   await expect(monthToggle(page)).toHaveText('June');
 });
@@ -168,7 +176,7 @@ test('the calendar opens on the selected day as its tab stop, and Shift+Tab leav
   await page.locator('#trigger').focus();
   await page.keyboard.press('Enter');
   await expect(calendar(page)).toBeVisible();
-  await settle(page);
+  await dayFocused(page);
 
   expect(await page.evaluate(() => document.activeElement.getAttribute('data-day'))).toBe('20');
   await expect(calendar(page).locator('td[tabindex="0"]')).toHaveAttribute('data-day', '20');
@@ -189,7 +197,6 @@ test('a day focused from the keyboard shows a focus outline', async ({ page }) =
   await page.locator('#trigger').focus();
   await page.keyboard.press('Enter');
   await expect(calendar(page)).toBeVisible();
-  await settle(page);
   expect(await focusedDayOutline(page)).toEqual({ day: '15', style: 'solid', width: '3px' });
   await page.keyboard.press('ArrowRight');
   expect(await focusedDayOutline(page)).toEqual({ day: '16', style: 'solid', width: '3px' });
@@ -209,8 +216,7 @@ test('a click on the disabled next month button at max keeps the popup open', as
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   // A real click at the button's position, which Playwright skips on an aria-disabled button.
   await next.click({ force: true });
-  await settle(page);
-  await expect(calendar(page)).toBeVisible();
+  await expectOpen(page);
   await expect(calendar(page).locator('h2')).toHaveText('June 2025');
 });
 

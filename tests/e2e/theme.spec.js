@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, seedColorScheme, settle } from './helpers.js';
+import { gotoFixture, seedColorScheme } from './helpers.js';
 
 const bodyBackground = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
@@ -10,8 +10,7 @@ test('setColorScheme("dark") flips the class and the rendered colors', async ({ 
 
   await page.evaluate(() => window.Harmonia.setColorScheme('dark'));
   await expect(page.locator('html')).toHaveClass(/dark/);
-  await settle(page);
-  expect(await bodyBackground(page)).not.toBe(lightBackground);
+  await expect.poll(() => bodyBackground(page)).not.toBe(lightBackground);
 });
 
 test('a saved dark scheme applies at script evaluation time, before Alpine', async ({ page, context }) => {

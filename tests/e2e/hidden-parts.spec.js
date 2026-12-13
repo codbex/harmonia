@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 // A part hidden with x-show (an inline 'display: none') or with the hidden
 // attribute is still in the DOM, so a component that looks for its first or
@@ -25,11 +25,12 @@ const read = (page, target, property) => page.locator(target).evaluate((el, p) =
 for (const [name, target, part, property] of CASES) {
   test(`${name} is laid out without the part while the part is hidden`, async ({ page }) => {
     await gotoFixture(page, 'hidden-parts');
-    await settle(page);
+    // Buttons size in through a transition when the page starts.
+    await animationsDone(page);
     const shown = await read(page, target, property);
 
     await page.locator(part).evaluate((el) => el.setAttribute('hidden', ''));
-    await settle(page);
+    await expect(page.locator(part)).toBeHidden();
     const hiddenByAttribute = await read(page, target, property);
     await page.locator(part).evaluate((el) => el.removeAttribute('hidden'));
 
@@ -39,7 +40,7 @@ for (const [name, target, part, property] of CASES) {
     const hiddenByShow = await read(page, target, property);
 
     await page.locator(part).evaluate((el) => el.remove());
-    await settle(page);
+    await expect(page.locator(part)).toHaveCount(0);
     const absent = await read(page, target, property);
 
     // A case whose style does not depend on the part would pass the two

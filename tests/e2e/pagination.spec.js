@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 const PHONE = { width: 390, height: 720 };
 const DESKTOP = { width: 1280, height: 720 };
@@ -37,7 +37,8 @@ test('a bound aria-label names the pagination, and a missing one leaves the defa
 test('a link label is hidden from view on a small screen, not removed', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await gotoFixture(page, 'pagination');
-  await settle(page);
+  // The links take their size through a transition once the directive has styled them.
+  await animationsDone(page);
 
   // Only the icon shows, so the link is a square.
   const link = await page.locator('#previous').boundingBox();
@@ -49,9 +50,8 @@ test('a link label is hidden from view on a small screen, not removed', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   await page.setViewportSize(DESKTOP);
-  await settle(page);
   await expect(page.locator('#previous-label')).toBeVisible();
-  expect((await page.locator('#previous-label').boundingBox()).width).toBeGreaterThan(1);
+  await expect(async () => expect((await page.locator('#previous-label').boundingBox()).width).toBeGreaterThan(1)).toPass();
 });
 
 test('a link label names its link on a small screen', async ({ page, browserName }) => {
@@ -70,7 +70,8 @@ test('the ellipsis is exposed as a named image', async ({ page, browserName }) =
 
 test('a link with aria-disabled is dimmed like a disabled button and takes no click', async ({ page }) => {
   await gotoFixture(page, 'pagination');
-  await settle(page);
+  // The links dim through a transition once the directive has styled them.
+  await animationsDone(page);
   const dimmed = await computed(page, '#disabled-button', 'opacity');
   expect(Number(dimmed)).toBeLessThan(1);
   expect(await computed(page, '#disabled-anchor', 'opacity')).toBe(dimmed);
@@ -87,7 +88,7 @@ test('a previous link has the same padding on both sides at every width', async 
   for (const viewport of [PHONE, DESKTOP]) {
     await page.setViewportSize(viewport);
     await gotoFixture(page, 'pagination');
-    await settle(page);
+    await animationsDone(page);
     const left = await computed(page, '#previous', 'paddingLeft');
     expect(left).not.toBe('0px');
     expect(await computed(page, '#previous', 'paddingRight')).toBe(left);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 const colors = (page, selector) =>
   page.locator(selector).evaluate((el) => {
@@ -23,7 +23,8 @@ const negativeColor = (page) =>
 test('a required checkbox shows its error after a submit attempt, not on load', async ({ page }) => {
   await gotoFixture(page, 'checkbox');
   const negative = await negativeColor(page);
-  await settle(page);
+  // The colors transition in once the directive has styled the checkbox.
+  await animationsDone(page.locator('#policy'));
 
   let { background, border } = await colors(page, '#policy');
   expect(background).not.toBe(negative);
@@ -37,9 +38,6 @@ test('a required checkbox shows its error after a submit attempt, not on load', 
 test('a required checkbox under data-validate="immediate" shows its error on load', async ({ page }) => {
   await gotoFixture(page, 'checkbox');
   const negative = await negativeColor(page);
-  await settle(page);
 
-  const { background, border } = await colors(page, '#immediate');
-  expect(background).toBe(negative);
-  expect(border).toBe(negative);
+  await expect.poll(() => colors(page, '#immediate')).toEqual({ background: negative, border: negative });
 });

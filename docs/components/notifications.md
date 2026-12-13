@@ -173,7 +173,7 @@ if (this.$notifications.native.getPermission() === 'granted') {
 | Attribute       | Values                              | Required | Description                                                                                                                                                                                                                                                                                                                                                      |
 | --------------- | ----------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | data-sound      | `true`<br />`false`<br />URL string | false    | Sets the default sound for every notification shown by this overlay. `data-sound` or `data-sound="true"` plays the built-in chime, `data-sound="false"` or omitting the attribute keeps notifications silent, and any other value is treated as the URL of an audio file to play. A notification can always override this default with its own `sound` argument. |
-| data-sound-wait | `true`<br />`false`                 | false    | Keeps a sound the browser blocked because the user had not interacted with the page yet, and plays it once the user does. With `false` or without the attribute, such a sound is dropped.                                                                                                                                                                        |
+| data-sound-wait | `true`<br />`false`                 | false    | Keeps a sound the browser blocked, such as one added before the user interacted with the page, and plays it when the user next interacts with the page. With `false` or without the attribute, such a sound is dropped.                                                                                                                                          |
 
 #### x-h-notification
 
@@ -763,7 +763,7 @@ Notifications can contain actions and dynamic information. The following example
 
 ### Notification Sound
 
-Notifications can play a sound when they appear. Pass `sound: true` for the built-in chime or a URL for a custom audio file. A `data-sound` attribute on the overlay sets a default for every notification, which each notification can override with its own `sound` value, including `sound: false` to stay silent.
+Notifications can play a sound when they appear. Pass `sound: true` for the built-in chime or a URL for a custom audio file. A `data-sound` attribute on the overlay sets a default for every notification, which each notification can override with its own `sound` value, including `sound: false` to stay silent. Audio files play one at a time, so a notification's audio file stops one that is still playing.
 
 Browsers only allow audio after the user has interacted with the page. These examples are triggered by a click, so the sound always plays.
 
@@ -778,7 +778,7 @@ Browsers only allow audio after the user has interacted with the page. These exa
 
 </LiveExample>
 
-The sound of a notification added before the user has interacted with the page, such as one for a message that arrives right after the page loads, is dropped. With `data-sound-wait` on the overlay, it plays when the user first interacts with the page instead, as long as its notification is still shown. When several sounds were kept, only the newest one plays.
+The sound of a notification added before the user has interacted with the page, such as one for a message that arrives right after the page loads, is dropped. Some browsers also block a sound that comes more than a few seconds after the user last interacted with the page. An overlay with `data-sound` gets its default sound ready at the user's first interaction, so such browsers play it whenever a notification comes. A notification's own sound is made ready at the first interaction after it was asked for, so in those browsers the first one that comes late can be dropped. With `data-sound-wait` on the overlay, a sound the browser blocked plays the next time the user interacts with the page instead, as long as its notification is still shown. When several sounds were kept, only the newest one plays.
 
 ```html
 <section x-h-notification-overlay data-sound data-sound-wait>

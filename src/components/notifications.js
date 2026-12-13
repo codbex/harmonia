@@ -1,6 +1,6 @@
 import { classListStartsWith } from '../common/class-list';
 import { activeElement } from '../common/focus-trap';
-import { playNotificationSound } from '../common/notification-sound';
+import { playNotificationSound, startNotificationAudio } from '../common/notification-sound';
 import { transitionClose } from '../common/transition-close';
 import { getNativeNotificationPermission, isNativeNotificationSupported, requestNativeNotificationPermission, showNativeNotification } from '../utils/native-notifications';
 import uuidv4 from '../utils/uuid';
@@ -164,7 +164,11 @@ export default function (Alpine) {
     el.appendChild(olBottomRight);
 
     let keptSounds = [];
+    // The sounds on the next interaction get the browser ready to play. A browser that allows audio only during
+    // an interaction then plays the sounds that follow, also those that come long after the user last interacted.
+    const soundsToStart = new Set();
     let retrying = false;
+    let listening = false;
     const interactions = ['pointerdown', 'pointerup', 'keydown'];
 
     function soundWaits() {
@@ -172,15 +176,39 @@ export default function (Alpine) {
       return value !== null && value !== 'false';
     }
 
-    function dropKeptSounds(test) {
-      if (!keptSounds.length) return;
-      keptSounds = keptSounds.filter((kept) => !test(kept));
-      if (!keptSounds.length) interactions.forEach((type) => window.removeEventListener(type, playKeptSound, true));
+    // The overlay's data-sound default. Empty or 'true' means that we should use the built-in chime, 'false' or no attribute means play nothing and anything else means that we should use the audio file URL.
+    function defaultSound() {
+      if (!el.hasAttribute('data-sound')) return null;
+      const value = el.getAttribute('data-sound');
+      if (value === '' || value === 'true') return true;
+      return value === 'false' ? null : value;
     }
 
-    function playKeptSound() {
+    function updateListening() {
+      const needed = keptSounds.length > 0 || soundsToStart.size > 0;
+      if (needed === listening) return;
+      listening = needed;
+      interactions.forEach((type) => {
+        if (needed) window.addEventListener(type, onInteraction, true);
+        else window.removeEventListener(type, onInteraction, true);
+      });
+    }
+
+    function dropKeptSounds(test) {
+      keptSounds = keptSounds.filter((kept) => !test(kept));
+      updateListening();
+    }
+
+    function onInteraction() {
       // Escape, a touch before it ends and a scripted event do not let the page play audio.
-      if (retrying || !navigator.userActivation.isActive) return;
+      if (!navigator.userActivation.isActive) return;
+      // Before a kept sound plays, so a kept chime is the newest one and not taken for a chime from before this interaction.
+      if (soundsToStart.size) {
+        soundsToStart.forEach((sound) => startNotificationAudio(sound));
+        soundsToStart.clear();
+        updateListening();
+      }
+      if (retrying) return;
       // An audio file that is still loading was allowed to play. Played again here, it would sound twice.
       const kept = keptSounds.findLast((entry) => !entry.loading);
       if (!kept) return;
@@ -194,13 +222,12 @@ export default function (Alpine) {
     function playSound(id, sound) {
       const waits = soundWaits();
       // The browser refuses an audio file at once, so one whose `play()` has not answered yet is loading.
-      // The chime has no such state. Its audio output can take a second to report that it is blocked.
+      // The chime has no such state. A blocked chime gets no answer until its audio output starts.
       const entry = { id, sound, loading: typeof sound === 'string' };
-      if (waits) {
-        // Kept before the browser answers, so an interaction while it decides still plays the sound.
-        if (!keptSounds.length) interactions.forEach((type) => window.addEventListener(type, playKeptSound, true));
-        keptSounds.push(entry);
-      }
+      // Kept before the browser answers, so an interaction while it decides still plays the sound.
+      if (waits) keptSounds.push(entry);
+      soundsToStart.add(sound);
+      updateListening();
       playNotificationSound(sound).then((blocked) => {
         entry.loading = false;
         if (waits && !blocked) dropKeptSounds((kept) => kept === entry);
@@ -286,19 +313,12 @@ export default function (Alpine) {
         const notification = Alpine.raw(item);
         if (!shown.has(notification)) {
           shown.add(notification);
-          // The per-notification sound wins. Without one, the overlay's
-          // data-sound sets the default (empty or 'true' = built-in chime,
-          // 'false' = no default, anything else = audio file URL).
+          // The per-notification sound wins. Without one, the overlay's data-sound sets the default.
           let sound = null;
           if (item.sound === true || (typeof item.sound === 'string' && item.sound !== '')) {
             sound = item.sound;
-          } else if (item.sound !== false && el.hasAttribute('data-sound')) {
-            const value = el.getAttribute('data-sound');
-            if (value === '' || value === 'true') {
-              sound = true;
-            } else if (value !== 'false') {
-              sound = value;
-            }
+          } else if (item.sound !== false) {
+            sound = defaultSound();
           }
           if (sound !== null) playSound(item.id, sound);
         }
@@ -335,6 +355,13 @@ export default function (Alpine) {
         }
       },
     };
+    // An overlay with a default sound gets the browser ready for it at the user's first interaction,
+    // so even the first notification that comes long after it plays its sound.
+    const sound = defaultSound();
+    if (sound !== null) {
+      soundsToStart.add(sound);
+      updateListening();
+    }
     Alpine.store('_h_notifications').listeners.push(listener);
     if (Alpine.store('_h_notifications').items.length) {
       Alpine.store('_h_notifications').items.forEach((item) => {
@@ -344,6 +371,7 @@ export default function (Alpine) {
     }
 
     cleanup(() => {
+      soundsToStart.clear();
       dropKeptSounds(() => true);
       belowLarge.removeEventListener('change', onBreakpointChange);
       belowExtraLarge.removeEventListener('change', onBreakpointChange);

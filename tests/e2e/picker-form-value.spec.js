@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 // A picker's input holds the text it shows, which depends on the locale and the
 // display format. A form must get the value the model holds instead. Only a
@@ -168,7 +168,8 @@ test('text the browser restores after a reload is read back into the picker', as
   // The date time picker's input cannot be typed into, so its day is moved in the calendar.
   await page.locator('#plain [data-slot=datetime-picker-trigger]').click();
   await expect(page.locator('#plain [data-slot=datetime-picker-calendar]')).toBeVisible();
-  await settle(page);
+  // The arrow keys move the day that has focus, which the calendar takes a step after it opens.
+  await expect(page.locator('#plain [data-slot=datetime-picker-calendar] :focus')).toHaveCount(1);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');

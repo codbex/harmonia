@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture, settle } from './helpers.js';
+import { FIXED_TIME, gotoFixture } from './helpers.js';
 
 // A picker popup is a modal dialog named after its trigger. The name is read
 // from the trigger each time the popup opens, so it follows attributes that
@@ -23,7 +23,8 @@ const dialogNamed = (page, id, name) => page.locator(`#${id}`).getByRole('dialog
 async function open(page, id) {
   await trigger(page, id).click();
   await expect(popup(page, id)).toBeVisible();
-  await settle(page);
+  // Focus moves into the popup once it is placed, and Escape is handled there.
+  await expect(page.locator(`#${id} [role=dialog]:focus-within`)).toHaveCount(1);
 }
 
 async function close(page, id) {

@@ -1,59 +1,51 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 const style = (page, selector, property, pseudo = null) => page.locator(selector).evaluate((el, [property, pseudo]) => getComputedStyle(el, pseudo).getPropertyValue(property), [property, pseudo]);
 
 test('a block is a tab stop while it scrolls and draws the focus ring on itself', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   await expect(page.locator('#short-content')).not.toHaveAttribute('tabindex');
   await expect(page.locator('#floating-content')).toHaveAttribute('tabindex', '0');
 
   expect(await style(page, '#floating', 'box-shadow')).toBe('none');
   await page.locator('#before').focus();
   await page.keyboard.press('Tab');
-  await settle(page);
-  expect(await page.evaluate(() => document.activeElement.id)).toBe('floating-content');
-  expect(await style(page, '#floating', 'box-shadow')).not.toBe('none');
+  await expect(page.locator('#floating-content')).toBeFocused();
+  await expect.poll(() => style(page, '#floating', 'box-shadow')).not.toBe('none');
 });
 
 test('actions without a header float and show on hover and on focus', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
+  const actions = page.locator('#floating-actions');
   expect(await style(page, '#floating-actions', 'position')).toBe('absolute');
-  expect(await style(page, '#floating-actions', 'opacity')).toBe('0');
+  await expect(actions).toHaveCSS('opacity', '0');
 
   await page.locator('#floating').hover();
-  await settle(page);
-  expect(await style(page, '#floating-actions', 'opacity')).toBe('1');
+  await expect(actions).toHaveCSS('opacity', '1');
 
   await page.mouse.move(0, 0);
-  await settle(page);
-  expect(await style(page, '#floating-actions', 'opacity')).toBe('0');
+  await expect(actions).toHaveCSS('opacity', '0');
 
   await page.locator('#floating-copy').focus();
-  await settle(page);
-  expect(await style(page, '#floating-actions', 'opacity')).toBe('1');
+  await expect(actions).toHaveCSS('opacity', '1');
 });
 
 test('a wrap toggle wraps the long line and drops the tab stop', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   const content = page.locator('#wrap-content');
   expect(await style(page, '#wrap-content', 'white-space')).toBe('pre');
   await expect(content).toHaveAttribute('tabindex', '0');
 
   await page.locator('#wrap-toggle').click();
-  await settle(page);
   await expect(page.locator('#wrap-toggle')).toHaveAttribute('aria-pressed', 'true');
-  expect(await style(page, '#wrap-content', 'white-space')).toBe('pre-wrap');
+  await expect(content).toHaveCSS('white-space', 'pre-wrap');
   expect(await content.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(content).not.toHaveAttribute('tabindex');
 });
 
 test('line numbers count from the start line in a shared gutter that is not text', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   expect(await style(page, '#numbered-content > code', 'counter-reset')).toBe('line 41');
 
   const lines = page.locator('#numbered-content [data-slot=code-block-line]');
@@ -77,8 +69,8 @@ test('line numbers count from the start line in a shared gutter that is not text
 
 test('line numbers and markers stay in view while the content scrolls', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   const content = page.locator('#numbered-content');
+  await expect(content.locator('[data-slot=code-block-line]')).toHaveCount(3);
   const cell = content.locator('[data-slot=code-block-line-number]').first();
   const text = content.locator('[data-slot=code-block-line-content]').first();
   const left = (locator) => locator.evaluate((el) => el.getBoundingClientRect().left);
@@ -91,7 +83,6 @@ test('line numbers and markers stay in view while the content scrolls', async ({
     return el.scrollLeft;
   });
   expect(scrolled).toBeGreaterThan(0);
-  await settle(page);
   expect(await left(cell)).toBeCloseTo(cellBefore, 0);
   expect(await left(text)).toBeCloseTo(textBefore - scrolled, 0);
   expect(await cell.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
@@ -99,7 +90,6 @@ test('line numbers and markers stay in view while the content scrolls', async ({
 
 test('diff lines carry a plus or minus marker in the gutter and a tint', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   await expect(page.locator('#diff-content [data-slot=code-block-line]')).toHaveCount(3);
   const gutter = (id) => `#${id} [data-slot=code-block-line-number]`;
   expect(await style(page, gutter('added'), 'content', '::after')).toBe('"+"');
@@ -117,7 +107,6 @@ test('diff lines carry a plus or minus marker in the gutter and a tint', async (
 // or removed line shows its number and its marker in the content's text color.
 test('the number and the marker of a tinted line take the text color', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   const gutter = (id) => `#${id} [data-slot=code-block-line-number]`;
   const text = await style(page, '#diff-content', 'color');
   for (const id of ['context', 'removed', 'added']) {
@@ -142,7 +131,6 @@ test('the copy button copies the text without the numbers and reports it', async
     });
   });
   await gotoFixture(page, 'code-block');
-  await settle(page);
   const button = page.locator('#copy-button');
   const live = page.locator('#copy [data-slot=code-block-copy-status]');
   await expect(live).toHaveAttribute('aria-live', 'polite');
@@ -163,15 +151,14 @@ test('the copy button copies the text without the numbers and reports it', async
 // take the line counter or the gutter width with it.
 test('a bound string style on the content keeps the numbering and the gutter', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   const numbers = page.locator('#capped-content [data-slot=code-block-line-number]');
+  await expect(numbers).toHaveCount(5);
   const widths = () => numbers.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
   const before = await widths();
   expect(await style(page, '#capped-content > code', 'counter-reset')).toBe('line 97');
 
   await page.locator('#capped-toggle').click();
-  await settle(page);
-  expect(await page.locator('#capped-content').getAttribute('style')).toBe('');
+  await expect(page.locator('#capped-content')).toHaveAttribute('style', '');
   expect(await style(page, '#capped-content > code', 'counter-reset')).toBe('line 97');
   expect(await style(page, '#capped-content > code', '--code-block-digits')).toBe('3');
   expect(await widths()).toEqual(before);
@@ -181,12 +168,11 @@ test('a bound string style on the content keeps the numbering and the gutter', a
 // keep the element that will hold it.
 test('lines rendered with x-for show their bound text and follow it', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   const lines = page.locator('#bound-content [data-slot=code-block-line]');
   const texts = () => lines.evaluateAll((els) => els.map((el) => el.querySelector('[data-slot=code-block-line-content]').textContent));
   await expect(lines).toHaveCount(3);
   // Each line ends with a newline, so a copied selection keeps the empty one.
-  expect(await texts()).toEqual(['first\n', '\n', 'third\n']);
+  await expect.poll(texts).toEqual(['first\n', '\n', 'third\n']);
   for (const line of await lines.all()) {
     await expect(line.locator('[data-slot=code-block-line-number]')).toHaveCount(1);
   }
@@ -204,15 +190,14 @@ test('lines rendered with x-for show their bound text and follow it', async ({ p
 // with a newline between them, which must not become blank rows.
 test('lines inserted after the block initialized get no blank rows between them', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   await page.locator('#late-fill').click();
   const lines = page.locator('#late-content [data-slot=code-block-line]');
   await expect(lines).toHaveCount(3);
-  await settle(page);
+  // The newlines between the lines are dropped once the block sees them arrive.
+  await expect.poll(() => page.locator('#late-content > code').evaluate((el) => el.childNodes.length)).toBe(3);
   const boxes = await lines.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((box) => ({ top: box.top, height: box.height })));
   expect(boxes[1].top - boxes[0].top).toBeCloseTo(boxes[0].height, 0);
   expect(boxes[2].top - boxes[1].top).toBeCloseTo(boxes[0].height, 0);
-  expect(await page.locator('#late-content > code').evaluate((el) => el.childNodes.length)).toBe(3);
 });
 
 // A page may swap the copy button for a label while the copy is reported.
@@ -222,7 +207,6 @@ test('the copied state returns after two seconds when the button was removed', a
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true });
   });
   await gotoFixture(page, 'code-block');
-  await settle(page);
   await page.locator('#swap-copy').click();
   await expect(page.locator('#swap-done')).toBeVisible();
   await expect(page.locator('#swap-copy')).toHaveCount(0);
@@ -233,7 +217,8 @@ test('the copied state returns after two seconds when the button was removed', a
 
 test('a header without a button is as tall as a header or a footer with one', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
+  // Buttons size in through a transition when the page starts.
+  await animationsDone(page);
   const height = (selector) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().height);
   const withButton = await height('#copy [data-slot=code-block-header]');
   expect(await height('#negative-header')).toBe(withButton);
@@ -244,7 +229,7 @@ test('a header without a button is as tall as a header or a footer with one', as
 // Right-to-left is not supported yet, so the block keeps its layout on such a page.
 test('a block on a right-to-left page lays out left to right', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
+  await animationsDone(page);
   await expect(page.locator('#rtl')).toHaveAttribute('dir', 'ltr');
   const box = (selector) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().toJSON());
   const block = await box('#rtl');
@@ -257,10 +242,10 @@ test('a block on a right-to-left page lays out left to right', async ({ page }) 
 // The block does not clip, so a list opened from the header reaches past it.
 test('a select in the header opens past the block with every option reachable', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   await page.locator('#picker-select [data-slot=select-input]').click();
   await expect(page.locator('#picker-list')).toBeVisible();
-  await settle(page);
+  // The list sits at the top left of the page until it is placed, and fades in after.
+  await expect(page.locator('#picker-list')).toHaveCSS('opacity', '1');
   const options = page.locator('#picker-select [role=option]');
   await expect(options).toHaveCount(4);
   const reachable = await options.evaluateAll((els) =>
@@ -276,7 +261,6 @@ test('a select in the header opens past the block with every option reachable', 
 
 test('the content rounds the corners no header or footer covers', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   // Alone in the block, all four corners follow the block.
   expect(await style(page, '#short-content', 'border-top-left-radius')).toBe(await style(page, '#short', 'border-top-left-radius'));
   expect(await style(page, '#short-content', 'border-bottom-right-radius')).toBe(await style(page, '#short', 'border-bottom-right-radius'));
@@ -291,7 +275,6 @@ test('the content rounds the corners no header or footer covers', async ({ page 
 
 test('the small size and the negative variant change the block', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   expect(await style(page, '#small', 'font-size')).toBe('12px');
   expect(await style(page, '#short', 'font-size')).toBe('14px');
   expect(await style(page, '#negative', 'border-color')).not.toBe(await style(page, '#short', 'border-color'));
@@ -299,7 +282,6 @@ test('the small size and the negative variant change the block', async ({ page }
 
 test('the content paints with its own theme variables and the header and footer like a toolbar', async ({ page }) => {
   await gotoFixture(page, 'code-block');
-  await settle(page);
   // The color a theme variable resolves to inside the given element.
   const resolve = (token, parent = 'body') =>
     page.evaluate(
@@ -359,7 +341,6 @@ test('the content paints with its own theme variables and the header and footer 
     root.setProperty('--code-block-added', 'rgb(20, 120, 40)');
     root.setProperty('--code-block-removed', 'rgb(130, 20, 30)');
   });
-  await settle(page);
   expect(await style(page, '#copy-content', 'background-color')).toBe('rgb(10, 20, 30)');
   expect(await style(page, '#copy-content', 'color')).toBe('rgb(240, 241, 242)');
   expect(await style(page, firstLine, 'background-color')).toBe('rgb(10, 20, 30)');

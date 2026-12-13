@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'tooltip');
@@ -8,56 +8,66 @@ test.beforeEach(async ({ page }) => {
 // The tooltip is the trigger's next sibling in every fixture block.
 const tooltipOf = (page, id) => page.locator(`#${id} + [data-slot=tooltip]`);
 
+// The tooltip is placed before it fades in, and its box is at full size once the fade has ended.
 async function hoverShows(page, id) {
   await page.locator(`#${id}`).hover();
-  await settle(page);
-  return tooltipOf(page, id).isVisible();
+  await expect(tooltipOf(page, id)).toHaveCSS('opacity', '1');
+}
+
+// The trigger's own `pointerenter` listener runs before the one added here, and a tooltip
+// it shows is no longer hidden after the microtasks that follow the event.
+async function hoverHides(page, id) {
+  const trigger = page.locator(`#${id}`);
+  await trigger.evaluate((el) => el.addEventListener('pointerenter', () => (window.entered = el.id), { once: true }));
+  await trigger.hover();
+  await expect.poll(() => page.evaluate(() => window.entered)).toBe(id);
+  await expect(tooltipOf(page, id)).toBeHidden();
 }
 
 test('a truncated table value shows its tooltip and a value that fits does not', async ({ page }) => {
-  expect(await hoverShows(page, 'name-long')).toBe(true);
-  expect(await hoverShows(page, 'name-short')).toBe(false);
+  await hoverShows(page, 'name-long');
+  await hoverHides(page, 'name-short');
   await expect(tooltipOf(page, 'name-long')).toBeHidden();
 });
 
 test('the widest value of a column fits exactly and shows no tooltip', async ({ page }) => {
-  expect(await hoverShows(page, 'owner-widest')).toBe(false);
-  expect(await hoverShows(page, 'padded-fit')).toBe(false);
+  await hoverHides(page, 'owner-widest');
+  await hoverHides(page, 'padded-fit');
 });
 
 test('a label cut inside the trigger counts as truncated', async ({ page }) => {
-  expect(await hoverShows(page, 'button-narrow')).toBe(true);
-  expect(await hoverShows(page, 'button-wide')).toBe(false);
+  await hoverShows(page, 'button-narrow');
+  await hoverHides(page, 'button-wide');
 });
 
 // Four pixels of the label are cut, fewer than the icon after it is wide, so
 // the cut text still ends inside the button's own box.
 test('a label cut inside the trigger counts when an icon follows it', async ({ page }) => {
-  expect(await hoverShows(page, 'button-trailing')).toBe(false);
+  await hoverHides(page, 'button-trailing');
   await page.locator('#after').hover();
   await page.locator('#button-trailing span').evaluate((label) => {
     label.style.maxWidth = `${label.getBoundingClientRect().width - 4}px`;
   });
-  expect(await hoverShows(page, 'button-trailing')).toBe(true);
+  await hoverShows(page, 'button-trailing');
 });
 
 test('text that fits shows no tooltip beside visually hidden text or in an unevenly padded box', async ({ page }) => {
-  expect(await hoverShows(page, 'button-sr')).toBe(false);
-  expect(await hoverShows(page, 'padded-uneven')).toBe(false);
+  await hoverHides(page, 'button-sr');
+  await hoverHides(page, 'padded-uneven');
 });
 
 // clamp-one is clamped to one line, which wraps its text, so its cut text is not wider than its box.
 // clamp-tight has a line height of 1, where the letters of a last line that fits reach below the box.
 test('text cut by a line clamp shows its tooltip and clamped text that fits does not', async ({ page }) => {
-  expect(await hoverShows(page, 'clamp-long')).toBe(true);
-  expect(await hoverShows(page, 'clamp-one')).toBe(true);
-  expect(await hoverShows(page, 'row-clamp')).toBe(true);
-  expect(await hoverShows(page, 'clamp-short')).toBe(false);
-  expect(await hoverShows(page, 'clamp-tight')).toBe(false);
+  await hoverShows(page, 'clamp-long');
+  await hoverShows(page, 'clamp-one');
+  await hoverShows(page, 'row-clamp');
+  await hoverHides(page, 'clamp-short');
+  await hoverHides(page, 'clamp-tight');
 });
 
 test('visually hidden text inside the element that cuts does not count as cut text', async ({ page }) => {
-  expect(await hoverShows(page, 'sr-inside')).toBe(false);
+  await hoverHides(page, 'sr-inside');
 });
 
 // Width just under the text's own width, but rounded to the same whole pixel,
@@ -70,17 +80,17 @@ test('text cut by less than a pixel shows its tooltip', async ({ page }) => {
     const natural = range.getBoundingClientRect().width;
     el.style.width = `${(Math.round(natural) - 0.5 + natural) / 2}px`;
   });
-  expect(await hoverShows(page, 'subpixel')).toBe(true);
+  await hoverShows(page, 'subpixel');
 });
 
 test('focus shows the tooltip of a truncated value only', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.locator('#name-long')).toBeFocused();
-  await settle(page);
   await expect(tooltipOf(page, 'name-long')).toBeVisible();
   await page.keyboard.press('Tab');
+  // The trigger answers its `focus` event, and a tooltip it shows is no longer hidden after
+  // the microtasks that follow the event, so before the focus can be read.
   await expect(page.locator('#owner-widest')).toBeFocused();
-  await settle(page);
   await expect(tooltipOf(page, 'name-long')).toBeHidden();
   await expect(tooltipOf(page, 'owner-widest')).toBeHidden();
 });
@@ -110,7 +120,7 @@ function tooltipBox(page, id) {
 // The tooltip of long-word holds a single word that is wider than 20rem.
 for (const id of ['name-long', 'note-long', 'right-edge', 'wide-box', 'long-word']) {
   test(`a long tooltip wraps at 20rem and keeps 4px inside the viewport (${id})`, async ({ page }) => {
-    expect(await hoverShows(page, id)).toBe(true);
+    await hoverShows(page, id);
     const box = await tooltipBox(page, id);
     expect(box.overflows).toBe(false);
     expect(box.width).toBeLessThanOrEqual(box.rem20 + 0.5);
@@ -121,14 +131,14 @@ for (const id of ['name-long', 'note-long', 'right-edge', 'wide-box', 'long-word
 
 test('on a narrow screen the viewport sets the width of a long tooltip', async ({ page }) => {
   await page.setViewportSize({ width: 300, height: 600 });
-  expect(await hoverShows(page, 'right-edge')).toBe(true);
+  await hoverShows(page, 'right-edge');
   const box = await tooltipBox(page, 'right-edge');
   expect(box.left).toBeCloseTo(4, 0);
   expect(box.right).toBeCloseTo(box.viewport - 4, 0);
 });
 
 test('a max-w- class on the tooltip sets where its text wraps, up to the width in view', async ({ page }) => {
-  expect(await hoverShows(page, 'own-limit')).toBe(true);
+  await hoverShows(page, 'own-limit');
   const box = await tooltipBox(page, 'own-limit');
   const rem16 = (box.rem20 / 20) * 16;
   expect(box.overflows).toBe(false);
@@ -137,7 +147,7 @@ test('a max-w- class on the tooltip sets where its text wraps, up to the width i
 
   await page.locator('#after').hover();
   await page.setViewportSize({ width: 200, height: 600 });
-  expect(await hoverShows(page, 'own-limit')).toBe(true);
+  await hoverShows(page, 'own-limit');
   const narrow = await tooltipBox(page, 'own-limit');
   expect(narrow.left).toBeCloseTo(4, 0);
   expect(narrow.right).toBeCloseTo(narrow.viewport - 4, 0);
@@ -161,7 +171,7 @@ function arrowBox(page, id) {
 
 for (const id of ['edge-left', 'edge-right']) {
   test(`the arrow stays clear of the rounded corners at the screen edge (${id})`, async ({ page }) => {
-    expect(await hoverShows(page, id)).toBe(true);
+    await hoverShows(page, id);
     const arrow = await arrowBox(page, id);
     expect(arrow.hidden).toBe(false);
     expect(arrow.fromLeft).toBeGreaterThanOrEqual(arrow.radius - 0.5);
@@ -170,7 +180,7 @@ for (const id of ['edge-left', 'edge-right']) {
 }
 
 test('the arrow is hidden when it cannot point at its trigger', async ({ page }) => {
-  expect(await hoverShows(page, 'edge-small')).toBe(true);
+  await hoverShows(page, 'edge-small');
   expect((await arrowBox(page, 'edge-small')).hidden).toBe(true);
 
   // A pointer cannot reach a trigger scrolled out of view, so the event is dispatched.
@@ -178,7 +188,8 @@ test('the arrow is hidden when it cannot point at its trigger', async ({ page })
     scroller.scrollLeft = scroller.scrollWidth;
   });
   await page.locator('#scrolled-out').dispatchEvent('pointerenter');
-  await settle(page);
   await expect(tooltipOf(page, 'scrolled-out')).toBeVisible();
+  // The arrow is hidden or shown once the tooltip is placed, before it fades in.
+  await expect(tooltipOf(page, 'scrolled-out')).toHaveCSS('opacity', '1');
   expect((await arrowBox(page, 'scrolled-out')).hidden).toBe(true);
 });

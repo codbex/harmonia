@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 const state = (page) =>
   page.evaluate(() => ({
@@ -12,15 +12,20 @@ const state = (page) =>
 // a default action only a real browser performs.
 test('scrolling over a focused number input scrolls the page and keeps the value', async ({ page }) => {
   await gotoFixture(page, 'input-number');
-  await settle(page);
+  await page.evaluate(() => {
+    window.wheels = 0;
+    window.addEventListener('wheel', () => window.wheels++);
+  });
 
   // A click both focuses the input and leaves the pointer over it.
   await page.locator('#amount').click();
   for (let i = 0; i < 3; i++) {
+    const before = await page.evaluate(() => window.scrollY);
     await page.mouse.wheel(0, 300);
-    await settle(page, 50);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
   }
-  await settle(page);
+  // A wheel steps the input in its default action, so every step is taken once the page has seen all three.
+  await expect.poll(() => page.evaluate(() => window.wheels)).toBe(3);
 
   const after = await state(page);
   expect(after.value).toBe('23');
@@ -31,7 +36,6 @@ test('scrolling over a focused number input scrolls the page and keeps the value
 // Native keyboard stepping must survive hiding the spin button.
 test('arrow keys still step the value', async ({ page }) => {
   await gotoFixture(page, 'input-number');
-  await settle(page);
 
   const input = page.locator('#amount');
   await input.focus();

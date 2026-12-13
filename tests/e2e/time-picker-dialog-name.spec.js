@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 // The time picker's popup is a modal dialog named like the input that opens
 // it. A dialog that points at the input itself is named after the input's
@@ -32,7 +32,6 @@ async function open(page, id) {
   await expect(popup(page, id)).toBeVisible();
   // Focus moves into the popup once it is placed, and Escape is handled there.
   await expect(popup(page, id).locator('[role=option]:focus')).toHaveCount(1);
-  await settle(page);
 }
 
 async function close(page, id) {

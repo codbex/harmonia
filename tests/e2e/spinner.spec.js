@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 const borders = (page, selector) =>
   page.locator(selector).evaluate((el) => {
@@ -11,7 +11,7 @@ const borders = (page, selector) =>
 // compiled CSS, which only a real stylesheet shows.
 test('data-variant="foreground" draws the spinner in the color of the text around it', async ({ page }) => {
   await gotoFixture(page, 'spinner');
-  await settle(page);
+  await animationsDone(page);
 
   const surface = await page.locator('#surface').evaluate((el) => {
     const style = getComputedStyle(el);
@@ -25,7 +25,8 @@ test('data-variant="foreground" draws the spinner in the color of the text aroun
 
 test('inside a button the spinner keeps the color of the button with data-variant="foreground"', async ({ page }) => {
   await gotoFixture(page, 'spinner');
-  await settle(page);
+  // The button's colors transition in once the directive has styled it.
+  await animationsDone(page);
 
   const text = await page.locator('#button').evaluate((el) => getComputedStyle(el).color);
   const plain = await borders(page, '#button-plain');

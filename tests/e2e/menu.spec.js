@@ -1,18 +1,27 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture, nextTick } from './helpers.js';
 
 const activeId = (page) => page.evaluate(() => document.activeElement.id);
 
+// The menu attaches its key, pick and outside click listeners in the same
+// nextTick that moves focus into it.
 async function openMenu(page, trigger = '#trigger', menu = '#menu') {
   await page.locator(trigger).click();
   await expect(page.locator(menu)).toBeVisible();
-  await settle(page);
+  await expect(page.locator(`${menu}:focus-within`)).toHaveCount(1);
+}
+
+// A close is synchronous, so a menu read as open right after the action stayed open.
+async function expectOpen(page, opener, menu) {
+  await expect(page.locator(opener)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator(menu)).not.toHaveClass(/opacity-0/);
 }
 
 test('the menu opens below its trigger, positioned by real floating-ui', async ({ page }) => {
   await gotoFixture(page, 'menu');
   await openMenu(page);
   await expect(page.locator('#trigger')).toHaveAttribute('aria-expanded', 'true');
+  await animationsDone(page.locator('#menu'));
   const trigger = await page.locator('#trigger').boundingBox();
   const menu = await page.locator('#menu').boundingBox();
   expect(menu.y).toBeGreaterThanOrEqual(trigger.y + trigger.height);
@@ -22,6 +31,7 @@ test('the menu opens below its trigger, positioned by real floating-ui', async (
 test('a menu near the bottom edge flips above its trigger and stays in the viewport', async ({ page }) => {
   await gotoFixture(page, 'menu');
   await openMenu(page, '#pinned-trigger', '#pinned-menu');
+  await animationsDone(page.locator('#pinned-menu'));
   const trigger = await page.locator('#pinned-trigger').boundingBox();
   const menu = await page.locator('#pinned-menu').boundingBox();
   const viewport = page.viewportSize();
@@ -83,8 +93,8 @@ test('ArrowRight opens the submenu beside its item and ArrowLeft closes it back'
   await page.keyboard.press('ArrowDown'); // item-sub
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#submenu')).toBeVisible();
-  await settle(page);
-  expect(await activeId(page)).toBe('sub-15');
+  await expect(page.locator('#sub-15')).toBeFocused();
+  await animationsDone(page.locator('#submenu'));
   const item = await page.locator('#item-sub').boundingBox();
   const submenu = await page.locator('#submenu').boundingBox();
   expect(submenu.x).toBeGreaterThanOrEqual(item.x + item.width - 8);
@@ -108,7 +118,7 @@ test('picking an item with Enter hands focus back to the trigger', async ({ page
   await page.locator('#pick-trigger').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#pick-menu')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#pick-menu:focus-within')).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.locator('#pick-menu')).toBeHidden();
@@ -122,8 +132,7 @@ test('picking an item of a submenu hands focus back to the trigger', async ({ pa
   await expect(page.locator('#pick-submenu')).toBeVisible();
   await page.locator('#pick-archive').click();
   await expect(page.locator('#pick-menu')).toBeHidden();
-  await settle(page);
-  expect(await activeId(page)).toBe('pick-trigger');
+  await expect(page.locator('#pick-trigger')).toBeFocused();
 });
 
 // A dialog hands focus back to whatever had it when it opened, so the trigger must have it before the item's own click handler opens the dialog.
@@ -131,19 +140,16 @@ test('a dialog that an item opens takes focus and hands it back to the trigger',
   await gotoFixture(page, 'menu');
   await openMenu(page, '#pick-trigger', '#pick-menu');
   await page.locator('#pick-rename').click();
-  await settle(page);
-  expect(await activeId(page)).toBe('pick-dialog-close');
+  await expect(page.locator('#pick-dialog-close')).toBeFocused();
   await page.locator('#pick-dialog-close').click();
-  await settle(page);
-  expect(await activeId(page)).toBe('pick-trigger');
+  await expect(page.locator('#pick-trigger')).toBeFocused();
 });
 
 test('a click on the opener of a submenu opens it and keeps the menu open', async ({ page }) => {
   await gotoFixture(page, 'menu');
   await openMenu(page, '#pick-trigger', '#pick-menu');
   await page.locator('#pick-sub-label').click();
-  await settle(page);
-  await expect(page.locator('#pick-menu')).toBeVisible();
+  await expectOpen(page, '#pick-trigger', '#pick-menu');
   await expect(page.locator('#pick-submenu')).toBeVisible();
 });
 
@@ -156,7 +162,7 @@ test('a context menu opened from the keyboard hands focus back to the element it
     // Shift+F10 and the context menu key send this event to the focused element.
     await button.dispatchEvent('contextmenu');
     await expect(page.locator('#context-menu')).toBeVisible();
-    await settle(page);
+    await expect(page.locator('#context-menu:focus-within')).toHaveCount(1);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press(key);
     await expect(page.locator('#context-menu')).toBeHidden();
@@ -170,14 +176,15 @@ test('a checkbox item in a menu with data-innerclicks can be toggled twice from 
   await page.locator('#view-trigger').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#view-menu')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#view-menu:focus-within')).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press(' ');
   await expect(page.locator('#view-grid')).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Enter');
   await expect(page.locator('#view-grid')).toHaveAttribute('aria-checked', 'false');
-  await settle(page);
-  await expect(page.locator('#view-menu')).toBeVisible();
+  // The item sends its `change` event in a nextTick.
+  await nextTick(page);
+  await expectOpen(page, '#view-trigger', '#view-menu');
   expect(await activeId(page)).toBe('view-grid');
 });
 
@@ -187,20 +194,19 @@ test('an item of a submenu with data-innerclicks keeps focus and its submenu ope
   await page.locator('#view-trigger').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#view-menu')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#view-menu:focus-within')).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#view-panels-menu')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#view-panels-menu:focus-within')).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
   for (const checked of ['true', 'false']) {
     await page.keyboard.press('Enter');
     await expect(page.locator('#view-history')).toHaveAttribute('aria-checked', checked);
-    await settle(page);
+    await nextTick(page);
     expect(await activeId(page)).toBe('view-history');
-    await expect(page.locator('#view-panels-menu')).toBeVisible();
-    await expect(page.locator('#view-panels')).toHaveAttribute('aria-expanded', 'true');
+    await expectOpen(page, '#view-panels', '#view-panels-menu');
   }
 });
 
@@ -210,11 +216,11 @@ test('a pick in a submenu without data-innerclicks closes only that submenu', as
   await page.locator('#view-trigger').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#view-menu')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#view-menu:focus-within')).toHaveCount(1);
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#view-zoom-menu')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#view-zoom-menu:focus-within')).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(page.locator('#view-zoom-menu')).toBeHidden();
   await expect(page.locator('#view-menu')).toBeVisible();
@@ -237,18 +243,18 @@ test('a submenu with data-innerclicks stays open inside a menu without it', asyn
   await expect(page.locator('#format-text-menu')).toBeVisible();
   await page.locator('#format-bold').click();
   await expect(page.locator('#format-bold')).toHaveAttribute('aria-checked', 'true');
-  await settle(page);
-  await expect(page.locator('#format-text-menu')).toBeVisible();
-  await expect(page.locator('#format-menu')).toBeVisible();
+  await nextTick(page);
+  await expectOpen(page, '#format-text', '#format-text-menu');
+  await expectOpen(page, '#format-trigger', '#format-menu');
 
   await page.locator('#format-italic').hover();
   for (const checked of ['true', 'false']) {
     await page.keyboard.press('Enter');
     await expect(page.locator('#format-italic')).toHaveAttribute('aria-checked', checked);
-    await settle(page);
+    await nextTick(page);
     expect(await activeId(page)).toBe('format-italic');
-    await expect(page.locator('#format-text-menu')).toBeVisible();
-    await expect(page.locator('#format-menu')).toBeVisible();
+    await expectOpen(page, '#format-text', '#format-text-menu');
+    await expectOpen(page, '#format-trigger', '#format-menu');
   }
 });
 
@@ -260,7 +266,8 @@ test('a menu bound to a point opens at the right-click point, positioned by real
   await page.mouse.click(x, y, { button: 'right' });
   const menu = page.locator('#point-menu');
   await expect(menu).toBeVisible();
-  await settle(page);
+  await expect(menu).toBeFocused();
+  await animationsDone(menu);
   const box = await menu.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(x);
   expect(box.x).toBeLessThan(x + 16);
@@ -275,18 +282,21 @@ test('a second right-click in the region moves the open point menu instead of cl
   await page.mouse.click(region.x + 40, region.y + 30, { button: 'right' });
   const menu = page.locator('#point-menu');
   await expect(menu).toBeVisible();
-  await settle(page);
+  // Its outside right-click listener is attached in the nextTick that focuses it.
+  await expect(menu).toBeFocused();
   // Far to the right, clear of the open menu.
   const x = region.x + region.width - 240;
   const y = region.y + 60;
   await page.mouse.click(x, y, { button: 'right' });
-  await settle(page);
-  await expect(menu).toBeVisible();
-  const box = await menu.boundingBox();
-  expect(box.x).toBeGreaterThanOrEqual(x);
-  expect(box.x).toBeLessThan(x + 16);
-  expect(box.y).toBeGreaterThanOrEqual(y - 1);
-  expect(box.y).toBeLessThan(y + 16);
+  // The menu is placed asynchronously. A close would have been synchronous, inside the right-click.
+  await expect(async () => {
+    const box = await menu.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(x);
+    expect(box.x).toBeLessThan(x + 16);
+    expect(box.y).toBeGreaterThanOrEqual(y - 1);
+    expect(box.y).toBeLessThan(y + 16);
+  }).toPass();
+  await expect(menu).not.toHaveClass(/opacity-0/);
 });
 
 test('a point menu closes on Escape and on an outside click', async ({ page }) => {
@@ -295,12 +305,12 @@ test('a point menu closes on Escape and on an outside click', async ({ page }) =
   await page.mouse.click(region.x + 40, region.y + 30, { button: 'right' });
   const menu = page.locator('#point-menu');
   await expect(menu).toBeVisible();
-  await settle(page);
+  await expect(menu).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await page.mouse.click(region.x + 40, region.y + 30, { button: 'right' });
   await expect(menu).toBeVisible();
-  await settle(page);
+  await expect(menu).toBeFocused();
   await page.mouse.click(region.x + region.width - 40, region.y + region.height - 10);
   await expect(menu).toBeHidden();
 });

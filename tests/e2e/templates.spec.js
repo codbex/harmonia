@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { animationsDone, nextTick } from './helpers.js';
 
 // The example templates under docs/public/templates/ double as end-to-end
 // references, so each one has to load, route and render without a single
@@ -68,6 +69,30 @@ function idProblems(page) {
   });
 }
 
+// Counts the requests the page made with `fetch` that are not answered yet. The
+// count drops before the code that made the request sees the answer.
+function countFetches(page) {
+  return page.addInitScript(() => {
+    window.pendingFetches = 0;
+    const original = window.fetch;
+    window.fetch = function (...args) {
+      window.pendingFetches++;
+      const request = original.apply(this, args);
+      const answered = () => window.pendingFetches--;
+      request.then(answered, answered);
+      return request;
+    };
+  });
+}
+
+// Waits until Alpine has run its pending ticks, every request is answered and every
+// transition has ended, so the console output they cause is reported before the test moves on.
+async function quiet(page) {
+  await nextTick(page);
+  await expect.poll(() => page.evaluate(() => window.pendingFetches)).toBe(0);
+  await animationsDone(page);
+}
+
 async function load(page, url) {
   await page.goto(url);
   await page.waitForFunction(() => window.Alpine && window.Harmonia);
@@ -95,17 +120,18 @@ async function visit(page, route) {
     await expect.poll(() => page.locator('#page-outlet').innerHTML()).not.toBe(outletBefore);
   }
   await expect.poll(() => page.locator('#page-outlet [data-slot]').count()).toBeGreaterThan(0);
-  // Let fragment transitions and deferred icon rendering settle before the
-  // next route, so their console output is attributed to this one.
-  await page.waitForTimeout(300);
+  // Fragment transitions and icons loaded from a link finish before the next
+  // route, so their console output is attributed to this one.
+  await quiet(page);
 }
 
 test.describe('single-page templates', () => {
   test('slate-dashboard renders without console errors', async ({ page }) => {
     const { problems } = watch(page);
+    await countFetches(page);
     await load(page, `${TEMPLATES}/slate/slate-dashboard.html`);
     await expect.poll(() => page.locator('[data-slot]').count()).toBeGreaterThan(100);
-    await page.waitForTimeout(300);
+    await quiet(page);
     problems.push(...(await idProblems(page)));
     expect(problems).toEqual([]);
   });
@@ -115,9 +141,10 @@ test.describe('single-page templates', () => {
 
     test('renders without console errors on a phone viewport', async ({ page }) => {
       const { problems } = watch(page);
+      await countFetches(page);
       await load(page, `${TEMPLATES}/ember/ember-habits.html`);
       await expect.poll(() => page.locator('[data-slot]').count()).toBeGreaterThan(100);
-      await page.waitForTimeout(300);
+      await quiet(page);
       problems.push(...(await idProblems(page)));
       expect(problems).toEqual([]);
     });
@@ -128,6 +155,7 @@ test.describe('routed templates', () => {
   for (const template of ROUTED) {
     test(`${template.name} renders every route without console errors`, async ({ page }) => {
       const { problems, state } = watch(page);
+      await countFetches(page);
       await load(page, template.url);
       await expect.poll(() => page.locator('#page-outlet [data-slot]').count()).toBeGreaterThan(0);
       for (const entry of template.routes) {

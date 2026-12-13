@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 // A drag event carrying real files, built in the page, as the browser hands a drop from the file manager.
 async function dragFiles(page, selector, type, files) {
@@ -77,7 +77,8 @@ test('the zone is tinted while files are dragged over it, across its children', 
   const primary = await primaryColor(page);
   const border = () => page.locator('#contracts').evaluate((el) => getComputedStyle(el).borderTopColor);
   const background = () => page.locator('#contracts').evaluate((el) => getComputedStyle(el).backgroundColor);
-  await settle(page);
+  // The zone's colors transition in once the directive has styled it.
+  await animationsDone(page.locator('#contracts'));
   const idle = await background();
   expect(await border()).not.toBe(primary);
 
@@ -85,14 +86,12 @@ test('the zone is tinted while files are dragged over it, across its children', 
   await dragFiles(page, '#contracts', 'dragenter', file);
   await dragFiles(page, '#contracts-text', 'dragenter', file);
   await dragFiles(page, '#contracts', 'dragleave', file);
-  await settle(page);
-  expect(await border()).toBe(primary);
-  expect(await background()).not.toBe(idle);
+  await expect.poll(border).toBe(primary);
+  await expect.poll(background).not.toBe(idle);
 
   await dragFiles(page, '#contracts-text', 'dragleave', file);
-  await settle(page);
-  expect(await border()).not.toBe(primary);
-  expect(await background()).toBe(idle);
+  await expect.poll(background).toBe(idle);
+  await expect.poll(border).not.toBe(primary);
 });
 
 test('a drop zone without a trigger rings itself while its input has keyboard focus', async ({ page }) => {
@@ -100,8 +99,7 @@ test('a drop zone without a trigger rings itself while its input has keyboard fo
   await page.locator('#photos-input').focus();
   await page.keyboard.press('Tab');
   expect(await activeId(page)).toBe('bare-input');
-  await settle(page);
-  expect(await page.locator('#bare').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+  await expect.poll(() => page.locator('#bare').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
 });
 
 test('the trigger is the tab stop of the upload, not its input', async ({ page }) => {
@@ -127,8 +125,9 @@ test('a disabled upload disables its trigger and dims it once', async ({ page })
   await gotoFixture(page, 'file-upload');
   await page.locator('#contracts-input').evaluate((input) => (input.disabled = true));
   await expect(page.locator('#contracts-trigger')).toBeDisabled();
-  await settle(page);
-  expect(Number(await page.locator('#contracts').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  await expect.poll(async () => Number(await page.locator('#contracts').evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  // A trigger dimmed a second time would fade out through its own transition.
+  await animationsDone(page.locator('#contracts-trigger'));
   expect(await page.locator('#contracts-trigger').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
 
   await page.locator('#contracts-input').evaluate((input) => (input.disabled = false));

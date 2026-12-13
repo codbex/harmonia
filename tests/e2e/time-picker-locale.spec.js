@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 // The locale sets the picker's clock from the hour cycle the engine's own
 // locale data gives it, which the unit suite, running on Node's data, cannot see.
@@ -49,19 +49,19 @@ test('the day periods take the words and the place the locale gives them', async
     ).toEqual(columns);
     await expect(popup(page, id).locator('[data-type=period] [role=option]')).toHaveText(words);
     await expect(popup(page, id).locator('[data-type=period] [aria-selected=true]')).toHaveText(words[1]);
-    await settle(page);
     // A word wider than an hour must not run past its column, which clips it.
-    const overflow = await popup(page, id)
-      .locator('[data-type=period]')
-      .evaluate((list) => {
-        const edge = list.getBoundingClientRect().right;
-        return [...list.children].map((option) => {
-          const range = document.createRange();
-          range.selectNodeContents(option);
-          return Math.max(0, range.getBoundingClientRect().right - edge);
+    const overflow = () =>
+      popup(page, id)
+        .locator('[data-type=period]')
+        .evaluate((list) => {
+          const edge = list.getBoundingClientRect().right;
+          return [...list.children].map((option) => {
+            const range = document.createRange();
+            range.selectNodeContents(option);
+            return Math.max(0, range.getBoundingClientRect().right - edge);
+          });
         });
-      });
-    expect(overflow).toEqual([0, 0]);
+    await expect.poll(overflow).toEqual([0, 0]);
     // Tab takes the columns in the order shown, then the buttons, and loops back to the first column.
     const stops = [];
     for (let i = 0; i <= columns.length + 1; i++) {
@@ -84,7 +84,6 @@ test('the popup lists day periods only for a 12-hour locale', async ({ page }) =
     await expect(popup(page, id)).toBeVisible();
     // Focus moves into the popup once it is placed, and Escape is handled there.
     await expect(popup(page, id).locator('[role=option]:focus')).toHaveCount(1);
-    await settle(page);
     const periods = popup(page, id).locator('[data-type=period]');
     if (shown) await expect(periods).toBeVisible();
     else await expect(periods).toBeHidden();
@@ -119,7 +118,6 @@ test('the placeholder follows a bound locale', async ({ page }) => {
 test('the picker keeps its left-to-right layout inside a right-to-left block', async ({ page }) => {
   await input(page, 'rtl').click();
   await expect(popup(page, 'rtl').locator('[role=option]:focus')).toHaveCount(1);
-  await settle(page);
   const lists = await popup(page, 'rtl')
     .locator('ul:visible')
     .evaluateAll((lists) => lists.map((list) => ({ type: list.getAttribute('data-type'), left: list.getBoundingClientRect().left, border: getComputedStyle(list).borderRightWidth })));

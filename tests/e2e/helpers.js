@@ -10,10 +10,22 @@ export async function gotoFixture(page, name) {
   await page.waitForSelector('[data-slot]', { state: 'attached' });
 }
 
-// Most components carry 100-200ms transitions. Computed styles or visibility
-// read before the transition settles report mid-fade values.
-export function settle(page, ms = 250) {
-  return page.waitForTimeout(ms);
+// Resolves once Alpine has run every `nextTick` callback queued so far.
+// Components move focus and attach listeners (outside click, a menu's keys and
+// picks) in one after an open, and nothing in the DOM marks it.
+export function nextTick(page) {
+  return page.evaluate(() => window.Alpine.nextTick());
+}
+
+// Resolves once every CSS transition and animation that has an end has ended,
+// on the page or inside `target` (a page or a locator). Infinite ones, such as
+// a spinner's, are skipped. A transition that has not started yet is not seen,
+// so wait for the state change first (an attribute, focus, an end value).
+export function animationsDone(target) {
+  return target.evaluate(async (root) => {
+    const running = () => (root instanceof Element ? root.getAnimations({ subtree: true }) : document.getAnimations()).filter((animation) => animation.playState === 'running' && animation.effect.getComputedTiming().endTime !== Infinity);
+    for (let list = running(); list.length; list = running()) await Promise.all(list.map((animation) => animation.finished.catch(() => {})));
+  });
 }
 
 // Must run before navigation: dist/harmonia.js reads this key at script-eval

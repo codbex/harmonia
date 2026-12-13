@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'fade');
-  await settle(page);
 });
 
 // The overlays are pseudo-elements, so their state is read from the computed style.
@@ -33,15 +32,14 @@ const hitOutside = (page, block, host, selector) =>
 
 test('a popover opened from a tab of an overflowing list is shown in full', async ({ page }) => {
   const list = page.locator('#tabs [data-slot=tab-list]');
-  expect(await fades(list)).toEqual({ start: '0', end: '1' });
+  await expect.poll(() => fades(list)).toEqual({ start: '0', end: '1' });
   await page.locator('#tab-menu').click();
-  await settle(page);
-  expect(await hitOutside(page, '#tabs', '[data-slot=tab-list]', '[data-slot=popover]')).toBe(true);
+  await expect(async () => expect(await hitOutside(page, '#tabs', '[data-slot=tab-list]', '[data-slot=popover]')).toBe(true)).toPass();
 });
 
 test('a click on a faded edge reaches the tab under it', async ({ page }) => {
   const list = page.locator('#tabs [data-slot=tab-list]');
-  expect(await fades(list)).toEqual({ start: '0', end: '1' });
+  await expect.poll(() => fades(list)).toEqual({ start: '0', end: '1' });
   // Where the tabs end depends on the font, and a fixed point can fall in the gap between two.
   // So the point is the middle of the widest part of a tab that lies under the end overlay.
   const reached = await list.evaluate((el) => {
@@ -60,6 +58,7 @@ test('a click on a faded edge reaches the tab under it', async ({ page }) => {
 test('the fade takes no room in the tab list', async ({ page }) => {
   const list = page.locator('#tabs [data-slot=tab-list]');
   const layout = () => list.evaluate((el) => ({ offsets: [...el.children].map((item) => item.offsetLeft), scrollWidth: el.scrollWidth }));
+  await expect.poll(() => fades(list)).toEqual({ start: '0', end: '1' });
   const withFade = await layout();
   await page.addStyleTag({ content: '#tabs [data-slot=tab-list]::before, #tabs [data-slot=tab-list]::after { display: none !important; }' });
   expect(await layout()).toEqual(withFade);
@@ -68,22 +67,19 @@ test('the fade takes no room in the tab list', async ({ page }) => {
 test('the fade stays at the edges of a scrolled tab list', async ({ page }) => {
   const list = page.locator('#tabs [data-slot=tab-list]');
   await list.evaluate((el) => (el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2));
-  await settle(page, 100);
-  expect(await fades(list)).toEqual({ start: '1', end: '1' });
+  await expect.poll(() => fades(list)).toEqual({ start: '1', end: '1' });
   await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
-  await settle(page, 100);
-  expect(await fades(list)).toEqual({ start: '1', end: '0' });
+  await expect.poll(() => fades(list)).toEqual({ start: '1', end: '0' });
 });
 
 test('a menu opened from a breadcrumb is shown in full', async ({ page }) => {
   await page.locator('#crumb-menu').click();
-  await settle(page);
-  expect(await hitOutside(page, '#breadcrumb', '[data-slot=breadcrumb]', '[data-slot=menu-item]')).toBe(true);
+  await expect(async () => expect(await hitOutside(page, '#breadcrumb', '[data-slot=breadcrumb]', '[data-slot=menu-item]')).toBe(true)).toPass();
 });
 
 test('a breadcrumb that does not wrap clips the items past its edge and fades that edge', async ({ page }) => {
   const nav = page.locator('#breadcrumb [data-slot=breadcrumb]');
-  expect(await fades(nav)).toEqual({ start: '0', end: '1' });
+  await expect.poll(() => fades(nav)).toEqual({ start: '0', end: '1' });
   const clipped = await nav.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.right + 8, box.y + box.height / 2);
@@ -94,7 +90,7 @@ test('a breadcrumb that does not wrap clips the items past its edge and fades th
 
 test('a breadcrumb that wraps fades the edge of an item wider than itself', async ({ page }) => {
   const nav = page.locator('#breadcrumb-wrap [data-slot=breadcrumb]');
-  expect(await fades(nav)).toEqual({ start: '0', end: '1' });
+  await expect.poll(() => fades(nav)).toEqual({ start: '0', end: '1' });
   // The overlay spans the list, so the fade is drawn.
   const heights = await nav.evaluate((el) => ({
     overlay: getComputedStyle(el, '::after').height,
@@ -105,7 +101,7 @@ test('a breadcrumb that wraps fades the edge of an item wider than itself', asyn
 
 test('a scrolling breadcrumb keeps its left-to-right layout inside a right-to-left block', async ({ page }) => {
   const nav = page.locator('#rtl-scroll [data-slot=breadcrumb]');
-  expect(await fades(nav)).toEqual({ start: '1', end: '0' });
+  await expect.poll(() => fades(nav)).toEqual({ start: '1', end: '0' });
   // The overlay lets the pointer through, so it is made hit-testable to find where it is drawn.
   // Each point lies inside the 2rem overlay but past the padding, which would hit the breadcrumb anyway.
   await page.addStyleTag({ content: '#rtl-scroll [data-slot=breadcrumb]::before { pointer-events: auto !important; }' });
@@ -129,6 +125,8 @@ test('a breadcrumb that wraps inside a right-to-left block takes no room for its
   const lines = await nav.evaluate((el) => el.querySelector('[data-slot=breadcrumb-list]').getBoundingClientRect().height / el.querySelector('[data-slot=breadcrumb-link]').getBoundingClientRect().height);
   expect(lines).toBeGreaterThan(1.5);
   expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  // Both overlays are hidden before the first update too, so the test waits for the inset it writes.
+  await expect.poll(() => nav.evaluate((el) => el.style.getPropertyValue('--h-fade-inset-start'))).not.toBe('');
   expect(await fades(nav)).toEqual({ start: '0', end: '0' });
 });
 
@@ -154,17 +152,15 @@ test('a breadcrumb keeps the whole focus ring of a link inside its clip', async 
 
 test('x-h-fade fades the edges that hide content into its --fade-color', async ({ page }) => {
   const area = page.locator('#area [x-h-fade]');
-  expect(await fades(area)).toEqual({ start: '0', end: '1' });
+  await expect.poll(() => fades(area)).toEqual({ start: '0', end: '1' });
   expect(await area.evaluate((el) => getComputedStyle(el, '::after').backgroundColor)).toBe('rgb(255, 0, 0)');
   await area.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await settle(page, 100);
-  expect(await fades(area)).toEqual({ start: '1', end: '0' });
+  await expect.poll(() => fades(area)).toEqual({ start: '1', end: '0' });
 });
 
 test('a select list opened from an x-h-fade area is shown in full', async ({ page }) => {
   await page.locator('#area [data-slot=select-input]').click();
-  await settle(page);
-  expect(await hitOutside(page, '#area', '[x-h-fade]', '[data-slot=select-option]')).toBe(true);
+  await expect(async () => expect(await hitOutside(page, '#area', '[x-h-fade]', '[data-slot=select-option]')).toBe(true)).toPass();
 });
 
 // Scrolls an item of the area under its start or end edge and hit-tests the point just inside that edge.
@@ -202,13 +198,12 @@ for (const [layout, id, horizontal] of [
         },
         [fraction, horizontal]
       );
-      await settle(page, 100);
     };
-    expect(await fades(area)).toEqual({ start: '0', end: '1' });
+    await expect.poll(() => fades(area)).toEqual({ start: '0', end: '1' });
     await scrollTo(0.5);
-    expect(await fades(area)).toEqual({ start: '1', end: '1' });
+    await expect.poll(() => fades(area)).toEqual({ start: '1', end: '1' });
     await scrollTo(1);
-    expect(await fades(area)).toEqual({ start: '1', end: '0' });
+    await expect.poll(() => fades(area)).toEqual({ start: '1', end: '0' });
 
     // Without the overlay, the point just inside an edge hits the item scrolled under it.
     expect(await overlayCoversEdge(area, 'start', horizontal)).toBe(false);
@@ -218,6 +213,7 @@ for (const [layout, id, horizontal] of [
     await hitTestable.evaluate((style) => style.remove());
 
     await scrollTo(0);
+    await expect.poll(() => fades(area)).toEqual({ start: '0', end: '1' });
     const layoutOf = () => area.evaluate((el) => ({ offsets: [...el.children].map((item) => [item.offsetLeft, item.offsetTop]), scrollWidth: el.scrollWidth, scrollHeight: el.scrollHeight }));
     const withFade = await layoutOf();
     await page.addStyleTag({ content: `#${id}::before, #${id}::after { display: none !important; }` });
@@ -232,7 +228,8 @@ test('the fade takes no room after its gap changed at a breakpoint', async ({ pa
   expect(await gap()).toBe('24px');
   // The area has a fixed size, so neither it nor an item resizes with the viewport.
   await page.setViewportSize({ width: 800, height: 720 });
-  await settle(page);
+  // The fade reads the new gap in the frame after the resize.
+  await expect.poll(() => area.evaluate((el) => el.style.getPropertyValue('--h-fade-gap'))).toBe('0.5rem');
   expect(await gap()).toBe('8px');
   const withFade = await layoutOf();
   await page.addStyleTag({ content: '#breakpoint::before, #breakpoint::after { display: none !important; }' });

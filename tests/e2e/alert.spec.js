@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 // How text runs and inline elements share a line is real layout.
 test('a bold value keeps a description sentence on the lines of plain text', async ({ page }) => {
@@ -32,7 +32,7 @@ test.describe('actions position', () => {
   // The buttons grow into their size through a transition, and the columns follow them.
   test.beforeEach(async ({ page }) => {
     await gotoFixture(page, 'alert');
-    await settle(page);
+    await animationsDone(page);
   });
 
   test('the actions sit beside the title by default', async ({ page }) => {

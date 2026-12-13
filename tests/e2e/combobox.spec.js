@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'combobox');
@@ -11,7 +11,8 @@ const GAP = 4;
 
 test('a dropdown panel in a dialog floats over the footer instead of growing the content', async ({ page }) => {
   await page.locator('#dialog-open').click();
-  await settle(page);
+  // The dialog focuses the field in the same step that shows it.
+  await expect(page.locator('#dialog-field')).toBeFocused();
   const before = await page.locator('#dialog-content').evaluate((content) => content.scrollHeight);
   await page.locator('#dialog-field').fill('b');
   const measure = () =>
@@ -51,12 +52,9 @@ test('a pick with the mouse keeps focus in the field, so typing goes on there', 
   // The option's click handler hides the panel. Had the click focused the
   // option, focus would drop to the page with it.
   await page.locator('#dialog-open').click();
-  await settle(page);
   const field = page.locator('#dialog-field');
   await field.fill('b');
-  await settle(page);
   await page.locator('#dialog-panel [role=option]').first().click();
-  await settle(page);
   await expect(page.locator('#dialog-panel')).toBeHidden();
   await expect(field).toBeFocused();
   await page.keyboard.type('d');

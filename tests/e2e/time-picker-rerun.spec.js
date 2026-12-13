@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture, nextTick } from './helpers.js';
 
 // A configuration read again while the popup is open must not open it a second
 // time, and must not take back what the picker took from its value. One that
@@ -17,19 +17,25 @@ for (const id of ['seconds-set', 'seconds-unset']) {
   test(`${id}: a configuration read again while the popup is open keeps its lists and its next opening`, async ({ page }) => {
     await input(page, id).click();
     await expect(popup(page, id).locator('[role=option]:focus')).toHaveCount(1);
-    await settle(page);
     const minutes = popup(page, id).locator('[data-type=minutes]');
     await minutes.evaluate((list) => (list.scrollTop = 0));
     await page.evaluate(() => window.Alpine.$data(document.body).tick++);
-    await settle(page);
+    // The configuration is read again, and the lists redrawn, in Alpine's effects.
+    await nextTick(page);
     // The lists stay where the user scrolled them.
     expect(await minutes.evaluate((list) => list.scrollTop)).toBe(0);
 
     await page.keyboard.press('Escape');
     await expect(popup(page, id)).toBeHidden();
-    // A scroll of the page after the close must not reach the closed popup.
-    await page.evaluate(() => window.scrollBy(0, 40));
-    await settle(page);
+    // A scroll of the page after the close must not reach the closed popup. A popup still
+    // following the page would be placed, and shown, before the frame after the scroll.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          window.addEventListener('scroll', () => requestAnimationFrame(resolve), { once: true });
+          window.scrollBy(0, 40);
+        })
+    );
     await expect(popup(page, id)).toHaveClass(/opacity-0/);
     await page.evaluate(() => window.scrollTo(0, 0));
 
@@ -45,7 +51,7 @@ test('a configuration read again keeps the seconds taken from the value', async 
   const id = 'seconds-kept';
   await expect(input(page, id)).toHaveValue('01:33:20 PM');
   await page.evaluate(() => window.Alpine.$data(document.body).tick++);
-  await settle(page);
+  await nextTick(page);
   await expect(input(page, id)).toHaveValue('01:33:20 PM');
 
   await input(page, id).click();
@@ -100,7 +106,8 @@ test('a picker without x-model follows a bound value', async ({ page }) => {
 
   // The same time bound again. Alpine writes it to the input once more, which must not leave it there as written.
   await data((scope) => (scope.at = { time: '15:00' }));
-  await settle(page);
+  // Alpine writes the value in its effects, and the picker follows it a microtask later.
+  await nextTick(page);
   await expect(input(page, id)).toHaveValue('03:00 PM');
 
   await input(page, id).click();

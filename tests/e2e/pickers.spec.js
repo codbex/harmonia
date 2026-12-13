@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture, settle } from './helpers.js';
+import { FIXED_TIME, gotoFixture } from './helpers.js';
 
 // Every picker popover is a modal dialog: Tab and Shift+Tab stay inside it
 // while it is open, and Esc hands focus back to the control that opened it.
@@ -31,7 +31,6 @@ for (const { name, opener, popup } of PICKERS) {
     await page.locator(opener).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator(popup)).toBeVisible();
-    await settle(page);
     await expect.poll(() => focusInside(page, popup)).not.toBeNull();
 
     const stops = new Set();
@@ -63,10 +62,12 @@ const REOPEN = [
 for (const { name, input, opener, popup, next, today, typed, heading, selected } of REOPEN) {
   test(`the ${name} picker reopens on its value, or on today without one`, async ({ page }) => {
     const dialog = page.locator(popup);
+    // A click on a button does not focus it in every browser, so Esc reaches the
+    // popup through the focus it moves in after opening.
     const open = async () => {
       await page.locator(opener).click();
       await expect(dialog).toBeVisible();
-      await settle(page);
+      await expect.poll(() => focusInside(page, popup)).not.toBeNull();
     };
     const leave = async () => {
       await dialog.getByRole('button', { name: next }).click();
@@ -98,7 +99,8 @@ test('a day picked with the mouse returns focus to the trigger', async ({ page }
   await page.locator('#date-open').click();
   const popup = page.locator('[data-slot=date-picker-calendar]');
   await expect(popup).toBeVisible();
-  await settle(page);
+  // The picker moves focus in a step after it opens, which would take it back from the trigger after an earlier pick.
+  await expect.poll(() => focusInside(page, '[data-slot=date-picker-calendar]')).not.toBeNull();
   await popup.getByText('20', { exact: true }).click();
   await expect(popup).toBeHidden();
   await expect(page.locator('#date-open')).toBeFocused();
@@ -107,7 +109,8 @@ test('a day picked with the mouse returns focus to the trigger', async ({ page }
 test('a click outside an open picker keeps the focus it moved', async ({ page }) => {
   await page.locator('#date-open').click();
   await expect(page.locator('[data-slot=date-picker-calendar]')).toBeVisible();
-  await settle(page);
+  // The picker listens for a click outside from a step after it opens, and moves focus in after that.
+  await expect.poll(() => focusInside(page, '[data-slot=date-picker-calendar]')).not.toBeNull();
   await page.locator('#after').click();
   await expect(page.locator('[data-slot=date-picker-calendar]')).toBeHidden();
   await expect(page.locator('#after')).toBeFocused();

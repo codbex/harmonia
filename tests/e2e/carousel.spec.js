@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 const slides = (page, id) => page.locator(`#${id} [data-slot=carousel-item]`);
 const dots = (page, id) => page.locator(`#${id} [data-slot=carousel-indicators] button`);
@@ -31,7 +31,7 @@ test('replacing every slide renumbers the carousel and keeps one slide on screen
     await next.click();
     await expect(activeSlides(page, 'replaced')).toHaveCount(1);
     await expect(activeSlides(page, 'replaced')).toHaveText(name);
-    await settle(page, 600);
+    await expect.poll(() => runningSlides(page, 'replaced')).toBe(0);
     expect(await activeIsOnScreen(page, 'replaced')).toBe(true);
   }
 });
@@ -42,7 +42,7 @@ test('removing a slide before the shown one keeps it on screen without sliding',
   // A navigation slides, so an empty animation list below means the move was instant.
   expect(await runningSlides(page, 'keyed')).toBe(1);
   await expect(page.locator('#current')).toHaveText('2');
-  await settle(page, 600);
+  await expect.poll(() => runningSlides(page, 'keyed')).toBe(0);
 
   await page.locator('#remove-first').click();
   expect(await runningSlides(page, 'keyed')).toBe(0);
@@ -57,7 +57,8 @@ test('removing a slide before the shown one keeps it on screen without sliding',
 test('reordering the slides renumbers them and stays on the shown slide', async ({ page }) => {
   await gotoFixture(page, 'carousel');
   await dots(page, 'keyed').nth(2).click();
-  await settle(page, 600);
+  await expect(page.locator('#current')).toHaveText('2');
+  await expect.poll(() => runningSlides(page, 'keyed')).toBe(0);
 
   await page.locator('#reverse').click();
   await expect(page.locator('#slide-C')).toHaveAttribute('data-active', 'true');
@@ -76,7 +77,8 @@ test('reordering the slides renumbers them and stays on the shown slide', async 
 test('removing the shown slide shows the one that took its place, or the new last one', async ({ page }) => {
   await gotoFixture(page, 'carousel');
   await dots(page, 'keyed').nth(1).click();
-  await settle(page, 600);
+  await expect(page.locator('#current')).toHaveText('1');
+  await expect.poll(() => runningSlides(page, 'keyed')).toBe(0);
 
   await page.locator('#remove-shown').click();
   await expect(page.locator('#slide-B')).toHaveCount(0);
@@ -85,13 +87,13 @@ test('removing the shown slide shows the one that took its place, or the new las
 
   await dots(page, 'keyed').nth(2).click();
   await expect(page.locator('#current')).toHaveText('2');
-  await settle(page, 600);
+  await expect.poll(() => runningSlides(page, 'keyed')).toBe(0);
 
   await page.locator('#remove-shown').click();
   await expect(page.locator('#slide-D')).toHaveCount(0);
   await expect(page.locator('#slide-C')).toHaveAttribute('data-active', 'true');
   await expect(page.locator('#current')).toHaveText('1');
-  await settle(page, 600);
+  await expect.poll(() => runningSlides(page, 'keyed')).toBe(0);
   expect(await activeIsOnScreen(page, 'keyed')).toBe(true);
 });
 
@@ -106,7 +108,7 @@ test('x-model opens the carousel on its slide and follows the controls', async (
   await expect(page.locator('#slide-P3')).toHaveAttribute('data-active', 'true');
   await expect(page.locator('#model-index')).toHaveText('3');
   await expect(page.locator('#model-changes')).toHaveText('1');
-  await settle(page, 600);
+  await expect.poll(() => runningSlides(page, 'modeled')).toBe(0);
 
   // Written by the page, the model jumps straight there and fires no change.
   await page.locator('#model-first').click();
@@ -121,7 +123,9 @@ test('a dialog opened with the model set shows that slide without sliding to it'
   await page.locator('#open-viewer').click();
   expect(await runningSlides(page, 'viewer')).toBe(0);
   await expect(page.locator('#slide-V3')).toHaveAttribute('data-active', 'true');
-  await settle(page);
+  // Measured once the dialog has finished opening.
+  await expect(page.locator('#viewer')).toBeVisible();
+  await animationsDone(page);
   expect(await activeIsOnScreen(page, 'viewer')).toBe(true);
 });
 
@@ -132,7 +136,6 @@ test('removing the whole carousel leaves its model alone', async ({ page }) => {
   await expect(page.locator('#unmounted [data-slot=carousel-item]').nth(2)).toHaveAttribute('data-active', 'true');
   await page.locator('#unmount').click();
   await expect(page.locator('#unmounted')).toHaveCount(0);
-  await settle(page);
   await expect(page.locator('#unmounted-index')).toHaveText('2');
 });
 
@@ -152,7 +155,7 @@ test('Tab skips a field on a slide that is off screen', async ({ page }) => {
   await gotoFixture(page, 'carousel');
   await page.locator('#form-start').click();
   await expect(page.locator('#form [data-slot=carousel-item]').nth(0)).toHaveAttribute('data-active', 'true');
-  await settle(page, 600);
+  await expect.poll(() => runningSlides(page, 'form')).toBe(0);
 
   await page.keyboard.press('Tab');
   await expect(page.locator('#form')).toBeFocused();
@@ -168,7 +171,7 @@ test('a step button inside the shown slide hands focus to the carousel', async (
   await gotoFixture(page, 'carousel');
   await page.locator('#form-start').click();
   await expect(page.locator('#form [data-slot=carousel-item]').nth(0)).toHaveAttribute('data-active', 'true');
-  await settle(page, 600);
+  await expect.poll(() => runningSlides(page, 'form')).toBe(0);
 
   await page.locator('#form-next').focus();
   await page.keyboard.press('Enter');

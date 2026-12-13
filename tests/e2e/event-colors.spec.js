@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture, seedColorScheme, settle } from './helpers.js';
+import { animationsDone, FIXED_TIME, gotoFixture, seedColorScheme } from './helpers.js';
 
 // WCAG 2: text needs 4.5:1 against what is behind it, an outline 3:1 against the surface around it.
 const TEXT_MIN = 4.5;
@@ -88,7 +88,8 @@ for (const scheme of ['light', 'dark']) {
       await page.clock.setFixedTime(FIXED_TIME);
       await gotoFixture(page, 'event-colors');
       await page.waitForSelector('#week-card button[aria-label^="teal rejected"]', { state: 'attached' });
-      await settle(page);
+      // The colors of the slots and buttons transition in once their directives have styled them.
+      await animationsDone(page);
     });
 
     test('slots, selected slots and day pills reach the contrast minimum', async ({ page }) => {
@@ -122,7 +123,6 @@ for (const scheme of ['light', 'dark']) {
         await page.locator(`#month-${surface} [data-slot="overflow-more-btn"]`).first().click();
         const popover = page.locator(`#month-${surface} [role="dialog"]`);
         await expect(popover).toBeVisible();
-        await settle(page);
         const rows = await page.evaluate(measure, `#month-${surface} [role="dialog"]`);
         expect(rows.filter((row) => row.kind === 'text').length).toBeGreaterThan(0);
         expect(failures(rows)).toEqual([]);

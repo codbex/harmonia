@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture, settle } from './helpers.js';
+import { FIXED_TIME, gotoFixture } from './helpers.js';
 
 const cell = (page, key) => page.locator(`#picker [data-slot="slot-picker-cell"][data-key="${key}"]`);
 const center = async (locator) => {
@@ -18,7 +18,8 @@ test('a right-click on a slot opens the page menu at the pointer and names the s
   await page.mouse.click(x, y, { button: 'right' });
   const menu = page.locator('#slot-menu');
   await expect(menu).toBeVisible();
-  await settle(page);
+  // The menu is placed as it scales in, so its box is final once the scale is.
+  await expect(menu).toHaveCSS('scale', 'none');
   const box = await menu.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(x);
   expect(box.x).toBeLessThan(x + 16);
@@ -30,17 +31,18 @@ test('a right-click on a slot opens the page menu at the pointer and names the s
 test('a second right-click on another slot moves the open menu instead of closing it', async ({ page }) => {
   const first = await center(cell(page, '2025-06-15T09:00'));
   await page.mouse.click(first.x, first.y, { button: 'right' });
-  await expect(page.locator('#slot-menu')).toBeVisible();
-  await settle(page);
+  // The open menu answers a click elsewhere once it has taken focus.
+  await expect(page.locator('#slot-menu')).toBeFocused();
   // A slot in the next day column, clear of the open menu.
   const { x, y } = await center(cell(page, '2025-06-16T09:00'));
   await page.mouse.click(x, y, { button: 'right' });
-  await settle(page);
   const menu = page.locator('#slot-menu');
   await expect(menu).toBeVisible();
-  const box = await menu.boundingBox();
-  expect(box.x).toBeGreaterThanOrEqual(x);
-  expect(box.x).toBeLessThan(x + 16);
+  await expect(async () => {
+    const box = await menu.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(x);
+    expect(box.x).toBeLessThan(x + 16);
+  }).toPass();
   expect(await logText(page)).toContain('contextmenu f2');
 });
 
@@ -50,14 +52,14 @@ test('Shift+F10 on a focused slot opens the menu under it and Escape returns foc
   await page.keyboard.press('Shift+F10');
   const menu = page.locator('#slot-menu');
   await expect(menu).toBeVisible();
-  await settle(page);
+  await expect(menu).toHaveCSS('scale', 'none');
   const b = await booking.boundingBox();
   const m = await menu.boundingBox();
   expect(m.x).toBeGreaterThanOrEqual(b.x);
   expect(m.x).toBeLessThan(b.x + 16);
   expect(m.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
   expect(m.y).toBeLessThan(b.y + b.height + 16);
-  expect(await page.evaluate(() => document.activeElement.id)).toBe('slot-menu');
+  await expect(menu).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   expect(await page.evaluate(() => document.activeElement.getAttribute('data-key'))).toBe('2025-06-15T09:00');
@@ -122,27 +124,28 @@ test('a clickable day header dispatches day-click from the keyboard', async ({ p
 });
 
 test('a day description keeps the headers level and is cut short instead of widening its day', async ({ page }) => {
-  await settle(page);
-  const layout = await page.locator('#described').evaluate((picker) => {
-    const headers = [...picker.querySelectorAll('[data-slot="slot-picker-header"]')];
-    const columns = [...picker.querySelectorAll('[data-slot="slot-picker-day"]')];
-    const pill = picker.querySelector('[data-slot="slot-picker-day-desc"]');
-    const grid = picker.querySelector('[data-slot="slot-picker-day-grid"]');
-    return {
-      bottoms: headers.map((header) => header.getBoundingClientRect().bottom),
-      // The pill of every header, the invisible ones of days without a description included.
-      pills: headers.map((header) => header.children[2]?.firstElementChild.getBoundingClientRect().height ?? 0),
-      widths: columns.map((column) => column.getBoundingClientRect().width),
-      cut: pill.scrollWidth - pill.clientWidth,
-      overflow: grid.scrollWidth - grid.clientWidth,
-    };
-  });
-  expect(Math.max(...layout.bottoms) - Math.min(...layout.bottoms)).toBeLessThan(0.5);
-  expect(layout.pills[0]).toBeGreaterThan(0);
-  expect(new Set(layout.pills).size).toBe(1);
-  expect(Math.max(...layout.widths) - Math.min(...layout.widths)).toBeLessThan(1);
-  expect(layout.cut).toBeGreaterThan(0);
-  expect(layout.overflow).toBe(0);
+  await expect(async () => {
+    const layout = await page.locator('#described').evaluate((picker) => {
+      const headers = [...picker.querySelectorAll('[data-slot="slot-picker-header"]')];
+      const columns = [...picker.querySelectorAll('[data-slot="slot-picker-day"]')];
+      const pill = picker.querySelector('[data-slot="slot-picker-day-desc"]');
+      const grid = picker.querySelector('[data-slot="slot-picker-day-grid"]');
+      return {
+        bottoms: headers.map((header) => header.getBoundingClientRect().bottom),
+        // The pill of every header, the invisible ones of days without a description included.
+        pills: headers.map((header) => header.children[2]?.firstElementChild.getBoundingClientRect().height ?? 0),
+        widths: columns.map((column) => column.getBoundingClientRect().width),
+        cut: pill.scrollWidth - pill.clientWidth,
+        overflow: grid.scrollWidth - grid.clientWidth,
+      };
+    });
+    expect(Math.max(...layout.bottoms) - Math.min(...layout.bottoms)).toBeLessThan(0.5);
+    expect(layout.pills[0]).toBeGreaterThan(0);
+    expect(new Set(layout.pills).size).toBe(1);
+    expect(Math.max(...layout.widths) - Math.min(...layout.widths)).toBeLessThan(1);
+    expect(layout.cut).toBeGreaterThan(0);
+    expect(layout.overflow).toBe(0);
+  }).toPass();
 });
 
 // The day headers stick to the top of the grid, and a description makes them taller.

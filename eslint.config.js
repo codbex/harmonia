@@ -54,5 +54,17 @@ export default [
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  {
+    files: ['tests/e2e/**/*.js'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message: 'Wait for the condition the test checks, never a fixed time. See agents/e2e.md.',
+        },
+      ],
+    },
+  },
   prettier,
 ];

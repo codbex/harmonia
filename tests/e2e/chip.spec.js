@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 // A popover inside a chip, followed by a sticky block with a z-index of its own
 // (#158). Playwright's visibility checks ignore paint order, so only a hit test
@@ -7,7 +7,8 @@ import { gotoFixture, settle } from './helpers.js';
 test('a popover inside a chip is painted over a later positioned sibling', async ({ page }) => {
   await gotoFixture(page, 'chip');
   await page.locator('#trigger').click();
-  await settle(page);
+  // The popover is placed as it scales in, so its box is final once the scale is.
+  await expect(page.locator('[data-slot=popover]').first()).toHaveCSS('scale', 'none');
   const result = await page.evaluate(() => {
     const popover = document.querySelector('[data-slot=popover]');
     const p = popover.getBoundingClientRect();

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { playNotificationSound } from '../../src/common/notification-sound.js';
+import { playNotificationSound, startNotificationAudio } from '../../src/common/notification-sound.js';
 import notificationsPlugin, { notifications } from '../../src/components/notifications.js';
 import { createMockAlpine, createMockContext } from '../test-utils.js';
 
-vi.mock('../../src/common/notification-sound.js', () => ({ playNotificationSound: vi.fn(() => Promise.resolve(false)) }));
+vi.mock('../../src/common/notification-sound.js', () => ({ playNotificationSound: vi.fn(() => Promise.resolve(false)), startNotificationAudio: vi.fn() }));
 
 function makeAlpineWithStore() {
   const alpine = createMockAlpine();
@@ -227,6 +227,19 @@ describe('notifications export', () => {
 });
 
 describe('h-notification-overlay sound', () => {
+  // An overlay with a sound listens for interactions until it is cleaned up.
+  const contexts = [];
+
+  function mockContext(alpine) {
+    const ctx = createMockContext(alpine);
+    contexts.push(ctx);
+    return ctx;
+  }
+
+  afterEach(() => {
+    contexts.splice(0).forEach((ctx) => ctx.cleanup.mock.calls.forEach(([fn]) => fn()));
+  });
+
   function setupOverlayWithTemplate(attrs = {}) {
     const alpine = makeAlpineWithStore();
     notificationsPlugin(alpine);
@@ -237,7 +250,7 @@ describe('h-notification-overlay sound', () => {
     tpl.content.appendChild(document.createElement('li'));
     el.appendChild(tpl);
     document.body.appendChild(el);
-    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
+    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, mockContext(alpine));
     return { alpine, el, store: alpine.store('_h_notifications') };
   }
 
@@ -310,7 +323,7 @@ describe('h-notification-overlay sound', () => {
     tpl.content.appendChild(document.createElement('li'));
     el.appendChild(tpl);
     document.body.appendChild(el);
-    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, createMockContext(alpine));
+    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, mockContext(alpine));
     return el;
   }
 
@@ -497,6 +510,117 @@ describe('h-notification-overlay data-sound-wait', () => {
     cleanup();
     await interact();
     expect(playNotificationSound).toHaveBeenCalledTimes(1);
+  });
+});
+
+// A browser that allows audio only during an interaction plays the sounds that come later once one got it ready.
+describe('h-notification-overlay audio start', () => {
+  const cleanups = [];
+  let activation;
+
+  function setupOverlay(attrs = {}) {
+    const alpine = makeAlpineWithStore();
+    notificationsPlugin(alpine);
+    const el = document.createElement('section');
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    const tpl = document.createElement('template');
+    tpl.setAttribute('id', 'basic');
+    tpl.content.appendChild(document.createElement('li'));
+    el.appendChild(tpl);
+    document.body.appendChild(el);
+    const ctx = createMockContext(alpine);
+    alpine._directives['h-notification-overlay'](el, { original: 'x-h-notification-overlay', modifiers: [] }, ctx);
+    const cleanup = () => ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    cleanups.push(cleanup);
+    return { store: alpine.store('_h_notifications'), cleanup };
+  }
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+  async function interact(type = 'pointerdown') {
+    window.dispatchEvent(new Event(type));
+    await flush();
+  }
+
+  beforeEach(() => {
+    playNotificationSound.mockClear();
+    startNotificationAudio.mockClear();
+    activation = { isActive: true, hasBeenActive: true };
+    Object.defineProperty(navigator, 'userActivation', { value: activation, configurable: true });
+  });
+
+  afterEach(() => {
+    cleanups.splice(0).forEach((cleanup) => cleanup());
+    delete navigator.userActivation;
+  });
+
+  it('gets the default chime ready at the first interaction, once', async () => {
+    setupOverlay({ 'data-sound': '' });
+    expect(startNotificationAudio).not.toHaveBeenCalled();
+    await interact();
+    expect(startNotificationAudio).toHaveBeenCalledTimes(1);
+    expect(startNotificationAudio).toHaveBeenCalledWith(true);
+    await interact('keydown');
+    expect(startNotificationAudio).toHaveBeenCalledTimes(1);
+    expect(playNotificationSound).not.toHaveBeenCalled();
+  });
+
+  it('gets a default audio file ready at the first interaction', async () => {
+    setupOverlay({ 'data-sound': '/audio/ping.mp3' });
+    await interact();
+    expect(startNotificationAudio).toHaveBeenCalledWith('/audio/ping.mp3');
+  });
+
+  it('gets nothing ready without a default sound', async () => {
+    for (const attrs of [{}, { 'data-sound': 'false' }]) {
+      setupOverlay(attrs);
+      await interact();
+    }
+    expect(startNotificationAudio).not.toHaveBeenCalled();
+  });
+
+  it('gets a sound ready at the interaction after it was asked for', async () => {
+    const { store } = setupOverlay();
+    store.push('id1', 'basic', 'top-right', 0, {}, '/audio/ping.mp3');
+    store.push('id2', 'basic', 'top-right', 0, {}, true);
+    await flush();
+    await interact();
+    expect(startNotificationAudio.mock.calls).toEqual([['/audio/ping.mp3'], [true]]);
+    await interact();
+    expect(startNotificationAudio).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for an event the browser counts as an interaction', async () => {
+    setupOverlay({ 'data-sound': '' });
+    activation.isActive = false;
+    await interact('keydown');
+    expect(startNotificationAudio).not.toHaveBeenCalled();
+    activation.isActive = true;
+    await interact('keydown');
+    expect(startNotificationAudio).toHaveBeenCalledTimes(1);
+  });
+
+  // Started first, a kept chime is the newest one and plays.
+  it('gets the audio ready before it plays a kept sound', async () => {
+    const { store } = setupOverlay({ 'data-sound-wait': '' });
+    playNotificationSound.mockResolvedValueOnce(true);
+    store.push('id1', 'basic', 'top-right', 0, {}, true);
+    await flush();
+    const order = [];
+    startNotificationAudio.mockImplementationOnce(() => order.push('start'));
+    playNotificationSound.mockImplementationOnce(() => {
+      order.push('play');
+      return Promise.resolve(false);
+    });
+    await interact();
+    expect(order).toEqual(['start', 'play']);
+  });
+
+  it('stops listening for interactions on cleanup', async () => {
+    const { cleanup } = setupOverlay({ 'data-sound': '' });
+    cleanup();
+    await interact();
+    expect(startNotificationAudio).not.toHaveBeenCalled();
   });
 });
 
