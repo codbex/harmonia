@@ -145,7 +145,7 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-sidebar-group', (el, { expression, modifiers }, { effect, evaluate, evaluateLater, Alpine }) => {
-    el.classList.add('relative', 'vbox', 'w-full', 'min-w-0', 'p-2');
+    el.classList.add('relative', 'vbox', 'w-full', 'min-w-0', 'p-2', 'has-[[data-slot=sidebar-menu]]:gap-1');
     el.setAttribute('data-slot', 'sidebar-group');
     el._h_sidebar_group = {
       collapsable: modifiers.includes('collapsed'),

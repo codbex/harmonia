@@ -115,5 +115,52 @@
         </div>
       </div>
     </div>
+    <!-- Group labels above a menu and above a tree. -->
+    <div id="labelled" x-h-sidebar>
+      <div x-h-sidebar-content>
+        <div id="collapsable-group" x-h-sidebar-group.collapsed>
+          <div x-h-sidebar-group-label><span>Reports</span></div>
+          <div x-h-sidebar-group-content>
+            <ul x-h-sidebar-menu>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-button><span>Revenue</span></button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-button><span>Expenses</span></button>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div id="plain-group" x-h-sidebar-group>
+          <div x-h-sidebar-group-label>Workspace</div>
+          <div x-h-sidebar-group-content>
+            <ul x-h-sidebar-menu>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Inbox</span>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-button>
+                  <svg x-h-icon data-icon="file" role="presentation"></svg>
+                  <span>Calendar</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div id="tree-group" x-h-sidebar-group>
+          <div x-h-sidebar-group-label>Folders</div>
+          <div x-h-sidebar-group-content>
+            <ul x-h-tree aria-label="Folders">
+              <li x-h-tree-item>
+                <div x-h-tree-row><span x-h-tree-label>Documents</span></div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

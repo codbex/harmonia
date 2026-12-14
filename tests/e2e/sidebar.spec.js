@@ -122,6 +122,38 @@ test('an autohidden menu action in a sub menu shows while its own item is hovere
   await expect.poll(async () => (await readRow(page, 'sub-autohide')).action.opacity).toBe('1');
 });
 
+// The space between a group's label and the content below it, next to the
+// space between the menu's items.
+function readGroup(page, id) {
+  return page.evaluate((id) => {
+    const group = document.getElementById(id);
+    const label = group.querySelector('[data-slot=sidebar-group-label]').getBoundingClientRect();
+    const content = group.querySelector('[data-slot=sidebar-group-content]').firstElementChild.getBoundingClientRect();
+    const items = [...group.querySelectorAll('[data-slot=sidebar-menu-item]')].map((item) => item.getBoundingClientRect());
+    return {
+      labelGap: content.top - label.bottom,
+      itemGap: items.length > 1 ? items[1].top - items[0].bottom : undefined,
+      contentOffset: content.top - group.getBoundingClientRect().top - parseFloat(getComputedStyle(group).paddingTop),
+    };
+  }, id);
+}
+
+test('a group label sits one menu gap above a menu, and right on a tree', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  await animationsDone(page);
+  for (const id of ['collapsable-group', 'plain-group']) {
+    const group = await readGroup(page, id);
+    expect(group.itemGap, id).toBeGreaterThan(0);
+    expect(group.labelGap, id).toBeCloseTo(group.itemGap, 2);
+  }
+  expect((await readGroup(page, 'tree-group')).labelGap).toBeCloseTo(0, 2);
+
+  // A collapsed sidebar hides the labels, so no gap is left above the menu.
+  await page.evaluate(() => document.getElementById('labelled').setAttribute('data-collapsed', 'true'));
+  await animationsDone(page);
+  expect((await readGroup(page, 'plain-group')).contentOffset).toBeCloseTo(0, 2);
+});
+
 test('a button in a sub menu takes its height from its size', async ({ page }) => {
   await gotoFixture(page, 'sidebar');
   await expect.poll(async () => (await readRow(page, 'sub-plain')).heightRem).toBe(2);

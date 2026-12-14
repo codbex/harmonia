@@ -319,6 +319,7 @@ describe('h-sidebar-group', () => {
     expect(el.classList.contains('relative')).toBe(true);
     expect(el.classList.contains('vbox')).toBe(true);
     expect(el.classList.contains('w-full')).toBe(true);
+    expect(el.classList.contains('has-[[data-slot=sidebar-menu]]:gap-1')).toBe(true);
     expect(el.getAttribute('data-slot')).toBe('sidebar-group');
   });
 

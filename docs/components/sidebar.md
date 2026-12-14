@@ -628,6 +628,94 @@ The sidebar content scrolls without showing a scrollbar. With [`x-h-fade`](/util
 
 </LiveExample>
 
+### Navigation drawer on narrow screens
+
+A sidebar can sit beside the content on a wide screen and move into a [Sheet](/components/sheet) on a narrow one, where a menu button opens it. A [Breakpoint Listener](/utilities/breakpoint-listener) moves the sidebar itself between the two, so it keeps its state, such as a collapsed group, and the empty element it leaves behind holds its place for the way back. In the sheet, focus starts on the current item, as in a sheet that always holds the sidebar. When the screen widens while the sheet is open, the sheet closes and focus stays on the sidebar control that had it. The menu button is hidden by the same value rather than by a breakpoint class, so it shows exactly while the sidebar is in the sheet. Make the browser window 1024 pixels wide or narrower to see the sidebar move.
+
+<LiveExample data-class="p-0" data-style="height:16rem">
+
+```html
+<div x-data="NavigationDrawerController" class="hbox size-full" @keydown.escape.window="menuOpen = false">
+  <div x-h-sheet-overlay="menuOpen">
+    <div x-h-sheet x-ref="drawer" data-align="left" aria-label="Navigation"></div>
+  </div>
+  <div x-ref="place">
+    <div x-h-sidebar x-ref="sidebar">
+      <div x-h-sidebar-content>
+        <div x-h-sidebar-group.collapsed>
+          <div x-h-sidebar-group-label><span>Workspace</span></div>
+          <div x-h-sidebar-group-content>
+            <ul x-h-sidebar-menu>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-nav :data-active="current === 'Inbox'" @click="go('Inbox')">
+                  <svg x-h-lucide role="presentation" data-lucide="inbox"></svg>
+                  <span>Inbox</span>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-nav :data-active="current === 'Calendar'" @click="go('Calendar')">
+                  <svg x-h-lucide role="presentation" data-lucide="calendar"></svg>
+                  <span>Calendar</span>
+                </button>
+              </li>
+              <li x-h-sidebar-menu-item>
+                <button x-h-sidebar-menu-nav :data-active="current === 'Settings'" @click="go('Settings')">
+                  <svg x-h-lucide role="presentation" data-lucide="settings"></svg>
+                  <span>Settings</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vbox min-w-0 flex-1">
+    <div class="hbox items-center gap-2 border-b p-2">
+      <button x-h-button data-variant="transparent" data-size="icon" aria-label="Open navigation" :hidden="!isNarrow" @click="menuOpen = true">
+        <svg x-h-lucide role="presentation" data-lucide="menu"></svg>
+      </button>
+      <span class="font-semibold" x-text="current"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  Alpine.data('NavigationDrawerController', () => ({
+    menuOpen: false,
+    isNarrow: false,
+    current: 'Inbox',
+    init() {
+      // Alpine sets up the elements inside after init(), so the sidebar is placed once they are ready.
+      queueMicrotask(() => {
+        this.breakpointListener = Harmonia.getBreakpointListener((isNarrow) => this.placeSidebar(isNarrow), 1024);
+      });
+    },
+    destroy() {
+      this.breakpointListener?.remove();
+    },
+    go(page) {
+      this.current = page;
+      this.menuOpen = false;
+    },
+    placeSidebar(isNarrow) {
+      const sidebar = this.$refs.sidebar;
+      const place = isNarrow ? this.$refs.drawer : this.$refs.place;
+      // Hides the menu button before the sheet closes, so closing it does not send focus there.
+      this.isNarrow = isNarrow;
+      if (!isNarrow) this.menuOpen = false;
+      if (sidebar.parentElement === place) return;
+      // A moved element loses focus, so the control focused in the sidebar takes it back.
+      const focused = sidebar.getRootNode().activeElement;
+      place.appendChild(sidebar);
+      if (sidebar.contains(focused)) focused.focus({ preventScroll: true });
+    },
+  }));
+</script>
+```
+
+</LiveExample>
+
 ### Collapsed sidebar
 
 <LiveExample data-class="p-0" data-style="height:16rem">
