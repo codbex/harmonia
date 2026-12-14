@@ -253,6 +253,24 @@ describe('h-carousel-item', () => {
     expect(first.getAttribute('aria-label')).toBe('Folie 1 von 2');
   });
 
+  it('follows a later change of data-item-label on the carousel, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { root, ctx } = makeRoot();
+    const first = addItem(root);
+    const second = addItem(root);
+    root.setAttribute('data-item-label', 'Кадър {index} от {count}');
+    await flush();
+    expect(first.getAttribute('aria-label')).toBe('Кадър 1 от 2');
+    expect(second.getAttribute('aria-label')).toBe('Кадър 2 от 2');
+    root.removeAttribute('data-item-label');
+    await flush();
+    expect(first.getAttribute('aria-label')).toBe('1 of 2');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    root.setAttribute('data-item-label', 'Slide {index}');
+    await flush();
+    expect(first.getAttribute('aria-label')).toBe('1 of 2');
+  });
+
   it('lets a template reorder the numbers', () => {
     const { root } = makeRoot({ 'data-item-label': '{count} 中 {index}' });
     const first = addItem(root);
@@ -441,6 +459,24 @@ describe('h-carousel-indicators', () => {
     const { el } = mountIndicators(root, { 'aria-label': 'Pick a photo', 'data-slide-label': 'Photo' });
     expect(el.getAttribute('aria-label')).toBe('Pick a photo');
     expect(el.querySelector('button').getAttribute('aria-label')).toBe('Photo 1');
+  });
+
+  it('follows a later change of data-slide-label, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { root } = makeRoot();
+    addItem(root);
+    addItem(root);
+    const { el, ctx } = mountIndicators(root);
+    el.setAttribute('data-slide-label', 'Кадър');
+    await flush();
+    expect([...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Кадър 1', 'Кадър 2']);
+    el.removeAttribute('data-slide-label');
+    await flush();
+    expect(el.querySelector('button').getAttribute('aria-label')).toBe('Slide 1');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-slide-label', 'Photo');
+    await flush();
+    expect(el.querySelector('button').getAttribute('aria-label')).toBe('Slide 1');
   });
 
   it('does not set aria-label when aria-labelledby is present', () => {

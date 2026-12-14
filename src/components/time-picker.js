@@ -8,7 +8,7 @@ import { disabledInputClasses, invalidInputClasses, pickerCellWrapperClasses, us
 import { dayPeriods, formatTimeDisplay, getSelectedTime, isTime, localeUses12Hour, parseTimeDisplay, partsToValue24 } from '../common/time';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { Clock, createSvg } from './../common/icons';
 import { sizeObserver } from './../common/input-size';
@@ -128,23 +128,30 @@ export default function (Alpine) {
       })
     );
 
+    // The configuration's locale and clock, applied again when the page's language changes, since a configuration without `locale` takes the page's.
+    let localeConfig = null;
+    function applyLocale() {
+      const locale = resolveLocale(localeConfig ? localeConfig['locale'] : undefined);
+      // Taken again only for a new locale, since a new object re-runs every effect that reads it.
+      if (locale !== el._h_timepicker.locale) {
+        el._h_timepicker.locale = locale;
+        el._h_timepicker.periods = dayPeriods(locale);
+      }
+      // An explicit `is12Hour` decides, otherwise the locale's own clock does.
+      el._h_timepicker.is12Hour = localeConfig && typeof localeConfig['is12Hour'] === 'boolean' ? localeConfig['is12Hour'] : localeUses12Hour(locale);
+    }
+
     if (expression) {
       const getConfig = evaluateLater(expression);
 
       effect(() => {
         getConfig((config) => {
           if (config) {
-            const locale = resolveLocale(config['locale']);
-            // Taken again only for a new locale, since a new object re-runs every effect that reads it.
-            if (locale !== el._h_timepicker.locale) {
-              el._h_timepicker.locale = locale;
-              el._h_timepicker.periods = dayPeriods(locale);
-            }
+            localeConfig = config;
             // Written only when the configuration sets it.
             // Left out, the input takes it from its value, and a configuration read again must not take that back, or the value loses its seconds.
             if (config['seconds'] !== undefined) el._h_timepicker.seconds = config['seconds'];
-            // An explicit `is12Hour` decides, otherwise the locale's own clock does.
-            el._h_timepicker.is12Hour = typeof config['is12Hour'] === 'boolean' ? config['is12Hour'] : localeUses12Hour(locale);
+            applyLocale();
           }
         });
       });
@@ -168,9 +175,11 @@ export default function (Alpine) {
     el.addEventListener('keydown', handler);
 
     const observer = sizeObserver(el);
+    const stopLanguage = observeDocumentLanguage(applyLocale);
 
     cleanup(() => {
       observer.disconnect();
+      stopLanguage();
       el.removeEventListener('click', handler);
       el.removeEventListener('keydown', handler);
       removeDismiss(el, 'click', el._h_timepicker.close);
@@ -590,7 +599,6 @@ export default function (Alpine) {
     hoursList.classList.add('flex-1', 'overflow-y-auto', '[scrollbar-width:thin]');
     hoursList.setAttribute('role', 'listbox');
     hoursList.setAttribute('tabindex', '-1');
-    hoursList.setAttribute('aria-label', el.getAttribute('data-label-hours') ?? 'Select hour');
     hoursList.setAttribute('data-type', 'hours');
     timeContainer.appendChild(hoursList);
 
@@ -609,7 +617,6 @@ export default function (Alpine) {
     minutesList.classList.add('flex-1', 'overflow-y-auto', '[scrollbar-width:thin]');
     minutesList.setAttribute('role', 'listbox');
     minutesList.setAttribute('tabindex', '-1');
-    minutesList.setAttribute('aria-label', el.getAttribute('data-label-minutes') ?? 'Select minute');
     minutesList.setAttribute('data-type', 'minutes');
     timeContainer.appendChild(minutesList);
 
@@ -630,7 +637,6 @@ export default function (Alpine) {
     secondsList.hidden = !timepicker._h_timepicker.seconds;
     secondsList.setAttribute('role', 'listbox');
     secondsList.setAttribute('tabindex', '-1');
-    secondsList.setAttribute('aria-label', el.getAttribute('data-label-seconds') ?? 'Select second');
     secondsList.setAttribute('data-type', 'seconds');
     timeContainer.appendChild(secondsList);
 
@@ -651,7 +657,6 @@ export default function (Alpine) {
     periodList.hidden = !timepicker._h_timepicker.is12Hour;
     periodList.setAttribute('role', 'listbox');
     periodList.setAttribute('tabindex', '-1');
-    periodList.setAttribute('aria-label', el.getAttribute('data-label-meridiem') ?? 'Select meridiem');
     periodList.setAttribute('data-type', 'period');
     timeContainer.appendChild(periodList);
 
@@ -678,7 +683,6 @@ export default function (Alpine) {
     nowButton.setAttribute(Alpine.prefixed('h-button'), '');
     nowButton.setAttribute('data-size', 'sm');
     nowButton.setAttribute('data-action', 'time');
-    nowButton.innerText = el.getAttribute('data-label-now') ?? 'Now';
     nowButton.addEventListener('click', getCurrentTime);
     footer.appendChild(nowButton);
 
@@ -688,10 +692,22 @@ export default function (Alpine) {
     okButton.setAttribute('data-variant', 'primary');
     okButton.setAttribute('data-size', 'sm');
     okButton.setAttribute('data-action', 'close');
-    okButton.innerText = el.getAttribute('data-label-ok') ?? 'OK';
     okButton.disabled = true;
     okButton.addEventListener('click', timepicker._h_timepicker.close);
     footer.appendChild(okButton);
+
+    function applyLabels() {
+      hoursList.setAttribute('aria-label', el.getAttribute('data-label-hours') ?? 'Select hour');
+      minutesList.setAttribute('aria-label', el.getAttribute('data-label-minutes') ?? 'Select minute');
+      secondsList.setAttribute('aria-label', el.getAttribute('data-label-seconds') ?? 'Select second');
+      periodList.setAttribute('aria-label', el.getAttribute('data-label-meridiem') ?? 'Select meridiem');
+      nowButton.innerText = el.getAttribute('data-label-now') ?? 'Now';
+      okButton.innerText = el.getAttribute('data-label-ok') ?? 'OK';
+    }
+    applyLabels();
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(applyLabels);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-label-hours', 'data-label-minutes', 'data-label-seconds', 'data-label-meridiem', 'data-label-now', 'data-label-ok'] });
 
     el.appendChild(footer);
     Alpine.initTree(footer);
@@ -931,6 +947,7 @@ export default function (Alpine) {
     });
 
     cleanup(() => {
+      labelObserver.disconnect();
       if (autoUpdateCleanup) autoUpdateCleanup();
       timepicker._h_time.refresh = undefined;
       el.removeEventListener('keydown', onKeyDown);

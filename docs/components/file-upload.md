@@ -53,9 +53,9 @@ Set `multiple`, `accept`, `required`, `name` and `disabled` on the `<input type=
 
 #### x-h-file-size
 
-| Attribute   | Values | Required | Description                                                                                |
-| ----------- | ------ | -------- | ------------------------------------------------------------------------------------------ |
-| data-locale | string | false    | Language the size is written in (default: the page's `lang`, then the browser's language). |
+| Attribute   | Values | Required | Description                                                                                                                                     |
+| ----------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-locale | string | false    | Language the size is written in (default: the page's `lang`, then the browser's language). A later change of the page's `lang` applies at once. |
 
 ### Modifiers
 

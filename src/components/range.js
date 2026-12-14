@@ -146,8 +146,6 @@ export default function (Alpine) {
       handle.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
       handle.setAttribute('aria-valuemin', String(min));
       handle.setAttribute('aria-valuemax', String(max));
-      const label = dual ? (i === 0 ? el.getAttribute('data-min-label') || 'Minimum' : el.getAttribute('data-max-label') || 'Maximum') : el.getAttribute('data-label') || 'Value';
-      handle.setAttribute('aria-label', label);
       if (withTooltips) {
         const tooltip = document.createElement('div');
         tooltip.classList.add('pointer-events-none', 'absolute', 'rounded-md', 'border', 'bg-background', 'px-2', 'py-0.5', 'text-center', 'text-base', 'whitespace-nowrap', 'text-foreground', 'shadow-md');
@@ -161,6 +159,19 @@ export default function (Alpine) {
       el.appendChild(handle);
       handles.push(handle);
     }
+
+    function applyHandleLabels() {
+      handles.forEach((handle, i) => {
+        // A handle named by the label of its field keeps that name.
+        if (handle.hasAttribute('aria-labelledby')) return;
+        const label = dual ? (i === 0 ? el.getAttribute('data-min-label') || 'Minimum' : el.getAttribute('data-max-label') || 'Maximum') : el.getAttribute('data-label') || 'Value';
+        handle.setAttribute('aria-label', label);
+      });
+    }
+    applyHandleLabels();
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(applyHandleLabels);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-label', 'data-min-label', 'data-max-label'] });
 
     function dispatch(type) {
       el.dispatchEvent(new CustomEvent(type, { detail: { value: modelValue() }, bubbles: true }));
@@ -440,6 +451,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       stateObserver.disconnect();
+      labelObserver.disconnect();
       unfollowName();
       releaseFocus();
       clearTimeout(resetTimer);

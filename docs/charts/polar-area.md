@@ -34,20 +34,20 @@ When `tooltip` is enabled, hovering and clicking slices emit bubbling `CustomEve
 
 ### Configuration
 
-| Key           | Type                              | Default                | Description                                                                                             |
-| ------------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `slices`      | `{ label, value, color? }[]`      | required               | The slices to draw. Only positive values are shown. For `color` values, see [Colors](#colors).          |
-| `series`      | `{ data: number[] }[]` + `labels` | required               | Alternative to `slices`. The first series' values become slices, named by `labels`.                     |
-| `legend`      | boolean                           | `true`                 | Show the color/label key.                                                                               |
-| `axes`        | boolean                           | `true`                 | Show the numeric tick labels along the vertical.                                                        |
-| `gridlines`   | boolean                           | `true`                 | Show the concentric grid rings.                                                                         |
-| `tooltip`     | boolean                           | `true`                 | Show a tooltip on hover and emit interaction events.                                                    |
-| `dataLabels`  | boolean                           | `true`                 | Draw each slice's value on the slice (hidden for small slices).                                         |
-| `tickCount`   | number                            | `5`                    | Target number of grid rings.                                                                            |
-| `valueFormat` | `(value) => string`               | locale number          | Formats values in tooltips, tick labels, and data labels.                                               |
-| `palette`     | string[]                          | `color-1` to `color-9` | Chart colors cycled for slices without an explicit `color`. See [Colors](#colors) for more information. |
-| `tableLabels` | `{ segment?, value? }`            | `Segment`, `Value`     | Column headers of the hidden data table read by screen readers.                                         |
-| `emptyLabel`  | string                            | `No data`              | Text shown when there is nothing to draw.                                                               |
+| Key           | Type                              | Default                       | Description                                                                                             |
+| ------------- | --------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `slices`      | `{ label, value, color? }[]`      | required                      | The slices to draw. Only positive values are shown. For `color` values, see [Colors](#colors).          |
+| `series`      | `{ data: number[] }[]` + `labels` | required                      | Alternative to `slices`. The first series' values become slices, named by `labels`.                     |
+| `legend`      | boolean                           | `true`                        | Show the color/label key.                                                                               |
+| `axes`        | boolean                           | `true`                        | Show the numeric tick labels along the vertical.                                                        |
+| `gridlines`   | boolean                           | `true`                        | Show the concentric grid rings.                                                                         |
+| `tooltip`     | boolean                           | `true`                        | Show a tooltip on hover and emit interaction events.                                                    |
+| `dataLabels`  | boolean                           | `true`                        | Draw each slice's value on the slice (hidden for small slices).                                         |
+| `tickCount`   | number                            | `5`                           | Target number of grid rings.                                                                            |
+| `valueFormat` | `(value) => string`               | number in the page's language | Formats values in tooltips, tick labels, and data labels.                                               |
+| `palette`     | string[]                          | `color-1` to `color-9`        | Chart colors cycled for slices without an explicit `color`. See [Colors](#colors) for more information. |
+| `tableLabels` | `{ segment?, value? }`            | `Segment`, `Value`            | Column headers of the hidden data table read by screen readers.                                         |
+| `emptyLabel`  | string                            | `No data`                     | Text shown when there is nothing to draw.                                                               |
 
 #### Colors
 

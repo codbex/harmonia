@@ -31,7 +31,19 @@ export function setupAudioPlayer(audio, { container, labelsFrom, slotPrefix, Alp
     audio.preload = 'metadata';
   }
 
-  const state = Alpine.reactive({ playing: false, current: 0, duration: 0 });
+  // Read when they change rather than per tick, since the effects below run several times a second while the audio plays.
+  const readLabels = () => ({
+    seek: labelsFrom.getAttribute('data-seek-label') || 'Seek',
+    play: labelsFrom.getAttribute('data-play-label') || 'Play',
+    pause: labelsFrom.getAttribute('data-pause-label') || 'Pause',
+    valueText: labelsFrom.getAttribute('data-valuetext-label') || '{current} of {duration}',
+  });
+  const state = Alpine.reactive({ playing: false, current: 0, duration: 0, labels: readLabels() });
+  // A bound label that changes later, on a language switch, is applied immediately.
+  const labelObserver = new MutationObserver(() => {
+    state.labels = readLabels();
+  });
+  labelObserver.observe(labelsFrom, { attributes: true, attributeFilter: ['data-seek-label', 'data-play-label', 'data-pause-label', 'data-valuetext-label'] });
 
   container.classList.add('hbox', 'items-center', 'gap-3');
 
@@ -46,7 +58,6 @@ export function setupAudioPlayer(audio, { container, labelsFrom, slotPrefix, Alp
   track.setAttribute('data-slot', `${slotPrefix}-seek`);
   track.setAttribute('role', 'slider');
   track.setAttribute('tabindex', '0');
-  track.setAttribute('aria-label', labelsFrom.getAttribute('data-seek-label') || 'Seek');
   track.setAttribute('aria-valuemin', '0');
   track.classList.add('relative', 'h-1.5', 'flex-1', 'rounded-full', 'bg-current/20', 'cursor-pointer', 'outline-ring/50', 'focus-outline');
 
@@ -165,18 +176,13 @@ export function setupAudioPlayer(audio, { container, labelsFrom, slotPrefix, Alp
   track.addEventListener('pointerup', onPointerUp);
   track.addEventListener('pointercancel', onPointerUp);
 
-  const playLabel = () => labelsFrom.getAttribute('data-play-label') || 'Play';
-  const pauseLabel = () => labelsFrom.getAttribute('data-pause-label') || 'Pause';
-  // Read once rather than per tick, since the effect below runs several times
-  // a second while the audio plays.
-  const valueTextLabel = labelsFrom.getAttribute('data-valuetext-label') || '{current} of {duration}';
-
   // State -> UI
   effect(() => {
     playIcon.replaceChildren();
     setSvgContent(playIcon, state.playing ? Pause : Play);
-    playBtn.setAttribute('aria-label', state.playing ? pauseLabel() : playLabel());
+    playBtn.setAttribute('aria-label', state.playing ? state.labels.pause : state.labels.play);
   });
+  effect(() => track.setAttribute('aria-label', state.labels.seek));
   effect(() => {
     const ratio = Number.isFinite(state.duration) && state.duration > 0 ? Math.min(state.current / state.duration, 1) : 0;
     const pct = `${ratio * 100}%`;
@@ -184,11 +190,12 @@ export function setupAudioPlayer(audio, { container, labelsFrom, slotPrefix, Alp
     thumb.style.left = pct;
     track.setAttribute('aria-valuemax', String(Math.floor(state.duration)));
     track.setAttribute('aria-valuenow', String(Math.floor(state.current)));
-    track.setAttribute('aria-valuetext', valueTextLabel.replace('{current}', formatDuration(state.current)).replace('{duration}', formatDuration(state.duration)));
+    track.setAttribute('aria-valuetext', state.labels.valueText.replace('{current}', formatDuration(state.current)).replace('{duration}', formatDuration(state.duration)));
     time.textContent = `${formatDuration(state.current)} / ${formatDuration(state.duration)}`;
   });
 
   cleanup(() => {
+    labelObserver.disconnect();
     audio.removeEventListener('loadedmetadata', onLoadedMetadata);
     audio.removeEventListener('durationchange', onLoadedMetadata);
     audio.removeEventListener('timeupdate', onTimeUpdate);

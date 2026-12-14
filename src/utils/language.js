@@ -42,4 +42,50 @@ function resolveLocale(explicit) {
   return (typeof navigator !== 'undefined' && navigator.language) || undefined;
 }
 
-export { getLanguageStorageKey, resolveLocale, setLanguageStorageKey };
+// The callbacks of every component that follows the document's language, and the one observer that serves them all.
+// A page can hold hundreds of such components, such as a table column of dates, and each observer on `<html>` is checked on every change of its attributes.
+const languageCallbacks = new Set();
+let languageObserver = null;
+// The language the callbacks last ran for. A page that writes the same `lang` again, as a router may on every navigation, changes nothing.
+let observedLanguage;
+
+function notifyLanguage() {
+  const lang = document.documentElement.lang;
+  if (lang === observedLanguage) return;
+  observedLanguage = lang;
+  // A component, that a callback before it removed, is skipped, and one that a callback created already read the new language.
+  for (const callback of [...languageCallbacks]) {
+    if (!languageCallbacks.has(callback)) continue;
+    try {
+      callback();
+    } catch (error) {
+      // Reported without stopping the other components, just like a separate observer (for each one) would.
+      queueMicrotask(() => {
+        throw error;
+      });
+    }
+  }
+}
+
+// Calls `callback` whenever the document's language (`<html lang>`) changes,
+// so a component that formats for it, through `resolveLocale` without an explicit locale,
+// can format again when the page switches language.
+// Returns the function that stops it, for the directive's `cleanup`.
+function observeDocumentLanguage(callback) {
+  // Its own entry, so a function given twice is also stopped one at a time.
+  const entry = () => callback();
+  languageCallbacks.add(entry);
+  if (!languageObserver) {
+    observedLanguage = document.documentElement.lang;
+    languageObserver = new MutationObserver(notifyLanguage);
+    languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }
+  return () => {
+    // A second call, as a cleanup that runs twice makes, does nothing.
+    if (!languageCallbacks.delete(entry) || languageCallbacks.size) return;
+    languageObserver.disconnect();
+    languageObserver = null;
+  };
+}
+
+export { getLanguageStorageKey, observeDocumentLanguage, resolveLocale, setLanguageStorageKey };

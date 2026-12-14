@@ -99,14 +99,27 @@ export function createMockContext(alpine, overrides = {}) {
   };
 }
 
+// The context of every directive mountDirective mounted and no test has cleaned up yet.
+const mountedContexts = [];
+
 export function mountDirective(plugin, directiveName, el, bindings = {}, contextOverrides = {}) {
   const alpine = createMockAlpine();
   plugin(alpine);
   const fn = alpine._directives[directiveName];
   if (!fn) throw new Error(`Directive '${directiveName}' not registered on mock alpine. Available: ${Object.keys(alpine._directives).join(', ')}`);
   const ctx = createMockContext(alpine, contextOverrides);
+  mountedContexts.push(ctx);
   fn(el, { modifiers: [], expression: '', ...bindings }, ctx);
   return { el, ctx, alpine };
+}
+
+/**
+ * Runs the cleanups of every directive mounted so far, as Alpine does when an element goes.
+ * A test file calls it after each test when a page-wide change, such as one of `<html lang>`,
+ * would otherwise reach the directives of earlier tests too.
+ */
+export function cleanupMounted() {
+  for (const ctx of mountedContexts.splice(0)) ctx.cleanup.mock.calls.forEach(([fn]) => fn());
 }
 
 /**

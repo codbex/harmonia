@@ -201,6 +201,32 @@ describe('h-audio-player', () => {
     expect(button.getAttribute('aria-label')).toBe('Pause audio');
   });
 
+  it('follows a later change of the labels on the wrapper, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    withDuration(100);
+    const { ctx } = mount();
+    dispatch('loadedmetadata');
+    const button = el.querySelector('button');
+    const slider = el.querySelector('[role="slider"]');
+    el.setAttribute('data-play-label', 'Пусни');
+    el.setAttribute('data-pause-label', 'Пауза');
+    el.setAttribute('data-seek-label', 'Позиция');
+    el.setAttribute('data-valuetext-label', '{current} от {duration}');
+    await flush();
+    expect(button.getAttribute('aria-label')).toBe('Пусни');
+    expect(slider.getAttribute('aria-label')).toBe('Позиция');
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00 от 1:40');
+    dispatch('play');
+    expect(button.getAttribute('aria-label')).toBe('Пауза');
+    el.removeAttribute('data-pause-label');
+    await flush();
+    expect(button.getAttribute('aria-label')).toBe('Pause');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-seek-label', 'Seek to');
+    await flush();
+    expect(slider.getAttribute('aria-label')).toBe('Позиция');
+  });
+
   it('reflects time updates in the fill, time readout and slider value', () => {
     withDuration(100);
     mount();

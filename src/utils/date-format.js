@@ -2,7 +2,7 @@
 // widget so the date picker, date-time picker and the `x-h-date-format`
 // directive can all share one implementation.
 
-import { resolveLocale } from './language';
+import { observeDocumentLanguage, resolveLocale } from './language';
 
 export const dateOrderMap = { Y: 'year', M: 'month', D: 'day' };
 
@@ -464,15 +464,21 @@ export default function (Alpine) {
     if (getValue) effect(() => getValue((value) => render(value)));
     else refresh();
 
-    // Re-render when any formatting attribute changes.
-    const observer = new MutationObserver(() => {
+    // Re-render when any formatting attribute changes, and when the page switches to a language that changes the locale.
+    const rebuild = () => {
       formatter = build();
       refresh();
-    });
+    };
+    const observer = new MutationObserver(rebuild);
     observer.observe(el, {
       attributes: true,
       attributeFilter: ['data-locale', 'data-order', 'data-delimiter', 'data-range', 'data-range-separator', 'data-options'],
     });
+    cleanup(
+      observeDocumentLanguage(() => {
+        if (resolveLocale(el.getAttribute('data-locale')) !== formatter.locale) rebuild();
+      })
+    );
 
     cleanup(() => observer.disconnect());
   });
@@ -482,8 +488,24 @@ export default function (Alpine) {
   // from a new one. Each value is reported once for its element.
   const reportedByElement = new WeakMap();
 
+  // The document's language, read by the magic so that an expression that formats with it runs again when the page switches language.
+  // Made on first use and kept for the page's lifetime, like the i18next plugin's listeners.
+  let documentLanguage;
+  const readDocumentLanguage = () => {
+    if (!documentLanguage) {
+      documentLanguage = Alpine.reactive({ tag: document.documentElement.lang });
+      observeDocumentLanguage(() => {
+        documentLanguage.tag = document.documentElement.lang;
+      });
+    }
+    return documentLanguage.tag;
+  };
+
   Alpine.magic('dateFormat', (el) => {
-    const make = (config) => createDateFormatter({ ...config, locale: resolveLocale(config && config.locale) });
+    const make = (config) => {
+      readDocumentLanguage();
+      return createDateFormatter({ ...config, locale: resolveLocale(config && config.locale) });
+    };
 
     // The date of a value, or `undefined` for an empty one and for one that is not a date, which is reported.
     const read = (value, name) =>

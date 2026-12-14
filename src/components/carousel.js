@@ -28,8 +28,14 @@ export default function (Alpine) {
     // `instant` is set when the shown slide only changed its index, so the track
     // moves there without sliding past the other slides. It starts set, so a
     // carousel that starts on a later slide does not slide to it on load.
-    const state = Alpine.reactive({ active: start, count: 0, slides: [], instant: true });
+    // `itemLabel` is the template the slides are named with. It lives on the root, so a change reaches every slide.
+    const state = Alpine.reactive({ active: start, count: 0, slides: [], instant: true, itemLabel: el.getAttribute('data-item-label') || '{index} of {count}' });
     el._h_carousel = state;
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(() => {
+      state.itemLabel = el.getAttribute('data-item-label') || '{index} of {count}';
+    });
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-item-label'] });
 
     let timer;
     let paused = false;
@@ -246,6 +252,7 @@ export default function (Alpine) {
       destroyed = true;
       clearInterval(timer);
       observer.disconnect();
+      labelObserver.disconnect();
       el.removeEventListener('input', onInput);
       el.removeEventListener('keydown', onKeydown);
       el.removeEventListener('mouseenter', onEnter);
@@ -285,13 +292,12 @@ export default function (Alpine) {
     el.setAttribute('role', 'group');
     if (!el.hasAttribute('aria-roledescription')) el.setAttribute('aria-roledescription', 'slide');
 
-    const hasLabel = el.hasAttribute('aria-label');
     // One template for the whole carousel, so it lives on the root rather than
     // on every slide. An aria-label written on the slide itself still wins.
-    const itemLabel = root.getAttribute('data-item-label') || '{index} of {count}';
+    const hasLabel = el.hasAttribute('aria-label');
 
     effect(() => {
-      const { active, count, slides } = root._h_carousel;
+      const { active, count, slides, itemLabel } = root._h_carousel;
       const index = slides.indexOf(el);
       const isActive = active === index;
       el.setAttribute('aria-hidden', String(!isActive));
@@ -379,10 +385,14 @@ export default function (Alpine) {
       el.setAttribute('aria-label', 'Choose slide');
     }
 
-    const slideLabel = el.getAttribute('data-slide-label') || 'Slide';
+    const slideLabel = () => el.getAttribute('data-slide-label') || 'Slide';
 
     let dots = [];
     const handlers = [];
+
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(() => dots.forEach((btn, i) => btn.setAttribute('aria-label', `${slideLabel()} ${i + 1}`)));
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-slide-label'] });
 
     function clearHandlers() {
       handlers.forEach(({ btn, fn }) => btn.removeEventListener('click', fn));
@@ -401,7 +411,7 @@ export default function (Alpine) {
           const btn = document.createElement('button');
           btn.setAttribute('type', 'button');
           btn.classList.add('size-3', 'rounded-full', 'shadow-xs', 'cursor-pointer', 'transition-colors', 'motion-reduce:transition-none', 'outline-ring/50', 'focus-outline');
-          btn.setAttribute('aria-label', `${slideLabel} ${i + 1}`);
+          btn.setAttribute('aria-label', `${slideLabel()} ${i + 1}`);
           const fn = () => root._h_carousel.goTo(i);
           btn.addEventListener('click', fn);
           handlers.push({ btn, fn });
@@ -420,6 +430,7 @@ export default function (Alpine) {
     });
 
     cleanup(() => {
+      labelObserver.disconnect();
       clearHandlers();
     });
   });

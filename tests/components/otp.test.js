@@ -178,6 +178,16 @@ describe('otp', () => {
     expect(cells(el).every((c) => c.classList.contains('w-8'))).toBe(true);
   });
 
+  it('applies a size and a cell label that change together', async () => {
+    const { el, groupEls } = build({ groups: [3] });
+    await flush();
+    el.setAttribute('data-size', 'sm');
+    el.setAttribute('data-cell-label', 'Box {index}');
+    await flush();
+    expect(groupEls[0].classList.contains('h-6.5')).toBe(true);
+    expect(cells(el)[0].getAttribute('aria-label')).toBe('Box 1');
+  });
+
   it('starts small when the root is created with data-size', () => {
     const { el, groupEls } = build({ groups: [3], attrs: { 'data-size': 'sm' } });
     expect(groupEls[0].classList.contains('h-6.5')).toBe(true);
@@ -510,6 +520,21 @@ describe('otp', () => {
     await flush();
     expect(custom.el.getAttribute('aria-label')).toBe('Verification code');
     expect(cells(custom.el)[0].getAttribute('aria-label')).toBe('Box 1/3');
+  });
+
+  it('follows a later change of data-cell-label, until cleanup', async () => {
+    const { el, ctx } = build({ groups: [3] });
+    await flush();
+    el.setAttribute('data-cell-label', 'Цифра {index} от {length}');
+    await flush();
+    expect(cells(el).map((c) => c.getAttribute('aria-label'))).toEqual(['Цифра 1 от 3', 'Цифра 2 от 3', 'Цифра 3 от 3']);
+    el.removeAttribute('data-cell-label');
+    await flush();
+    expect(cells(el)[0].getAttribute('aria-label')).toBe('Digit 1 of 3');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-cell-label', 'Box {index}');
+    await flush();
+    expect(cells(el)[0].getAttribute('aria-label')).toBe('Digit 1 of 3');
   });
 
   it('marks the separator decorative and keeps the author text', () => {

@@ -332,7 +332,8 @@ export default function (Alpine) {
     const gutter = document.createElement('span');
     gutter.setAttribute('data-slot', 'split-gutter');
     gutter.setAttribute('role', 'separator');
-    gutter.setAttribute('aria-label', el.getAttribute('data-gutter-label') || 'Resize panel');
+    const applyGutterLabel = () => gutter.setAttribute('aria-label', el.getAttribute('data-gutter-label') || 'Resize panel');
+    applyGutterLabel();
     gutter.classList.add(
       'overflow-visible',
       'relative',
@@ -756,6 +757,9 @@ export default function (Alpine) {
           split._h_split.panelHidden();
         } else if (mutation.attributeName === 'data-locked') {
           panel.setLocked();
+        } else if (mutation.attributeName === 'data-gutter-label') {
+          // A bound label that changes later, on a language switch, is applied immediately.
+          applyGutterLabel();
         } else {
           if (el.getAttribute('data-collapse') === 'true') {
             collapse();
@@ -766,7 +770,7 @@ export default function (Alpine) {
       });
     });
 
-    observer.observe(el, { attributes: true, attributeFilter: ['data-hidden', 'data-locked', 'data-collapse', 'data-gutterless'] });
+    observer.observe(el, { attributes: true, attributeFilter: ['data-hidden', 'data-locked', 'data-collapse', 'data-gutterless', 'data-gutter-label'] });
 
     cleanup(() => {
       if (layoutFrame) cancelAnimationFrame(layoutFrame);

@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fieldsetPlugin from '../../src/components/fieldset.js';
 import fileUploadPlugin from '../../src/components/file-upload.js';
 import labelPlugin from '../../src/components/label.js';
-import { createMockAlpine, createMockContext, mountDirective } from '../test-utils.js';
+import { cleanupMounted, createMockAlpine, createMockContext, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -135,6 +138,19 @@ describe('h-file-upload', () => {
     const placeholder = tagGroup.querySelector('[data-slot="file-input-placeholder"]');
     expect(placeholder).toBeTruthy();
     expect(placeholder.textContent).toBe('Pick a file');
+  });
+
+  it('follows a later change of data-placeholder', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { group, tagGroup } = build();
+    mount(group);
+    const placeholder = tagGroup.querySelector('[data-slot="file-input-placeholder"]');
+    group.setAttribute('data-placeholder', 'Няма избран файл');
+    await flush();
+    expect(placeholder.textContent).toBe('Няма избран файл');
+    group.removeAttribute('data-placeholder');
+    await flush();
+    expect(placeholder.textContent).toBe('No file chosen');
   });
 
   it('opens the native picker when the group (e.g. Browse) is clicked', () => {
@@ -946,5 +962,24 @@ describe('h-file-size', () => {
     span.setAttribute('data-locale', 'en');
     await new Promise((resolve) => setTimeout(resolve));
     expect(span.textContent).toBe('2,3 MB');
+  });
+
+  it('follows a later change of <html lang> without data-locale, until cleanup', async () => {
+    document.documentElement.setAttribute('lang', 'en');
+    try {
+      const { span, ctx } = size(2_300_000, null);
+      const pinned = size(2_300_000, 'en').span;
+      expect(span.textContent).toBe('2.3 MB');
+      document.documentElement.setAttribute('lang', 'de');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(span.textContent).toBe('2,3 MB');
+      expect(pinned.textContent).toBe('2.3 MB');
+      runCleanup(ctx);
+      document.documentElement.setAttribute('lang', 'en');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(span.textContent).toBe('2,3 MB');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+    }
   });
 });

@@ -315,9 +315,11 @@ export default function (Alpine) {
       flagged = false;
     };
 
+    const invalidMessage = () => el.getAttribute('data-invalid-label') || 'A typed decimal separator was not recognized.';
+
     const flagDroppedSeparator = () => {
       if (pendingSeparator === null) return;
-      input.setCustomValidity(el.getAttribute('data-invalid-label') || 'A typed decimal separator was not recognized.');
+      input.setCustomValidity(invalidMessage());
       flagged = true;
       pendingSeparator = null;
     };
@@ -365,11 +367,10 @@ export default function (Alpine) {
     };
     if (form) form.addEventListener('reset', onFormReset);
 
-    const buildStepButton = (icon, label) => {
+    const buildStepButton = (icon) => {
       const btn = document.createElement('button');
       btn.setAttribute('type', 'button');
       btn.setAttribute('tabIndex', '-1');
-      btn.setAttribute('aria-label', label);
       btn.appendChild(
         createSvg({
           icon,
@@ -404,10 +405,23 @@ export default function (Alpine) {
     const invalidBorderClasses = ['[input[aria-invalid=true]~&]:border-negative', '[input:user-invalid~&]:border-negative', '[[data-validate=immediate]_input:invalid~&]:border-negative'];
     const readonlyHide = 'group-has-[input[readonly]]/input-number:hidden';
 
-    const stepDown = buildStepButton(Minus, el.getAttribute('data-decrease-label') || 'Decrease');
+    const stepDown = buildStepButton(Minus);
     stepDown.setAttribute('data-slot', 'step-down-trigger');
-    const stepUp = buildStepButton(Plus, el.getAttribute('data-increase-label') || 'Increase');
+    const stepUp = buildStepButton(Plus);
     stepUp.setAttribute('data-slot', 'step-up-trigger');
+
+    let invalidText = invalidMessage();
+    const applyLabels = () => {
+      stepDown.setAttribute('aria-label', el.getAttribute('data-decrease-label') || 'Decrease');
+      stepUp.setAttribute('aria-label', el.getAttribute('data-increase-label') || 'Increase');
+      // Only while the input still shows the previous text, so a message the page set is kept.
+      if (flagged && input.validationMessage === invalidText) input.setCustomValidity(invalidMessage());
+      invalidText = invalidMessage();
+    };
+    applyLabels();
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(applyLabels);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-decrease-label', 'data-increase-label', 'data-invalid-label'] });
 
     // The input keeps an id the user wrote or bound, also one that changes, and both buttons point at it.
     const stopFollowingId = followId(input, `in${uuidv4()}`, (id) => {
@@ -485,6 +499,7 @@ export default function (Alpine) {
       input.removeEventListener('input', onInput);
       if (form) form.removeEventListener('reset', onFormReset);
       observer.disconnect();
+      labelObserver.disconnect();
       stopFollowingId();
       stepDown.removeEventListener('click', onStepDown);
       stepUp.removeEventListener('click', onStepUp);

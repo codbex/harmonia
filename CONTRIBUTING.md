@@ -205,7 +205,9 @@ Do not read `input.labels` to find the labels of a control. After a label's `for
 
 When a state can be expressed with an `aria-*` attribute (`aria-pressed`, `aria-expanded`, `aria-selected`, `aria-checked`, `aria-disabled`, and so on), use that attribute and style from it. Do not add a `data-*` attribute for the same state.
 
-Do NOT hardcode user-facing text. A default string such as `'Today'` is fine, as long as a consumer can override it (`el.getAttribute('data-today-label') || 'Today'`).
+Do NOT hardcode user-facing text. A default string such as `'Today'` is fine, as long as a consumer can override it (`el.getAttribute('data-today-label') || 'Today'`). A page that switches language binds these attributes, so the component applies a changed or removed label attribute at once. A `MutationObserver` with an `attributeFilter` of the label attributes writes the text again, and `cleanup` disconnects it. When the directive already observes that element, the label attributes join that observer's `attributeFilter` instead of adding a second observer. A validation message a label attribute sets is replaced only while the control still shows the previous text, so a message the page set with `setCustomValidity` is kept. The component's unit test changes each label attribute after mounting and asserts the new text.
+
+Anything that formats a date, a time or a number without a locale set takes the page's language from `<html lang>` through `resolveLocale` (`src/utils/language.js`), and it follows a later change of it too. It watches the language with `observeDocumentLanguage`, and `cleanup` stops it. One observer serves the whole page and calls back only when `lang` really changed. The callback does nothing when the locale it resolves is unchanged, as with a configured `locale`, and it changes only the words, while the month shown, the view and text the user typed stay. The unit test changes `lang` after mounting and asserts the new format.
 
 ### Opt-in plugins
 

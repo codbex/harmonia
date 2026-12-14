@@ -1364,8 +1364,8 @@ describe('h-select-search', () => {
     const search = document.createElement('div');
     for (const [name, value] of Object.entries(attrs)) search.setAttribute(name, value);
     host.appendChild(search);
-    mountDirective(selectPlugin, 'h-select-search', search, { original: 'x-h-select-search' });
-    return { host, search, input: search.querySelector('input') };
+    const { ctx } = mountDirective(selectPlugin, 'h-select-search', search, { original: 'x-h-select-search' });
+    return { host, search, ctx, input: search.querySelector('input') };
   }
 
   // The combobox has to be the focusable input. On the wrapper the role sat on an
@@ -1392,6 +1392,29 @@ describe('h-select-search', () => {
   it('names the search input, overridably', () => {
     expect(mountSearch().input.getAttribute('aria-label')).toBe('Search');
     expect(mountSearch({ 'aria-label': 'Filter fruits' }).input.getAttribute('aria-label')).toBe('Filter fruits');
+  });
+
+  it('follows a later change of its name, also while the list is open, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { host, search, ctx, input } = mountSearch({ 'aria-label': 'Filter fruits' });
+    host._h_select.expanded = true;
+    search.setAttribute('aria-label', 'Търсене на плод');
+    await flush();
+    expect(input.getAttribute('aria-label')).toBe('Търсене на плод');
+
+    search.removeAttribute('aria-label');
+    await flush();
+    expect(input.getAttribute('aria-label')).toBe('Search');
+
+    // The filter the same element sets still applies.
+    search.setAttribute('data-filter', 'none');
+    await flush();
+    expect(input.getAttribute('aria-autocomplete')).toBe('both');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    search.setAttribute('aria-label', 'Filter fruits');
+    await flush();
+    expect(input.getAttribute('aria-label')).toBe('Search');
   });
 
   it('gives the search input its own data-slot so it cannot be mistaken for the trigger', () => {

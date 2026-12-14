@@ -341,6 +341,22 @@ describe('h-step-indicator-counter', () => {
     expect(el.textContent).toBe('Stap 2 van 3');
   });
 
+  it('follows a later change of data-step-label and data-of-label, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { ctx } = mountDirective(stepIndicatorPlugin, 'h-step-indicator-counter', el, { original: 'h-step-indicator-counter' }, { evaluateLater: evalActive(2) });
+    el.setAttribute('data-step-label', 'Стъпка');
+    el.setAttribute('data-of-label', 'от');
+    await flush();
+    expect(el.textContent).toBe('Стъпка 2 от 3');
+    el.removeAttribute('data-of-label');
+    await flush();
+    expect(el.textContent).toBe('Стъпка 2 of 3');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-step-label', 'Stap');
+    await flush();
+    expect(el.textContent).toBe('Стъпка 2 of 3');
+  });
+
   it('throws when not inside a step indicator', () => {
     const orphan = document.createElement('span');
     document.body.appendChild(orphan);

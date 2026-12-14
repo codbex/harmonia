@@ -7,7 +7,7 @@ import { createDateTimeFormatCache } from '../common/intl';
 import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { pad2 } from '../common/time';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 // Week Picker. Reads and writes a single ISO week string `YYYY-Www`
@@ -123,10 +123,12 @@ export default function (Alpine) {
 
     const { input } = picker._h_weekpicker;
     const dtf = createDateTimeFormatCache();
-    const weekLabel = el.getAttribute('data-week-label') || 'Week';
-    const weekColumnLabel = el.getAttribute('data-week-column-label') || 'Week number';
     const invalidMessage = () => el.getAttribute('data-invalid-label') || 'Input value is not a valid week.';
-    const displayRe = new RegExp(`^${escapeRegExp(weekLabel)}\\s+(\\d{1,2}),\\s*(\\d{4})$`, 'i');
+    // Set by `applyLabels` below, once the header buttons render.
+    let weekLabel;
+    let weekColumnLabel;
+    let displayRe;
+    let invalidText = invalidMessage();
 
     cleanup(followPopupId(el, picker._h_weekpicker));
     el.setAttribute('tabindex', '-1');
@@ -156,7 +158,6 @@ export default function (Alpine) {
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     applyNavButtonDirective(prevBtn);
-    prevBtn.setAttribute('aria-label', el.hasAttribute('data-aria-prev-month') ? el.getAttribute('data-aria-prev-month') : 'previous month');
     prevBtn.appendChild(createSvg({ icon: ChevronLeft, classes: 'size-4', attrs: { 'aria-hidden': true, role: 'presentation' } }));
 
     const monthLabel = document.createElement('h2');
@@ -167,10 +168,21 @@ export default function (Alpine) {
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     applyNavButtonDirective(nextBtn);
-    nextBtn.setAttribute('aria-label', el.hasAttribute('data-aria-next-month') ? el.getAttribute('data-aria-next-month') : 'next month');
     nextBtn.appendChild(createSvg({ icon: ChevronRight, classes: 'size-4', attrs: { 'aria-hidden': true, role: 'presentation' } }));
 
     header.append(prevBtn, monthLabel, nextBtn);
+
+    function applyLabels() {
+      prevBtn.setAttribute('aria-label', el.hasAttribute('data-aria-prev-month') ? el.getAttribute('data-aria-prev-month') : 'previous month');
+      nextBtn.setAttribute('aria-label', el.hasAttribute('data-aria-next-month') ? el.getAttribute('data-aria-next-month') : 'next month');
+      weekLabel = el.getAttribute('data-week-label') || 'Week';
+      weekColumnLabel = el.getAttribute('data-week-column-label') || 'Week number';
+      displayRe = new RegExp(`^${escapeRegExp(weekLabel)}\\s+(\\d{1,2}),\\s*(\\d{4})$`, 'i');
+      // Only while the input still shows the previous text, so a message the page set is kept.
+      if (input.validationMessage === invalidText) input.setCustomValidity(invalidMessage());
+      invalidText = invalidMessage();
+    }
+    applyLabels();
 
     // Grid: a weekday header row plus six selectable whole-week rows, built as
     // a table like the other picker calendars. Backgrounds, radii and rings do
@@ -318,6 +330,16 @@ export default function (Alpine) {
       renderWeekdays();
       renderGrid();
     }
+
+    // A bound label that changes later, on a language switch, is applied immediately.
+    // The input shows the week in the new words unless the user has typed something else.
+    const labelObserver = new MutationObserver(() => {
+      const shown = input.value === displayValue();
+      applyLabels();
+      render();
+      if (shown) input.value = displayValue();
+    });
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-aria-prev-month', 'data-aria-next-month', 'data-week-label', 'data-week-column-label', 'data-invalid-label'] });
 
     function modelValue() {
       return selected ? `${selected.year}-W${pad2(selected.week)}` : '';
@@ -504,23 +526,37 @@ export default function (Alpine) {
     };
     input.addEventListener('change', onInputChange);
 
+    // The configured `locale`, which falls back to the page's language when it is not set.
+    // A change of that language applies like a new configuration.
+    let configLocale;
+    function applyLocale() {
+      const shown = displayValue();
+      locale = resolveLocale(configLocale);
+      render();
+      // Only the text of a selected week that the input still shows is the picker's own to write again.
+      // Otherwise the input holds
+      // - nothing
+      // - text the picker refused, which keeps its message
+      // - text that is still to be read below
+      if (selected && input.value === shown) input.value = displayValue();
+    }
+
     if (expression) {
       const getConfig = evaluateLater(expression);
       effect(() => {
         getConfig((config) => {
-          locale = resolveLocale(config && config.locale);
-          render();
-          // Only the text of a selected week is the picker's own to write again.
-          // Without one the input holds
-          // - nothing
-          // - text the picker refused
-          // - text that is still to be read below
-          if (selected) input.value = displayValue();
+          configLocale = config && config.locale;
+          applyLocale();
         });
       });
     } else {
       render();
     }
+    cleanup(
+      observeDocumentLanguage(() => {
+        if (resolveLocale(configLocale) !== locale) applyLocale();
+      })
+    );
 
     const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
     if (bound) {
@@ -561,6 +597,7 @@ export default function (Alpine) {
     cleanup(sendFormValue(input, () => ({ shown: displayValue(), value: modelValue() })));
 
     cleanup(() => {
+      labelObserver.disconnect();
       el.removeEventListener('keydown', onKeyDown);
       prevBtn.removeEventListener('click', prevMonthClick);
       nextBtn.removeEventListener('click', nextMonthClick);

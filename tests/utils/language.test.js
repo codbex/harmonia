@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getLanguageStorageKey, resolveLocale, setLanguageStorageKey } from '../../src/utils/language';
+import { getLanguageStorageKey, observeDocumentLanguage, resolveLocale, setLanguageStorageKey } from '../../src/utils/language';
 
 const DEFAULT_KEY = 'codbex.harmonia.language';
 
@@ -98,5 +98,127 @@ describe('resolveLocale with a tag Intl cannot read', () => {
     // Well formed, though no language has this tag.
     expect(resolveLocale('zz')).toBe('zz');
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('observeDocumentLanguage', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('lang');
+  });
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('calls back when <html lang> changes and stops when told to', async () => {
+    const callback = vi.fn();
+    const stop = observeDocumentLanguage(callback);
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(callback).toHaveBeenCalledTimes(1);
+    document.documentElement.removeAttribute('lang');
+    await flush();
+    expect(callback).toHaveBeenCalledTimes(2);
+    stop();
+    document.documentElement.setAttribute('lang', 'bg-BG');
+    await flush();
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores the other attributes of <html>', async () => {
+    const callback = vi.fn();
+    const stop = observeDocumentLanguage(callback);
+    document.documentElement.setAttribute('data-test', 'x');
+    await flush();
+    expect(callback).not.toHaveBeenCalled();
+    stop();
+    document.documentElement.removeAttribute('data-test');
+  });
+
+  it('serves every component with one observer, made on the first call and stopped after the last', () => {
+    const observers = [];
+    const Original = globalThis.MutationObserver;
+    const spy = vi.spyOn(globalThis, 'MutationObserver').mockImplementation(function (callback) {
+      const observer = new Original(callback);
+      vi.spyOn(observer, 'disconnect');
+      observers.push(observer);
+      return observer;
+    });
+    try {
+      const stops = Array.from({ length: 5 }, () => observeDocumentLanguage(() => {}));
+      expect(observers).toHaveLength(1);
+      stops.slice(0, 4).forEach((stop) => stop());
+      expect(observers[0].disconnect).not.toHaveBeenCalled();
+      stops[4]();
+      expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+      // A cleanup that runs twice does nothing the second time.
+      stops[4]();
+      expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('calls back only when the language really changed', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const callback = vi.fn();
+    const stop = observeDocumentLanguage(callback);
+    document.documentElement.setAttribute('lang', 'en-US');
+    await flush();
+    expect(callback).not.toHaveBeenCalled();
+    // A change and its return in one go leaves the language as it was.
+    document.documentElement.setAttribute('lang', 'de-DE');
+    document.documentElement.setAttribute('lang', 'en-US');
+    await flush();
+    expect(callback).not.toHaveBeenCalled();
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(callback).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('calls a function given twice twice, and stops each on its own', async () => {
+    const callback = vi.fn();
+    const stopFirst = observeDocumentLanguage(callback);
+    const stopSecond = observeDocumentLanguage(callback);
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(callback).toHaveBeenCalledTimes(2);
+    stopFirst();
+    document.documentElement.setAttribute('lang', 'bg-BG');
+    await flush();
+    expect(callback).toHaveBeenCalledTimes(3);
+    stopSecond();
+  });
+
+  it('still calls the other components when one throws, and reports the error', async () => {
+    const queued = [];
+    const queue = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) => queued.push(task));
+    const after = vi.fn();
+    const stops = [
+      observeDocumentLanguage(() => {
+        throw new Error('broken component');
+      }),
+      observeDocumentLanguage(after),
+    ];
+    try {
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await flush();
+      expect(after).toHaveBeenCalledTimes(1);
+      expect(queued).toHaveLength(1);
+      expect(() => queued[0]()).toThrow('broken component');
+    } finally {
+      queue.mockRestore();
+      stops.forEach((stop) => stop());
+    }
+  });
+
+  it('skips a component that an earlier callback stopped', async () => {
+    const later = vi.fn();
+    let stopLater;
+    const stopFirst = observeDocumentLanguage(() => stopLater());
+    stopLater = observeDocumentLanguage(later);
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(later).not.toHaveBeenCalled();
+    stopFirst();
   });
 });

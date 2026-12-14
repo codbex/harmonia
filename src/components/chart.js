@@ -17,6 +17,7 @@ import {
   strokeClass,
   valueToPct,
 } from '../common/chart';
+import { observeDocumentLanguage } from '../utils/language';
 
 // Mark the chart root as a labeled figure for assistive tech. The visual layer
 // (the SVG) is decorative (`aria-hidden`); the real data is exposed via a
@@ -784,7 +785,7 @@ function renderRadar(root, cfg, ctx) {
 }
 
 // Shared directive wiring. Host setup, reactive config, full re-render on
-// config change or container resize, teardown.
+// config change, container resize or a new page language, teardown.
 function defineChart(Alpine, name, render) {
   Alpine.directive(name, (el, { expression }, { effect, evaluateLater, cleanup }) => {
     el.classList.add('relative', 'flex', 'flex-col', 'w-full', 'h-full', 'min-h-0', 'text-foreground');
@@ -855,6 +856,9 @@ function defineChart(Alpine, name, render) {
       observer.observe(el);
       cleanup(() => observer.disconnect());
     }
+
+    // The numbers are written in the page's language.
+    cleanup(observeDocumentLanguage(draw));
 
     cleanup(() => {
       clear();

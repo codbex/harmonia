@@ -179,11 +179,14 @@ export default function (Alpine) {
 
     applyState();
 
-    const stateObserver = new MutationObserver(applyState);
-    stateObserver.observe(el, { attributeFilter: ['aria-disabled'] });
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const stateObserver = new MutationObserver((mutations) => {
+      if (mutations.some((mutation) => mutation.attributeName === 'aria-disabled')) applyState();
+      if (mutations.some((mutation) => mutation.attributeName !== 'aria-disabled')) el.setAttribute('aria-valuetext', valueText(value));
+    });
+    stateObserver.observe(el, { attributes: true, attributeFilter: ['aria-disabled', 'data-aria-empty', 'data-value-label'] });
 
-    // Sync from an external x-model value (the effect runs after Alpine has wired
-    // x-model, so el._x_model is available here).
+    // Sync from an external `x-model` value (the effect runs after Alpine has wired `x-model`, so `el._x_model` is available here).
     effect(() => {
       if (!el._x_model) return;
       const modelValue = clamp(parseFloat(el._x_model.get()));

@@ -30,21 +30,21 @@ When `tooltip` is enabled, hovering and clicking points emit bubbling `CustomEve
 
 ### Configuration
 
-| Key           | Type                                  | Default                | Description                                                                                             |
-| ------------- | ------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `series`      | `{ name?, color?, data: number[] }[]` | `[]`                   | One entry per series. Multiple series are overlaid. For `color` values, see Colors.          |
-| `labels`      | string[]                              | `[]`                   | Label for each data index.                                                                              |
-| `legend`      | boolean                               | `true`                 | Show the color/label key.                                                                               |
-| `axes`        | boolean                               | `true`                 | Show the numeric axis ticks and labels.                                                                 |
-| `gridlines`   | boolean                               | `true`                 | Show gridlines behind the points.                                                                       |
-| `tooltip`     | boolean                               | `true`                 | Show a tooltip on hover and emit interaction events.                                                    |
-| `dataLabels`  | boolean                               | `false`                | Draw each point's value next to it.                                                                     |
-| `tickCount`   | number                                | `5`                    | Target number of numeric axis ticks.                                                                    |
-| `valueFormat` | `(value) => string`                   | locale number          | Formats values in tooltips and numeric axis ticks.                                                      |
-| `palette`     | string[]                              | `color-1` to `color-9` | Chart colors cycled for series without an explicit `color`. See Colors for more information. |
-| `seriesLabel` | string                                | `Series {index}`       | Template naming a series that has no `name`. `{index}` is substituted.                                  |
-| `tableLabels` | `{ category? }`                       | `Category`             | Column headers of the hidden data table read by screen readers.                                         |
-| `emptyLabel`  | string                                | `No data`              | Text shown when there is nothing to draw.                                                               |
+| Key           | Type                                  | Default                       | Description                                                                                             |
+| ------------- | ------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `series`      | `{ name?, color?, data: number[] }[]` | `[]`                          | One entry per series. Multiple series are overlaid. For `color` values, see Colors.          |
+| `labels`      | string[]                              | `[]`                          | Label for each data index.                                                                              |
+| `legend`      | boolean                               | `true`                        | Show the color/label key.                                                                               |
+| `axes`        | boolean                               | `true`                        | Show the numeric axis ticks and labels.                                                                 |
+| `gridlines`   | boolean                               | `true`                        | Show gridlines behind the points.                                                                       |
+| `tooltip`     | boolean                               | `true`                        | Show a tooltip on hover and emit interaction events.                                                    |
+| `dataLabels`  | boolean                               | `false`                       | Draw each point's value next to it.                                                                     |
+| `tickCount`   | number                                | `5`                           | Target number of numeric axis ticks.                                                                    |
+| `valueFormat` | `(value) => string`                   | number in the page's language | Formats values in tooltips and numeric axis ticks.                                                      |
+| `palette`     | string[]                              | `color-1` to `color-9`        | Chart colors cycled for series without an explicit `color`. See Colors for more information. |
+| `seriesLabel` | string                                | `Series {index}`              | Template naming a series that has no `name`. `{index}` is substituted.                                  |
+| `tableLabels` | `{ category? }`                       | `Category`                    | Column headers of the hidden data table read by screen readers.                                         |
+| `emptyLabel`  | string                                | `No data`                     | Text shown when there is nothing to draw.                                                               |
 
 #### Colors
 

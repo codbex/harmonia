@@ -1,5 +1,107 @@
 # Changelog
 
+## v3.8.2
+
+A bugfix release for pages that switch language. A label attribute, such as `data-aria-prev-year` or `data-label-now`, was read once when the component started, so a bound label that changed later kept the old words. Every component now applies such a change at once, and a removed label attribute brings back the default, as does the `aria-label` that names a select's search. A component without a `locale` formats for `<html lang>`, which was also read only once. A later change of `<html lang>` now formats dates, times and file sizes again in the new language, and the chart writes its numbers in that language too. A changed configuration no longer moves an inline calendar back to the selected month, and the date, month and week pickers keep a typed value they refused. There are no breaking changes.
+
+### Audio Player
+
+- **Fixed: a label that changed later was ignored.** A change of `data-play-label`, `data-pause-label`, `data-seek-label` or `data-valuetext-label` now renames the play button and the seek slider at once.
+
+### Bubble
+
+- **Fixed: a label of an audio attachment that changed later was ignored.** A change of `data-play-label`, `data-pause-label` or `data-seek-label` now renames the player's controls at once.
+
+### Calendar
+
+- **Fixed: a label that changed later was ignored.** A change of `data-aria-prev`, `data-aria-next`, `data-aria-views`, `data-today-label`, the view labels or the event labels, such as `data-more-label`, now shows at once.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now names the months, the days and the times again in the new language.
+
+### Carousel
+
+- **Fixed: a label that changed later was ignored.** A change of `data-item-label` on the carousel now renames every slide, and a change of `data-slide-label` renames the indicator buttons.
+
+### Chart
+
+- **Fixed: numbers ignored `<html lang>`.** Data labels, axis ticks, tooltips and pie shares were written in the browser's language. They now follow `<html lang>`, then the browser's language, and a later change of `<html lang>` draws them again.
+
+### Date Format
+
+- **Fixed: a later change of `<html lang>` was ignored.** Without `data-locale` or a `locale`, `x-h-date-format` and every expression that uses `$dateFormat` now formats again in the new language.
+
+### Date Picker
+
+- **Fixed: a label that changed later was ignored.** A change of the calendar's navigation labels, such as `data-aria-prev-month`, now renames its buttons at once, and a change of `data-invalid-label` replaces the message the input shows.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now writes the picked date, the calendar and the `placeholder` hint in the new language.
+- **Fixed: a picked date kept its old format without `x-model`.** A changed `locale` now writes the date the input shows in the new format also when the picker has no `x-model`.
+- **Fixed: a changed configuration replaced a typed date the picker refused.** With `x-model`, a bound configuration that changed wrote the model's date over the typed text and cleared its message. The text and its message now stay.
+
+### Date Time Picker
+
+- **Fixed: a label that changed later was ignored.** A change of `data-label-time`, `data-label-now`, the time field labels, `data-label-empty` or the calendar's navigation labels now shows at once.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now writes the date, the day period and the calendar's month and day names in the new language.
+
+### File Upload
+
+- **Fixed: a placeholder that changed later was ignored.** A change of `data-placeholder` now shows at once.
+- **Fixed: a file size ignored a later change of `<html lang>`.** Without `data-locale`, `x-h-file-size` now writes the size again in the new language.
+
+### Inline Calendar
+
+- **Fixed: a navigation label that changed later was ignored.** A change of `data-aria-prev-year`, `data-aria-choose-month` or the other navigation labels now renames the buttons at once.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now names the months and the days again in the new language.
+- **Fixed: a changed configuration moved the calendar back to the selected month.** With a date in `x-model`, a bound configuration that changed, such as a new `max`, showed the month of that date again after the user had moved to another month. The calendar now stays on the month it shows.
+
+### Input Number
+
+- **Fixed: a label that changed later was ignored.** A change of `data-decrease-label` or `data-increase-label` now renames the step buttons at once, and a change of `data-invalid-label` replaces the message the input shows.
+
+### Month Picker
+
+- **Fixed: a label that changed later was ignored.** A change of `data-aria-prev-year` or `data-aria-next-year` now renames the buttons at once, and a change of `data-invalid-label` replaces the message the input shows.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now writes the selected month and the month names in the new language.
+- **Fixed: a changed `locale` replaced a typed month the picker refused.** The input showed the selected month again, still marked as not a valid month. The typed text now stays with its message.
+
+### One-Time Password Input
+
+- **Fixed: a cell label that changed later was ignored.** A change of `data-cell-label` now renames every cell at once.
+
+### Range
+
+- **Fixed: a handle label that changed later was ignored.** A change of `data-label`, `data-min-label` or `data-max-label` now renames the handles at once.
+
+### Rating
+
+- **Fixed: a label that changed later was ignored.** A change of `data-value-label` or `data-aria-empty` now changes the announced value at once.
+
+### Select
+
+- **Fixed: a search name that changed later was ignored.** A change of the `aria-label` on `x-h-select-search` now renames the search field at once.
+
+### Slot Picker
+
+- **Fixed: a label that changed later was ignored.** A change of `data-unavailable-label`, `data-time-range-label`, `data-tile-label` or the calendar's navigation labels now shows at once.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now names the days and the calendar's months again in the new language.
+
+### Split
+
+- **Fixed: a gutter label that changed later was ignored.** A change of `data-gutter-label` now renames the gutter at once.
+
+### Step Indicator
+
+- **Fixed: a counter label that changed later was ignored.** A change of `data-step-label` or `data-of-label` now shows in the counter at once.
+
+### Time Picker
+
+- **Fixed: a label that changed later was ignored.** A change of `data-label-hours`, `data-label-minutes`, `data-label-seconds`, `data-label-meridiem`, `data-label-now` or `data-label-ok` now shows at once.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now switches to the clock of the new language, unless `is12Hour` is set, and to its words for the day periods.
+
+### Week Picker
+
+- **Fixed: a label that changed later was ignored.** A change of `data-week-label` now shows in the selected week, in the week rows and in how a typed week is read, and a change of `data-week-column-label`, the navigation labels or `data-invalid-label` shows at once.
+- **Fixed: a later change of `<html lang>` was ignored.** Without a `locale`, a change of `<html lang>` now names the month and the days again in the new language.
+- **Fixed: a changed `locale` replaced a typed week the picker refused.** The input showed the selected week again, still marked as not a valid week. The typed text now stays with its message.
+
 ## v3.8.1
 
 A bugfix release for the Select. A select that holds a value no longer freezes the page when `x-html` inserts it. There are no breaking changes.

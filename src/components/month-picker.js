@@ -7,7 +7,7 @@ import { createMonthGrid, monthGridStep } from '../common/month-grid';
 import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { pad2 } from '../common/time';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 // Month Picker. Reads and writes a single `YYYY-MM` string (e.g. "2025-06"),
@@ -136,7 +136,6 @@ export default function (Alpine) {
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     applyNavButtonDirective(prevBtn);
-    prevBtn.setAttribute('aria-label', el.hasAttribute('data-aria-prev-year') ? el.getAttribute('data-aria-prev-year') : 'previous year');
     prevBtn.appendChild(createSvg({ icon: ChevronLeft, classes: 'size-4', attrs: { 'aria-hidden': true, role: 'presentation' } }));
 
     const yearLabel = document.createElement('h2');
@@ -146,10 +145,22 @@ export default function (Alpine) {
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     applyNavButtonDirective(nextBtn);
-    nextBtn.setAttribute('aria-label', el.hasAttribute('data-aria-next-year') ? el.getAttribute('data-aria-next-year') : 'next year');
     nextBtn.appendChild(createSvg({ icon: ChevronRight, classes: 'size-4', attrs: { 'aria-hidden': true, role: 'presentation' } }));
 
     header.append(prevBtn, yearLabel, nextBtn);
+
+    let invalidText = invalidMessage();
+    function applyLabels() {
+      prevBtn.setAttribute('aria-label', el.hasAttribute('data-aria-prev-year') ? el.getAttribute('data-aria-prev-year') : 'previous year');
+      nextBtn.setAttribute('aria-label', el.hasAttribute('data-aria-next-year') ? el.getAttribute('data-aria-next-year') : 'next year');
+      // Only while the input still shows the previous text, so a message the page set is kept.
+      if (input.validationMessage === invalidText) input.setCustomValidity(invalidMessage());
+      invalidText = invalidMessage();
+    }
+    applyLabels();
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(applyLabels);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-aria-prev-year', 'data-aria-next-year', 'data-invalid-label'] });
 
     // Grid: twelve month cells in four rows of three, built as a table like the
     // other picker calendars.
@@ -321,23 +332,37 @@ export default function (Alpine) {
     };
     input.addEventListener('change', onInputChange);
 
+    // The configured `locale`, which falls back to the page's language when it is not set.
+    // A change of that language applies like a new configuration.
+    let configLocale;
+    function applyLocale() {
+      const shown = displayValue();
+      locale = resolveLocale(configLocale);
+      render();
+      // Only the text of a selected month that the input still shows is the picker's own to write again.
+      // Otherwise the input holds:
+      // - nothing
+      // - text the picker refused, which keeps its message
+      // - text that is still to be read below
+      if (selected && input.value === shown) input.value = displayValue();
+    }
+
     if (expression) {
       const getConfig = evaluateLater(expression);
       effect(() => {
         getConfig((config) => {
-          locale = resolveLocale(config && config.locale);
-          render();
-          // Only the text of a selected month is the picker's own to write again.
-          // Without one the input holds:
-          // - nothing
-          // - text the picker refused
-          // - text that is still to be read below
-          if (selected) input.value = displayValue();
+          configLocale = config && config.locale;
+          applyLocale();
         });
       });
     } else {
       render();
     }
+    cleanup(
+      observeDocumentLanguage(() => {
+        if (resolveLocale(configLocale) !== locale) applyLocale();
+      })
+    );
 
     const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
     if (bound) {
@@ -370,6 +395,7 @@ export default function (Alpine) {
     cleanup(sendFormValue(input, () => ({ shown: displayValue(), value: modelValue() })));
 
     cleanup(() => {
+      labelObserver.disconnect();
       el.removeEventListener('keydown', onKeyDown);
       prevBtn.removeEventListener('click', prevYearClick);
       nextBtn.removeEventListener('click', nextYearClick);

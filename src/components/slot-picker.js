@@ -8,7 +8,7 @@ import { eventInsidePicker, setupPopover } from '../common/picker-popover';
 import { syncScrollTabStop } from '../common/scroll-tab-stop';
 import { minsToTime, timeToMins } from '../common/time';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
@@ -50,6 +50,8 @@ export default function (Alpine) {
     let fillEmptyDays = false;
     let multiple = false;
     let selected = [];
+    // The configured `locale`, which falls back to the page's language when it is not set.
+    let configLocale;
     let locale = resolveLocale();
     let disabledDates = [];
     let disabledDays = [];
@@ -1382,6 +1384,7 @@ export default function (Alpine) {
     let calState = null;
     let calPopover = null;
     let calWidget = null;
+    let stopNavForwarding = null;
     let closeCalendar = null;
     let syncCalendarToCurrent;
     // The calendar's own change event is internal, so keep it from bubbling out as a
@@ -1407,7 +1410,7 @@ export default function (Alpine) {
 
       // Forward the host's calendar nav labels onto the popover so the widget's prev/next
       // month/year buttons can be localized. Without this they fall back to English.
-      forwardCalendarNavAria(el, calPopover);
+      stopNavForwarding = forwardCalendarNavAria(el, calPopover);
 
       let syncingCalendar = false;
       calWidget = createCalendarWidget('x-h-slot-picker', calPopover, {
@@ -1527,7 +1530,8 @@ export default function (Alpine) {
         calChanged = true;
       }
       if (config.locale !== undefined) {
-        locale = resolveLocale(config.locale);
+        configLocale = config.locale;
+        locale = resolveLocale(configLocale);
         calChanged = true;
       }
       if (config.disabledDates !== undefined) disabledDates = Array.isArray(config.disabledDates) ? config.disabledDates : [];
@@ -1582,7 +1586,20 @@ export default function (Alpine) {
       render();
     }
 
-    // x-model: sync selection from an external value, marking the cells in place as a click does.
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(render);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-unavailable-label', 'data-time-range-label', 'data-tile-label'] });
+
+    // Without a configured `locale` the days are named in the page's language, so a change of it draws them again.
+    const stopLanguage = observeDocumentLanguage(() => {
+      const next = resolveLocale(configLocale);
+      if (next === locale) return;
+      locale = next;
+      syncCalendarConfig();
+      render();
+    });
+
+    // Sync `x-model` with the selection from an external value, marking the cells in place as a click does.
     // A click has already written the model, so nothing differs then.
     effect(() => {
       if (!hasModel()) return;
@@ -1599,6 +1616,8 @@ export default function (Alpine) {
       breakpointQueries?.forEach(({ query }) => query.removeEventListener('change', onBreakpointChange));
       resizeObserver.disconnect();
       headerObserver.disconnect();
+      labelObserver.disconnect();
+      stopLanguage();
       cancelLongPress();
       el.removeEventListener('contextmenu', onContextMenu);
       el.removeEventListener('keydown', onKeyDown);
@@ -1610,6 +1629,7 @@ export default function (Alpine) {
       el.removeEventListener('click', onClick, true);
       clearTimeout(nowTimer);
       if (calPopover) {
+        stopNavForwarding();
         calWidget.cleanup();
         calPopover.removeEventListener('change', containChange);
         removeDismiss(el, 'click', closeCalendar);

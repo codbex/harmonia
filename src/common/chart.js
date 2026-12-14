@@ -1,4 +1,5 @@
 import { computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { resolveLocale } from '../utils/language';
 import { CHART_COLORS, KNOWN_COLORS, colorClass, colorVar, fillClass, strokeClass } from './colors';
 
 // Re-exported so chart consumers keep importing these from `common/chart`.
@@ -8,17 +9,30 @@ export { KNOWN_COLORS, colorClass, colorVar, fillClass, strokeClass };
 // Gray, white and black (10 to 12) are left out of the cycle as they do not usually read as well as the other colors.
 export const DEFAULT_PALETTE = CHART_COLORS.slice(0, 9);
 
-const numberFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
-const percentFormatter = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 0 });
+// The number formats of the page's language (`<html lang>`, then the browser's), made again when it changes.
+// Kept by the `lang` they were made for, so formatting a number reads one attribute and resolves no locale.
+let formats = null;
+function numberFormats() {
+  const lang = document.documentElement.lang;
+  if (!formats || formats.lang !== lang) {
+    const locale = resolveLocale();
+    formats = {
+      lang,
+      number: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+      percent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }),
+    };
+  }
+  return formats;
+}
 
 export function defaultFormat(n) {
   if (typeof n !== 'number' || Number.isNaN(n)) return '';
-  return numberFormatter.format(n);
+  return numberFormats().number.format(n);
 }
 
-// A share (0-1) as a whole percent in the user's locale, e.g. "84%" or "84 %".
+// A share (0-1) as a whole percent in the page's language, e.g. "84%" or "84 %".
 export function formatPercent(fraction) {
-  return percentFormatter.format(fraction);
+  return numberFormats().percent.format(fraction);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 0, y: 0, placement: 'bottom' }),
@@ -11,7 +11,10 @@ vi.mock('@floating-ui/dom', () => ({
 
 import weekPickerPlugin from '../../src/components/week-picker.js';
 import { resolveLocale } from '../../src/utils/language.js';
-import { collectForm, mountDirective } from '../test-utils.js';
+import { cleanupMounted, collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 function createWrapper() {
   const el = document.createElement('div');
@@ -637,6 +640,133 @@ describe('h-week-picker-popup', () => {
     input.value = 'KW 24, 2025';
     getHandler()({ isTrusted: true });
     expect(popup._x_model.value).toBe('2025-W24');
+  });
+
+  it('names the month and the days again when <html lang> changes, unless a locale is configured, until cleanup', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    try {
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      const { popup, input, getHandler } = createPopupSetup();
+      withModel(popup);
+      const { ctx } = mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+      input.value = '2026-W24';
+      getHandler()({ isTrusted: true });
+      const pinned = createPopupSetup().popup;
+      mountDirective(weekPickerPlugin, 'h-week-picker-popup', pinned, { original: 'h-week-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'en-US' }) });
+      const heading = (host) => host.querySelector('h2').textContent;
+      const monday = () => popup.querySelectorAll('th[role="columnheader"]')[1].getAttribute('aria-label');
+      expect(heading(popup)).toBe('June 2026');
+      expect(monday()).toBe('Monday');
+
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await flush();
+      expect(heading(popup)).toBe('Juni 2026');
+      expect(monday()).toBe('Montag');
+      expect(input.value).toBe('Week 24, 2026');
+      expect(heading(pinned)).not.toContain('Juni');
+
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      document.documentElement.setAttribute('lang', 'en-US');
+      await flush();
+      expect(heading(popup)).toBe('Juni 2026');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+    }
+  });
+
+  it('keeps text the picker refused and its message across <html lang> and a new locale', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    try {
+      const input = document.createElement('input');
+      let changeHandler;
+      const add = input.addEventListener.bind(input);
+      input.addEventListener = (type, fn, options) => {
+        if (type === 'change') changeHandler = fn;
+        add(type, fn, options);
+      };
+      const { popup } = createPopupSetup({ input });
+      withModel(popup);
+      const state = createMockAlpine().reactive({ config: {} });
+      mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? state.config : '') });
+      input.value = '2026-W24';
+      changeHandler({ isTrusted: true });
+      expect(input.value).toBe('Week 24, 2026');
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      input.value = 'not a week';
+      changeHandler({ isTrusted: true });
+      expect(input.validationMessage).toBe('Input value is not a valid week.');
+
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(input.value).toBe('not a week');
+      expect(input.validationMessage).toBe('Input value is not a valid week.');
+      expect(popup.querySelector('h2').textContent).toBe('Juni 2026');
+
+      state.config = { locale: 'en-US' };
+      expect(input.value).toBe('not a week');
+      expect(input.validationMessage).toBe('Input value is not a valid week.');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('follows a later change of its labels in the shown value, the rows, the header and typed input, until cleanup', async () => {
+    const { popup, input, getHandler } = createPopupSetup();
+    withModel(popup);
+    const { ctx } = mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
+    const [prev, next] = popup.querySelectorAll('button');
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    input.value = '2025-W24';
+    getHandler()({ isTrusted: true });
+    expect(input.value).toBe('Week 24, 2025');
+
+    popup.setAttribute('data-week-label', 'KW');
+    popup.setAttribute('data-week-column-label', 'Kalenderwoche');
+    popup.setAttribute('data-aria-prev-month', 'vorheriger Monat');
+    popup.setAttribute('data-aria-next-month', 'nächster Monat');
+    await flush();
+    expect(input.value).toBe('KW 24, 2025');
+    expect(bodyRows(popup)[0].getAttribute('aria-label')).toMatch(/^KW \d+, \d{4}$/);
+    expect(popup.querySelector('[role="columnheader"]').getAttribute('aria-label')).toBe('Kalenderwoche');
+    expect(prev.getAttribute('aria-label')).toBe('vorheriger Monat');
+    expect(next.getAttribute('aria-label')).toBe('nächster Monat');
+    input.value = 'KW 30, 2025';
+    getHandler()({ isTrusted: true });
+    expect(popup._x_model.value).toBe('2025-W30');
+
+    // Text the user typed and has not committed stays.
+    input.value = 'KW 3';
+    popup.setAttribute('data-week-label', 'Woche');
+    await flush();
+    expect(input.value).toBe('KW 3');
+
+    popup.removeAttribute('data-week-column-label');
+    await flush();
+    expect(popup.querySelector('[role="columnheader"]').getAttribute('aria-label')).toBe('Week number');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    popup.setAttribute('data-aria-next-month', 'next');
+    await flush();
+    expect(next.getAttribute('aria-label')).toBe('nächster Monat');
+  });
+
+  it('replaces a shown data-invalid-label message when it changes, but keeps one the page set', async () => {
+    const input = document.createElement('input');
+    const { popup } = createPopupSetup({ input });
+    withModel(popup);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W99') });
+    consoleSpy.mockRestore();
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    expect(input.validationMessage).toBe('Input value is not a valid week.');
+    popup.setAttribute('data-invalid-label', 'Ungültige Woche.');
+    await flush();
+    expect(input.validationMessage).toBe('Ungültige Woche.');
+    input.setCustomValidity('Choose a week in this year.');
+    popup.setAttribute('data-invalid-label', 'Keine gültige Woche.');
+    await flush();
+    expect(input.validationMessage).toBe('Choose a week in this year.');
   });
 
   it('honours data-week-column-label for the week number column header', () => {

@@ -10,7 +10,7 @@ Use the directive to show a date in the format of the page's language, or of a l
 
 ## Behavior
 
-The output follows the bound value and every formatting attribute. An empty value leaves the element empty. So does a value that is not a real date, such as 31 February, which is also reported in the console. On a `<time>` element, the `datetime` attribute is kept in sync with the date, and is removed for a range. When no locale is set, the directive and the magic take it from the page's `<html lang>` attribute, then from the browser, so declaring the page language once formats every date.
+The output follows the bound value and every formatting attribute. An empty value leaves the element empty. So does a value that is not a real date, such as 31 February, which is also reported in the console. On a `<time>` element, the `datetime` attribute is kept in sync with the date, and is removed for a range. When no locale is set, the directive and the magic take it from the page's `<html lang>` attribute, then from the browser, so declaring the page language once formats every date. When `<html lang>` changes later, the directive and every expression that uses the magic format again in the new language.
 
 ## Directive
 
@@ -20,15 +20,15 @@ The output follows the bound value and every formatting attribute. An empty valu
 
 ### Arguments
 
-| Attribute              | Type                                    | Required | Description                                                                                                                                                |
-| ---------------------- | --------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| expression             | Date \| string \| number \| {start,end} | false    | The value to format (a `Date`, timestamp, ISO `YYYY-MM-DD` string, or a range object). When omitted, the element's own text content is used as the source. |
-| `data-locale`          | string                                  | false    | BCP-47 locale tag (e.g. `en-GB`). When omitted, the locale is taken from the page's `<html lang>` attribute, then the browser locale.                      |
-| `data-order`           | string                                  | false    | Field order expressed with `Y`/`M`/`D`, e.g. `DMY`. Defaults to the locale's order.                                                                        |
-| `data-delimiter`       | string                                  | false    | Overrides the locale's field separator (e.g. `-`).                                                                                                         |
-| `data-options`         | string (JSON)                           | false    | An `Intl.DateTimeFormat` options object, as JSON (e.g. `{"dateStyle":"long"}`).                                                                            |
-| `data-range`           | boolean                                 | false    | When `"true"`, the value is treated as a `{ start, end }` object.                                                                                          |
-| `data-range-separator` | string                                  | false    | String placed between start and end in range output. Defaults to `" - "`.                                                                                  |
+| Attribute              | Type                                    | Required | Description                                                                                                                                                                            |
+| ---------------------- | --------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| expression             | Date \| string \| number \| {start,end} | false    | The value to format (a `Date`, timestamp, ISO `YYYY-MM-DD` string, or a range object). When omitted, the element's own text content is used as the source.                             |
+| `data-locale`          | string                                  | false    | BCP-47 locale tag (e.g. `en-GB`). When omitted, the locale is taken from the page's `<html lang>` attribute, then the browser locale. A later change of `<html lang>` applies at once. |
+| `data-order`           | string                                  | false    | Field order expressed with `Y`/`M`/`D`, e.g. `DMY`. Defaults to the locale's order.                                                                                                    |
+| `data-delimiter`       | string                                  | false    | Overrides the locale's field separator (e.g. `-`).                                                                                                                                     |
+| `data-options`         | string (JSON)                           | false    | An `Intl.DateTimeFormat` options object, as JSON (e.g. `{"dateStyle":"long"}`).                                                                                                        |
+| `data-range`           | boolean                                 | false    | When `"true"`, the value is treated as a `{ start, end }` object.                                                                                                                      |
+| `data-range-separator` | string                                  | false    | String placed between start and end in range output. Defaults to `" - "`.                                                                                                              |
 
 ### Magic properties
 
@@ -43,10 +43,10 @@ The utility also registers a [magic method](https://alpinejs.dev/globals/alpine-
 
 - `$dateFormat(value, config?)`
 
-| Argument | Type                                    | Required | Description                                                                                                                                                                                                                                                                       |
-| -------- | --------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| value    | Date \| string \| number \| {start,end} | true     | The value to format (a `Date`, timestamp, ISO `YYYY-MM-DD` string, or a `{ start, end }` range object).                                                                                                                                                                           |
-| config   | object                                  | false    | Formatting options: `locale`, `order`, `delimiter`, `options` (an `Intl.DateTimeFormat` options object) and `rangeSeparator`. Mirrors the directive's `data-*` attributes. When `locale` is omitted it falls back to the page's `<html lang>` attribute, then the browser locale. |
+| Argument | Type                                    | Required | Description                                                                                                                                                                                                                                                                                                                        |
+| -------- | --------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| value    | Date \| string \| number \| {start,end} | true     | The value to format (a `Date`, timestamp, ISO `YYYY-MM-DD` string, or a `{ start, end }` range object).                                                                                                                                                                                                                            |
+| config   | object                                  | false    | Formatting options: `locale`, `order`, `delimiter`, `options` (an `Intl.DateTimeFormat` options object) and `rangeSeparator`. Mirrors the directive's `data-*` attributes. When `locale` is omitted it falls back to the page's `<html lang>` attribute, then the browser locale. A later change of `<html lang>` applies at once. |
 
 ### Functions
 

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import calendarPlugin from '../../src/components/calendar.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, createMockAlpine, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then draws only the calendars of the test that makes it.
+afterEach(cleanupMounted);
 
 vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addListener: vi.fn(), removeListener: vi.fn() }));
 
@@ -77,6 +80,43 @@ describe('h-calendar', () => {
     expect(items).toEqual(['Day', 'Week', 'Month', 'Year']);
     // The trigger button (the menu's preceding sibling) shows the current view.
     expect(menu.previousElementSibling.textContent.trim()).toBe('Month');
+  });
+
+  it('follows a later change of its toolbar and event labels, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const events = Array.from({ length: 5 }, (_, i) => ({ id: String(i), title: `Event ${i}`, start: '2026-06-18T10:00:00', end: '2026-06-18T11:00:00', color: 'blue' }));
+    const { ctx } = mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18', events }) });
+    const [prev, today, next] = el.querySelectorAll('button');
+    const menu = el.querySelector('ul');
+    const bg = {
+      'data-aria-prev': 'Назад',
+      'data-aria-next': 'Напред',
+      'data-today-label': 'Днес',
+      'data-aria-views': 'Смяна на изгледа',
+      'data-day-label': 'Ден',
+      'data-week-label': 'Седмица',
+      'data-month-label': 'Месец',
+      'data-year-label': 'Година',
+      'data-more-label': 'още {count}',
+    };
+    for (const [name, value] of Object.entries(bg)) el.setAttribute(name, value);
+    await flush();
+    expect(prev.getAttribute('aria-label')).toBe('Назад');
+    expect(next.getAttribute('aria-label')).toBe('Напред');
+    expect(today.textContent).toBe('Днес');
+    expect(menu.getAttribute('aria-label')).toBe('Смяна на изгледа');
+    expect(Array.from(menu.querySelectorAll('li')).map((i) => i.textContent.trim())).toEqual(['Ден', 'Седмица', 'Месец', 'Година']);
+    expect(menu.previousElementSibling.textContent.trim()).toBe('Месец');
+    expect(el.querySelector('[data-slot="overflow-more-btn"]').textContent).toBe('още 2');
+
+    el.removeAttribute('data-today-label');
+    await flush();
+    expect(today.textContent).toBe('Today');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-aria-prev', 'Previous');
+    await flush();
+    expect(prev.getAttribute('aria-label')).toBe('Назад');
   });
 
   it('renders a period label with aria-live="polite"', () => {
@@ -2084,5 +2124,114 @@ describe('h-calendar-inline', () => {
     expect(labels).toContain('Предишен месец');
     expect(labels).toContain('Следващия месец');
     expect(labels).toContain('Следващата година');
+  });
+});
+
+describe('a later change of <html lang>', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('lang');
+    document.body.replaceChildren();
+  });
+
+  it('names the month again in the calendar, unless a locale is configured, until cleanup', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const el = makeEl();
+    const { ctx } = mountDirective(calendarPlugin, 'h-calendar', el, { original: 'h-calendar', expression: 'calConfig' }, { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18' }) });
+    const pinned = makeEl();
+    mountDirective(calendarPlugin, 'h-calendar', pinned, { original: 'h-calendar', expression: 'calConfig' }, { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18', locale: 'en-US' }) });
+    expect(el.textContent).toContain('June 2026');
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(el.textContent).toContain('Juni 2026');
+    expect(pinned.textContent).toContain('June 2026');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.documentElement.setAttribute('lang', 'en-US');
+    await flush();
+    expect(el.textContent).toContain('Juni 2026');
+  });
+
+  it('names the month and the days again in the inline calendar, unless a locale is configured, until cleanup', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const mount = (config) => {
+      const el = makeEl();
+      Object.defineProperty(el, '_x_model', { value: { get: () => '2026-06-18', set: () => {} }, configurable: true });
+      const { ctx } = mountDirective(calendarPlugin, 'h-calendar-inline', el, { original: 'h-calendar-inline', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? config : '2026-06-18') });
+      return { el, ctx };
+    };
+    const { el, ctx } = mount({});
+    const { el: pinned } = mount({ locale: 'en-US' });
+    const firstWeekday = (host) => host.querySelector('th').getAttribute('aria-label') ?? host.querySelector('th').textContent;
+    expect(el.textContent).toContain('June');
+    const englishDay = firstWeekday(el);
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(el.textContent).toContain('Juni');
+    expect(firstWeekday(el)).not.toBe(englishDay);
+    expect(pinned.textContent).toContain('June');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.documentElement.setAttribute('lang', 'en-US');
+    await flush();
+    expect(el.textContent).toContain('Juni');
+  });
+
+  it('keeps the month the user moved to in the inline calendar, across a change of <html lang> and of the configuration', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const el = makeEl();
+    Object.defineProperty(el, '_x_model', { value: { get: () => '2026-01-15', set: () => {} }, configurable: true });
+    let configure;
+    mountDirective(
+      calendarPlugin,
+      'h-calendar-inline',
+      el,
+      { original: 'h-calendar-inline', expression: 'config' },
+      {
+        evaluateLater: (expression) => (cb) => {
+          if (expression !== 'config') return cb('2026-01-15');
+          configure = cb;
+          cb({});
+        },
+      }
+    );
+    const heading = () => el.querySelector('h2').textContent;
+    const next = el.querySelector('button[aria-label="next month"]');
+    next.click();
+    next.click();
+    expect(heading()).toBe('March 2026');
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(heading()).toBe('März 2026');
+
+    configure({ max: '2026-12-31' });
+    expect(heading()).toBe('März 2026');
+  });
+
+  it('draws the calendar again only for a new locale or a label of the view itself', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const el = makeEl();
+    mountDirective(calendarPlugin, 'h-calendar', el, { original: 'h-calendar', expression: 'calConfig' }, { evaluateLater: () => (cb) => cb({ view: 'month', date: '2026-06-18', locale: 'en-US' }) });
+    // A new drawing replaces the grid of the view.
+    const drawn = el.querySelector('[role="grid"]');
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(el.querySelector('[role="grid"]')).toBe(drawn);
+
+    el.setAttribute('data-today-label', 'Heute');
+    el.setAttribute('data-month-label', 'Monat');
+    await flush();
+    expect(el.querySelector('[role="grid"]')).toBe(drawn);
+    expect(el.textContent).toContain('Heute');
+    expect(el.textContent).toContain('Monat');
+
+    el.setAttribute('data-more-label', '+{count}');
+    await flush();
+    expect(el.querySelector('[role="grid"]')).not.toBe(drawn);
   });
 });

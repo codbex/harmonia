@@ -268,6 +268,19 @@ describe('createCalendarWidget', () => {
     expect(alpine.initTree).toHaveBeenCalledWith(buttons[0].parentElement);
   });
 
+  // An icon button without a name is reported when it starts.
+  it('names the nav buttons before the header starts', () => {
+    const el = makeEl();
+    el.setAttribute('data-aria-prev-month', 'предишен месец');
+    const alpine = createMockAlpine();
+    let namesAtStart;
+    alpine.initTree = vi.fn((tree) => {
+      namesAtStart = Array.from(tree.querySelectorAll('button:not([aria-pressed])'), (btn) => btn.getAttribute('aria-label'));
+    });
+    createCalendarWidget('test', el, { ...defaultCallbacks, Alpine: alpine });
+    expect(namesAtStart).toEqual(['previous year', 'предишен месец', 'next month', 'next year']);
+  });
+
   it('view toggles are outline md buttons in a button group without a group role', () => {
     const el = makeEl();
     createCalendarWidget('test', el, defaultCallbacks);
@@ -761,6 +774,7 @@ describe('createCalendarWidget month and year selection', () => {
           'render',
           'focusDay',
           'setConfig',
+          'refreshLocale',
           'checkForModel',
           'clearSelected',
           'clearSelectedAndSync',
@@ -775,6 +789,58 @@ describe('createCalendarWidget month and year selection', () => {
           'cleanup',
         ].sort()
       );
+    });
+
+    it('refreshLocale formats in a new page language and keeps the month shown, unless a locale is configured', () => {
+      document.documentElement.setAttribute('lang', 'en-US');
+      try {
+        const { widget, ui } = setup({ model: '2026-01-15', config: { locale: undefined } });
+        const { widget: pinned } = setup({ model: '2026-01-15' });
+        ui.nextMonth.click();
+        ui.nextMonth.click();
+        expect(ui.heading.textContent).toBe('March 2026');
+        expect(widget.refreshLocale()).toBe(false);
+
+        document.documentElement.setAttribute('lang', 'de-DE');
+        expect(widget.refreshLocale()).toBe(true);
+        expect(ui.heading.textContent).toBe('März 2026');
+        expect(widget.formatSelectedDate()).toBe('15.1.2026');
+        expect(pinned.refreshLocale()).toBe(false);
+        expect(pinned.formatSelectedDate()).toBe('1/15/2026');
+      } finally {
+        document.documentElement.removeAttribute('lang');
+      }
+    });
+
+    it('a configuration read again keeps the month shown and does not read the same model again', () => {
+      const onModelValid = vi.fn();
+      const { widget, ui } = setup({ model: '2026-01-15', callbacks: { onModelValid } });
+      expect(onModelValid).toHaveBeenCalledTimes(1);
+      ui.nextMonth.click();
+      ui.nextMonth.click();
+      widget.setConfig({ locale: 'en-US', max: '2026-12-31' });
+      expect(ui.heading.textContent).toBe('March 2026');
+      expect(onModelValid).toHaveBeenCalledTimes(1);
+    });
+
+    it('a configuration reads a model that changed, and a range model after a switch to range mode', () => {
+      const { el, widget, ui } = setup({ model: '2026-01-15' });
+      el._x_model.set('2026-05-01');
+      widget.setConfig({ locale: 'en-US' });
+      expect(ui.heading.textContent).toBe('May 2026');
+      expect(widget.getSelected()).toEqual(new Date(2026, 4, 1));
+
+      el._x_model.set({ start: '2026-07-03', end: '2026-07-05' });
+      widget.setConfig({ locale: 'en-US', range: true });
+      expect(widget.getSelected()).toEqual({ start: new Date(2026, 6, 3), end: new Date(2026, 6, 5) });
+      expect(ui.heading.textContent).toBe('July 2026');
+
+      // An open range, without an end, is the same range when the configuration is read again.
+      el._x_model.set({ start: '2026-07-03' });
+      widget.setConfig({ locale: 'en-US', range: true });
+      ui.nextMonth.click();
+      widget.setConfig({ locale: 'en-US', range: true });
+      expect(ui.heading.textContent).toBe('August 2026');
     });
 
     it('steps from the 31st to the next month without skipping it', () => {
@@ -956,6 +1022,41 @@ describe('createCalendarWidget month and year selection', () => {
       const { el } = setup({ attrs: { 'data-aria-choose-month': 'изберете месец', 'data-aria-choose-year': 'изберете година' } });
       const labels = [...el.querySelectorAll('button[aria-pressed]')].map((b) => b.getAttribute('aria-label'));
       expect(labels).toEqual(['September, изберете месец', '2026, изберете година']);
+    });
+
+    it('follow a later change of the nav labels, and go back to the defaults once they are removed', async () => {
+      const { el, widget, ui } = setup({ model: '2026-01-31' });
+      const { prevYear, prevMonth, nextMonth, nextYear } = ui;
+      const monthToggle = ui.monthToggle();
+      const yearToggle = ui.yearToggle();
+      monthToggle.click();
+      const monthTable = ui.monthGrid();
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      const bg = {
+        'data-aria-prev-year': 'предишна година',
+        'data-aria-prev-month': 'предишен месец',
+        'data-aria-next-month': 'следващ месец',
+        'data-aria-next-year': 'следваща година',
+        'data-aria-choose-month': 'изберете месец',
+        'data-aria-choose-year': 'изберете година',
+      };
+      for (const [name, value] of Object.entries(bg)) el.setAttribute(name, value);
+      await flush();
+      expect([prevYear, prevMonth, nextMonth, nextYear].map((b) => b.getAttribute('aria-label'))).toEqual(['предишна година', 'предишен месец', 'следващ месец', 'следваща година']);
+      expect(monthToggle.getAttribute('aria-label')).toBe('January, изберете месец');
+      expect(yearToggle.getAttribute('aria-label')).toBe('2026, изберете година');
+      expect(monthTable.getAttribute('aria-label')).toBe('изберете месец');
+
+      for (const name of Object.keys(bg)) el.removeAttribute(name);
+      await flush();
+      expect([prevYear, prevMonth, nextMonth, nextYear].map((b) => b.getAttribute('aria-label'))).toEqual(['previous year', 'previous month', 'next month', 'next year']);
+      expect(monthToggle.getAttribute('aria-label')).toBe('January, choose month');
+      expect(monthTable.getAttribute('aria-label')).toBe('choose month');
+
+      widget.cleanup();
+      el.setAttribute('data-aria-prev-year', 'предишна година');
+      await flush();
+      expect(prevYear.getAttribute('aria-label')).toBe('previous year');
     });
 
     it('put the year first for a year-first locale', () => {
@@ -1495,6 +1596,26 @@ describe('forwardCalendarNavAria', () => {
     expect(to.getAttribute('data-aria-choose-month')).toBe('c');
     expect(to.getAttribute('data-aria-choose-year')).toBe('d');
     expect(to.hasAttribute('data-aria-prev-month')).toBe(false);
+  });
+
+  it('forwards a later change and a removal, until it is stopped', async () => {
+    const from = document.createElement('div');
+    const to = document.createElement('div');
+    from.setAttribute('data-aria-prev-year', 'a');
+    const stop = forwardCalendarNavAria(from, to);
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    from.setAttribute('data-aria-prev-year', 'b');
+    from.setAttribute('data-aria-next-year', 'c');
+    await flush();
+    expect(to.getAttribute('data-aria-prev-year')).toBe('b');
+    expect(to.getAttribute('data-aria-next-year')).toBe('c');
+    from.removeAttribute('data-aria-prev-year');
+    await flush();
+    expect(to.hasAttribute('data-aria-prev-year')).toBe(false);
+    stop();
+    from.setAttribute('data-aria-next-year', 'd');
+    await flush();
+    expect(to.getAttribute('data-aria-next-year')).toBe('c');
   });
 });
 

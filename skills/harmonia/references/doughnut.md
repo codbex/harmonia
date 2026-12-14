@@ -30,19 +30,19 @@ When `tooltip` is enabled, hovering and clicking slices emit bubbling `CustomEve
 
 ### Configuration
 
-| Key             | Type                              | Default                | Description                                                                                             |
-| --------------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `slices`        | `{ label, value, color? }[]`      | required               | The slices to draw. Only positive values are shown. For `color` values, see Colors.          |
-| `series`        | `{ data: number[] }[]` + `labels` | required               | Alternative to `slices`. The first series' values become slices, named by `labels`.                     |
-| `cutout`        | number                            | `0.6`                  | Hole size as a fraction of the radius (clamped to `0.2`-`0.9`).                                         |
-| `legend`        | boolean                           | `true`                 | Show the color/label key.                                                                               |
-| `tooltip`       | boolean                           | `true`                 | Show a tooltip on hover and emit interaction events.                                                    |
-| `dataLabels`    | boolean                           | `true`                 | Draw each slice's percentage on the ring (hidden for slices under 5%).                                  |
-| `labelPosition` | `'inside'` \| `'outside'`         | `'inside'`             | Place the percentage labels on the ring or just outside the edge.                                       |
-| `valueFormat`   | `(value) => string`               | locale number          | Formats values in tooltips.                                                                             |
-| `palette`       | string[]                          | `color-1` to `color-9` | Chart colors cycled for slices without an explicit `color`. See Colors for more information. |
-| `tableLabels`   | `{ segment?, value? }`            | `Segment`, `Value`     | Column headers of the hidden data table read by screen readers.                                         |
-| `emptyLabel`    | string                            | `No data`              | Text shown when there is nothing to draw.                                                               |
+| Key             | Type                              | Default                       | Description                                                                                             |
+| --------------- | --------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `slices`        | `{ label, value, color? }[]`      | required                      | The slices to draw. Only positive values are shown. For `color` values, see Colors.          |
+| `series`        | `{ data: number[] }[]` + `labels` | required                      | Alternative to `slices`. The first series' values become slices, named by `labels`.                     |
+| `cutout`        | number                            | `0.6`                         | Hole size as a fraction of the radius (clamped to `0.2`-`0.9`).                                         |
+| `legend`        | boolean                           | `true`                        | Show the color/label key.                                                                               |
+| `tooltip`       | boolean                           | `true`                        | Show a tooltip on hover and emit interaction events.                                                    |
+| `dataLabels`    | boolean                           | `true`                        | Draw each slice's percentage on the ring (hidden for slices under 5%).                                  |
+| `labelPosition` | `'inside'` \| `'outside'`         | `'inside'`                    | Place the percentage labels on the ring or just outside the edge.                                       |
+| `valueFormat`   | `(value) => string`               | number in the page's language | Formats values in tooltips.                                                                             |
+| `palette`       | string[]                          | `color-1` to `color-9`        | Chart colors cycled for slices without an explicit `color`. See Colors for more information. |
+| `tableLabels`   | `{ segment?, value? }`            | `Segment`, `Value`            | Column headers of the hidden data table read by screen readers.                                         |
+| `emptyLabel`    | string                            | `No data`                     | Text shown when there is nothing to draw.                                                               |
 
 #### Colors
 

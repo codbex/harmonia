@@ -91,6 +91,27 @@ describe('h-range', () => {
       expect(handles[1].getAttribute('aria-label')).toBe('To');
     });
 
+    it('follows a later change of the handle labels, until cleanup', async () => {
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      const { el, handles, ctx } = createRange({}, ['dual']);
+      el.setAttribute('data-min-label', 'От');
+      el.setAttribute('data-max-label', 'До');
+      await flush();
+      expect(handles.map((h) => h.getAttribute('aria-label'))).toEqual(['От', 'До']);
+      el.removeAttribute('data-max-label');
+      await flush();
+      expect(handles[1].getAttribute('aria-label')).toBe('Maximum');
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      el.setAttribute('data-min-label', 'Min');
+      await flush();
+      expect(handles[0].getAttribute('aria-label')).toBe('От');
+
+      const single = createRange({ 'data-label': 'Volume' });
+      single.el.setAttribute('data-label', 'Сила на звука');
+      await flush();
+      expect(single.handles[0].getAttribute('aria-label')).toBe('Сила на звука');
+    });
+
     it('throws without a native input child', () => {
       const el = document.createElement('div');
       expect(() => mountDirective(rangePlugin, 'h-range', el, { modifiers: [], original: 'x-h-range' })).toThrow(/must contain a native input/);

@@ -127,14 +127,25 @@ export function addMonths(date, months) {
 }
 
 // The header aria-labels createCalendarWidget reads off the element it builds into (the
-// previous/next month and year buttons and the month/year view toggles). Components that build
-// the widget into an internal element rather than a consumer-supplied one (slot-picker,
-// datetime-picker) forward these from the element the user sets them on, so the buttons
-// localize instead of using their English defaults.
+// previous/next month and year buttons and the month/year view toggles).
+const CALENDAR_NAV_ARIA = ['data-aria-prev-year', 'data-aria-prev-month', 'data-aria-next-month', 'data-aria-next-year', 'data-aria-choose-month', 'data-aria-choose-year'];
+
+// Components that build the widget into an internal element rather than a consumer-supplied one
+// (slot-picker, datetime-picker) forward these from the element the user sets them on, so the
+// buttons localize instead of using their English defaults.
+// A later change is forwarded too.
+// Returns the function that stops forwarding.
 export function forwardCalendarNavAria(from, to) {
-  for (const attr of ['data-aria-prev-year', 'data-aria-prev-month', 'data-aria-next-month', 'data-aria-next-year', 'data-aria-choose-month', 'data-aria-choose-year']) {
-    if (from.hasAttribute(attr)) to.setAttribute(attr, from.getAttribute(attr));
+  function forward() {
+    for (const attr of CALENDAR_NAV_ARIA) {
+      if (from.hasAttribute(attr)) to.setAttribute(attr, from.getAttribute(attr));
+      else to.removeAttribute(attr);
+    }
   }
+  forward();
+  const observer = new MutationObserver(forward);
+  observer.observe(from, { attributes: true, attributeFilter: CALENDAR_NAV_ARIA });
+  return () => observer.disconnect();
 }
 
 /**
@@ -175,6 +186,9 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   let rangeSeparator = ' - ';
 
   let locale = resolveLocale();
+  // The configured `locale` and `options`, kept so a change of the page's language formats again without reading the whole configuration.
+  let configLocale = undefined;
+  let configOptions = undefined;
   let delimiter = undefined;
   let dateOrder = undefined;
   let dateFormatter = createDateFormatter({ locale });
@@ -301,7 +315,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   // The year buttons show only while the year grid does, in place of the month buttons.
   const previousYearBtn = document.createElement('button');
   applyNavButtonDirective(previousYearBtn);
-  previousYearBtn.setAttribute('aria-label', el.hasAttribute('data-aria-prev-year') ? el.getAttribute('data-aria-prev-year') : 'previous year');
   previousYearBtn.setAttribute('type', 'button');
   previousYearBtn.hidden = true;
   previousYearBtn.appendChild(createSvg({ icon: ChevronsLeft, classes: 'opacity-70 size-4 shrink-0 pointer-events-none', attrs: { 'aria-hidden': true, role: 'presentation' } }));
@@ -310,7 +323,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
 
   const previousMonthBtn = document.createElement('button');
   applyNavButtonDirective(previousMonthBtn);
-  previousMonthBtn.setAttribute('aria-label', el.hasAttribute('data-aria-prev-month') ? el.getAttribute('data-aria-prev-month') : 'previous month');
   previousMonthBtn.setAttribute('type', 'button');
   previousMonthBtn.appendChild(createSvg({ icon: ChevronLeft, classes: 'opacity-70 size-4 shrink-0 pointer-events-none', attrs: { 'aria-hidden': true, role: 'presentation' } }));
   previousMonthBtn.addEventListener('click', onPreviousMonth);
@@ -322,9 +334,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   headerLabel.setAttribute('id', `hdpl${uuidv4()}`);
   headerLabel.setAttribute('aria-live', 'polite');
   header.appendChild(headerLabel);
-
-  const chooseMonthLabel = el.hasAttribute('data-aria-choose-month') ? el.getAttribute('data-aria-choose-month') : 'choose month';
-  const chooseYearLabel = el.hasAttribute('data-aria-choose-year') ? el.getAttribute('data-aria-choose-year') : 'choose year';
 
   function createViewToggle(onClick) {
     const btn = document.createElement('button');
@@ -348,7 +357,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
 
   const nextMonthBtn = document.createElement('button');
   applyNavButtonDirective(nextMonthBtn);
-  nextMonthBtn.setAttribute('aria-label', el.hasAttribute('data-aria-next-month') ? el.getAttribute('data-aria-next-month') : 'next month');
   nextMonthBtn.setAttribute('type', 'button');
   nextMonthBtn.appendChild(createSvg({ icon: ChevronRight, classes: 'opacity-70 size-4 shrink-0 pointer-events-none', attrs: { 'aria-hidden': true, role: 'presentation' } }));
   nextMonthBtn.addEventListener('click', onNextMonth);
@@ -356,13 +364,26 @@ export function createCalendarWidget(directiveName, el, callbacks) {
 
   const nextYearBtn = document.createElement('button');
   applyNavButtonDirective(nextYearBtn);
-  nextYearBtn.setAttribute('aria-label', el.hasAttribute('data-aria-next-year') ? el.getAttribute('data-aria-next-year') : 'next year');
   nextYearBtn.setAttribute('type', 'button');
   nextYearBtn.hidden = true;
   nextYearBtn.appendChild(createSvg({ icon: ChevronsRight, classes: 'opacity-70 size-4 shrink-0 pointer-events-none', attrs: { 'aria-hidden': true, role: 'presentation' } }));
   nextYearBtn.addEventListener('click', onNextYear);
   header.appendChild(nextYearBtn);
   el.appendChild(header);
+
+  let chooseMonthLabel;
+  let chooseYearLabel;
+  const navLabel = (attr, fallback) => (el.hasAttribute(attr) ? el.getAttribute(attr) : fallback);
+  // Named before the buttons start, since a button without a name is reported.
+  function applyNavLabels() {
+    previousYearBtn.setAttribute('aria-label', navLabel('data-aria-prev-year', 'previous year'));
+    previousMonthBtn.setAttribute('aria-label', navLabel('data-aria-prev-month', 'previous month'));
+    nextMonthBtn.setAttribute('aria-label', navLabel('data-aria-next-month', 'next month'));
+    nextYearBtn.setAttribute('aria-label', navLabel('data-aria-next-year', 'next year'));
+    chooseMonthLabel = navLabel('data-aria-choose-month', 'choose month');
+    chooseYearLabel = navLabel('data-aria-choose-year', 'choose year');
+  }
+  applyNavLabels();
   callbacks.Alpine.initTree(header);
 
   // A step is blocked once the displayed month is at the min/max month, so a
@@ -502,6 +523,15 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   let yearScroller = undefined;
   let yearTable = undefined;
   let yearCells = [];
+
+  // A bound label that changes later, on a language switch, is applied immediately.
+  const navLabelObserver = new MutationObserver(() => {
+    applyNavLabels();
+    monthGrid?.table.setAttribute('aria-label', chooseMonthLabel);
+    yearTable?.setAttribute('aria-label', chooseYearLabel);
+    renderViewToggles();
+  });
+  navLabelObserver.observe(el, { attributes: true, attributeFilter: CALENDAR_NAV_ARIA });
   let yearCellsRange = undefined;
   // The day table's size in rem, which a grid takes so the calendar never changes size.
   let daySize = undefined;
@@ -1020,22 +1050,53 @@ export function createCalendarWidget(directiveName, el, callbacks) {
 
   // --- Public API ---
 
+  function buildFormatter() {
+    dateFormatter = createDateFormatter({ locale, options: configOptions, delimiter, order: dateOrder, rangeSeparator });
+  }
+
+  // Whether the model holds another selection than the calendar, as on the first configuration, after a switch to or from range mode, or for a model that changed.
+  function modelDiffers() {
+    if (!hasModelValue()) return false;
+    const value = el._x_model.get();
+    // Two ends that are both left out count as the same.
+    const same = (a, b) => (!a && !b) || sameDay(a, b);
+    if (rangeMode) return !same(rangeStart, value.start ? parseDateValue(value.start) : undefined) || !same(rangeEnd, value.end ? parseDateValue(value.end) : undefined);
+    return !same(selected, parseDateValue(value));
+  }
+
   function setConfig(config) {
     rangeMode = !!config.range;
     if (config.rangeSeparator !== undefined) rangeSeparator = config.rangeSeparator;
-    locale = resolveLocale(config.locale);
+    configLocale = config.locale;
+    configOptions = config.options;
+    locale = resolveLocale(configLocale);
     if (config.delimiter !== undefined) delimiter = config.delimiter;
     if (config.order !== undefined) dateOrder = config.order;
     if (config.firstDay !== undefined) firstDay = Number(config.firstDay) || 0;
-    dateFormatter = createDateFormatter({ locale, options: config.options, delimiter, order: dateOrder, rangeSeparator });
+    buildFormatter();
     // Each call carries the whole config, so a bound left out is cleared.
     minDate = parseBound(config.min);
     maxDate = parseBound(config.max);
     setWeekdayHeaders();
-    checkForModel();
+    // Read again only for another selection, so a configuration read again for anything else keeps the month the user moved to and the text the user typed with its message.
+    if (modelDiffers()) setFromModel();
     // Without a value the calendar shows the nearest month inside min/max.
     if (!hasModelValue()) date = clampMonth(date);
     render();
+  }
+
+  // Formats again in the page's language, when no `locale` is configured.
+  // Only the words change.
+  // Тhe month shown, the view and the selection stay.
+  // Returns whether the locale changed.
+  function refreshLocale() {
+    const next = resolveLocale(configLocale);
+    if (next === locale) return false;
+    locale = next;
+    buildFormatter();
+    setWeekdayHeaders();
+    render();
+    return true;
   }
 
   function clearSelected() {
@@ -1117,6 +1178,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     render,
     focusDay,
     setConfig,
+    refreshLocale,
     checkForModel,
     clearSelected,
     clearSelectedAndSync,
@@ -1129,6 +1191,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     isRange: () => rangeMode,
     getSelected: () => (rangeMode ? { start: rangeStart, end: rangeEnd } : selected),
     cleanup() {
+      navLabelObserver.disconnect();
       el.removeEventListener('keydown', onKeyDown);
       for (let d = 0; d < dayCells.length; d++) {
         dayCells[d].removeEventListener('click', dayClick);

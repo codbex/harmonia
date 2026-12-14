@@ -216,6 +216,39 @@ describe('h-time-picker', () => {
         expect(el._h_timepicker.is12Hour, lang).toBe(is12Hour);
       }
     });
+
+    it('follows a later change of the page language, until cleanup', async () => {
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      document.documentElement.lang = 'en-US';
+      const el = document.createElement('div');
+      const { ctx } = mountDirective(timepickerPlugin, 'h-time-picker', el, { modifiers: [], expression: '' });
+      expect(el._h_timepicker.is12Hour).toBe(true);
+
+      document.documentElement.lang = 'bg-BG';
+      await flush();
+      expect(el._h_timepicker.locale).toBe('bg-BG');
+      expect(el._h_timepicker.is12Hour).toBe(false);
+
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      document.documentElement.lang = 'en-US';
+      await flush();
+      expect(el._h_timepicker.is12Hour).toBe(false);
+    });
+
+    it('keeps a configured locale and an explicit is12Hour when the page language changes', async () => {
+      document.documentElement.lang = 'en-US';
+      const pinned = mountWith({ locale: 'en-US' });
+      const clock = mountWith({ is12Hour: true });
+      const free = mountWith({ seconds: true });
+      document.documentElement.lang = 'bg-BG';
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(pinned._h_timepicker.locale).toBe('en-US');
+      expect(pinned._h_timepicker.is12Hour).toBe(true);
+      expect(clock._h_timepicker.locale).toBe('bg-BG');
+      expect(clock._h_timepicker.is12Hour).toBe(true);
+      expect(free._h_timepicker.locale).toBe('bg-BG');
+      expect(free._h_timepicker.is12Hour).toBe(false);
+    });
   });
 });
 
@@ -503,6 +536,36 @@ describe('h-time-picker-popup', () => {
     popup.setAttribute('id', 'bound');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(timepicker._h_timepicker.controls).toBe('bound');
+  });
+
+  it('follows a later change of its labels, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { popup } = createTimepickerPopupSetup();
+    const { ctx } = mountDirective(timepickerPlugin, 'h-time-picker-popup', popup, {});
+    const list = (type) => popup.querySelector(`[data-type="${type}"]`);
+    const button = (action) => popup.querySelector(`button[data-action="${action}"]`);
+    expect(list('hours').getAttribute('aria-label')).toBe('Select hour');
+    expect(button('time').innerText).toBe('Now');
+    const bg = {
+      'data-label-hours': 'Изберете час',
+      'data-label-minutes': 'Изберете минута',
+      'data-label-seconds': 'Изберете секунда',
+      'data-label-meridiem': 'Изберете част от деня',
+      'data-label-now': 'Сега',
+      'data-label-ok': 'Добре',
+    };
+    for (const [name, value] of Object.entries(bg)) popup.setAttribute(name, value);
+    await flush();
+    expect(['hours', 'minutes', 'seconds', 'period'].map((type) => list(type).getAttribute('aria-label'))).toEqual(['Изберете час', 'Изберете минута', 'Изберете секунда', 'Изберете част от деня']);
+    expect(button('time').innerText).toBe('Сега');
+    expect(button('close').innerText).toBe('Добре');
+    popup.removeAttribute('data-label-ok');
+    await flush();
+    expect(button('close').innerText).toBe('OK');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    popup.setAttribute('data-label-now', 'Now');
+    await flush();
+    expect(button('time').innerText).toBe('Сега');
   });
 
   it('sets role, aria-modal, tabindex, data-slot, and id attributes', () => {
@@ -828,6 +891,19 @@ const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 
 describe('day periods', () => {
   afterEach(() => {
     document.body.replaceChildren();
+  });
+
+  it('writes the time again in the clock of a new page language', async () => {
+    document.documentElement.lang = 'en-US';
+    try {
+      const { input } = mountPicker({}, '14:30');
+      expect(input.value).toBe('02:30 PM');
+      document.documentElement.lang = 'bg-BG';
+      await nextTask();
+      expect(input.value).toBe('14:30');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+    }
   });
 
   it('writes the words of the locale after the time', () => {

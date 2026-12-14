@@ -365,6 +365,25 @@ describe('h-input-number', () => {
     expect(el.querySelector('[data-slot="step-up-trigger"]').getAttribute('aria-label')).toBe('Увеличи');
   });
 
+  it('follows a later change of data-decrease-label and data-increase-label, until cleanup', async () => {
+    const { ctx } = mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
+    const down = el.querySelector('[data-slot="step-down-trigger"]');
+    const up = el.querySelector('[data-slot="step-up-trigger"]');
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    el.setAttribute('data-decrease-label', 'Намали');
+    el.setAttribute('data-increase-label', 'Увеличи');
+    await flush();
+    expect(down.getAttribute('aria-label')).toBe('Намали');
+    expect(up.getAttribute('aria-label')).toBe('Увеличи');
+    el.removeAttribute('data-decrease-label');
+    await flush();
+    expect(down.getAttribute('aria-label')).toBe('Decrease');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-increase-label', 'Повече');
+    await flush();
+    expect(up.getAttribute('aria-label')).toBe('Увеличи');
+  });
+
   it('sets no aria-roledescription on the input', () => {
     mountDirective(inputPlugin, 'h-input-number', el, { original: 'h-input-number' });
     expect(el.querySelector('input').hasAttribute('aria-roledescription')).toBe(false);
@@ -642,6 +661,26 @@ describe('h-input-number separator drops', () => {
     beforeInput(',');
     await sleep();
     expect(input.validationMessage).toBe('Use a dot.');
+  });
+
+  it('replaces a shown message when data-invalid-label changes, and installs none while the input is valid', async () => {
+    mount();
+    el.setAttribute('data-invalid-label', 'Use a dot.');
+    await sleep();
+    expect(input.validity.customError).toBe(false);
+    input.value = '123';
+    beforeInput(',');
+    await sleep();
+    expect(input.validationMessage).toBe('Use a dot.');
+    el.setAttribute('data-invalid-label', 'Използвайте точка.');
+    await sleep();
+    expect(input.validationMessage).toBe('Използвайте точка.');
+
+    // A message the page set in place of the component's is kept.
+    input.setCustomValidity('Enter a whole number.');
+    el.setAttribute('data-invalid-label', 'Use a dot as the separator.');
+    await sleep();
+    expect(input.validationMessage).toBe('Enter a whole number.');
   });
 
   it('does not flag when the separator produces an input event', async () => {

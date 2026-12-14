@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 0, y: 0, placement: 'bottom' }),
@@ -10,7 +10,10 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datetimePlugin from '../../src/components/datetime-picker.js';
-import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 function createWrapperEl() {
   const el = document.createElement('div');
@@ -393,6 +396,74 @@ describe('h-datetime-picker-popup', () => {
     expect(labels).toHaveLength(2);
     expect(labels.some((l) => l.endsWith(', pick a month'))).toBe(true);
     expect(labels.some((l) => l.endsWith(', pick a year'))).toBe(true);
+  });
+
+  it('writes the date and time again when <html lang> changes, unless a locale is configured, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    document.documentElement.setAttribute('lang', 'en-US');
+    try {
+      const { input, popupEl, ctx } = createPopup({ config: {}, model: '2025-06-25T14:30' });
+      const { input: clock } = createPopup({ config: { is12Hour: true }, model: '2025-06-25T14:30' });
+      const { input: pinned, popupEl: pinnedPopup } = createPopup({ config: { locale: 'en-US' }, model: '2025-06-25T14:30' });
+      // A configuration applied again builds the time segments anew.
+      const pinnedHour = pinnedPopup.querySelector('[data-part="hour"]');
+      expect(input.value).toBe('6/25/2025 14:30');
+      expect(clock.value).toBe('6/25/2025 02:30 PM');
+      expect(popupEl.textContent).toContain('June');
+
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await flush();
+      expect(input.value).toBe('25.6.2025 14:30');
+      expect(popupEl.textContent).toContain('Juni');
+      expect(pinned.value).toBe('6/25/2025 14:30');
+      expect(pinnedPopup.querySelector('[data-part="hour"]')).toBe(pinnedHour);
+
+      document.documentElement.setAttribute('lang', 'ja-JP');
+      await flush();
+      expect(clock.value).toBe('2025/6/25 午後 02:30');
+
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      document.documentElement.setAttribute('lang', 'en-US');
+      await flush();
+      expect(input.value).toBe('2025/6/25 14:30');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+    }
+  });
+
+  it('follows a later change of its labels and of the calendar nav labels, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { popupEl, seg, ctx } = createPopup({ config: { is12Hour: true, seconds: true } });
+    const group = popupEl.querySelector('[role="group"]');
+    const now = [...popupEl.querySelectorAll('button')].find((b) => b.textContent === 'Now');
+    const bg = {
+      'data-label-time': 'Час',
+      'data-label-now': 'Сега',
+      'data-label-meridiem': 'Част от деня',
+      'data-label-hours': 'Часове',
+      'data-label-minutes': 'Минути',
+      'data-label-seconds': 'Секунди',
+      'data-label-empty': 'празно',
+      'data-aria-prev-month': 'предишен месец',
+    };
+    for (const [name, value] of Object.entries(bg)) popupEl.setAttribute(name, value);
+    await flush();
+    // One more turn for the calendar, which hears the forwarded attribute after the picker does.
+    await flush();
+    expect(group.getAttribute('aria-label')).toBe('Час');
+    expect(now.textContent).toBe('Сега');
+    expect(['period', 'hour', 'minute', 'second'].map((type) => seg(type).getAttribute('aria-label'))).toEqual(['Част от деня', 'Часове', 'Минути', 'Секунди']);
+    expect(seg('hour').getAttribute('aria-valuetext')).toBe('празно');
+    expect(popupEl.querySelector('button[aria-label="предишен месец"]')).not.toBeNull();
+
+    popupEl.removeAttribute('data-label-time');
+    await flush();
+    expect(group.getAttribute('aria-label')).toBe('Time');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    popupEl.setAttribute('data-label-now', 'Now');
+    await flush();
+    expect(now.textContent).toBe('Сега');
   });
 
   it('keeps the time editor as the only group in the popup', () => {

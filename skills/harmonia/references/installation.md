@@ -13,8 +13,8 @@ You can include **Harmonia** in your project in two ways:
 ### From CDN
 
 ```html
-<script src="https://unpkg.com/@codbex/harmonia@3.8.1/dist/harmonia.min.js"></script>
-<link href="https://unpkg.com/@codbex/harmonia@3.8.1/dist/harmonia.css" rel="stylesheet" />
+<script src="https://unpkg.com/@codbex/harmonia@3.8.2/dist/harmonia.min.js"></script>
+<link href="https://unpkg.com/@codbex/harmonia@3.8.2/dist/harmonia.css" rel="stylesheet" />
 ```
 
 ### From npm package
@@ -29,34 +29,34 @@ npm install @codbex/harmonia
 <dependency>
     <groupId>org.webjars.npm</groupId>
     <artifactId>codbex__harmonia</artifactId>
-    <version>3.8.1</version>
+    <version>3.8.2</version>
 </dependency>
 ```
 
 ```[SBT / Play 2]
-"org.webjars.npm" % "codbex__harmonia" % "3.8.1"
+"org.webjars.npm" % "codbex__harmonia" % "3.8.2"
 ```
 
 ```xml [Ivy]
-<dependency org="org.webjars.npm" name="codbex__harmonia" rev="3.8.1" />
+<dependency org="org.webjars.npm" name="codbex__harmonia" rev="3.8.2" />
 ```
 
 ```[Grape]
 @Grapes(
-    @Grab(group='org.webjars.npm', module='codbex__harmonia', version='3.8.1')
+    @Grab(group='org.webjars.npm', module='codbex__harmonia', version='3.8.2')
 )
 ```
 
 ```[Gradle]
-runtimeOnly("org.webjars.npm:codbex__harmonia:3.8.1")
+runtimeOnly("org.webjars.npm:codbex__harmonia:3.8.2")
 ```
 
 ```[Buildr]
-'org.webjars.npm:codbex__harmonia:jar:3.8.1'
+'org.webjars.npm:codbex__harmonia:jar:3.8.2'
 ```
 
 ```[Leiningen]
-org.webjars.npm/codbex__harmonia "3.8.1"
+org.webjars.npm/codbex__harmonia "3.8.2"
 ```
 
 ### Eclipse Dirigible

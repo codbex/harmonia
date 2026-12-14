@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 0, y: 0, placement: 'bottom' }),
@@ -10,7 +10,10 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import monthPickerPlugin from '../../src/components/month-picker.js';
-import { collectForm, mountDirective } from '../test-utils.js';
+import { cleanupMounted, collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 function createWrapper() {
   const el = document.createElement('div');
@@ -607,6 +610,119 @@ describe('h-month-picker-popup', () => {
     mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
     expect(popup.querySelector('button[aria-label="Predishna godina"]')).not.toBeNull();
     expect(popup.querySelector('button[aria-label="Sledvashta godina"]')).not.toBeNull();
+  });
+
+  it('follows a later change of the nav labels and of a shown data-invalid-label, until cleanup', async () => {
+    const input = document.createElement('input');
+    const { popup } = createPopupSetup({ input });
+    withModel(popup);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { ctx } = mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-13') });
+    consoleSpy.mockRestore();
+    const [prev, next] = popup.querySelectorAll('button');
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    expect(input.validationMessage).toBe('Input value is not a valid month.');
+
+    popup.setAttribute('data-aria-prev-year', 'предишна година');
+    popup.setAttribute('data-aria-next-year', 'следваща година');
+    popup.setAttribute('data-invalid-label', 'Невалиден месец.');
+    await flush();
+    expect(prev.getAttribute('aria-label')).toBe('предишна година');
+    expect(next.getAttribute('aria-label')).toBe('следваща година');
+    expect(input.validationMessage).toBe('Невалиден месец.');
+
+    popup.removeAttribute('data-aria-prev-year');
+    await flush();
+    expect(prev.getAttribute('aria-label')).toBe('previous year');
+
+    // A message the page set in place of the component's is kept.
+    input.setCustomValidity('Choose a month in this year.');
+    popup.setAttribute('data-invalid-label', 'Месецът не е валиден.');
+    await flush();
+    expect(input.validationMessage).toBe('Choose a month in this year.');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    popup.setAttribute('data-aria-next-year', 'next');
+    await flush();
+    expect(next.getAttribute('aria-label')).toBe('следваща година');
+  });
+
+  it('writes the month again when <html lang> changes, until cleanup', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    try {
+      const input = document.createElement('input');
+      const { popup } = createPopupSetup({ input });
+      withModel(popup);
+      popup._x_model.value = '2026-06';
+      const { ctx } = mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2026-06') });
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      expect(input.value).toBe('June 2026');
+      expect(popup.textContent).toContain('Mar');
+
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await flush();
+      expect(input.value).toBe('Juni 2026');
+      expect(popup.textContent).toContain('Mär');
+
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      document.documentElement.setAttribute('lang', 'en-US');
+      await flush();
+      expect(input.value).toBe('Juni 2026');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+    }
+  });
+
+  it('keeps a configured locale when <html lang> changes', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    try {
+      const input = document.createElement('input');
+      const { popup } = createPopupSetup({ input });
+      withModel(popup);
+      popup._x_model.value = '2026-06';
+      mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? { locale: 'en-US' } : '2026-06') });
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(input.value).toBe('June 2026');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+    }
+  });
+
+  it('keeps text the picker refused and its message across <html lang> and a new locale', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    try {
+      const input = document.createElement('input');
+      let changeHandler;
+      const add = input.addEventListener.bind(input);
+      input.addEventListener = (type, fn, options) => {
+        if (type === 'change') changeHandler = fn;
+        add(type, fn, options);
+      };
+      const { popup } = createPopupSetup({ input });
+      withModel(popup);
+      popup._x_model.value = '2026-06';
+      const state = createMockAlpine().reactive({ config: {} });
+      mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup', expression: 'config' }, { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? state.config : '2026-06') });
+      expect(input.value).toBe('June 2026');
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      input.value = 'not a month';
+      changeHandler({ isTrusted: true });
+      expect(input.validationMessage).toBe('Input value is not a valid month.');
+
+      document.documentElement.setAttribute('lang', 'de-DE');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(input.value).toBe('not a month');
+      expect(input.validationMessage).toBe('Input value is not a valid month.');
+      expect(popup.textContent).toContain('Mär');
+
+      state.config = { locale: 'en-US' };
+      expect(input.value).toBe('not a month');
+      expect(input.validationMessage).toBe('Input value is not a valid month.');
+    } finally {
+      document.documentElement.removeAttribute('lang');
+      vi.restoreAllMocks();
+    }
   });
 
   it('opening focuses the selected month button', () => {

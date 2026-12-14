@@ -9,7 +9,10 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import slotPickerPlugin from '../../src/components/slot-picker.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, createMockAlpine, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addListener: vi.fn(), removeListener: vi.fn() }));
 
@@ -556,6 +559,36 @@ describe('h-slot-picker', () => {
       cfg.value = { minDate: null };
       expect(disabled(21)).toBe('false');
     });
+
+    it('names the days and the calendar months again when <html lang> changes, unless a locale is configured, until cleanup', async () => {
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      document.documentElement.setAttribute('lang', 'en-US');
+      try {
+        const { ctx } = mount('config', withConfig({ date: FIXED_DATE }));
+        mountCalendar();
+        const calendar = () => el.querySelector('[data-slot="slot-picker-calendar"]').textContent;
+        const pinned = makeEl();
+        mountDirective(slotPickerPlugin, 'h-slot-picker', pinned, { original: 'h-slot-picker', expression: 'config' }, withConfig({ date: FIXED_DATE, locale: 'en-US' }));
+        // A new drawing builds the headers anew.
+        const pinnedHeader = pinned.querySelector('[data-slot="slot-picker-header"]');
+        expect(firstHeader()).toContain('June 22');
+        expect(calendar()).toContain('June');
+
+        document.documentElement.setAttribute('lang', 'de-DE');
+        await flush();
+        expect(firstHeader()).toContain('Juni');
+        expect(calendar()).toContain('Juni');
+        expect(pinned.querySelector('[data-slot="slot-picker-header"]').textContent).toContain('June 22');
+        expect(pinned.querySelector('[data-slot="slot-picker-header"]')).toBe(pinnedHeader);
+
+        ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+        document.documentElement.setAttribute('lang', 'en-US');
+        await flush();
+        expect(firstHeader()).toContain('Juni');
+      } finally {
+        document.documentElement.removeAttribute('lang');
+      }
+    });
   });
 
   describe('accessibility', () => {
@@ -638,6 +671,22 @@ describe('h-slot-picker', () => {
         el.setAttribute('data-tile-label', 'Вариант {index}');
         mount('config', withConfig({ date: FIXED_DATE, slots: tiled() }));
         expect(tileLabels()).toEqual(['от 09:00 до 10:00, Room A', 'от 09:00 до 10:00, Вариант 2', 'от 09:30 до 10:00, Вариант 3']);
+      });
+
+      it('follows a later change of data-time-range-label and data-tile-label, until cleanup', async () => {
+        const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+        const { ctx } = mount('config', withConfig({ date: FIXED_DATE, slots: tiled() }));
+        el.setAttribute('data-time-range-label', 'от {start} до {end}');
+        el.setAttribute('data-tile-label', 'Вариант {index}');
+        await flush();
+        expect(tileLabels()).toEqual(['от 09:00 до 10:00, Room A', 'от 09:00 до 10:00, Вариант 2', 'от 09:30 до 10:00, Вариант 3']);
+        el.removeAttribute('data-tile-label');
+        await flush();
+        expect(tileLabels()[1]).toBe('от 09:00 до 10:00, Option 2');
+        ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+        el.setAttribute('data-tile-label', 'Tile {index}');
+        await flush();
+        expect(tileLabels()[1]).toBe('от 09:00 до 10:00, Option 2');
       });
     });
   });
@@ -1004,6 +1053,22 @@ describe('h-slot-picker', () => {
       const popover = el.querySelector('[data-slot="slot-picker-calendar"]');
       const labels = Array.from(popover.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'));
       expect(labels).toEqual(expect.arrayContaining(['Go back a year', 'Go back a month', 'Go forward a month', 'Go forward a year']));
+    });
+
+    it('forwards a later change of the host nav labels to the popover calendar', async () => {
+      const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+      mount('config', withConfig({ date: FIXED_DATE }));
+      mountCalendar({ 'aria-label': 'Choose date' });
+      const popover = el.querySelector('[data-slot="slot-picker-calendar"]');
+      el.setAttribute('data-aria-next-month', 'следващ месец');
+      // The popover hears the host first, then its calendar hears the popover.
+      await flush();
+      await flush();
+      expect(popover.querySelector('button[aria-label="следващ месец"]')).not.toBeNull();
+      el.removeAttribute('data-aria-next-month');
+      await flush();
+      await flush();
+      expect(popover.querySelector('button[aria-label="next month"]')).not.toBeNull();
     });
 
     it('falls back to default English nav labels when the host sets none', () => {

@@ -189,6 +189,11 @@ i18next.init({
         welcome: 'Welcome, {{name}}!',
         items_one: '{{count}} item',
         items_other: '{{count}} items',
+        time: 'Time',
+        now: 'Now',
+        done: 'Done',
+        selectHour: 'Select hour',
+        selectMinute: 'Select minute',
       },
     },
     de: {
@@ -198,6 +203,11 @@ i18next.init({
         welcome: 'Willkommen, {{name}}!',
         items_one: '{{count}} Artikel',
         items_other: '{{count}} Artikel',
+        time: 'Zeit',
+        now: 'Jetzt',
+        done: 'Fertig',
+        selectHour: 'Stunde wählen',
+        selectMinute: 'Minute wählen',
       },
     },
     bg: {
@@ -207,6 +217,11 @@ i18next.init({
         welcome: 'Добре дошли, {{name}}!',
         items_one: '{{count}} артикул',
         items_other: '{{count}} артикула',
+        time: 'Час',
+        now: 'Сега',
+        done: 'Готово',
+        selectHour: 'Изберете час',
+        selectMinute: 'Изберете минута',
       },
     },
   },
@@ -304,6 +319,28 @@ Pass options through the `[key, options]` expression form of the directive, or a
     <button x-h-button :data-variant="$i18n.language === 'bg' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('bg')">Български</button>
   </div>
   <p x-h-translate="'greeting'"></p>
+</div>
+```
+
+</LiveExample>
+
+### Translating component labels
+
+The words a Harmonia component writes itself, such as button labels and the names screen readers announce, are replaced through its label attributes. Bind them with `$t` and the component shows the new words as soon as the language changes. Open the time picker below after switching the language to see its buttons translated:
+
+<LiveExample>
+
+```html
+<div x-data="{ time: '' }" class="vbox items-start gap-3">
+  <div class="hbox gap-2">
+    <button x-h-button :data-variant="$i18n.language === 'en' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('en')">English</button>
+    <button x-h-button :data-variant="$i18n.language === 'de' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('de')">Deutsch</button>
+    <button x-h-button :data-variant="$i18n.language === 'bg' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('bg')">Български</button>
+  </div>
+  <div x-h-time-picker>
+    <input type="text" :aria-label="$t('time')" x-model="time" x-h-time-picker-input />
+    <div x-h-time-picker-popup :data-label-now="$t('now')" :data-label-ok="$t('done')" :data-label-hours="$t('selectHour')" :data-label-minutes="$t('selectMinute')"></div>
+  </div>
 </div>
 ```
 

@@ -246,13 +246,12 @@ export default function (Alpine) {
       syncValidity();
     }
 
-    const cellLabelTemplate = el.getAttribute('data-cell-label') || (type === 'numeric' ? 'Digit {index} of {length}' : 'Character {index} of {length}');
-
     // Cells are labelled with their position in the whole code, which is only
     // known once every group has registered.
     let labelsQueued = false;
     function labelCells() {
       labelsQueued = false;
+      const cellLabelTemplate = el.getAttribute('data-cell-label') || (type === 'numeric' ? 'Digit {index} of {length}' : 'Character {index} of {length}');
       cells.forEach((cell, index) => {
         cell.setAttribute('data-index', String(index));
         // Only the first cell advertises the SMS code, so the platform offers
@@ -377,10 +376,14 @@ export default function (Alpine) {
       });
     });
 
-    const sizeObserver = new MutationObserver(() => {
-      state.size = el.getAttribute('data-size') === 'sm' ? 'sm' : 'default';
+    // A bound cell label that changes later, on a language switch, is applied immediately.
+    const rootObserver = new MutationObserver((mutations) => {
+      for (const { attributeName } of mutations) {
+        if (attributeName === 'data-size') state.size = el.getAttribute('data-size') === 'sm' ? 'sm' : 'default';
+        else queueLabels();
+      }
     });
-    sizeObserver.observe(el, { attributes: true, attributeFilter: ['data-size'] });
+    rootObserver.observe(el, { attributes: true, attributeFilter: ['data-size', 'data-cell-label'] });
 
     const stateObserver = new MutationObserver(applyState);
     stateObserver.observe(input, { attributeFilter: ['disabled', 'readonly', 'required', 'aria-invalid'] });
@@ -411,7 +414,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       destroyed = true;
-      sizeObserver.disconnect();
+      rootObserver.disconnect();
       stateObserver.disconnect();
       clearTimeout(resetTimer);
       if (formEl) formEl.removeEventListener('reset', onFormReset);

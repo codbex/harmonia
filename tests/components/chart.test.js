@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_PALETTE } from '../../src/common/chart.js';
 import chartPlugin from '../../src/components/chart.js';
-import { mountDirective } from '../test-utils.js';
+import { cleanupMounted, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 // Charts lay out in pixel coordinates measured from the root element, so give
 // the host a deterministic size (happy-dom reports zero rects).
@@ -575,6 +578,58 @@ describe('chart directives', () => {
     it('label each point on a line when enabled', () => {
       mount('h-chart-line', { dataLabels: true, series: [{ data: [1, 2, 3] }] }, el);
       expect(Array.from(slot(el, 'chart-label')).map((l) => l.textContent)).toEqual(['1', '2', '3']);
+    });
+  });
+
+  describe('page language', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const labels = (host) => Array.from(slot(host, 'chart-label')).map((l) => l.textContent);
+
+    it('formats numbers for <html lang> and draws again when it changes, until cleanup', async () => {
+      document.documentElement.setAttribute('lang', 'en-US');
+      try {
+        const { ctx } = mount('h-chart-bar', { dataLabels: true, labels: ['A'], series: [{ data: [1234.5] }] }, el);
+        expect(labels(el)).toEqual(['1,234.5']);
+        document.documentElement.setAttribute('lang', 'de-DE');
+        await flush();
+        expect(labels(el)).toEqual(['1.234,5']);
+        ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+        const after = makeEl();
+        mount('h-chart-bar', { dataLabels: true, labels: ['A'], series: [{ data: [1234.5] }] }, after);
+        document.documentElement.setAttribute('lang', 'en-US');
+        await flush();
+        expect(labels(el)).toEqual([]);
+        expect(labels(after)).toEqual(['1,234.5']);
+      } finally {
+        document.documentElement.removeAttribute('lang');
+      }
+    });
+
+    it('resolves the locale once for many numbers, not once for each', () => {
+      document.documentElement.setAttribute('lang', 'en-GB');
+      const resolve = vi.spyOn(Intl, 'getCanonicalLocales');
+      try {
+        const data = Array.from({ length: 50 }, (_, i) => i * 1000.5);
+        mount('h-chart-bar', { dataLabels: true, labels: data.map((_, i) => `L${i}`), series: [{ data }] }, el);
+        expect(labels(el)).toHaveLength(50);
+        expect(resolve.mock.calls.length).toBeLessThanOrEqual(1);
+      } finally {
+        resolve.mockRestore();
+        document.documentElement.removeAttribute('lang');
+      }
+    });
+
+    it('writes the shares of a pie for <html lang>', async () => {
+      document.documentElement.setAttribute('lang', 'en-US');
+      try {
+        mount('h-chart-pie', { dataLabels: true, labels: ['A', 'B'], series: [{ data: [1, 3] }] }, el);
+        expect(texts(el)).toContain('75%');
+        document.documentElement.setAttribute('lang', 'de-DE');
+        await flush();
+        expect(texts(el)).toContain('75\u00a0%');
+      } finally {
+        document.documentElement.removeAttribute('lang');
+      }
     });
   });
 

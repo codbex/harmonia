@@ -4,7 +4,7 @@ import { readInputText, sendFormValue } from '../common/form-value';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, isTime, pad2, parseTimeDisplay, partsToValue24 } from '../common/time';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
 
@@ -183,7 +183,7 @@ export default function (Alpine) {
     el.appendChild(calendarEl);
     // Forward the popup's calendar nav labels onto the calendar element so the widget's
     // prev/next month/year buttons can be localized. Without this they fall back to English.
-    forwardCalendarNavAria(el, calendarEl);
+    cleanup(forwardCalendarNavAria(el, calendarEl));
 
     const widget = createCalendarWidget('x-h-datetime-picker-popup', calendarEl, {
       Alpine,
@@ -204,11 +204,9 @@ export default function (Alpine) {
     timeRow.classList.add('flex', 'items-center', 'justify-between', 'gap-2', 'border-t', 'border-border', 'pt-2');
     const segGroup = document.createElement('div');
     segGroup.setAttribute('role', 'group');
-    segGroup.setAttribute('aria-label', el.getAttribute('data-label-time') || 'Time');
     segGroup.classList.add('h-8', 'overflow-hidden', 'inline-flex', 'items-center', 'text-sm', 'border', 'border-input', 'bg-input-inner', 'rounded-control', 'outline-none');
     const nowButton = document.createElement('button');
     nowButton.setAttribute('type', 'button');
-    nowButton.textContent = el.getAttribute('data-label-now') || 'Now';
     nowButton.setAttribute(Alpine.prefixed('h-button'), '');
     nowButton.setAttribute('data-size', 'md');
     Alpine.initTree(nowButton);
@@ -217,6 +215,28 @@ export default function (Alpine) {
 
     const segmentEls = {};
     let orderedSegments = [];
+
+    const segmentLabels = {
+      period: () => el.getAttribute('data-label-meridiem') || 'AM/PM',
+      hour: () => el.getAttribute('data-label-hours') || 'Hour',
+      minute: () => el.getAttribute('data-label-minutes') || 'Minute',
+      second: () => el.getAttribute('data-label-seconds') || 'Second',
+    };
+    function applyLabels() {
+      segGroup.setAttribute('aria-label', el.getAttribute('data-label-time') || 'Time');
+      nowButton.textContent = el.getAttribute('data-label-now') || 'Now';
+      for (const [type, seg] of Object.entries(segmentEls)) seg.setAttribute('aria-label', segmentLabels[type]());
+    }
+    applyLabels();
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(() => {
+      applyLabels();
+      renderSegments();
+    });
+    labelObserver.observe(el, {
+      attributes: true,
+      attributeFilter: ['data-label-time', 'data-label-now', 'data-label-meridiem', 'data-label-hours', 'data-label-minutes', 'data-label-seconds', 'data-label-empty'],
+    });
 
     function hourRange() {
       if (!is12Hour) return [0, 23];
@@ -269,18 +289,18 @@ export default function (Alpine) {
       for (const key of Object.keys(segmentEls)) delete segmentEls[key];
 
       if (is12Hour) {
-        segmentEls.period = makePeriodSegment(el.getAttribute('data-label-meridiem') || 'AM/PM');
+        segmentEls.period = makePeriodSegment(segmentLabels.period());
         // The day period goes on the side the locale writes it, as in the input.
         if (periods.first) segGroup.append(segmentEls.period, makeSeparator(' '));
       }
-      segmentEls.hour = makeNumberSegment('hour', el.getAttribute('data-label-hours') || 'Hour');
+      segmentEls.hour = makeNumberSegment('hour', segmentLabels.hour());
       segGroup.appendChild(segmentEls.hour);
       segGroup.appendChild(makeSeparator(':'));
-      segmentEls.minute = makeNumberSegment('minute', el.getAttribute('data-label-minutes') || 'Minute');
+      segmentEls.minute = makeNumberSegment('minute', segmentLabels.minute());
       segGroup.appendChild(segmentEls.minute);
       if (seconds) {
         segGroup.appendChild(makeSeparator(':'));
-        segmentEls.second = makeNumberSegment('second', el.getAttribute('data-label-seconds') || 'Second');
+        segmentEls.second = makeNumberSegment('second', segmentLabels.second());
         segGroup.appendChild(segmentEls.second);
       }
       if (is12Hour && !periods.first) segGroup.append(makeSeparator(' '), segmentEls.period);
@@ -538,11 +558,16 @@ export default function (Alpine) {
 
     // --- Config + model ---
 
+    // The last configuration and the locale it resolved to, applied again when the page's language changes it, since a configuration without `locale` formats for that language.
+    let lastConfig = {};
+    let locale;
     function applyConfig(config) {
+      lastConfig = config;
       const cfg = config || {};
       widget.setConfig(cfg);
       is12Hour = !!cfg.is12Hour;
-      periods = dayPeriods(resolveLocale(cfg.locale));
+      locale = resolveLocale(cfg.locale);
+      periods = dayPeriods(locale);
       if (cfg.seconds !== undefined) {
         secondsExplicit = true;
         seconds = !!cfg.seconds;
@@ -564,6 +589,11 @@ export default function (Alpine) {
     } else {
       applyConfig({});
     }
+    cleanup(
+      observeDocumentLanguage(() => {
+        if (resolveLocale(lastConfig?.locale) !== locale) applyConfig(lastConfig);
+      })
+    );
 
     // `force` applies a value the picker already holds, which clears a date or a time picked without the other.
     function applyModel(value, force = false) {
@@ -653,6 +683,7 @@ export default function (Alpine) {
     cleanup(sendFormValue(input, () => ({ shown: mainDisplay(widget.getSelected(), currentTime24()), value: lastModelValue })));
 
     cleanup(() => {
+      labelObserver.disconnect();
       widget.cleanup();
       Alpine.destroyTree(nowButton);
       segGroup.removeEventListener('keydown', onTimeKeydown);

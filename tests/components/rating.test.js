@@ -152,6 +152,16 @@ describe('h-rating', () => {
     expect(labelled.getAttribute('aria-valuetext')).toBe('3 of 5 stars');
   });
 
+  it('applies aria-disabled and a value label that change together', async () => {
+    const el = build({ 'data-value': '2' });
+    mount(el);
+    el.setAttribute('aria-disabled', 'true');
+    el.setAttribute('data-value-label', '{value}/{max}');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.classList.contains('opacity-disabled')).toBe(true);
+    expect(el.getAttribute('aria-valuetext')).toBe('2/5');
+  });
+
   it('reacts to aria-disabled being toggled after init', async () => {
     const el = build({ 'data-value': '2' });
     mount(el);
@@ -225,6 +235,29 @@ describe('h-rating', () => {
     const reordered = build({ 'data-value-label': '{max} 中 {value}', 'data-value': '3' });
     mount(reordered);
     expect(reordered.getAttribute('aria-valuetext')).toBe('5 中 3');
+  });
+
+  it('follows a later change of data-value-label and data-aria-empty, until cleanup', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const el = build({ 'data-value': '2' });
+    const { ctx } = mount(el);
+    el.setAttribute('data-value-label', '{value} von {max} Sternen');
+    await flush();
+    expect(el.getAttribute('aria-valuetext')).toBe('2 von 5 Sternen');
+    el.removeAttribute('data-value-label');
+    await flush();
+    expect(el.getAttribute('aria-valuetext')).toBe('2 of 5 stars');
+
+    const empty = build();
+    mount(empty);
+    empty.setAttribute('data-aria-empty', 'Keine Bewertung');
+    await flush();
+    expect(empty.getAttribute('aria-valuetext')).toBe('Keine Bewertung');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    el.setAttribute('data-value-label', '{value}/{max}');
+    await flush();
+    expect(el.getAttribute('aria-valuetext')).toBe('2 of 5 stars');
   });
 
   it('fills stars with yellow by default and honors data-color', () => {

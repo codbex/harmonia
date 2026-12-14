@@ -8,7 +8,7 @@ import { createDateTimeFormatCache } from '../common/intl';
 import { findModelAttribute, rejectModelEventModifiers } from '../common/model';
 import { eventInsidePicker } from '../common/picker-popover';
 import { syncScrollTabStop } from '../common/scroll-tab-stop';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
@@ -38,6 +38,8 @@ export default function (Alpine) {
     } else {
       widget.setConfig({});
     }
+    // A configuration without `locale` formats for the page's language.
+    cleanup(observeDocumentLanguage(widget.refreshLocale));
 
     if (Object.prototype.hasOwnProperty.call(el, '_x_model')) {
       const modelExpression = findModelAttribute(Alpine, el)?.value;
@@ -63,6 +65,8 @@ export default function (Alpine) {
     // Set when a keyboard action triggered the re-render, so we restore focus.
     let pendingFocus = false;
     let events = [];
+    // The configured `locale`, which falls back to the page's language when it is not set.
+    let configLocale;
     let locale = resolveLocale();
     let firstDay = 0;
     let showNowIndicator = true;
@@ -121,12 +125,10 @@ export default function (Alpine) {
     prevBtn.setAttribute(Alpine.prefixed('h-button'), '');
     prevBtn.setAttribute('data-variant', 'transparent');
     prevBtn.setAttribute('data-size', 'icon');
-    prevBtn.setAttribute('aria-label', el.getAttribute('data-aria-prev') || 'Previous');
     prevBtn.appendChild(createSvg({ icon: ChevronLeft, classes: 'size-4 shrink-0 pointer-events-none', attrs: { 'aria-hidden': 'true', role: 'presentation' } }));
 
     const todayBtn = document.createElement('button');
     todayBtn.type = 'button';
-    todayBtn.textContent = el.getAttribute('data-today-label') || 'Today';
     todayBtn.setAttribute(Alpine.prefixed('h-button'), '');
     todayBtn.setAttribute('data-variant', 'outline');
 
@@ -135,7 +137,6 @@ export default function (Alpine) {
     nextBtn.setAttribute(Alpine.prefixed('h-button'), '');
     nextBtn.setAttribute('data-variant', 'transparent');
     nextBtn.setAttribute('data-size', 'icon');
-    nextBtn.setAttribute('aria-label', el.getAttribute('data-aria-next') || 'Next');
     nextBtn.appendChild(createSvg({ icon: ChevronRight, classes: 'size-4 shrink-0 pointer-events-none', attrs: { 'aria-hidden': 'true', role: 'presentation' } }));
 
     const navGroup = document.createElement('div');
@@ -147,11 +148,12 @@ export default function (Alpine) {
     periodLabel.setAttribute('aria-live', 'polite');
     periodLabel.setAttribute('id', `hcl${uuidv4()}`);
 
+    // `label` is set by `applyLabels` below.
     const VIEW_OPTIONS = [
-      { key: 'day', label: el.getAttribute('data-day-label') || 'Day' },
-      { key: 'week', label: el.getAttribute('data-week-label') || 'Week' },
-      { key: 'month', label: el.getAttribute('data-month-label') || 'Month' },
-      { key: 'year', label: el.getAttribute('data-year-label') || 'Year' },
+      { key: 'day', attr: 'data-day-label', fallback: 'Day' },
+      { key: 'week', attr: 'data-week-label', fallback: 'Week' },
+      { key: 'month', attr: 'data-month-label', fallback: 'Month' },
+      { key: 'year', attr: 'data-year-label', fallback: 'Year' },
     ];
 
     // The view switcher is a dropdown built from the h-menu directive.
@@ -167,16 +169,26 @@ export default function (Alpine) {
 
     const viewMenu = document.createElement('ul');
     viewMenu.setAttribute(Alpine.prefixed('h-menu'), '');
-    viewMenu.setAttribute('aria-label', el.getAttribute('data-aria-views') || 'Change view');
     const viewItems = {};
-    VIEW_OPTIONS.forEach(({ key, label }) => {
+    VIEW_OPTIONS.forEach(({ key }) => {
       const li = document.createElement('li');
-      li.textContent = label;
       li.setAttribute(Alpine.prefixed('h-menu-item'), '');
       li.addEventListener('click', () => switchView(key));
       viewMenu.appendChild(li);
       viewItems[key] = li;
     });
+
+    function applyLabels() {
+      prevBtn.setAttribute('aria-label', el.getAttribute('data-aria-prev') || 'Previous');
+      todayBtn.textContent = el.getAttribute('data-today-label') || 'Today';
+      nextBtn.setAttribute('aria-label', el.getAttribute('data-aria-next') || 'Next');
+      viewMenu.setAttribute('aria-label', el.getAttribute('data-aria-views') || 'Change view');
+      VIEW_OPTIONS.forEach((option) => {
+        option.label = el.getAttribute(option.attr) || option.fallback;
+        viewItems[option.key].textContent = option.label;
+      });
+    }
+    applyLabels();
 
     viewSwitcher.append(viewTrigger, viewMenu);
 
@@ -749,7 +761,8 @@ export default function (Alpine) {
         boundConfig = null;
         return;
       }
-      locale = resolveLocale(config.locale);
+      configLocale = config.locale;
+      locale = resolveLocale(configLocale);
       if (config.firstDay !== undefined) firstDay = config.firstDay;
       if (config.showNowIndicator !== undefined) showNowIndicator = config.showNowIndicator;
       if (config.scrollTo !== undefined && ['now', 'first-event'].includes(config.scrollTo)) scrollTo = config.scrollTo;
@@ -1538,7 +1551,31 @@ export default function (Alpine) {
     }
     scheduleClockTick();
 
+    // The labels of the view itself, such as an event's, which only a new drawing writes again.
+    const VIEW_LABELS = ['data-all-day-label', 'data-time-range-label', 'data-unconfirmed-label', 'data-rejected-label', 'data-more-label', 'data-event-count-label', 'data-has-events-label'];
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver((records) => {
+      applyLabels();
+      updateViewSwitcher();
+      // The toolbar's labels need no new drawing. Nothing is drawn before the first configuration arrives.
+      if (markedDay && records.some((record) => VIEW_LABELS.includes(record.attributeName))) render(true);
+    });
+    labelObserver.observe(el, {
+      attributes: true,
+      attributeFilter: ['data-aria-prev', 'data-aria-next', 'data-aria-views', 'data-today-label', 'data-day-label', 'data-week-label', 'data-month-label', 'data-year-label', ...VIEW_LABELS],
+    });
+
+    // A configuration without `locale` formats for the page's language, so a change of it draws again.
+    const stopLanguage = observeDocumentLanguage(() => {
+      const next = resolveLocale(configLocale);
+      if (next === locale) return;
+      locale = next;
+      if (markedDay) render(true);
+    });
+
     cleanup(() => {
+      labelObserver.disconnect();
+      stopLanguage();
       clearTimeout(clockTimer);
       prevBtn.removeEventListener('click', onPrev);
       nextBtn.removeEventListener('click', onNext);

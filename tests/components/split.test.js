@@ -532,6 +532,16 @@ describe('h-split sizing, locking and keyboard', () => {
     expect(gutter(1).getAttribute('aria-label')).toBe('Resize sidebar');
   });
 
+  it('follows a later change of data-gutter-label', async () => {
+    const { panels, gutter } = mountSplit(1000, [{}, {}]);
+    panels[0].setAttribute('data-gutter-label', 'Преоразмери панела');
+    await new Promise((r) => setTimeout(r, 0)); // MutationObserver microtask
+    expect(gutter(0).getAttribute('aria-label')).toBe('Преоразмери панела');
+    panels[0].removeAttribute('data-gutter-label');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(gutter(0).getAttribute('aria-label')).toBe('Resize panel');
+  });
+
   it('scopes the panel min/max rules to the direct parent split', () => {
     const { panels } = mountSplit(1000, [{}]);
     expect(panels[0].classList.contains('[[data-orientation=horizontal]>&]:min-w-(--h-split-panel-min)')).toBe(true);

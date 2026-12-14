@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import dateFormatPlugin, { createDateFormatter, toDate } from '../../src/utils/date-format';
-import { createMockAlpine, mountDirective } from '../test-utils';
+import { cleanupMounted, createMockAlpine, createMockContext, mountDirective } from '../test-utils';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 const JUN_19 = new Date(2026, 5, 19);
 
@@ -701,5 +704,63 @@ describe('locale fallback to <html lang>', () => {
     document.documentElement.setAttribute('lang', 'en-GB');
     const formatter = magic().with();
     expect(formatter.format(JUN_19)).toBe('19/06/2026');
+  });
+});
+
+describe('a later change of <html lang>', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('lang');
+  });
+
+  // MutationObserver callbacks are asynchronous.
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const withValue = (value) => ({ evaluateLater: () => (cb) => cb(value) });
+
+  it('formats the directive again in the new language, until it is cleaned up', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const el = document.createElement('span');
+    const { ctx } = mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value' }, withValue('2026-06-19'));
+    expect(el.textContent).toBe('6/19/2026');
+    document.documentElement.setAttribute('lang', 'en-GB');
+    await flush();
+    expect(el.textContent).toBe('19/06/2026');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.documentElement.setAttribute('lang', 'en-US');
+    await flush();
+    expect(el.textContent).toBe('19/06/2026');
+  });
+
+  it('keeps the directive data-locale, without formatting again', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const el = document.createElement('span');
+    el.setAttribute('data-locale', 'en-US');
+    let reads = 0;
+    mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value' }, { evaluateLater: () => (cb) => cb((reads++, '2026-06-19')) });
+    const readsAtStart = reads;
+    document.documentElement.setAttribute('lang', 'en-GB');
+    await flush();
+    expect(el.textContent).toBe('6/19/2026');
+    expect(reads).toBe(readsAtStart);
+  });
+
+  it('runs an expression that uses the magic again', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const alpine = createMockAlpine();
+    dateFormatPlugin(alpine);
+    const { effect } = createMockContext(alpine);
+    const el = document.createElement('span');
+    let shown;
+    let explicit;
+    effect(() => {
+      shown = alpine._magics.dateFormat(el)('2026-06-19');
+    });
+    effect(() => {
+      explicit = alpine._magics.dateFormat(el)('2026-06-19', { locale: 'en-US' });
+    });
+    expect(shown).toBe('6/19/2026');
+    document.documentElement.setAttribute('lang', 'en-GB');
+    await flush();
+    expect(shown).toBe('19/06/2026');
+    expect(explicit).toBe('6/19/2026');
   });
 });

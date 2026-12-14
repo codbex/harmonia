@@ -2,7 +2,7 @@ import { findAncestorState } from '../common/ancestor';
 import { followId } from '../common/follow-id';
 import { rejectModelEventModifiers } from '../common/model';
 import { handFocus, joinField } from '../common/stand-in';
-import { resolveLocale } from '../utils/language';
+import { observeDocumentLanguage, resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 // Decimal units, as `data-max-size` reads them and `x-h-file-size` writes them: 1 MB is 1,000,000 bytes.
@@ -75,7 +75,13 @@ export default function (Alpine) {
     const placeholder = document.createElement('span');
     placeholder.setAttribute('data-slot', 'file-input-placeholder');
     placeholder.classList.add('text-muted-foreground', 'truncate', 'px-1.5', 'font-normal');
-    placeholder.textContent = el.getAttribute('data-placeholder') || 'No file chosen';
+    const applyPlaceholder = () => {
+      placeholder.textContent = el.getAttribute('data-placeholder') || 'No file chosen';
+    };
+    applyPlaceholder();
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(applyPlaceholder);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-placeholder'] });
 
     if (inGroup) {
       el.classList.add('has-[input:disabled]:pointer-events-none', 'has-[input:disabled]:opacity-disabled');
@@ -441,6 +447,7 @@ export default function (Alpine) {
     }
 
     cleanup(() => {
+      labelObserver.disconnect();
       el.removeEventListener('click', onClick);
       fileInput.removeEventListener('input', onSelect);
       fileInput.removeEventListener('change', onSelect);
@@ -514,5 +521,6 @@ export default function (Alpine) {
     const observer = new MutationObserver(show);
     observer.observe(el, { attributes: true, attributeFilter: ['data-locale'] });
     cleanup(() => observer.disconnect());
+    cleanup(observeDocumentLanguage(show));
   });
 }

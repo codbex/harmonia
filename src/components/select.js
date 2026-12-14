@@ -707,7 +707,8 @@ export default function (Alpine) {
     const searchInput = document.createElement('input');
     searchInput.setAttribute('type', 'text');
     searchInput.setAttribute('data-slot', 'select-search-input');
-    searchInput.setAttribute('aria-label', el.getAttribute('aria-label') || 'Search');
+    const applySearchLabel = () => searchInput.setAttribute('aria-label', el.getAttribute('aria-label') || 'Search');
+    applySearchLabel();
     searchInput.setAttribute('aria-autocomplete', select._h_select.filterType === FilterType.none ? 'both' : 'list');
     effect(() => searchInput.setAttribute('aria-controls', select._h_select.controls));
     searchInput.setAttribute('aria-haspopup', 'listbox');
@@ -746,12 +747,14 @@ export default function (Alpine) {
     });
 
     const observer = new MutationObserver(() => {
+      // A bound name that changes later, on a language switch, is applied immediately.
+      applySearchLabel();
       select._h_select.filterType = FilterType[el.getAttribute('data-filter')] ?? FilterType['starts-with'];
       select._h_select.includeDesc = el.getAttribute('data-include-desc') === 'true';
       searchInput.setAttribute('aria-autocomplete', select._h_select.filterType === FilterType.none ? 'both' : 'list');
     });
 
-    observer.observe(el, { attributes: true, attributeFilter: ['data-filter', 'data-include-desc'] });
+    observer.observe(el, { attributes: true, attributeFilter: ['data-filter', 'data-include-desc', 'aria-label'] });
 
     cleanup(() => {
       el.removeEventListener('click', onActivate);

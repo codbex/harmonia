@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>bound labels fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- Every label is bound to the page language, which a button switches, as a translated page does. -->
+  <body x-data="{ bg: false, t(en, bg) { return this.bg ? bg : en; } }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col gap-4">
+      <button id="switch" type="button" @click="bg = !bg">Switch language</button>
+
+      <div id="date" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Date" />
+        <button x-h-date-picker-trigger aria-label="Choose date"></button>
+        <div x-h-date-picker-popup x-model="v" :data-aria-prev-month="t('Back a month', 'Предишен месец')" :data-aria-choose-year="t('pick a year', 'изберете година')"></div>
+      </div>
+
+      <div id="datetime" x-h-datetime-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Date and time" />
+        <button x-h-datetime-picker-trigger aria-label="Choose date and time"></button>
+        <div x-h-datetime-picker-popup x-model="v" :data-aria-next-month="t('Forward a month', 'Следващ месец')" :data-label-now="t('Right now', 'Сега')" :data-label-hours="t('Hours', 'Часове')"></div>
+      </div>
+
+      <div id="week" x-h-week-picker x-data="{ v: '2026-W24' }">
+        <input type="text" aria-label="Week" />
+        <button x-h-week-picker-trigger aria-label="Choose week"></button>
+        <div x-h-week-picker-popup x-model="v" :data-week-label="t('Week', 'Седмица')"></div>
+      </div>
+
+      <div id="time" x-h-time-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Time" x-model="v" x-h-time-picker-input />
+        <div x-h-time-picker-popup :data-label-ok="t('Done', 'Готово')"></div>
+      </div>
+
+      <div id="number" x-h-input-number :data-increase-label="t('More', 'Повече')">
+        <input type="number" aria-label="Amount" value="2" />
+      </div>
+
+      <div id="rating" x-data="{ score: 3 }">
+        <div x-h-rating x-model="score" aria-label="Score" :data-value-label="t('{value} of {max}', '{value} от {max}')"></div>
+      </div>
+
+      <div id="select" x-data="{ v: '' }">
+        <div x-h-select>
+          <input x-h-select-input placeholder="Fruit" x-model="v" aria-label="Fruit" />
+          <div x-h-select-content>
+            <div x-h-select-search :aria-label="t('Find a fruit', 'Намери плод')"></div>
+            <div x-h-select-list>
+              <div x-h-select-option="'Apple'" data-value="apple"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="carousel" x-h-carousel :data-item-label="t('Picture {index}', 'Снимка {index}')">
+        <div x-h-carousel-content>
+          <div x-h-carousel-item style="height: 4rem">One</div>
+          <div x-h-carousel-item style="height: 4rem">Two</div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

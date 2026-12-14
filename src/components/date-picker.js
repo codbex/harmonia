@@ -4,6 +4,7 @@ import { readInputText, sendFormValue } from '../common/form-value';
 import { findModelAttribute } from '../common/model';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
+import { observeDocumentLanguage } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
 
@@ -135,6 +136,16 @@ export default function (Alpine) {
       cycleSelectionTab: true,
     });
 
+    // A bound message that changes later, on a language switch, replaces the shown one at once, and so does a switch to or from range mode.
+    // Only while the input still shows the previous text, so a message the page set is kept.
+    let invalidText = invalidMessage();
+    function syncInvalidText() {
+      if (input.validationMessage === invalidText) input.setCustomValidity(invalidMessage());
+      invalidText = invalidMessage();
+    }
+    const labelObserver = new MutationObserver(syncInvalidText);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-invalid-label'] });
+
     const onInputChange = (event) => {
       if (event && !event.isTrusted) return;
       if (input.value.trim() === '') {
@@ -185,19 +196,43 @@ export default function (Alpine) {
       }
     }
 
+    // The last configuration, whose `placeholder` a change of the page's language writes again.
+    let lastConfig = {};
+
+    // Writes the format again, after a configuration or a language that changed it.
+    // `shown` is the text of the picked date in the format before.
+    function showFormat(shown) {
+      applyPlaceholder(lastConfig);
+      // The text of a picked date is written again in the new format.
+      // Text the user typed and the picker refused, or has not read yet, stays.
+      const picked = widget.getSelected();
+      if (input.value === shown && (widget.isRange() ? picked.start : picked)) input.value = widget.formatSelectedDate() ?? '';
+    }
+
+    function applyConfig(config) {
+      lastConfig = config;
+      const shown = widget.formatSelectedDate() ?? '';
+      widget.setConfig(config);
+      datepicker._h_datepicker.range = widget.isRange();
+      showFormat(shown);
+      syncInvalidText();
+    }
+
     if (expression) {
       const getConfig = evaluateLater(expression);
       effect(() => {
-        getConfig((config) => {
-          widget.setConfig(config);
-          datepicker._h_datepicker.range = widget.isRange();
-          applyPlaceholder(config);
-        });
+        getConfig((config) => applyConfig(config));
       });
     } else {
-      widget.setConfig({});
-      datepicker._h_datepicker.range = widget.isRange();
+      applyConfig({});
     }
+    // A configuration without `locale` formats for the page's language.
+    cleanup(
+      observeDocumentLanguage(() => {
+        const shown = widget.formatSelectedDate() ?? '';
+        if (widget.refreshLocale()) showFormat(shown);
+      })
+    );
 
     const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
     if (bound) {
@@ -239,6 +274,7 @@ export default function (Alpine) {
     );
 
     cleanup(() => {
+      labelObserver.disconnect();
       widget.cleanup();
       input.removeEventListener('change', onInputChange);
     });

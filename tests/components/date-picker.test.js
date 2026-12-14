@@ -10,7 +10,10 @@ vi.mock('@floating-ui/dom', () => ({
 }));
 
 import datepickerPlugin from '../../src/components/date-picker.js';
-import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
+
+// A change of `<html lang>` then reaches only the directives of the test that makes it.
+afterEach(cleanupMounted);
 
 function createDatePickerEl() {
   const el = document.createElement('div');
@@ -731,6 +734,36 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('replaces a shown data-invalid-label message when it changes, but keeps one the page set, until cleanup', async () => {
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => 'not-a-date', set: vi.fn() }, configurable: true });
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { ctx } = mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: 'config' }, { evaluateLater: () => (cb) => cb({ locale: 'en-US' }) });
+    consoleSpy.mockRestore();
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+
+    calEl.setAttribute('data-invalid-label', 'Невалидна дата.');
+    await flush();
+    expect(input.validationMessage).toBe('Невалидна дата.');
+
+    input.setCustomValidity('Choose a weekday.');
+    calEl.setAttribute('data-invalid-label', 'Датата не е валидна.');
+    await flush();
+    expect(input.validationMessage).toBe('Choose a weekday.');
+
+    input.setCustomValidity('Датата не е валидна.');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    calEl.setAttribute('data-invalid-label', 'Грешна дата.');
+    await flush();
+    expect(input.validationMessage).toBe('Датата не е валидна.');
+  });
+
   // Like Alpine, the mock reads the configuration again on a model change, before the model's own update.
   it('makes the input valid again once a model that was not a date holds a date', () => {
     const wrapper = document.createElement('div');
@@ -1314,5 +1347,147 @@ describe('h-date-picker-popup placeholder', () => {
   it("keeps the input's own placeholder for a format with a month name", () => {
     const { input } = mountWithConfig({ locale: 'en-US', placeholder: true, options: { year: 'numeric', month: 'long', day: 'numeric' } }, 'Birthday');
     expect(input.getAttribute('placeholder')).toBe('Birthday');
+  });
+});
+
+describe('h-date-picker-popup and a later change', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('lang');
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  // A real input, with its change handler kept, so a test can send the change a user makes.
+  function mountPopup({ config = {}, model, attrs = {} } = {}) {
+    const wrapper = document.createElement('div');
+    const input = document.createElement('input');
+    let changeHandler;
+    const add = input.addEventListener.bind(input);
+    input.addEventListener = (type, fn, options) => {
+      if (type === 'change') changeHandler = fn;
+      add(type, fn, options);
+    };
+    wrapper.appendChild(input);
+    wrapper._h_datepicker = { state: { expanded: false }, input, controls: 'ctrl-1' };
+    const calEl = document.createElement('div');
+    for (const [name, value] of Object.entries(attrs)) calEl.setAttribute(name, value);
+    wrapper.appendChild(calEl);
+    document.body.appendChild(wrapper);
+    const state = createMockAlpine().reactive({ config, model });
+    if (model !== undefined) Object.defineProperty(calEl, '_x_model', { value: { get: () => state.model, set: (v) => (state.model = v) }, configurable: true });
+    const { ctx } = mountDirective(
+      datepickerPlugin,
+      'h-date-picker-popup',
+      calEl,
+      { original: 'h-date-picker-popup', expression: 'config' },
+      { evaluateLater: (expression) => (cb) => cb(expression === 'config' ? state.config : state.model) }
+    );
+    const change = (text) => {
+      input.value = text;
+      changeHandler({ isTrusted: true });
+    };
+    return { calEl, input, state, ctx, change, cell: (day) => calEl.querySelector(`td[data-day="${day}"]`) };
+  }
+
+  it('formats the date, the calendar and the placeholder again when <html lang> changes, until cleanup', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const { calEl, input, ctx } = mountPopup({ config: { placeholder: true }, model: '2026-06-19' });
+    expect(input.value).toBe('6/19/2026');
+    expect(input.getAttribute('placeholder')).toBe('mm/dd/yyyy');
+    expect(calEl.textContent).toContain('June');
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(input.value).toBe('19.6.2026');
+    expect(input.getAttribute('placeholder')).toBe('TT.MM.JJJJ');
+    expect(calEl.textContent).toContain('Juni');
+
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    document.documentElement.setAttribute('lang', 'en-US');
+    await flush();
+    expect(input.value).toBe('19.6.2026');
+  });
+
+  it('keeps a configured locale when <html lang> changes', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const { input } = mountPopup({ config: { locale: 'en-US' }, model: '2026-06-19' });
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(input.value).toBe('6/19/2026');
+  });
+
+  it('formats a picked date again without x-model, for <html lang> and for a bound locale', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const { input, state, cell } = mountPopup();
+    cell(12).click();
+    expect(input.value).toMatch(/^\d{1,2}\/12\/\d{4}$/);
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(input.value).toMatch(/^12\.\d{1,2}\.\d{4}$/);
+
+    state.config = { locale: 'en-US' };
+    expect(input.value).toMatch(/^\d{1,2}\/12\/\d{4}$/);
+  });
+
+  it('keeps text the picker refused and its message, with x-model, across <html lang> and a new configuration', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    document.documentElement.setAttribute('lang', 'en-US');
+    const { input, state, change } = mountPopup({ model: '2026-06-19' });
+    change('not a date');
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(input.value).toBe('not a date');
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+
+    state.config = { max: '2026-12-31' };
+    expect(input.value).toBe('not a date');
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+  });
+
+  it('writes a picked date with x-model in the format of a new bound locale', () => {
+    const { input, state } = mountPopup({ config: { locale: 'en-US' }, model: '2026-06-19' });
+    expect(input.value).toBe('6/19/2026');
+    state.config = { locale: 'de-DE' };
+    expect(input.value).toBe('19.6.2026');
+  });
+
+  it('keeps the month shown in an open popover when <html lang> changes', async () => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    const { calEl } = mountPopup({ model: '2026-06-19' });
+    const heading = () => calEl.querySelector('h2').textContent;
+    calEl.querySelector('button[aria-label="next month"]').click();
+    expect(heading()).toBe('July 2026');
+
+    document.documentElement.setAttribute('lang', 'de-DE');
+    await flush();
+    expect(heading()).toBe('Juli 2026');
+  });
+
+  it('replaces the shown date range message with a data-invalid-label that comes later', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { calEl, input } = mountPopup({ config: { range: true, locale: 'en-US' }, model: { start: 'bad', end: '2026-06-20' } });
+    expect(input.validationMessage).toBe('Input value is not a valid date range.');
+    calEl.setAttribute('data-invalid-label', 'Невалиден период.');
+    await flush();
+    expect(input.validationMessage).toBe('Невалиден период.');
+  });
+
+  it('replaces the shown message with the one of the new mode', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { input, state, change } = mountPopup({ config: { range: true, locale: 'en-US' } });
+    change('not a date');
+    expect(input.validationMessage).toBe('Input value is not a valid date range.');
+    state.config = { range: false, locale: 'en-US' };
+    expect(input.validationMessage).toBe('Input value is not a valid date.');
+
+    // A message the page set is kept.
+    input.setCustomValidity('Choose a weekday.');
+    state.config = { range: true, locale: 'en-US' };
+    expect(input.validationMessage).toBe('Choose a weekday.');
   });
 });

@@ -211,7 +211,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'step-indicator-separator');
   });
 
-  Alpine.directive('h-step-indicator-counter', (el, { original }, { effect, evaluateLater, Alpine }) => {
+  Alpine.directive('h-step-indicator-counter', (el, { original }, { effect, evaluateLater, cleanup, Alpine }) => {
     const root = findAncestorState(Alpine, el, '_h_step_indicator');
 
     if (!root) {
@@ -222,17 +222,26 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'step-indicator-counter');
 
     // Each user-facing word is overridable so the counter can be localized.
-    const stepWord = el.getAttribute('data-step-label') || 'Step';
-    const ofWord = el.getAttribute('data-of-label') || 'of';
-
     const getActiveStep = evaluateLater(root._h_step_indicator.expression);
 
+    let active;
+    function renderCounter() {
+      const stepWord = el.getAttribute('data-step-label') || 'Step';
+      const ofWord = el.getAttribute('data-of-label') || 'of';
+      el.textContent = `${stepWord} ${Number(active)} ${ofWord} ${root._h_step_indicator.items.length}`;
+    }
+
     effect(() => {
-      getActiveStep((active) => {
-        const total = root._h_step_indicator.items.length;
-        el.textContent = `${stepWord} ${Number(active)} ${ofWord} ${total}`;
+      getActiveStep((value) => {
+        active = value;
+        renderCounter();
       });
     });
+
+    // A bound label that changes later, on a language switch, is applied immediately.
+    const labelObserver = new MutationObserver(renderCounter);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-step-label', 'data-of-label'] });
+    cleanup(() => labelObserver.disconnect());
   });
 
   Alpine.directive('h-step-indicator-progress', (el, { original }, { effect, evaluateLater, Alpine }) => {
