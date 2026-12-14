@@ -94,7 +94,10 @@ test('ArrowRight opens the submenu beside its item and ArrowLeft closes it back'
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#submenu')).toBeVisible();
   await expect(page.locator('#sub-15')).toBeFocused();
-  await animationsDone(page.locator('#submenu'));
+  // The keys arrive while the menu is still scaling in, so the submenu is first placed inside
+  // the menu's box and has to move beside its item once the menu settles. The item scales with
+  // the menu too, so both boxes are read after the menu's own transition.
+  await animationsDone(page.locator('#menu'));
   const item = await page.locator('#item-sub').boundingBox();
   const submenu = await page.locator('#submenu').boundingBox();
   expect(submenu.x).toBeGreaterThanOrEqual(item.x + item.width - 8);

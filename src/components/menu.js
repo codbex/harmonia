@@ -458,6 +458,13 @@ export default function (Alpine) {
           autoUpdateCleanup = autoUpdate(reference, el, updatePosition);
         } else {
           updatePosition();
+          // While the menu above is still scaling in, its box holds this fixed submenu, so the position taken now is off once that transition ends.
+          // The position is taken again when it ends.
+          // The menus further up opened earlier with the same transition and have settled by then.
+          if (isSubmenu) {
+            const settling = menuSubItem.closest('[role=menu]').getAnimations();
+            if (settling.length) Promise.allSettled(settling.map((animation) => animation.finished)).then(() => isOpen && updatePosition());
+          }
         }
       }
     }

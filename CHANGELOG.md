@@ -285,6 +285,7 @@ Some fixes change what an existing page shows or sends. A time picker now correc
 - **Fixed: `Enter` and `Space` closed a menu with `data-innerclicks`.** Activating an item from the keyboard now leaves the menu open, as a click does, so a checkbox item can be toggled more than once.
 - **Fixed: `data-innerclicks` did not work on each menu on its own.** A submenu with it closed when the menu above it had none, and a menu with it closed after a pick in a submenu without it. Each menu and submenu now keeps its own setting, and when a pick closes only a submenu, focus goes to the item that opens it.
 - **Fixed: a click on an item of a submenu that stays open marked the submenu as closed.** Its opener lost `aria-expanded="true"` while the submenu was still shown.
+- **Fixed: a submenu opened while its menu was still opening could cover part of its item or open off the screen.** It now moves beside its item once the menu has finished opening.
 
 ### Month Picker
 

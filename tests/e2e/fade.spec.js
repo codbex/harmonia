@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'fade');
@@ -200,6 +200,8 @@ for (const [layout, id, horizontal] of [
       );
     };
     await expect.poll(() => fades(area)).toEqual({ start: '0', end: '1' });
+    // Items still transitioning into their style change the scroll size, and a scroll to the end taken before they settle falls short of it.
+    await animationsDone(area);
     await scrollTo(0.5);
     await expect.poll(() => fades(area)).toEqual({ start: '1', end: '1' });
     await scrollTo(1);
