@@ -14,7 +14,7 @@ vi.mock('@floating-ui/dom', () => ({
 
 import { computePosition, size } from '@floating-ui/dom';
 import menuPlugin from '../../src/components/menu.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, createMockAlpine, mountDirective } from '../test-utils.js';
 
 describe('h-menu-trigger', () => {
   it('registers _h_menu_trigger on element', () => {
@@ -550,6 +550,126 @@ describe('h-menu', () => {
       expect(document.activeElement).toBe(items[index - 1]);
       expect(sub.getAttribute('aria-expanded')).toBe('false');
       expect(stops(menu)).toBe(1);
+    });
+  });
+
+  // Alpine's nextTick runs in a setTimeout, and Chromium handles input queued
+  // before it. A nextTick that never runs stands for a key pressed in between.
+  describe('a key pressed right after the menu opens', () => {
+    afterEach(cleanupMounted);
+
+    const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+
+    function createHeldMenu(alpine) {
+      if (!alpine) {
+        alpine = createMockAlpine();
+        alpine.nextTick = () => {};
+      }
+      const context = { Alpine: alpine };
+      const container = document.createElement('div');
+      const trigger = document.createElement('button');
+      trigger._h_menu_trigger = { isDropdown: true, navItem: true, openMenu: undefined, closeMenu: undefined, setOpen: vi.fn(), moveInBar: vi.fn() };
+      trigger.setAttribute('id', 'held-trigger-id');
+      const menu = document.createElement('ul');
+      menu.setAttribute('aria-label', 'Held menu');
+      const first = document.createElement('li');
+      first.textContent = 'Edit';
+      const sub = document.createElement('li');
+      const subLabel = document.createElement('span');
+      subLabel.textContent = 'Move to';
+      const submenu = document.createElement('ul');
+      submenu.setAttribute('aria-label', 'Move to');
+      const subItems = ['Archive', 'Trash'].map((text) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        submenu.appendChild(item);
+        return item;
+      });
+      sub.append(subLabel, submenu);
+      const last = document.createElement('li');
+      last.textContent = 'Delete';
+      menu.append(first, sub, last);
+      container.append(trigger, menu);
+      document.body.appendChild(container);
+
+      mountDirective(menuPlugin, 'h-menu', menu, { original: 'x-h-menu', modifiers: [] }, context);
+      mountDirective(menuPlugin, 'h-menu-item', first, { original: 'x-h-menu-item', modifiers: [] }, context);
+      mountDirective(menuPlugin, 'h-menu-sub', sub, { original: 'x-h-menu-sub', modifiers: [] }, context);
+      mountDirective(menuPlugin, 'h-menu', submenu, { original: 'x-h-menu', modifiers: ['sub'] }, context);
+      for (const item of subItems) mountDirective(menuPlugin, 'h-menu-item', item, { original: 'x-h-menu-item', modifiers: [] }, context);
+      mountDirective(menuPlugin, 'h-menu-item', last, { original: 'x-h-menu-item', modifiers: [] }, context);
+      return { trigger, menu, first, sub, submenu, subItems };
+    }
+
+    it('takes focus and closes on Escape', async () => {
+      const { trigger, menu } = createHeldMenu();
+      trigger.click();
+      await flush();
+      expect(document.activeElement).toBe(menu);
+      key(menu, 'Escape');
+      expect(trigger._h_menu_trigger.setOpen).toHaveBeenLastCalledWith(false);
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('moves to the first item on ArrowDown', async () => {
+      const { trigger, menu, first } = createHeldMenu();
+      trigger.click();
+      await flush();
+      key(menu, 'ArrowDown');
+      expect(document.activeElement).toBe(first);
+    });
+
+    it('picks an item with Enter, closes and hands focus back to the trigger', async () => {
+      const { trigger, first } = createHeldMenu();
+      const picked = vi.fn();
+      first.addEventListener('click', picked);
+      trigger._h_menu_trigger.focusOnOpen = 'first';
+      trigger._h_menu_trigger.openMenu();
+      await flush();
+      expect(document.activeElement).toBe(first);
+      key(first, 'Enter');
+      expect(picked).toHaveBeenCalledOnce();
+      expect(trigger._h_menu_trigger.setOpen).toHaveBeenLastCalledWith(false);
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('opens a submenu onto its first item and hands focus back on Escape and Left', async () => {
+      const { trigger, menu, sub, subItems } = createHeldMenu();
+      trigger.click();
+      await flush();
+      key(menu, 'ArrowDown');
+      key(document.activeElement, 'ArrowDown');
+      expect(document.activeElement).toBe(sub);
+
+      key(sub, 'ArrowRight');
+      expect(document.activeElement).toBe(subItems[0]);
+      expect(sub.getAttribute('aria-expanded')).toBe('true');
+      key(subItems[0], 'ArrowDown');
+      expect(document.activeElement).toBe(subItems[1]);
+      key(subItems[1], 'Escape');
+      expect(document.activeElement).toBe(sub);
+      expect(sub.getAttribute('aria-expanded')).toBe('false');
+
+      // Left stays in the submenu, or the menu above would take it too and move along a menubar.
+      key(sub, 'ArrowRight');
+      expect(document.activeElement).toBe(subItems[0]);
+      key(subItems[0], 'ArrowLeft');
+      expect(document.activeElement).toBe(sub);
+      expect(trigger._h_menu_trigger.moveInBar).not.toHaveBeenCalled();
+    });
+
+    it('does not listen for an outside click once it closed before the next tick', async () => {
+      const pending = [];
+      const alpine = createMockAlpine();
+      alpine.nextTick = (fn) => pending.push(fn);
+      const { trigger, menu } = createHeldMenu(alpine);
+      trigger.click();
+      await flush();
+      key(menu, 'Escape');
+      trigger._h_menu_trigger.setOpen.mockClear();
+      for (const fn of pending.splice(0)) fn();
+      document.body.click();
+      expect(trigger._h_menu_trigger.setOpen).not.toHaveBeenCalled();
     });
   });
 });

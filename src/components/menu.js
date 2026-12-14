@@ -274,6 +274,17 @@ export default function (Alpine) {
       if (isSubmenu) menuSubItem._menu_sub.collapse();
     }
 
+    // Added a `nextTick` after the menu opens.
+    // The click that opened it is still on its way up to the page and would close it again.
+    // A key the menu handles is a later event, so a pick by key adds them itself first.
+    // Adding a listener twice keeps one.
+    function listenForPicks() {
+      addDismiss(el, 'contextmenu', onClick);
+      addDismiss(el, 'click', onClick);
+      // Capture, so it runs before the item's own click handler.
+      if (!isSubmenu) el.addEventListener('click', onPick, true);
+    }
+
     el.pauseKeyEvents = false;
 
     function onKeyDown(event) {
@@ -282,8 +293,10 @@ export default function (Alpine) {
           case 'Left':
           case 'ArrowLeft':
             if (isSubmenu) {
-              Alpine.nextTick(() => menuSubItem.focus());
+              // The key stays in the submenu. Once focus is back on its opener, the menu above would act on it too.
+              event.stopPropagation();
               close();
+              menuSubItem.focus();
             } else if (menuTrigger?._h_menu_trigger.moveInBar) {
               event.preventDefault();
               menuTrigger._h_menu_trigger.moveInBar('previous');
@@ -300,10 +313,8 @@ export default function (Alpine) {
           case 'Escape':
             event.stopPropagation();
             event.preventDefault();
-            if (isSubmenu) {
-              Alpine.nextTick(() => menuSubItem.focus());
-            }
             close(undefined, true);
+            if (isSubmenu) menuSubItem.focus();
             break;
           case ' ':
           case 'Enter': {
@@ -312,6 +323,7 @@ export default function (Alpine) {
             if (isSubmenu) event.stopPropagation();
             if (isDisabled(event.target.closest('[role^=menuitem]'))) break;
             // The key stands for a click, so the menus close or stay open as they do for one.
+            listenForPicks();
             event.target.click();
             break;
           }
@@ -383,6 +395,10 @@ export default function (Alpine) {
         closer.cancel();
         el.classList.remove('hidden', 'pointer-events-none');
         el.pauseKeyEvents = false;
+        // From the moment it opens, so a key pressed right after reaches it.
+        // `Alpine.nextTick` is a timer, and Chromium handles input queued before it.
+        el.addEventListener('keydown', onKeyDown);
+        el.addEventListener('focusin', onFocusIn);
         function getPlacement() {
           if (isSubmenu) {
             return 'right-start';
@@ -415,6 +431,11 @@ export default function (Alpine) {
               }),
             ],
           }).then(({ x, y }) => {
+            Object.assign(el.style, {
+              left: `${x}px`,
+              top: `${y}px`,
+            });
+            el.classList.remove('scale-95', 'opacity-0');
             if (isFirst) {
               if (!isSubmenu) {
                 const focusOnOpen = menuTrigger?._h_menu_trigger.focusOnOpen;
@@ -428,23 +449,16 @@ export default function (Alpine) {
                 }
                 // Opening onto an item seeds the stop there, onto the menu
                 // leaves every item at -1.
-                Alpine.nextTick(() => (focusTarget === el ? el.focus() : focusItem(focusTarget)));
+                // Still in the step that opened the menu, so a key pressed right after reaches it, and once it is placed, so focus does not scroll toward where it was.
+                if (focusTarget === el) el.focus();
+                else focusItem(focusTarget);
                 listenForTrigger(false);
               }
+              // A menu that an early key closed has nothing left to listen for.
               Alpine.nextTick(() => {
-                addDismiss(el, 'contextmenu', onClick);
-                addDismiss(el, 'click', onClick);
-                // Capture, so it runs before the item's own click handler.
-                if (!isSubmenu) el.addEventListener('click', onPick, true);
-                el.addEventListener('keydown', onKeyDown);
-                el.addEventListener('focusin', onFocusIn);
+                if (isOpen) listenForPicks();
               });
             }
-            Object.assign(el.style, {
-              left: `${x}px`,
-              top: `${y}px`,
-            });
-            el.classList.remove('scale-95', 'opacity-0');
           });
         }
 
@@ -688,11 +702,11 @@ export default function (Alpine) {
           el.setAttribute('aria-expanded', 'true');
           el._menu_sub.open(el);
           parentMenu.pauseKeyEvents = true;
-          Alpine.nextTick(() => {
-            submenuitem.focus();
-            el._menu_sub.expanded = true;
-            el.setAttribute('aria-expanded', true);
-          });
+          // At once, so a key pressed right after reaches the submenu. It is placed a moment later, so focus must not scroll toward its box.
+          // Expanded only once focus has left this item, whose blur would otherwise close the submenu.
+          submenuitem.focus({ preventScroll: true });
+          el._menu_sub.expanded = true;
+          el.setAttribute('aria-expanded', true);
         }
       }
     }

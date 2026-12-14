@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture } from './helpers.js';
+import { FIXED_TIME, gotoFixture, nextTick } from './helpers.js';
 
 const cell = (page, key) => page.locator(`#picker [data-slot="slot-picker-cell"][data-key="${key}"]`);
 const center = async (locator) => {
@@ -31,8 +31,9 @@ test('a right-click on a slot opens the page menu at the pointer and names the s
 test('a second right-click on another slot moves the open menu instead of closing it', async ({ page }) => {
   const first = await center(cell(page, '2025-06-15T09:00'));
   await page.mouse.click(first.x, first.y, { button: 'right' });
-  // The open menu answers a click elsewhere once it has taken focus.
+  // The open menu answers a click elsewhere a nextTick after it has taken focus.
   await expect(page.locator('#slot-menu')).toBeFocused();
+  await nextTick(page);
   // A slot in the next day column, clear of the open menu.
   const { x, y } = await center(cell(page, '2025-06-16T09:00'));
   await page.mouse.click(x, y, { button: 'right' });

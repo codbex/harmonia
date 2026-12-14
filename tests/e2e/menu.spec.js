@@ -3,12 +3,13 @@ import { animationsDone, gotoFixture, nextTick } from './helpers.js';
 
 const activeId = (page) => page.evaluate(() => document.activeElement.id);
 
-// The menu attaches its key, pick and outside click listeners in the same
-// nextTick that moves focus into it.
+// The menu takes focus in the step that opens it, and listens for picks and
+// outside clicks a nextTick later.
 async function openMenu(page, trigger = '#trigger', menu = '#menu') {
   await page.locator(trigger).click();
   await expect(page.locator(menu)).toBeVisible();
   await expect(page.locator(`${menu}:focus-within`)).toHaveCount(1);
+  await nextTick(page);
 }
 
 // A close is synchronous, so a menu read as open right after the action stayed open.
@@ -171,6 +172,59 @@ test('a context menu opened from the keyboard hands focus back to the element it
     await expect(page.locator('#context-menu')).toBeHidden();
     expect(await activeId(page), key).toBe('context-button');
   }
+});
+
+// Alpine's nextTick is a timer, and Chromium handles input queued before it.
+// So a key pressed with no wait reaches a menu only if the menu takes focus and listens in the step that opens it.
+test('a key pressed right after the menu opens reaches it', async ({ page }) => {
+  await gotoFixture(page, 'menu');
+  for (let round = 0; round < 5; round++) {
+    await page.locator('#trigger').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#trigger')).toBeFocused();
+  }
+  await page.locator('#trigger').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#item-away')).toBeFocused();
+});
+
+// Keys queued behind the key that opened the menu are the ones Chromium handles before a timer.
+test('Enter pressed right after the menu opens picks the item and closes the menu', async ({ page }) => {
+  await gotoFixture(page, 'menu');
+  await page.evaluate(() => document.getElementById('pick-copy').addEventListener('click', () => (window.copied = true)));
+  await page.locator('#pick-trigger').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pick-menu')).toBeHidden();
+  await expect(page.locator('#pick-trigger')).toBeFocused();
+  expect(await page.evaluate(() => window.copied)).toBe(true);
+});
+
+test('a submenu answers a key pressed right after it opens or closes', async ({ page }) => {
+  await gotoFixture(page, 'menu');
+  await openMenu(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#item-sub')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#sub-30')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#item-invite')).toBeFocused();
+  await expect(page.locator('#submenu')).toBeHidden();
+});
+
+test('a context menu closes on an Escape pressed right after it opens', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium sends a contextmenu event for a scripted Shift+F10');
+  await gotoFixture(page, 'menu');
+  await page.locator('#context-button').focus();
+  await page.keyboard.press('Shift+F10');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#context-menu')).toBeHidden();
+  await expect(page.locator('#context-button')).toBeFocused();
 });
 
 // Enter and Space stand for a click, so they leave a menu with data-innerclicks open too.

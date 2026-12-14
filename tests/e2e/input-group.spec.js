@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { gotoFixture, nextTick } from './helpers.js';
 
 const styles = (page, selector) =>
   page.locator(selector).evaluate((el) => {
@@ -24,8 +24,9 @@ test('a menu item picked in an addon hands focus back to its button, not to the 
   await gotoFixture(page, 'input-group');
   await page.locator('#composer-insert').click();
   await expect(page.locator('#composer-menu')).toBeVisible();
-  // The menu takes focus and starts answering picks in the same step.
+  // The menu takes focus in the step that opens it, and answers picks a nextTick later.
   await expect(page.locator('#composer-menu:focus-within')).toHaveCount(1);
+  await nextTick(page);
   await page.locator('#composer-snippet').click();
   await expect(page.locator('#composer-menu')).toBeHidden();
   expect(await activeId(page)).toBe('composer-insert');
