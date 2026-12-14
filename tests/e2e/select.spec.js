@@ -423,6 +423,31 @@ test('Tab and Shift+Tab leave a select from its search field', async ({ page }) 
   await expect(page.locator('#search-before')).toBeFocused();
 });
 
+// A paste, a drop, dictation and an input method's commit put text in the
+// search without a key being released. insertText is such an insertion, a
+// composition in Firefox. A letter typed on an option goes to the search,
+// which only the browser shows.
+test('the search filters on text inserted without a key and on a letter typed on an option', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  const search = page.locator('#search-select [data-slot=select-search-input]');
+  const visibleOptions = page.locator('#search-content [role=option]').filter({ visible: true });
+
+  await openWithEnter(page, '#search-select', '#search-content');
+  await expect(search).toBeFocused();
+  await page.keyboard.insertText('le');
+  await expect(search).toHaveValue('le');
+  await expect(visibleOptions).toHaveText(['Leek']);
+
+  await search.fill('');
+  await expect(visibleOptions).toHaveText(['Carrot', 'Leek']);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#search-content [role=option]:focus')).toHaveText('Carrot');
+  await page.keyboard.press('c');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('c');
+  await expect(visibleOptions).toHaveText(['Carrot']);
+});
+
 test('Space on the trigger closes an open list', async ({ page }) => {
   await gotoFixture(page, 'select-tab');
   await openWithEnter(page, '#select', '#content');

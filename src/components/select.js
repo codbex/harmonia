@@ -737,9 +737,7 @@ export default function (Alpine) {
       select._h_select.search = searchInput.value.toLowerCase();
     }
 
-    if (select._h_select.filterType !== FilterType.none) {
-      searchInput.addEventListener('keyup', onInput);
-    }
+    searchInput.addEventListener('input', onInput);
 
     effect(() => {
       if (select._h_select.expanded) searchInput.focus({ preventScroll: true });
@@ -759,7 +757,7 @@ export default function (Alpine) {
     cleanup(() => {
       el.removeEventListener('click', onActivate);
       el.removeEventListener('keydown', onActivate);
-      if (select._h_select.filterType !== FilterType.none) searchInput.removeEventListener('keyup', onInput);
+      searchInput.removeEventListener('input', onInput);
       observer.disconnect();
     });
   });

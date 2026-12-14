@@ -1417,6 +1417,36 @@ describe('h-select-search', () => {
     expect(input.getAttribute('aria-label')).toBe('Search');
   });
 
+  // A paste, a drop, dictation, autofill and an input method's commit put
+  // text in the field without a key being released.
+  it('filters on text that arrives without a key', () => {
+    const { host, input } = mountSearch();
+    input.value = 'Ban';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(host._h_select.search).toBe('ban');
+  });
+
+  it('filters once data-filter changes from none to a filter', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { host, search, input } = mountSearch({ 'data-filter': 'none' });
+    search.setAttribute('data-filter', 'contains');
+    await flush();
+    input.value = 'an';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(host._h_select.search).toBe('an');
+  });
+
+  it('stops listening to the input on cleanup, whatever the filter is then', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const { host, search, ctx, input } = mountSearch();
+    search.setAttribute('data-filter', 'none');
+    await flush();
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    input.value = 'an';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(host._h_select.search).toBe('');
+  });
+
   it('gives the search input its own data-slot so it cannot be mistaken for the trigger', () => {
     expect(mountSearch().input.getAttribute('data-slot')).toBe('select-search-input');
   });

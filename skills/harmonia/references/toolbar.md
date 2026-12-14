@@ -224,7 +224,7 @@ The `clear` variant paints the toolbar with the page background color. Useful wh
 ### As page header (shellbar)
 
 ```html
-<header x-h-toolbar x-data="{ showClear: false, search: '' }">
+<header x-h-toolbar x-data="{ search: '' }">
   <img x-h-toolbar-image src="/harmonia/logo/harmonia.svg" alt="@harmonia" />
   <span x-h-toolbar-branding>
     <h1 x-h-toolbar-title>Harmonia</h1>
@@ -232,12 +232,12 @@ The `clear` variant paints the toolbar with the page background color. Useful wh
   </span>
   <div x-h-toolbar-spacer></div>
   <div x-h-input-group style="max-width:50%">
-    <input x-h-input.group placeholder="Search..." x-model="search" @keyup="(event) => { showClear = event.originalTarget.value !== '' }" />
+    <input x-h-input.group placeholder="Search..." x-model="search" />
     <div x-h-input-group-addon data-align="inline-start">
       <svg x-h-lucide role="presentation" data-lucide="search"></svg>
     </div>
     <div x-h-input-group-addon data-align="inline-end">
-      <button x-h-button.addon aria-label="clear" x-show="showClear" @click="showClear = false; search=''">
+      <button x-h-button.addon aria-label="clear" x-show="search !== ''" @click="search = ''">
         <svg x-h-icon data-icon="close" role="presentation"></svg>
       </button>
     </div>

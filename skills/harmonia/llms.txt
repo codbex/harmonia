@@ -2,7 +2,7 @@
 
 > A UI component library for Alpine.js (@codbex/harmonia). Components are `x-h-*` directives added to plain HTML. Full usage per component is in the linked reference files; start from SKILL.md. Docs site: https://www.codbex.com/harmonia/
 
-Documents version 3.8.2 (Alpine.js ^3.17.6).
+Documents version 3.8.3 (Alpine.js ^3.17.6).
 
 ## Guides
 
