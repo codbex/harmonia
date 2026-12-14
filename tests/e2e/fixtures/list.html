@@ -9,7 +9,7 @@
     <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
   </head>
   <body x-data class="flex flex-col gap-8 bg-background p-4 text-foreground">
-    <ul id="rows" x-h-list class="w-96">
+    <ul id="rows" x-h-list>
       <li id="plain" x-h-list-item>Plain item</li>
       <li id="with-action" x-h-list-item>
         <button id="row-control" x-h-list-item-button>Row with an action</button>
@@ -27,7 +27,17 @@
         <button id="disabled-control" x-h-list-item-button disabled>Disabled row</button>
       </li>
     </ul>
-    <ul id="rendered" x-h-list class="w-96" x-data="{ items: ['One', 'Two', 'Three'] }">
+    <ul id="conditional" x-h-list x-data="{ show: false }">
+      <li id="conditional-row" x-h-list-item>
+        <button id="conditional-control" x-h-list-item-button>Row whose action is behind an x-if</button>
+        <template x-if="show">
+          <button x-h-button data-variant="outline" data-size="icon-sm" aria-label="Row action">
+            <svg x-h-icon data-icon="check" role="presentation"></svg>
+          </button>
+        </template>
+      </li>
+    </ul>
+    <ul id="rendered" x-h-list x-data="{ items: ['One', 'Two', 'Three'] }">
       <template x-for="item in items" :key="item">
         <li x-h-list-item x-text="item"></li>
       </template>

@@ -1,3 +1,4 @@
+import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { isDisabled } from '../common/disabled';
 import { listboxSurfaceClasses, optionPanelClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
@@ -16,20 +17,93 @@ export default function (Alpine) {
     el.setAttribute('role', 'listbox');
 
     // The surface of the panel. "listbox" is the look shared with `x-h-listbox`,
-    // "popover" is the surface of a popover panel, and "inline" leaves the
-    // panel frameless and transparent for nesting inside another component.
+    // "popover" is the surface of a popover panel, "dropdown" is that surface
+    // placed against the text field, and "inline" leaves the panel frameless
+    // and transparent for nesting inside another component.
+    const popoverSurface = ['bg-popover', '[--badge-ring:var(--popover)]', '[--fade-color:var(--popover)]', 'text-popover-foreground', 'border', 'rounded-md', 'shadow-md'];
     const variants = {
       listbox: listboxSurfaceClasses,
-      popover: ['bg-popover', '[--badge-ring:var(--popover)]', 'text-popover-foreground', 'border', 'rounded-md', 'shadow-md'],
+      popover: popoverSurface,
+      dropdown: popoverSurface,
       inline: [],
     };
+
+    // Kept out of `variants`, whose classes are all removed on every change,
+    // so that a popover panel the author places with their own `absolute` and
+    // `z-50` keeps them.
+    const dropdownClasses = ['absolute', 'top-0', 'left-0', 'z-50', 'overflow-y-auto'];
+    let dropdown = false;
 
     function setVariant(variant) {
       for (const [_, value] of Object.entries(variants)) {
         el.classList.remove(...value);
       }
       if (Object.prototype.hasOwnProperty.call(variants, variant)) el.classList.add(...variants[variant]);
+
+      if ((variant === 'dropdown') !== dropdown) {
+        dropdown = !dropdown;
+        if (dropdown) {
+          el.classList.add(...dropdownClasses);
+        } else {
+          el.classList.remove(...dropdownClasses);
+          for (const property of ['left', 'top', 'width', 'max-width', 'max-height']) el.style.removeProperty(property);
+        }
+      }
+      track();
     }
+
+    // What the dropdown panel is placed against (text field, the input group framing it, etc.). Set once the field resolves.
+    let anchor = null;
+    let stopPlacing = null;
+
+    function place() {
+      computePosition(anchor, el, {
+        placement: 'bottom-start',
+        middleware: [
+          offset(4),
+          flip(),
+          shift({ padding: 4 }),
+          size({
+            apply({ availableWidth, availableHeight, rects, elements }) {
+              if (!dropdown) return;
+              // As wide as the field. Set inline, because a width class from
+              // an ancestor, such as the `w-full` a field gives its children,
+              // would size it against the dialog or the page instead.
+              Object.assign(elements.floating.style, {
+                width: `${rects.reference.width}px`,
+                maxWidth: `${Math.max(0, availableWidth - 4)}px`,
+                maxHeight: `${Math.max(0, availableHeight - 4)}px`,
+              });
+            },
+          }),
+        ],
+      }).then(({ x, y }) => {
+        // The variant may have changed while the position was computed, which
+        // the size step above checks too.
+        if (!dropdown) return;
+        Object.assign(el.style, {
+          left: `${x}px`,
+          top: `${y}px`,
+        });
+      });
+    }
+
+    // Showing and hiding the panel stay with the author, through x-show or a
+    // dialog that closes around it, so the panel is placed for as long as it
+    // is shown rather than while some state of its own is open.
+    function track() {
+      const shown = dropdown && anchor && (el.checkVisibility?.() ?? true);
+      if (shown && !stopPlacing) {
+        stopPlacing = autoUpdate(anchor, el, place);
+      } else if (!shown && stopPlacing) {
+        stopPlacing();
+        stopPlacing = null;
+      }
+    }
+
+    // The panel's box goes to zero when it is hidden and comes back when it is
+    // shown, whatever hid it.
+    const visibilityObserver = new ResizeObserver(track);
 
     setVariant(el.getAttribute('data-variant') ?? 'listbox');
 
@@ -108,12 +182,21 @@ export default function (Alpine) {
     // same unmarked state a first visit gets, which keeps Enter answering to the
     // author's handler until the user has picked something out with the arrows.
     function onFocusOut(event) {
-      // Moving between the field and its own popup stays inside the widget.
-      // Clicking an option really does focus it, since options are focusable.
+      // Moving between the field and its own popup stays inside the widget, such as to a button the author placed in the popup.
       const next = event.relatedTarget;
       if (next === control || el.contains(next)) return;
       setActive(null);
     }
+
+    // Focus belongs to the text field for a pick with the mouse or by touch
+    // too, as it does for one with the keyboard. Options are focusable, so a
+    // click would otherwise move focus onto one, and an author's click handler
+    // that hides the popup would then drop focus to the page.
+    // Options only, so the popup's scrollbar and any other content keep their default.
+    function onMouseDown(event) {
+      if (event.target.closest('[role=option]')) event.preventDefault();
+    }
+    el.addEventListener('mousedown', onMouseDown);
 
     // Re-rendering the results drops the marked option. Leaving the mark behind
     // would point Enter and aria-activedescendant at a row that is gone. No new
@@ -139,12 +222,19 @@ export default function (Alpine) {
       // focusout rather than blur because it bubbles up from a focused option.
       control.addEventListener('focusout', onFocusOut);
       el.addEventListener('focusout', onFocusOut);
+      anchor = control.closest('[data-slot=input-group]') ?? control;
+      visibilityObserver.observe(el);
+      track();
     });
 
     cleanup(() => {
       observer.disconnect();
       variantObserver.disconnect();
+      visibilityObserver.disconnect();
+      stopPlacing?.();
+      stopPlacing = null;
       el.removeEventListener('focusout', onFocusOut);
+      el.removeEventListener('mousedown', onMouseDown);
       control?.removeEventListener('keydown', onKeyDown, true);
       control?.removeEventListener('focusout', onFocusOut);
       // The field outlives this popup, so the one attribute written on it that

@@ -34,7 +34,7 @@ client.invalidate((key) => key.startsWith('projects'))`"
     something asks for it again.
   </p>
 
-  <div x-h-alert data-variant="information">
+  <div x-h-alert role="note" data-variant="information">
     <svg x-h-lucide role="presentation" data-lucide="info"></svg>
     <div x-h-alert-title>Invalidate, do not clear</div>
     <div x-h-alert-description>Clearing removes the value and sends every screen back to a spinner. Invalidating keeps it on screen while the fresh copy is fetched.</div>

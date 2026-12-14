@@ -14,6 +14,14 @@ Use spinners to indicate loading, processing, or other indefinite tasks where th
 x-h-spinner
 ```
 
+### Attributes
+
+#### x-h-spinner
+
+| Attribute    | Type         | Required | Description                                                                                                                                                 |
+| ------------ | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-variant | `foreground` | false    | Draws the spinner in the color of the text around it instead of the primary color. Inside a button the spinner keeps the color of the button's own variant. |
+
 ### Data Slots
 
 | Slot      | Element       |
@@ -28,6 +36,21 @@ x-h-spinner
 <span x-h-spinner></span>
 <span x-h-spinner class="size-8"></span>
 <span x-h-spinner class="size-12"></span>
+```
+
+</LiveExample>
+
+### Text color
+
+With `data-variant="foreground"` the spinner takes the color of the text around it, so it stays visible on a colored background.
+
+<LiveExample>
+
+```html
+<div class="flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">
+  <span x-h-spinner data-variant="foreground" aria-hidden="true"></span>
+  <span>Syncing your changes</span>
+</div>
 ```
 
 </LiveExample>

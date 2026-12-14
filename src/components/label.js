@@ -1,5 +1,7 @@
+import { findAncestorState } from '../common/ancestor';
+
 export default function (Alpine) {
-  Alpine.directive('h-label', (el) => {
+  Alpine.directive('h-label', (el, _, { cleanup }) => {
     el.classList.add(
       'flex',
       'items-center',
@@ -22,20 +24,12 @@ export default function (Alpine) {
       'data-[indicator=end]:after:self-start',
       'data-[indicator=end]:[[data-slot=field]:not(:has([required]))_&]:after:hidden'
     );
-    if (Alpine.findClosest(el.parentElement, (parent) => parent.getAttribute('data-slot') === 'field')) {
-      el.classList.add(
-        'group/field-label',
-        'peer/field-label',
-        'w-fit',
-        'leading-snug',
-        'group-data-[disabled=true]/field:opacity-disabled',
-        'has-[>[data-slot=field]]:w-full',
-        'has-[>[data-slot=field]]:flex-col',
-        'has-[>[data-slot=field]]:rounded-md',
-        'has-[>[data-slot=field]]:border',
-        '[&>[data-slot=field]]:p-4'
-      );
+    const field = findAncestorState(Alpine, el, '_h_field');
+    if (field) {
+      el.classList.add('w-fit', 'leading-snug', 'group-data-[disabled=true]/field:opacity-disabled');
       el.setAttribute('data-slot', 'field-label');
+      field._h_field.register('label', el);
+      cleanup(() => field._h_field.unregister('label', el));
     } else {
       el.classList.add('leading-none');
       el.setAttribute('data-slot', 'label');

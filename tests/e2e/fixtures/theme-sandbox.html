@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>theme sandbox fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <button id="outer" x-h-button>Outer</button>
+    <!-- Without allow-same-origin the frame has an opaque origin, where reading localStorage throws. -->
+    <iframe id="sandboxed" sandbox="allow-scripts" src="smoke.html" title="Sandboxed frame" style="width: 40rem; height: 20rem"></iframe>
+  </body>
+</html>

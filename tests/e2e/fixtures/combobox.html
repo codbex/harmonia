@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>combobox fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+    <script>
+      window.contacts = ["Anna Petrova", "Boris Ivanov", "Boyana Georgieva", "Bozhidar Kolev", "Branimir Stoev", "Diana Nikolova"];
+    </script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <!-- A dropdown panel in a dialog's scrolling content, which must float over the footer. A pick hides it. -->
+    <div id="dialog" x-data="{ open: false, query: '' }">
+      <button id="dialog-open" x-h-button @click="open = true">Assign the order</button>
+      <div x-h-dialog-overlay :data-open="open">
+        <div x-h-dialog>
+          <div x-h-dialog-header class="border-b"><h2 x-h-dialog-title>Assign the order</h2></div>
+          <div x-h-dialog-content id="dialog-content" class="grid gap-4">
+            <p>Order 1024, Thursday 4 June</p>
+            <div x-h-field>
+              <label x-h-label for="dialog-field">Contact</label>
+              <input x-h-input id="dialog-field" x-ref="field" type="text" x-model="query" :aria-expanded="query !== ''" />
+              <div id="dialog-panel" x-h-combobox="$refs.field" data-variant="dropdown" x-show="query">
+                <ul x-h-list>
+                  <template x-for="name in contacts.filter((n) => n.toLowerCase().includes(query.toLowerCase()))" :key="name">
+                    <li x-h-list-item @click="query = ''" x-text="name"></li>
+                  </template>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div x-h-dialog-footer class="border-t"><button x-h-button data-variant="primary">Assign</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A dropdown panel inside a scrolling box, which must follow its field. -->
+    <div id="scroll" class="mt-4" x-data="{ query: '' }">
+      <div id="scroll-box" class="overflow-y-auto border" style="height: 10rem">
+        <p>Contacts</p>
+        <input x-h-input id="scroll-field" x-ref="field" type="text" aria-label="Contact" x-model="query" :aria-expanded="query !== ''" />
+        <div id="scroll-panel" x-h-combobox="$refs.field" data-variant="dropdown" x-show="query">
+          <ul x-h-list>
+            <template x-for="name in contacts.filter((n) => n.toLowerCase().includes(query.toLowerCase()))" :key="name">
+              <li x-h-list-item x-text="name"></li>
+            </template>
+          </ul>
+        </div>
+        <div style="height: 30rem"></div>
+      </div>
+    </div>
+
+    <!-- A dropdown panel near the bottom of the viewport, which must open above its field. -->
+    <div style="height: 50rem"></div>
+    <div id="flip" x-data="{ query: '' }">
+      <input x-h-input id="flip-field" x-ref="field" type="text" aria-label="Contact" x-model="query" :aria-expanded="query !== ''" />
+      <div id="flip-panel" x-h-combobox="$refs.field" data-variant="dropdown" x-show="query">
+        <ul x-h-list>
+          <template x-for="name in contacts.filter((n) => n.toLowerCase().includes(query.toLowerCase()))" :key="name">
+            <li x-h-list-item x-text="name"></li>
+          </template>
+        </ul>
+      </div>
+    </div>
+    <div style="height: 50rem"></div>
+  </body>
+</html>

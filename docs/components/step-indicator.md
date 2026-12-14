@@ -4,9 +4,7 @@ Communicates progress through a sequence of steps, showing which steps are compl
 
 ## Usage
 
-Use a step indicator when a task is split into a clear, ordered sequence of steps. Steps are numbered starting from 1. The first item is step 1, the second is step 2, and so on. You keep the number of the currently active step in a variable in your Alpine scope and pass that variable to the component, so it stays in sync with "Next"/"Back" controls. Clicking a step also updates the variable, letting users jump straight to that step. The content of each marker is up to you: a number, an icon, or anything else.
-
-For narrow spaces, set `data-collapsed="true"` to switch to a compact summary. Only the active step stays visible and the connectors hide, so the footprint stays roughly constant no matter how many steps there are. Add the optional counter and progress parts to show which step you are on. The collapsed layout keeps its constant footprint even with many steps, where a full row would otherwise overflow.
+Use a step indicator when a task is split into a clear, ordered sequence of steps. In a narrow space, or with too many steps for a full row, use its collapsed layout.
 
 ## API Reference
 
@@ -81,6 +79,8 @@ Place inside the step indicator to show a thin progress bar that fills to the ac
 ## Examples
 
 ### Default
+
+The variable that holds the active step is shared with the "Back" and "Next" buttons, and clicking a step updates it too. A marker holds whatever you put in it.
 
 <LiveExample data-class="vbox gap-6">
 

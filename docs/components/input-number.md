@@ -1,14 +1,14 @@
 # Input Number
 
-Allows users to enter numeric values with built-in validation and step controls. This component should be paired with a label to clearly communicate the expected value and improve accessibility.
+Allows users to enter numeric values with built-in validation and step controls.
 
 ## Usage
 
-Use the number input when users need to enter a bounded numeric value, such as a quantity, age, or step-based setting. Set `min`, `max`, and `step` on the native `<input type="number">` to constrain the value and drive the increment/decrement controls. Always pair it with a label so the expected value is clear.
+Use the number input when users need to enter a bounded numeric value, such as a quantity, age, or step-based setting. Always pair it with a label so the expected value is clear.
 
 ## Behavior
 
-Decimal separators follow the browser's regional settings. When a typed separator is not accepted there, the browser drops the keystroke without any signal, so the digits around it would silently merge into a different number. The component detects the dropped keystroke and marks the input as invalid until the entry is revised by deleting or otherwise changing the value, stepping, or entering a separator that is accepted. The invalid state uses native custom validity, so it shows through the invalid styling and blocks form submission. Grouping separators (for example the comma in `1,000`) are not supported by native number inputs and are treated the same way. The reported message can be changed with `data-invalid-label`.
+Which decimal separator is accepted depends on the browser and its language settings. A separator the browser does not accept is dropped without notice, so typing `12,5` could leave `125`. The input then shows as invalid and blocks form submission until the entry is changed, for example by deleting a digit. Typing more digits keeps it invalid. A thousands separator, such as the comma in `1,000`, is treated the same way, since number inputs do not accept one.
 
 Scrolling over a focused input never changes its value. The value changes only by typing, with the arrow keys, or with the step controls.
 
@@ -22,10 +22,12 @@ x-h-input-number
 
 ### Attributes
 
-| Attribute          | Values             | Required | Description                                                                                                                      |
-| ------------------ | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| data-size          | `sm`<br/>`default` | false    | Changes the size of the input.                                                                                                   |
-| data-invalid-label | string             | false    | Message reported when a typed decimal separator is not recognized (Defaults to `A typed decimal separator was not recognized.`). |
+| Attribute           | Values             | Required | Description                                                                                                                      |
+| ------------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| data-size           | `sm`<br/>`default` | false    | Changes the size of the input.                                                                                                   |
+| data-invalid-label  | string             | false    | Message reported when a typed decimal separator is not recognized (Defaults to `A typed decimal separator was not recognized.`). |
+| data-decrease-label | string             | false    | Accessible name of the decrease button (Defaults to `Decrease`).                                                                 |
+| data-increase-label | string             | false    | Accessible name of the increase button (Defaults to `Increase`).                                                                 |
 
 ### Modifiers
 
@@ -35,22 +37,24 @@ x-h-input-number
 
 ### Model
 
-Bind a number with `x-model.number` on the inner native input. While an in-progress entry is not yet a valid number (for example a partially typed decimal), the browser exposes no value, so the model is `null` until the entry becomes valid. The text typed so far stays visible in the field. A valid entry is not rewritten while the field has focus either, so a typed `1.0` keeps its zero on the way to `1.05` and the model updates once the number changes.
+Bind a number with `x-model.number` on the inner `<input>`. While the typed text is not a valid number yet, the model is `null` and the text stays in the field. While the field has focus, the model does not reformat what the user typed, so `1.0` keeps its zero on the way to `1.05`.
 
 ### Data Slots
 
-| Slot                   | Element                                                                    |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `input-number`         | `x-h-input-number`                                                         |
-| `cell-input-number`    | `x-h-input-number.table`                                                   |
-| `input-number-control` | The number input inside `x-h-input-number`                                 |
-| `step-controls`        | Wrapper of the step buttons created by `x-h-input-number`, outside a table |
-| `step-down-trigger`    | Decrease button created by `x-h-input-number`                              |
-| `step-up-trigger`      | Increase button created by `x-h-input-number`                              |
+| Slot                   | Element                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| `input-number`         | `x-h-input-number`                                              |
+| `cell-input-number`    | `x-h-input-number.table`                                        |
+| `input-number-control` | The number input inside `x-h-input-number`                      |
+| `step-controls`        | Wrapper of the step buttons created by `x-h-input-number.table` |
+| `step-down-trigger`    | Decrease button created by `x-h-input-number`                   |
+| `step-up-trigger`      | Increase button created by `x-h-input-number`                   |
 
 ## Examples
 
 ### Number Input
+
+`min`, `max` and `step` on the native input constrain the value and drive the increment and decrement controls.
 
 <LiveExample>
 

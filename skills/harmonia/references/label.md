@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use labels to clearly describe form fields, controls, or interactive elements. Each label should be concise, descriptive, and associated with its corresponding element to support screen readers and assistive technologies. Avoid using visual cues alone to indicate the purpose of a control.
+Use labels to clearly describe form controls. Each label should be concise and descriptive. Avoid using visual cues alone to indicate the purpose of a control. For a choice where the whole box is the control, use a selectable Tile instead.
 
 ## Directive
 
@@ -16,9 +16,9 @@ Use labels to clearly describe form fields, controls, or interactive elements. E
 
 ### Attributes
 
-| Attribute      | Values            | Required | Description                                                                                                                                                                    |
-| -------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| data-indicator | `start`<br/>`end` | false    | Shows a red asterisk before (`start`) or after (`end`) the label text. Inside an `x-h-field` it appears only while the field contains a control with the `required` attribute. |
+| Attribute      | Values            | Required | Description                                                                                                                                                                                                        |
+| -------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| data-indicator | `start`<br/>`end` | false    | Shows a red asterisk before (`start`) or after (`end`) the label text. Inside an `x-h-field` it appears only while the field contains a control with the `required` attribute. It always appears, outside a field. |
 
 ### Data Slots
 
@@ -26,6 +26,12 @@ Use labels to clearly describe form fields, controls, or interactive elements. E
 | ------------- | ------------------------------ |
 | `label`       | `x-h-label`                    |
 | `field-label` | `x-h-label` inside `x-h-field` |
+
+## Accessibility
+
+The label names the control its `for` points to. For a Select, a One-Time Password Input and a Range, that is the `id` of their inner input, and inside a field the label names them without `for` too. A name the control carries itself wins over the label.
+
+Screen readers do not read the required asterisk. They announce a control as required from its `required` attribute, so set that attribute on the control.
 
 ## Examples
 
@@ -38,7 +44,7 @@ Use labels to clearly describe form fields, controls, or interactive elements. E
 
 ### Required indicator
 
-Set `data-indicator` to mark a required field with a red asterisk. Inside an `x-h-field`, the asterisk appears only while the field contains a control with the `required` attribute. Outside a field the asterisk always shows while the attribute is set.
+Set `data-indicator` to mark a required field with a red asterisk. The Nickname field below holds no required control, so its label shows none.
 
 ```html
 <div x-h-field-group>
@@ -53,6 +59,19 @@ Set `data-indicator` to mark a required field with a red asterisk. Inside an `x-
   <div x-h-field>
     <label x-h-label for="indicatorNickname" data-indicator="end">Nickname</label>
     <input x-h-input id="indicatorNickname" name="nickname" placeholder="Vanko" />
+  </div>
+</div>
+```
+
+### Select, One-Time Password Input and Range
+
+These controls hide their native input. Point the label's `for` at the `id` of that input, and the label names the control and moves focus to it on a click.
+
+```html
+<div class="vbox gap-3">
+  <label x-h-label for="labelBrightness">Brightness</label>
+  <div x-h-range data-value="70">
+    <input type="text" id="labelBrightness" name="brightness" />
   </div>
 </div>
 ```

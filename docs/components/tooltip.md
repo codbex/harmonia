@@ -1,10 +1,14 @@
 # Tooltip
 
-A small pop-up that provides additional information or context about an interface element, displayed on hover. Tooltips offer brief guidance without taking up permanent space in the layout.
+A small pop-up that provides additional information or context about an interface element, shown while the element is hovered or focused. Tooltips offer brief guidance without taking up permanent space in the layout.
 
 ## Usage
 
 Use tooltips to clarify controls, explain icons, or provide contextual hints. Keep the content concise and relevant, and avoid placing critical information exclusively in tooltips, as they may be inaccessible on touch devices or overlooked by users.
+
+## Behavior
+
+The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. Its text wraps at 20rem, or sooner on a narrow screen, and a word longer than a line is broken. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
 
 ## Keyboard Handling
 
@@ -14,7 +18,7 @@ The tooltip is shown when the trigger is hovered or receives focus, so keyboard 
 
 ## Accessibility
 
-The trigger is linked to the tooltip through `aria-describedby`, so assistive technologies announce the tooltip content as a description of the trigger. The tooltip itself has `role="tooltip"`, and its show and hide transitions respect the user's `prefers-reduced-motion` setting.
+The trigger is linked to the tooltip through `aria-describedby`, so assistive technologies announce the tooltip content as a description of the trigger. A trigger with the `truncated` modifier is not linked to its tooltip, since screen readers already read its full text. The tooltip itself has `role="tooltip"`. Its show and hide transitions respect the user's `prefers-reduced-motion` setting.
 
 ## API Reference
 
@@ -25,9 +29,17 @@ x-h-tooltip
 x-h-tooltip-trigger
 ```
 
-::: info Trigger and menu placement
+::: info Trigger and tooltip placement
 The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigger` and they must have the same direct parent. Otherwise, the tooltip will not be able to find the trigger.
 :::
+
+### Modifiers
+
+#### x-h-tooltip-trigger
+
+| Modifier  | Description                                                                                                                                                                                                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| truncated | Shows the tooltip only while the trigger, or an element inside it, cuts off its text, as the `truncate` and `line-clamp-` classes do. Lines of text hidden by `overflow-hidden` on an element with a fixed height do not count. Cannot be used on an `<input>`, `<textarea>` or `<select>`, where it throws an error. |
 
 ### Data Slots
 
@@ -36,6 +48,8 @@ The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigge
 | `tooltip` | `x-h-tooltip` |
 
 ## Examples
+
+### Default
 
 <LiveExample data-class="flex items-center">
 
@@ -48,6 +62,63 @@ The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigge
     <span>+</span>
     <div x-h-tag>B</div>
   </div>
+</div>
+```
+
+</LiveExample>
+
+### Width
+
+A `max-w-` class on the tooltip replaces the default limit of 20rem. The tooltip still never gets wider than the screen.
+
+<LiveExample data-class="flex items-center">
+
+```html
+<button x-h-button x-h-tooltip-trigger>Readings</button>
+<div x-h-tooltip class="max-w-3xs">Each station sends a reading every ten minutes, and the readings of a day are checked the following morning.</div>
+```
+
+</LiveExample>
+
+### Truncated text
+
+With the `truncated` modifier, the tooltip shows only while the trigger's text is cut off, so of the values in a table column only the shortened ones get a tooltip. The full text is written in the tooltip. Give a trigger that is not a control `tabindex="0"`, so keyboard users can reach the tooltip too.
+
+<LiveExample>
+
+```html
+<div x-h-table-container data-border="true">
+  <table x-h-table data-borders="both">
+    <thead x-h-table-header>
+      <tr x-h-table-row>
+        <th x-h-table-head scope="col">Name</th>
+        <th x-h-table-head scope="col">Size</th>
+      </tr>
+    </thead>
+    <tbody x-h-table-body>
+      <tr x-h-table-row>
+        <td x-h-table-cell>
+          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Field survey of the coastal wetlands, spring season.pdf</span>
+          <div x-h-tooltip>Field survey of the coastal wetlands, spring season.pdf</div>
+        </td>
+        <td x-h-table-cell>4.2 MB</td>
+      </tr>
+      <tr x-h-table-row>
+        <td x-h-table-cell>
+          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Station map.png</span>
+          <div x-h-tooltip>Station map.png</div>
+        </td>
+        <td x-h-table-cell>860 KB</td>
+      </tr>
+      <tr x-h-table-row>
+        <td x-h-table-cell>
+          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Bird counts.csv</span>
+          <div x-h-tooltip>Bird counts.csv</div>
+        </td>
+        <td x-h-table-cell>38 KB</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 ```
 

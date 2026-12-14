@@ -2,7 +2,8 @@
  * Static file server for the Playwright e2e suite. Serves the repo root so
  * fixture pages can load /dist/harmonia.js, /dist/harmonia.css and
  * /node_modules/alpinejs/dist/cdn.min.js over a real http origin (the bundle
- * reads localStorage at script-eval time, which throws on file:// and data:).
+ * reads the saved color scheme from localStorage at script-eval time, and an
+ * opaque origin such as data: has no storage to seed or read).
  *
  * The example templates under docs/public/templates/ are written for the docs
  * site, where /harmonia/ is the site base and /harmonia/lib/node_modules/ holds

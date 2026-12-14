@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>accordion fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ more: false }" class="bg-background p-4 text-foreground">
+    <div id="outer" x-h-accordion style="width: 20rem">
+      <div x-h-accordion-item>
+        <h3 id="outer-header" x-h-accordion-trigger="'Shipping'"></h3>
+        <div id="outer-content" x-h-accordion-content>
+          <p>Orders leave the warehouse within two working days.</p>
+          <template x-if="more">
+            <p id="extra">Orders placed on a Friday afternoon leave on Monday.<br />Pallets leave on Tuesdays and Thursdays.<br />Islands take three more days.</p>
+          </template>
+          <div x-h-accordion>
+            <div x-h-accordion-item>
+              <h4 id="inner-header" x-h-accordion-trigger="'Express delivery'"></h4>
+              <div id="inner-content" x-h-accordion-content>
+                <p>Ordered before noon, delivered the next working day.<br />Available on the mainland only.<br />Costs 9.00 EUR per parcel.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

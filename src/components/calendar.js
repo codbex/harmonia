@@ -1,19 +1,20 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-import { createCalendarWidget, isToday, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../common/calendar';
+import { addMonths, createCalendarWidget, isToday, nextFocusDate, parseDateValue, sameDay, startOfWeek, toDateString } from '../common/calendar';
 import { attachDayDrag, capturePointer, DRAG_THRESHOLD, releasePointer } from '../common/drag';
 import { colorClasses } from '../common/event-colors';
-import { focusTrap } from '../common/focus-trap';
+import { activeElement, focusTrap } from '../common/focus-trap';
 import { ChevronDown, ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { createDateTimeFormatCache } from '../common/intl';
 import { findModelAttribute, rejectModelEventModifiers } from '../common/model';
 import { eventInsidePicker } from '../common/picker-popover';
+import { syncScrollTabStop } from '../common/scroll-tab-stop';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
   Alpine.directive('h-calendar-inline', (el, { original, expression }, { effect, evaluateLater, cleanup }) => {
     rejectModelEventModifiers(Alpine, el, original);
-    el.classList.add('gap-2', 'p-2', 'overflow-visible', 'data-[invalid=true]:inset-ring-negative/20', 'dark:data-[invalid=true]:inset-ring-negative/40');
+    el.classList.add('gap-2', 'p-2', 'overflow-visible', 'data-[invalid=true]:inset-ring-[calc(var(--spacing)*0.75)]', 'data-[invalid=true]:inset-ring-negative/20', 'dark:data-[invalid=true]:inset-ring-negative/40');
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'calendar-inline');
 
@@ -22,7 +23,7 @@ export default function (Alpine) {
       onSelectionChanged: () => el.setAttribute('data-invalid', 'false'),
       onEscape: () => {},
       onInvalidModel: () => el.setAttribute('data-invalid', 'true'),
-      onModelValid: () => {},
+      onModelValid: () => el.setAttribute('data-invalid', 'false'),
       stopNavPropagation: false,
       tableFullWidth: true,
     });
@@ -43,7 +44,10 @@ export default function (Alpine) {
       const evaluateModel = evaluateLater(modelExpression);
 
       effect(() => {
-        evaluateModel((value) => widget.applyModel(value));
+        evaluateModel((value) => {
+          // An emptied model is valid too.
+          if (widget.applyModel(value)) el.setAttribute('data-invalid', 'false');
+        });
       });
     }
 
@@ -68,15 +72,43 @@ export default function (Alpine) {
     // Keeps the time grid's scroll padding level with its sticky header, so a
     // focused event is never scrolled underneath it.
     let currentStickyPad = null;
+    // Keeps the time grid a tab stop while it can scroll, so the keyboard reaches
+    // it in every browser, and out of the tab order once it fits.
+    let currentTabStop = null;
     // The time grid's initial scroll, saved until the grid has a scroll box that could use it.
     let pendingScroll = null;
     let draggable = false;
     let dragStep = 15;
     // Set when a drag just completed so the click that follows it does not fire event-click.
     let suppressClick = false;
+    // The draggable event elements of the current render by key, with what their drag needs, so a drag in flight carries on after a render.
+    const dragByKey = new Map();
+    // Hands the drag in flight to the element a render built for the same event on the same day (see attachTimedDrag).
+    let resumeDrag = null;
+    // The time grid's scroll position a render keeps instead of applying `scrollTo`.
+    let keptScroll = null;
+    // The last `view` and `date` the page set.
+    let appliedView = null;
+    let appliedDate = null;
+    // `view` and `date` are two-way.
+    // The calendar writes the view and the day the user moved to back to them (see writeBack).
+    // The configuration object last applied, and the `view` and `date` it holds as last read or written.
+    let boundConfig = null;
+    let heldView = null;
+    let heldDate = null;
+    // Set while a move the user made, waits for the configuration to re-run for the view and date it wrote.
+    let userMoved = false;
+    // The day the last render marked as today, the hook that moves the week and day views' current-time line, and the timer that follows the clock.
+    let markedDay = null;
+    let currentNowLine = null;
+    let clockTimer = null;
 
-    el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden');
+    // The ring for a focused time grid is drawn around the calendar.
+    // The grid's sticky header paints above any outline on the grid itself.
+    el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden', 'outline-ring/50', '[&:has([data-slot=calendar-time-grid]:focus-visible)]:outline-[--spacing(0.75)]');
     el.setAttribute('data-slot', 'calendar');
+    // Right-to-left is not supported yet, so the calendar keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
     el.setAttribute('role', 'group');
     if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Calendar');
 
@@ -152,8 +184,10 @@ export default function (Alpine) {
     el.appendChild(toolbar);
     Alpine.initTree(toolbar);
 
+    // The views take the page background wherever the calendar sits. The toolbar shows the page or card behind it.
     const viewArea = document.createElement('div');
-    viewArea.classList.add('flex', 'flex-col', 'flex-1', 'min-h-0', 'overflow-hidden');
+    viewArea.setAttribute('data-slot', 'calendar-view');
+    viewArea.classList.add('flex', 'flex-col', 'flex-1', 'min-h-0', 'overflow-hidden', 'bg-background');
     el.appendChild(viewArea);
 
     // Shared popover for "+N more" overflow
@@ -197,7 +231,9 @@ export default function (Alpine) {
       if (restoreFocus && trigger && trigger.isConnected) trigger.focus();
     }
 
-    function showOverflowPopover(anchor, day, dayEvs) {
+    // Focus lands on the event whose `_focusKey` is `focusKey`, or on the first one.
+    // `false` leaves focus where it is.
+    function showOverflowPopover(anchor, day, dayEvs, focusKey) {
       overflowPopover.innerHTML = '';
       // Opening straight from another day's trigger leaves that one expanded.
       overflowTrigger?.setAttribute('aria-expanded', 'false');
@@ -211,7 +247,11 @@ export default function (Alpine) {
 
       const list = document.createElement('div');
       list.classList.add('overflow-y-auto', 'flex', 'flex-col', 'gap-1', 'max-h-48', 'px-2', 'pt-1', 'pb-2');
-      dayEvs.forEach((ev) => list.appendChild(makeEventPill(ev)));
+      dayEvs.forEach((ev) => {
+        const pill = makeEventPill(ev);
+        pill._focusKey = `event ${ev.id} ${toDateString(day)}`;
+        list.appendChild(pill);
+      });
       overflowPopover.appendChild(list);
 
       overflowPopover.classList.remove('hidden');
@@ -220,7 +260,7 @@ export default function (Alpine) {
       // rather than the pill it is about to focus. Related to the Safari shenanigans.
       overflowTrap.trap();
       // Move focus into the popover so keyboard users land on the event list.
-      list.firstChild?.focus();
+      if (focusKey !== false) (Array.from(list.children).find((pill) => pill._focusKey === focusKey) ?? list.firstChild)?.focus();
 
       function updatePosition() {
         computePosition(anchor, overflowPopover, {
@@ -240,10 +280,54 @@ export default function (Alpine) {
       overflowKeydownHandler = (e) => {
         if (e.key === 'Escape') closeOverflowPopover(true);
       };
-      setTimeout(() => {
-        document.addEventListener('click', overflowOutsideHandler, true);
-        document.addEventListener('keydown', overflowKeydownHandler);
-      }, 0);
+      // Added at once. Focus is already in the list, so a key can arrive before any timer runs.
+      // The click that opened the popover is not taken as one outside it, since the trigger counts as inside.
+      document.addEventListener('click', overflowOutsideHandler, true);
+      document.addEventListener('keydown', overflowKeydownHandler);
+    }
+
+    // A render builds the "+N more" buttons again, and a trim removes the one of a day that fits again.
+    // An open popover moves to the button built for its day and lists that day's events anew, or closes when the day no longer overflows or has left the view.
+    // Closing first removes the document listeners bound to the old button, and both steps run in one task, so nothing paints between them.
+    function followOverflowTrigger() {
+      if (!overflowTrigger || overflowTrigger.isConnected) return;
+      const key = overflowTrigger._focusKey;
+      const focused = activeElement();
+      const inside = overflowPopover.contains(focused);
+      const focusKey = focused?._focusKey;
+      closeOverflowPopover();
+      const next = findByFocusKey(key);
+      // Back on the event it was on, with focus left alone when it was outside the popover.
+      if (next) next._open(inside ? focusKey : false);
+      else if (inside) restoreFocus(focusKey ?? key);
+    }
+
+    // The shown element a render or a trim built for `key`.
+    function findByFocusKey(key) {
+      if (key === undefined) return undefined;
+      return Array.from(viewArea.querySelectorAll('button, [tabindex]')).find((node) => node._focusKey === key && !node.classList.contains('hidden'));
+    }
+
+    // Focuses the element built for `key`.
+    // When that one is not shown, focus moves to its day's "+N more" button,
+    // to the day, or to the view's tab stop, which in the week and day views is inside the time grid.
+    function restoreFocus(key) {
+      // The time grid is a tab stop only once it has been measured.
+      currentTabStop?.();
+      const day = /\d{4}-\d{2}-\d{2}$/.exec(key)?.[0];
+      const candidates = [
+        () => findByFocusKey(key),
+        () => day && findByFocusKey(`more ${day}`),
+        () => day && findByFocusKey(`day ${day}`),
+        () => viewArea.querySelector('[tabindex="0"]'),
+        () => viewArea.querySelector('button:not(.hidden)'),
+      ];
+      for (const candidate of candidates) {
+        const target = candidate();
+        if (!target) continue;
+        target.focus({ preventScroll: true });
+        if (activeElement() === target) return;
+      }
     }
 
     // A grid rendered without a layout box (`x-show`, an inactive tab panel, a
@@ -258,9 +342,15 @@ export default function (Alpine) {
     }
 
     const resizeObserver = new ResizeObserver(() => {
+      // A trim hides the events that no longer fit and removes the "+N more" button of a day that fits again.
+      const focused = activeElement();
+      const focusKey = viewArea.contains(focused) ? focused._focusKey : undefined;
       currentTrimAll?.();
+      if (focusKey !== undefined && (!focused.isConnected || focused.classList.contains('hidden'))) restoreFocus(focusKey);
       currentStickyPad?.();
+      currentTabStop?.();
       applyPendingScroll();
+      followOverflowTrigger();
     });
     resizeObserver.observe(el);
 
@@ -289,11 +379,7 @@ export default function (Alpine) {
       const ws = getWeekStart(focusDate);
       const we = new Date(ws);
       we.setDate(ws.getDate() + 6);
-      const monthFmt = dtf(locale, { month: 'long' });
-      if (ws.getMonth() === we.getMonth()) {
-        return `${monthFmt.format(ws)} ${ws.getDate()} - ${we.getDate()}, ${we.getFullYear()}`;
-      }
-      return `${monthFmt.format(ws)} ${ws.getDate()} - ${monthFmt.format(we)} ${we.getDate()}, ${we.getFullYear()}`;
+      return dtf(locale, { month: 'long', day: 'numeric', year: 'numeric' }).formatRange(ws, we);
     }
 
     function eventSpansDay(ev, day) {
@@ -308,8 +394,7 @@ export default function (Alpine) {
 
     function parseEventDate(str) {
       if (!str) return null;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return parseDateValue(str);
-      return new Date(str);
+      return parseDateValue(str);
     }
 
     function normalizeEvent(ev) {
@@ -331,12 +416,13 @@ export default function (Alpine) {
     function eventAriaLabel(ev) {
       const parts = [ev.title];
       if (ev.allDay) {
-        parts.push('all day');
+        parts.push(el.getAttribute('data-all-day-label') || 'all day');
       } else {
         const timeFmt = dtf(locale, { hour: 'numeric', minute: '2-digit' });
-        parts.push(`${timeFmt.format(ev.startDate)} to ${timeFmt.format(ev.endDate)}`);
+        parts.push((el.getAttribute('data-time-range-label') || '{start} to {end}').replace('{start}', timeFmt.format(ev.startDate)).replace('{end}', timeFmt.format(ev.endDate)));
       }
-      if (ev.status === 'unconfirmed' || ev.status === 'rejected') parts.push(ev.status);
+      if (ev.status === 'unconfirmed') parts.push(el.getAttribute('data-unconfirmed-label') || 'unconfirmed');
+      else if (ev.status === 'rejected') parts.push(el.getAttribute('data-rejected-label') || 'rejected');
       return parts.join(', ');
     }
 
@@ -365,6 +451,12 @@ export default function (Alpine) {
       return (el.getAttribute('data-more-label') || '+{count} more').replace('{count}', String(count));
     }
 
+    // A set template is used for every count, so it is written to read well for any number.
+    function eventCountLabel(count) {
+      const template = el.getAttribute('data-event-count-label');
+      return template ? template.replace('{count}', String(count)) : `${count} event${count === 1 ? '' : 's'}`;
+    }
+
     // Toggles `dayEvs` in the shared overflow popover. Used by the month cell and
     // by the week/day all-day strip, which cap what they show for the same reason.
     function makeMoreButton(count, day, dayEvs) {
@@ -388,6 +480,9 @@ export default function (Alpine) {
         'focus-outline'
       );
       more.setAttribute('data-slot', 'overflow-more-btn');
+      more._focusKey = `more ${toDateString(day)}`;
+      // Also called by followOverflowTrigger, to reopen the popover on a rebuilt button with the day's new events.
+      more._open = (focusKey) => showOverflowPopover(more, day, dayEvs, focusKey);
       more.setAttribute('aria-haspopup', 'dialog');
       more.setAttribute('aria-controls', overflowPopover.id);
       more.setAttribute('aria-expanded', 'false');
@@ -398,14 +493,16 @@ export default function (Alpine) {
         // The outside-click handler counts the trigger as inside, so a second
         // click on it has to close the popover itself.
         if (overflowTrigger === more) closeOverflowPopover(true);
-        else showOverflowPopover(more, day, dayEvs);
+        else more._open();
       });
       return more;
     }
 
     function trimMonthCell(cell, day, dayEvs) {
       const pills = Array.from(cell.querySelectorAll('.event-pill'));
-      cell.querySelector('button[data-slot="overflow-more-btn"]')?.remove();
+      // Kept across trims, so a resize leaves focus on it and a popover open from it.
+      // It follows the pills, so it does not move them while they are measured.
+      const existing = cell.querySelector('button[data-slot="overflow-more-btn"]');
       pills.forEach((p) => p.classList.remove('hidden'));
       if (pills.length === 0) return;
 
@@ -417,13 +514,16 @@ export default function (Alpine) {
       } else {
         overflowIdx = pills.length > 3 ? 3 : -1;
       }
-      if (overflowIdx === -1) return;
+      if (overflowIdx === -1) {
+        existing?.remove();
+        return;
+      }
 
       pills.slice(overflowIdx).forEach((p) => p.classList.add('hidden'));
       let hiddenCount = pills.length - overflowIdx;
 
-      const more = makeMoreButton(hiddenCount, day, dayEvs);
-      cell.appendChild(more);
+      const more = existing ?? cell.appendChild(makeMoreButton(hiddenCount, day, dayEvs));
+      more.textContent = moreLabel(hiddenCount);
 
       // If the more button itself overflows, sacrifice one more pill for it
       const cellBottom = cell.getBoundingClientRect().bottom;
@@ -480,102 +580,175 @@ export default function (Alpine) {
       );
     }
 
+    // A render rebuilds every event element. The key finds the element the new
+    // render built for the same event on the same day, in the same kind of drag
+    // (`month`, `all-day` or `timed`), so a drag in flight carries on there.
+    function dragKey(kind, ev, day) {
+      return `${kind} ${ev.id} ${toDateString(day)}`;
+    }
+
     // Timed events in the week/day grid: vertical moves snap to dragStep minutes
     // (15 by default), horizontal moves follow the pointer across day columns. Listeners live on
-    // the event element itself (pointer capture routes moves there), so they die
-    // with the render and nothing outlives the directive.
-    function attachTimedDrag(evEl, ev, { colsGrid, scrollArea, stickyHead, days, dayIdx, startMins, durMins, lockVertical, timeEl }) {
+    // the element the drag moves (pointer capture routes moves there), so nothing
+    // outlives the directive. A render hands the drag to the element it built for
+    // the same event on the same day, and ends it when there is none.
+    function attachTimedDrag(evEl, ev, geometry) {
+      const key = dragKey('timed', ev, geometry.days[geometry.dayIdx]);
+      const handle = { node: evEl, ev, ...geometry };
+      dragByKey.set(key, handle);
       evEl.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
         suppressClick = false;
         const startX = e.clientX;
         const startY = e.clientY;
-        const startScroll = scrollArea.scrollTop;
-        const orig = { top: evEl.style.top, left: evEl.style.left, width: evEl.style.width, time: timeEl ? timeEl.textContent : '' };
-        // The 30-minute visual floor can render past the day's end. Never force
-        // the event upward because of it.
-        const maxDelta = Math.max(24 * 60 - startMins - durMins, 0);
+        // A render that reloads the events keeps the grid's scroll, so the offset holds for the element it hands the drag to.
+        const startScroll = geometry.scrollArea.scrollTop;
+        let lastX = startX;
+        let lastY = startY;
         let dragging = false;
         let minsDelta = 0;
         let dayDelta = 0;
+        // The element the drag moves with its layout, and its resting look, read again for the element a render hands the drag to.
+        let cur = null;
+        let orig = null;
+        let maxDelta = 0;
+        const seat = (next) => {
+          cur = next;
+          const { node, timeEl, startMins, durMins } = cur;
+          orig = { top: node.style.top, left: node.style.left, width: node.style.width, time: timeEl ? timeEl.textContent : '' };
+          // The 30-minute visual floor can render past the day's end.
+          // Never force the event upward because of it.
+          maxDelta = Math.max(24 * 60 - startMins - durMins, 0);
+        };
+        seat(handle);
 
-        const move = (me) => {
-          if (!evEl.isConnected) return finish(false);
-          if (!dragging) {
-            if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
-            dragging = true;
-            evEl.setAttribute('data-dragging', 'true');
-            evEl.classList.add('z-20', 'shadow-lg');
-            evEl.style.left = '0.125rem';
-            evEl.style.width = 'calc(100% - 0.25rem)';
-          }
-          // Nudge the scroll area when the pointer nears its edges, before the
-          // delta math so the same move lands consistently. The sticky header
-          // covers the top of the scroll box, so the upward band starts below it.
-          const sRect = scrollArea.getBoundingClientRect();
-          if (sRect.height > 0) {
-            if (me.clientY < stickyHead.getBoundingClientRect().bottom + 40) scrollArea.scrollTop -= 15;
-            else if (me.clientY > sRect.bottom - 40) scrollArea.scrollTop += 15;
-          }
+        const lift = () => {
+          cur.node.setAttribute('data-dragging', 'true');
+          cur.node.classList.add('z-20', 'shadow-lg');
+          cur.node.style.left = '0.125rem';
+          cur.node.style.width = 'calc(100% - 0.25rem)';
+        };
+
+        // Moves the element to the time and day under the pointer.
+        const place = (x, y) => {
+          const { node, ev, colsGrid, scrollArea, days, dayIdx, startMins, lockVertical, timeEl } = cur;
           if (!lockVertical) {
-            const dy = me.clientY - startY + (scrollArea.scrollTop - startScroll);
+            const dy = y - startY + (scrollArea.scrollTop - startScroll);
             minsDelta = Math.min(Math.max(Math.round(dy / dragStep) * dragStep, -startMins), maxDelta);
-            evEl.style.top = `${startMins + minsDelta}px`;
+            node.style.top = `${startMins + minsDelta}px`;
             if (timeEl) timeEl.textContent = dtf(locale, { hour: 'numeric', minute: '2-digit' }).format(shiftDate(ev.startDate, 0, minsDelta));
           }
           const gRect = colsGrid.getBoundingClientRect();
           const colW = gRect.width / days.length;
           if (colW > 0) {
-            const targetCol = Math.min(Math.max(Math.floor((me.clientX - gRect.left) / colW), 0), days.length - 1);
+            const targetCol = Math.min(Math.max(Math.floor((x - gRect.left) / colW), 0), days.length - 1);
             dayDelta = targetCol - dayIdx;
-            evEl.style.transform = dayDelta ? `translateX(${dayDelta * colW}px)` : '';
+            node.style.transform = dayDelta ? `translateX(${dayDelta * colW}px)` : '';
           }
         };
 
+        const move = (me) => {
+          if (!cur.node.isConnected) return finish(false);
+          if (!dragging) {
+            if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
+            dragging = true;
+            lift();
+          }
+          // Nudge the scroll area when the pointer nears its edges, before the
+          // delta math so the same move lands consistently. The sticky header
+          // covers the top of the scroll box, so the upward band starts below it.
+          const { scrollArea, stickyHead } = cur;
+          const sRect = scrollArea.getBoundingClientRect();
+          if (sRect.height > 0) {
+            if (me.clientY < stickyHead.getBoundingClientRect().bottom + 40) scrollArea.scrollTop -= 15;
+            else if (me.clientY > sRect.bottom - 40) scrollArea.scrollTop += 15;
+          }
+          lastX = me.clientX;
+          lastY = me.clientY;
+          place(lastX, lastY);
+        };
+
         const finish = (commit) => {
-          evEl.removeEventListener('pointermove', move);
-          evEl.removeEventListener('pointerup', up);
-          evEl.removeEventListener('pointercancel', cancel);
-          releasePointer(evEl, e);
+          resumeDrag = null;
+          const { node, timeEl } = cur;
+          unlisten(node);
+          releasePointer(node, e);
           if (!dragging) return;
-          evEl.removeAttribute('data-dragging');
-          evEl.classList.remove('z-20', 'shadow-lg');
-          evEl.style.top = orig.top;
-          evEl.style.left = orig.left;
-          evEl.style.width = orig.width;
-          evEl.style.transform = '';
+          node.removeAttribute('data-dragging');
+          node.classList.remove('z-20', 'shadow-lg');
+          node.style.top = orig.top;
+          node.style.left = orig.left;
+          node.style.width = orig.width;
+          node.style.transform = '';
           if (timeEl) timeEl.textContent = orig.time;
           if (commit) {
             suppressClick = true;
-            if ((dayDelta !== 0 || minsDelta !== 0) && evEl.isConnected) dispatchEventDrop(ev, dayDelta, minsDelta);
+            if ((dayDelta !== 0 || minsDelta !== 0) && node.isConnected) dispatchEventDrop(cur.ev, dayDelta, minsDelta);
           }
         };
         const up = () => finish(true);
         const cancel = () => finish(false);
 
+        const listen = (node) => {
+          node.addEventListener('pointermove', move);
+          node.addEventListener('pointerup', up);
+          node.addEventListener('pointercancel', cancel);
+        };
+        const unlisten = (node) => {
+          node.removeEventListener('pointermove', move);
+          node.removeEventListener('pointerup', up);
+          node.removeEventListener('pointercancel', cancel);
+        };
+
+        resumeDrag = () => {
+          const next = dragByKey.get(key);
+          if (!next) return finish(false);
+          unlisten(cur.node);
+          seat(next);
+          listen(cur.node);
+          capturePointer(cur.node, e);
+          if (!dragging) return;
+          lift();
+          place(lastX, lastY);
+        };
+
         capturePointer(evEl, e);
-        evEl.addEventListener('pointermove', move);
-        evEl.addEventListener('pointerup', up);
-        evEl.addEventListener('pointercancel', cancel);
+        listen(evEl);
       });
     }
 
     // Day-only drag for month cells and the week all-day strip: the pill stays
     // in place while the hovered day cell is highlighted. Dropping shifts the
-    // event by whole days and keeps its time of day.
-    function attachEventDayDrag(pill, ev, originDay, resolveCell) {
-      attachDayDrag(pill, {
-        onPointerDown: () => (suppressClick = false),
+    // event by whole days and keeps its time of day. A render hands the drag to
+    // the pill it built for the same event on the same day, like a timed drag.
+    function attachEventDayDrag(pill, ev, originDay, resolveCell, kind) {
+      const key = dragKey(kind, ev, originDay);
+      const handle = {
+        source: pill,
         resolveTarget: resolveCell,
         onDrop: (target) => {
           suppressClick = true;
           const dayDelta = target ? Math.round((target.date - originDay) / 86400000) : 0;
           if (dayDelta !== 0 && pill.isConnected) dispatchEventDrop(ev, dayDelta, 0);
         },
+      };
+      dragByKey.set(key, handle);
+      attachDayDrag(pill, {
+        ...handle,
+        onPointerDown: (resume) => {
+          suppressClick = false;
+          resumeDrag = () => resume(dragByKey.get(key));
+        },
+        onEnd: () => (resumeDrag = null),
       });
     }
 
     function setConfig(config) {
+      // A configuration that is gone is no longer written to, so a move the user makes renders directly.
+      if (!config) {
+        boundConfig = null;
+        return;
+      }
       locale = resolveLocale(config.locale);
       if (config.firstDay !== undefined) firstDay = config.firstDay;
       if (config.showNowIndicator !== undefined) showNowIndicator = config.showNowIndicator;
@@ -587,39 +760,87 @@ export default function (Alpine) {
         viewSwitcher.classList.toggle('hidden', !showViewSwitcher);
       }
       events = (config.events || []).map(normalizeEvent);
-      if (config.view && ['month', 'week', 'day', 'year'].includes(config.view)) view = config.view;
-      if (config.date) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(config.date);
-        if (m) {
-          focusDate = new Date(+m[1], +m[2] - 1, +m[3]);
-          focusDate.setHours(0, 0, 0, 0);
-        }
+      // `view` and `date` hold what the calendar shows, so a value that differs is one the page set.
+      // A new configuration object that repeats the page's last `view` or `date` (an events reload) keeps the view, the period and the time grid's scroll the user chose.
+      const reload = config !== boundConfig;
+      let moved = false;
+      if (config.view !== heldView && ['month', 'week', 'day', 'year'].includes(config.view) && !(reload && config.view === appliedView)) {
+        appliedView = config.view;
+        view = config.view;
+        moved = true;
       }
-      focusedDay = new Date(focusDate);
+      heldView = config.view ?? null;
+      const m = config.date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(config.date) : null;
+      const key = m ? m[0] : null;
+      if (key && key !== heldDate && !(reload && key === appliedDate)) {
+        appliedDate = key;
+        focusDate = new Date(+m[1], +m[2] - 1, +m[3]);
+        focusDate.setHours(0, 0, 0, 0);
+        focusedDay = new Date(focusDate);
+        moved = true;
+      }
+      heldDate = key;
+      boundConfig = config;
+      // A move the user made draws as a move, also when this run is the configuration answering the view and date it wrote.
+      const asMove = moved || userMoved;
+      userMoved = false;
+      // A missing `view` or `date`, or one a reload repeated, is not what the calendar shows.
+      // A running effect never re-runs for its own write, so the view is still built once.
+      writeBack();
+      render(!asMove);
+    }
+
+    // Writes the view and the day the user moved to into the configuration's `view` and `date`.
+    // The page reads them there, and a value it assigns later is a new one even when the configuration held it before.
+    // Each held value is set before its own write, so an effect that re-runs at once never reads a half-written configuration.
+    // `Reflect.set` leaves a frozen configuration alone instead of throwing.
+    // True when the configuration is reactive, so it re-runs for the write and draws the move.
+    function writeBack() {
+      const config = boundConfig;
+      if (!config) return false;
+      let wrote = false;
+      if (view !== heldView) {
+        heldView = view;
+        wrote = Reflect.set(config, 'view', view) || wrote;
+      }
+      const date = toDateString(focusDate);
+      if (date !== heldDate) {
+        heldDate = date;
+        wrote = Reflect.set(config, 'date', date) || wrote;
+      }
+      return wrote && Alpine.raw(config) !== config;
+    }
+
+    // Ends a move the user made. With a reactive configuration the view is built once, by the configuration effect the write re-runs.
+    function showMove() {
+      userMoved = true;
+      if (writeBack()) return;
+      userMoved = false;
       render();
     }
 
     function navigate(dir) {
-      const d = new Date(focusDate);
+      let d = new Date(focusDate);
       if (view === 'day') d.setDate(d.getDate() + dir);
       else if (view === 'week') d.setDate(d.getDate() + dir * 7);
-      else if (view === 'month') d.setMonth(d.getMonth() + dir);
-      else d.setFullYear(d.getFullYear() + dir);
+      // The same day of the other month or year, or the last day of a shorter month.
+      else if (view === 'month') d = addMonths(d, dir);
+      else d = addMonths(d, dir * 12);
       focusDate = d;
       focusedDay = new Date(d);
-      render();
+      showMove();
     }
 
     function goToToday() {
       focusDate = new Date();
       focusDate.setHours(0, 0, 0, 0);
       focusedDay = new Date(focusDate);
-      render();
+      showMove();
     }
 
     function switchView(v) {
       view = v;
-      render();
+      showMove();
     }
 
     function updateViewSwitcher() {
@@ -633,20 +854,58 @@ export default function (Alpine) {
 
     // === Render ===
 
-    function render() {
+    // `keepScroll` keeps the time grid where the user scrolled it. A grid still
+    // waiting for its first layout box has not been seen, so it takes the
+    // `scrollTo` target of the new events instead. It also keeps focus on the
+    // element built in place of the focused one, found by its `_focusKey`.
+    function render(keepScroll = false) {
       periodLabel.textContent = formatPeriodLabel();
       updateViewSwitcher();
+      const oldGrid = keepScroll && !pendingScroll ? viewArea.querySelector('[data-slot="calendar-time-grid"]') : null;
+      keptScroll = oldGrid ? oldGrid.scrollTop : null;
+      const focused = activeElement();
+      const focusKey = keepScroll && viewArea.contains(focused) ? focused._focusKey : undefined;
+      markedDay = toDateString(new Date());
       viewArea.innerHTML = '';
+      dragByKey.clear();
       pendingScroll = null;
       currentTrimAll = null;
       currentStickyPad = null;
+      currentTabStop = null;
+      currentNowLine = null;
       if (view === 'month') renderMonth();
       else if (view === 'week') renderWeek();
       else if (view === 'day') renderDay();
       else renderYear();
+      if (focusKey !== undefined) restoreFocus(focusKey);
+      keptScroll = null;
+      resumeDrag?.();
+      followOverflowTrigger();
+    }
+
+    // Follows the clock. Every minute the current-time line moves, and a new day
+    // redraws the view so the today marks move to it. A single timer aimed at
+    // midnight could fire hours late, because the time a timer waits does not
+    // count the time the computer sleeps on every system.
+    function scheduleClockTick() {
+      const now = new Date();
+      clockTimer = setTimeout(onClockTick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    }
+
+    function onClockTick() {
+      // Nothing is drawn before the first configuration arrives.
+      if (markedDay && toDateString(new Date()) !== markedDay) render(true);
+      else currentNowLine?.();
+      scheduleClockTick();
     }
 
     function renderMonth() {
+      // The grid holds the weekday header row above the rowgroup of weeks, so every row has the grid as its parent.
+      const monthGrid = document.createElement('div');
+      monthGrid.classList.add('flex', 'flex-col', 'flex-1', 'min-h-0');
+      monthGrid.setAttribute('role', 'grid');
+      monthGrid.setAttribute('aria-labelledby', periodLabel.getAttribute('id'));
+
       // Weekday header row
       const weekdayHeader = document.createElement('div');
       weekdayHeader.classList.add('grid', 'grid-cols-7', 'flex-none', 'text-xs', 'font-medium', 'text-center', 'text-muted-foreground');
@@ -661,13 +920,12 @@ export default function (Alpine) {
         cell.textContent = name;
         weekdayHeader.appendChild(cell);
       });
-      viewArea.appendChild(weekdayHeader);
+      monthGrid.appendChild(weekdayHeader);
 
-      // 6×7 day grid. 'role=grid' with 6 role=row, each 7 role=gridcell
+      // 6×7 day rows. 'role=rowgroup' with 6 role=row, each 7 role=gridcell
       const grid = document.createElement('div');
       grid.classList.add('flex', 'flex-col', 'flex-1', 'border-t', 'overflow-hidden');
-      grid.setAttribute('role', 'grid');
-      grid.setAttribute('aria-labelledby', periodLabel.getAttribute('id'));
+      grid.setAttribute('role', 'rowgroup');
 
       const year = focusDate.getFullYear();
       const month = focusDate.getMonth();
@@ -723,18 +981,19 @@ export default function (Alpine) {
           const capturedDay = new Date(d);
 
           const labelParts = [dayLabelFmt.format(d)];
-          if (isToday) labelParts.push('today');
-          if (dayEvs.length) labelParts.push(`${dayEvs.length} event${dayEvs.length === 1 ? '' : 's'}`);
+          if (dayEvs.length) labelParts.push(eventCountLabel(dayEvs.length));
           cell.setAttribute('aria-label', labelParts.join(', '));
           if (isToday) cell.setAttribute('aria-current', 'date');
           cell.setAttribute('tabindex', sameDay(d, focusedDay) ? '0' : '-1');
           cell._date = capturedDay;
+          cell._focusKey = `day ${toDateString(d)}`;
           dayCells.push(cell);
 
           dayEvs.forEach((ev) => {
             const pill = makeEventPill(ev);
+            pill._focusKey = `event ${ev.id} ${toDateString(d)}`;
             pill.classList.add('event-pill');
-            if (canDrag(ev)) attachEventDayDrag(pill, ev, capturedDay, resolveMonthCell);
+            if (canDrag(ev)) attachEventDayDrag(pill, ev, capturedDay, resolveMonthCell, 'month');
             cell.appendChild(pill);
           });
           cell._trimFn = () => trimMonthCell(cell, capturedDay, dayEvs);
@@ -750,8 +1009,16 @@ export default function (Alpine) {
         grid.appendChild(rowEl);
       }
 
-      grid.addEventListener('keydown', onMonthKeydown);
-      viewArea.appendChild(grid);
+      monthGrid.addEventListener('keydown', onMonthKeydown);
+      // The focused day is the grid's tab stop, so a day that takes focus from a click or from a render that keeps focus is where the arrow keys start.
+      monthGrid.addEventListener('focusin', (e) => {
+        const cell = dayCells.find((c) => c === e.target);
+        if (!cell || sameDay(cell._date, focusedDay)) return;
+        focusedDay = new Date(cell._date);
+        dayCells.forEach((c) => c.setAttribute('tabindex', c === cell ? '0' : '-1'));
+      });
+      monthGrid.appendChild(grid);
+      viewArea.appendChild(monthGrid);
       currentTrimAll = () => dayCells.forEach((c) => c._trimFn?.());
       currentTrimAll();
 
@@ -778,7 +1045,7 @@ export default function (Alpine) {
       focusDate = new Date(target);
       focusDate.setHours(0, 0, 0, 0);
       pendingFocus = true;
-      render();
+      showMove();
     }
 
     function renderTimeGrid(days) {
@@ -793,7 +1060,13 @@ export default function (Alpine) {
       const nowMins = now.getHours() * 60 + now.getMinutes();
 
       const scrollArea = document.createElement('div');
-      scrollArea.classList.add('flex-1', 'min-h-0', 'overflow-y-auto');
+      // A tab stop of its own while it can scroll, named by the period heading like
+      // the month grid. The calendar draws the focus ring, so the grid has none.
+      scrollArea.classList.add('flex-1', 'min-h-0', 'overflow-y-auto', 'outline-none');
+      scrollArea.setAttribute('data-slot', 'calendar-time-grid');
+      scrollArea.setAttribute('role', 'group');
+      scrollArea.setAttribute('aria-labelledby', periodLabel.getAttribute('id'));
+      scrollArea._focusKey = 'grid';
       const stickyHead = document.createElement('div');
       // Above the timed events' `z-10` and the `z-20` a dragged event takes.
       stickyHead.classList.add('sticky', 'top-0', 'z-30', 'bg-background');
@@ -830,7 +1103,7 @@ export default function (Alpine) {
       allDayRow.classList.add('flex', 'border-b');
       const allDayLabel = document.createElement('div');
       allDayLabel.classList.add('w-14', 'flex-none', 'text-xs', 'text-right', 'pr-2', 'py-1', 'text-muted-foreground', 'border-r');
-      allDayLabel.textContent = 'All day';
+      allDayLabel.textContent = el.getAttribute('data-all-day-label') || 'All day';
       allDayRow.appendChild(allDayLabel);
       const allDayGrid = document.createElement('div');
       allDayGrid.classList.add('grid', 'flex-1');
@@ -851,8 +1124,9 @@ export default function (Alpine) {
         const shown = dayAllDay.length > ALL_DAY_ROWS ? ALL_DAY_ROWS - 1 : dayAllDay.length;
         dayAllDay.slice(0, shown).forEach((ev) => {
           const pill = makeEventPill(ev);
+          pill._focusKey = `event ${ev.id} ${toDateString(day)}`;
           // A day-only drag is meaningful only when there is another day column.
-          if (cols > 1 && canDrag(ev)) attachEventDayDrag(pill, ev, day, resolveAllDayCell);
+          if (cols > 1 && canDrag(ev)) attachEventDayDrag(pill, ev, day, resolveAllDayCell, 'all-day');
           adCell.appendChild(pill);
         });
         if (shown < dayAllDay.length) adCell.appendChild(makeMoreButton(dayAllDay.length - shown, day, dayAllDay));
@@ -899,6 +1173,7 @@ export default function (Alpine) {
         col.style.height = `${HOURS * HOUR_H}px`;
         col.setAttribute('role', 'group');
         col.setAttribute('aria-label', colDayFmt.format(day));
+        if (isTodayDate(day)) col.setAttribute('aria-current', 'date');
 
         // Hour grid lines
         for (let h = 0; h < HOURS; h++) {
@@ -912,13 +1187,18 @@ export default function (Alpine) {
         if (showNowIndicator && isTodayDate(day)) {
           const indicator = document.createElement('div');
           indicator.classList.add('absolute', 'inset-x-0', 'z-10', 'pointer-events-none', 'flex', 'items-center');
-          indicator.style.top = `${(nowMins / 60) * HOUR_H}px`;
           const dot = document.createElement('div');
           dot.classList.add('size-2.5', 'rounded-full', 'bg-red-500', 'flex-none', '-ml-1.5');
           const timeLine = document.createElement('div');
           timeLine.classList.add('flex-1', 'h-px', 'bg-red-500');
           indicator.append(dot, timeLine);
           col.appendChild(indicator);
+          // Called again by the clock tick every minute.
+          currentNowLine = () => {
+            const at = new Date();
+            indicator.style.top = `${((at.getHours() * 60 + at.getMinutes()) / 60) * HOUR_H}px`;
+          };
+          currentNowLine();
         }
 
         // Timed events - compute overlap columns so concurrent events share width
@@ -958,6 +1238,7 @@ export default function (Alpine) {
           evEl.type = 'button';
           evEl.classList.add('absolute', 'rounded', 'px-1.5', 'py-0.5', 'cursor-pointer', 'overflow-hidden', 'text-xs', 'text-left', 'outline-ring/50', 'focus-outline', ...colorClasses(ev.color, ev.status));
           evEl.setAttribute('aria-label', eventAriaLabel(ev));
+          evEl._focusKey = `event ${ev.id} ${toDateString(day)}`;
           const pct = 100 / slotTotal;
           evEl.style.top = `${(startMins / 60) * HOUR_H}px`;
           evEl.style.height = `${(durMins / 60) * HOUR_H}px`;
@@ -974,7 +1255,7 @@ export default function (Alpine) {
           let timeEl = null;
           if (durMins >= 45) {
             timeEl = document.createElement('div');
-            timeEl.classList.add('opacity-80', 'leading-tight');
+            timeEl.classList.add('leading-tight');
             timeEl.textContent = dtf(locale, { hour: 'numeric', minute: '2-digit' }).format(ev.startDate);
             evEl.appendChild(timeEl);
           }
@@ -1041,13 +1322,21 @@ export default function (Alpine) {
       let scrollTarget = 8 * HOUR_H;
       if (firstEventMins !== null) scrollTarget = Math.max(firstEventMins * (HOUR_H / 60) - EVENT_GAP, 0);
       else if (hasToday) scrollTarget = Math.max((nowMins - 60) * (HOUR_H / 60), 0);
-      pendingScroll = { area: scrollArea, top: scrollTarget };
+      if (keptScroll !== null) {
+        // Applied at once, so a drag handed to this render reads the scroll it started with.
+        pendingScroll = { area: scrollArea, top: keptScroll };
+        applyPendingScroll();
+      } else {
+        pendingScroll = { area: scrollArea, top: scrollTarget };
+      }
       currentStickyPad = () => {
         const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         scrollArea.style.scrollPaddingTop = `${stickyHead.offsetHeight / base}rem`;
       };
+      currentTabStop = () => syncScrollTabStop(scrollArea);
       requestAnimationFrame(() => {
         currentStickyPad?.();
+        currentTabStop?.();
         applyPendingScroll();
       });
     }
@@ -1090,7 +1379,8 @@ export default function (Alpine) {
       title.setAttribute('id', titleId);
       title.classList.add('text-xs', 'font-semibold', 'cursor-pointer', 'hover:text-primary', 'rounded', 'outline-ring/50', 'focus-outline');
       title.textContent = monthName;
-      title.setAttribute('aria-label', `${monthName} ${year}`);
+      title.setAttribute('aria-label', dtf(locale, { month: 'long', year: 'numeric' }).format(new Date(year, month, 1)));
+      title._focusKey = `month ${month}`;
       title.addEventListener('click', () => {
         focusDate = new Date(year, month, 1);
         focusedDay = new Date(focusDate);
@@ -1098,20 +1388,25 @@ export default function (Alpine) {
       });
       wrap.appendChild(title);
 
+      const daysGrid = document.createElement('div');
+      daysGrid.classList.add('vbox', 'gap-0.5', 'text-xs', 'text-center');
+      daysGrid.setAttribute('role', 'grid');
+      daysGrid.setAttribute('aria-labelledby', titleId);
+
+      // The weekday letters are the grid's column headers, named in full as in the month view.
+      // With the grid's gap, its padding keeps the 0.25rem above the first week the row had outside the grid.
       const hdr = document.createElement('div');
-      hdr.classList.add('grid', 'grid-cols-7', 'text-xs', 'text-center', 'text-muted-foreground');
-      hdr.setAttribute('aria-hidden', 'true');
-      getLocalizedWeekdayNames('narrow').forEach((n) => {
+      hdr.classList.add('grid', 'grid-cols-7', 'pb-0.5', 'text-muted-foreground');
+      hdr.setAttribute('role', 'row');
+      const fullNames = getLocalizedWeekdayNames('long');
+      getLocalizedWeekdayNames('narrow').forEach((n, idx) => {
         const c = document.createElement('div');
+        c.setAttribute('role', 'columnheader');
+        c.setAttribute('aria-label', fullNames[idx]);
         c.textContent = n;
         hdr.appendChild(c);
       });
-      wrap.appendChild(hdr);
-
-      const daysGrid = document.createElement('div');
-      daysGrid.classList.add('grid', 'grid-cols-7', 'text-xs', 'text-center', 'gap-0.5');
-      daysGrid.setAttribute('role', 'grid');
-      daysGrid.setAttribute('aria-labelledby', titleId);
+      daysGrid.appendChild(hdr);
       const firstOfMonth = new Date(year, month, 1);
       const gridStart = getWeekStart(firstOfMonth);
       const dayLabelFmt = dtf(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -1124,10 +1419,21 @@ export default function (Alpine) {
       const leadingDays = (firstOfMonth.getDay() - firstDay + 7) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const totalCells = leadingDays + daysInMonth > 35 ? 42 : 35;
+      const lastOfMonth = new Date(year, month, daysInMonth);
 
+      let rowEl;
       for (let i = 0; i < totalCells; i++) {
         const d = new Date(gridStart);
         d.setDate(gridStart.getDate() + i);
+
+        if (i % 7 === 0) {
+          rowEl = document.createElement('div');
+          rowEl.classList.add('grid', 'grid-cols-7', 'gap-0.5');
+          rowEl.setAttribute('role', 'row');
+          // A week after the month's last day, as in a February that starts on the first day of the week.
+          if (d > lastOfMonth) rowEl.setAttribute('aria-hidden', 'true');
+          daysGrid.appendChild(rowEl);
+        }
 
         const isCurrentMonth = d.getMonth() === month;
         // Only the owning month marks today; trailing/leading filler days from
@@ -1138,7 +1444,14 @@ export default function (Alpine) {
         const cell = document.createElement('div');
         cell.setAttribute('role', 'gridcell');
         cell.classList.add('relative', 'rounded-xs', 'leading-none', 'outline-none', 'p-1.5');
-        cell.textContent = d.getDate();
+        if (isCurrentMonth) cell.textContent = d.getDate();
+        else {
+          // A day of another month keeps its weekday's column as an empty cell.
+          const num = document.createElement('span');
+          num.setAttribute('aria-hidden', 'true');
+          num.textContent = d.getDate();
+          cell.appendChild(num);
+        }
 
         if (isToday) cell.classList.add('bg-primary', 'text-primary-foreground', 'font-semibold', 'hover:bg-primary-hover');
         else if (!isCurrentMonth) cell.classList.add('text-foreground', 'opacity-50');
@@ -1154,22 +1467,20 @@ export default function (Alpine) {
           const captured = new Date(d);
           cell.classList.add('cursor-pointer', 'focus-visible:bg-secondary-hover', '[[aria-current]:focus-visible]:bg-primary-hover');
           const labelParts = [dayLabelFmt.format(d)];
-          if (isToday) labelParts.push('today');
-          if (hasEvents) labelParts.push('has events');
+          if (hasEvents) labelParts.push(el.getAttribute('data-has-events-label') || 'has events');
           cell.setAttribute('aria-label', labelParts.join(', '));
           if (isToday) cell.setAttribute('aria-current', 'date');
           cell.setAttribute('tabindex', d.getDate() === 1 ? '0' : '-1');
+          cell._focusKey = `day ${toDateString(d)}`;
           miniCells.push({ el: cell, date: captured });
           cell.addEventListener('click', () => {
             focusDate = new Date(captured);
             focusedDay = new Date(captured);
             switchView('day');
           });
-        } else {
-          cell.setAttribute('aria-hidden', 'true');
         }
 
-        daysGrid.appendChild(cell);
+        rowEl.appendChild(cell);
       }
 
       daysGrid.addEventListener('keydown', (e) => {
@@ -1188,6 +1499,13 @@ export default function (Alpine) {
         miniFocus = new Date(t);
         miniCells.forEach((c) => c.el.setAttribute('tabindex', sameDay(c.date, miniFocus) ? '0' : '-1'));
         entry.el.focus();
+      });
+      // The focused day is the grid's tab stop, so a day that takes focus from a click or from a render that keeps focus is where the arrow keys start.
+      daysGrid.addEventListener('focusin', (e) => {
+        const entry = miniCells.find((c) => c.el === e.target);
+        if (!entry || sameDay(entry.date, miniFocus)) return;
+        miniFocus = new Date(entry.date);
+        miniCells.forEach((c) => c.el.setAttribute('tabindex', c === entry ? '0' : '-1'));
       });
 
       wrap.appendChild(daysGrid);
@@ -1214,16 +1532,14 @@ export default function (Alpine) {
 
     if (expression) {
       const getConfig = evaluateLater(expression);
-      effect(() =>
-        getConfig((cfg) => {
-          if (cfg) setConfig(cfg);
-        })
-      );
+      effect(() => getConfig((cfg) => setConfig(cfg)));
     } else {
       setConfig({});
     }
+    scheduleClockTick();
 
     cleanup(() => {
+      clearTimeout(clockTimer);
       prevBtn.removeEventListener('click', onPrev);
       nextBtn.removeEventListener('click', onNext);
       todayBtn.removeEventListener('click', onToday);

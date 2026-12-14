@@ -4,7 +4,7 @@ A chat message bubble with left and right alignment, semantic color variants, an
 
 ## Usage
 
-Every part of the bubble is optional. Place any combination of `x-h-bubble-header`, `x-h-bubble-content`, `x-h-bubble-footer`, attachment previews and `x-h-bubble-reactions` inside an `x-h-bubble` element. Use `data-align="right"` for sent messages and the default left alignment for received ones. A `<time>` element inside the header is automatically de-emphasized.
+Use a bubble for each message of a conversation, such as a chat between people or with an assistant. For a notice that is not part of a conversation, use an [Alert](/components/alert).
 
 ## Accessibility
 
@@ -78,6 +78,8 @@ Apply to an `<audio>` element with a `src` (or a `<source>` child). It renders a
 ## Examples
 
 ### Basic conversation
+
+Every part of a bubble is optional, and a `<time>` element in the header is de-emphasized.
 
 <LiveExample>
 

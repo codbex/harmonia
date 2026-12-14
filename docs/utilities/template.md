@@ -6,6 +6,8 @@ The template directive makes it easy to insert and initialize an Alpine.js snipp
 
 Use the template directive to reuse HTML snippets and generate repeated or nested content efficiently. The template should be clearly structured and maintainable. Avoid overcomplicating recursive structures, as deeply nested templates can impact performance and readability.
 
+## Behavior
+
 ::: info
 Similar to Alpine's `x-for` directive, the referenced `<template>` element MUST contain only one root element.
 :::

@@ -17,45 +17,68 @@ export default function (Alpine) {
 
     let requestId = 0;
     let linkClasses = [];
+    // Attributes the directive wrote for the shown icon, removed before the next one is drawn.
+    let renderedAttributes = [];
 
     const clearContent = () => {
       el.classList.remove(...linkClasses);
       linkClasses = [];
+      for (const name of renderedAttributes) el.removeAttribute(name);
+      renderedAttributes = [];
       while (el.firstChild) el.removeChild(el.firstChild);
     };
 
     const renderIcon = () => {
       requestId++;
-      if (el.hasAttribute('data-link')) {
+      // An empty value counts as no value, so an empty link never loads the page itself.
+      const url = el.getAttribute('data-link');
+      const icon = el.getAttribute('data-icon');
+      if (url) {
         const id = requestId;
-        fetch(el.getAttribute('data-link'))
+        fetch(url)
           .then((response) => {
             if (response.status === 200) return response.text();
-            throw response;
+            console.error(`${original}: could not load "${url}" (HTTP ${response.status})`);
           })
-          .then((content) => {
-            if (id !== requestId) return;
-            const parser = new DOMParser();
-            const svg = parser.parseFromString(content, 'image/svg+xml');
-            clearContent();
-            for (let a = 0; a < svg.firstElementChild.attributes.length; a++) {
-              const { name, value } = svg.firstElementChild.attributes[a];
-              if (name === 'class') {
-                const added = value.split(/\s+/).filter((token) => token !== '' && !el.classList.contains(token));
-                el.classList.add(...added);
-                linkClasses = added;
-              } else {
-                el.setAttribute(name, value);
+          .then(
+            (content) => {
+              if (id !== requestId) return;
+              // A link that fails to load leaves the icon empty instead of showing the previous one.
+              clearContent();
+              if (content === undefined) return;
+              const parser = new DOMParser();
+              const svg = parser.parseFromString(content, 'image/svg+xml');
+              for (let a = 0; a < svg.firstElementChild.attributes.length; a++) {
+                const { name, value } = svg.firstElementChild.attributes[a];
+                if (name === 'class') {
+                  const added = value.split(/\s+/).filter((token) => token !== '' && !el.classList.contains(token));
+                  el.classList.add(...added);
+                  linkClasses = added;
+                } else if (!el.hasAttribute(name)) {
+                  // An attribute the user wrote on the icon wins over the file's.
+                  el.setAttribute(name, value);
+                  renderedAttributes.push(name);
+                }
               }
+              el.append(...svg.firstElementChild.children);
+            },
+            // Leaving, reloading or stopping the page cuts a pending load short with the same error
+            // as a network failure, so neither is reported. The browser shows the failed request itself.
+            () => {
+              if (id === requestId) clearContent();
             }
-            el.append(...svg.firstElementChild.children);
-          })
-          .catch((response) => {
-            console.error(response);
+          )
+          .catch((error) => {
+            console.error(error);
           });
-      } else if (el.hasAttribute('data-icon')) {
+      } else if (icon) {
         clearContent();
-        setSvgContent(el, el.getAttribute('data-icon'));
+        const own = new Set(el.getAttributeNames());
+        setSvgContent(el, icon);
+        renderedAttributes = el.getAttributeNames().filter((name) => !own.has(name));
+      } else {
+        // An icon has no children of its own, so without a link or a name it is empty.
+        clearContent();
       }
     };
 

@@ -8,20 +8,16 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use Split when you need a side-by-side layout for content, such as editors, dashboards, or comparison panels. Avoid using Split for layouts where resizable content is unnecessary, as it will only add complexity.
 
+## Behavior
+
 > **Note:** Element hierarchy
 > The panel elements MUST be direct children of the split element. Otherwise, there will be some collisions with the styles.
 
-## Behavior
-
-- Panels take their `data-size` on first layout and panels without one divide the remaining space evenly. A `data-size` percentage is measured once, against the full size of the split.
-- `data-min` and `data-max` are resolved again whenever the split changes size, so a percentage bound follows the container instead of pinning the panel at the width it had when it was created. A percentage here is measured against the space left once the gutters are subtracted. A panel is never made smaller than its own border and padding.
-- Adding or removing a panel re-applies every panel's declared size, so sizes the user dragged are not carried across a structural change.
-- Hiding a panel hands its space to the panels that stay visible. Showing it again restores the share it had before it was hidden.
-- With `data-key` the sizes are written to `localStorage` shortly after each change, and restored on the next load when the same number of panels is visible.
+A split that starts out hidden, behind `x-show`, in an inactive tab or in a closed dialog, is laid out when it is first shown, so its declared and stored sizes are applied to its real size. A panel is never made smaller than its own border and padding.
 
 ## Directives
 
-`x-h-split` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-split`
 - `x-h-split-panel`
@@ -139,7 +135,7 @@ This is useful for split-window layouts. The gutter is visually thin but provide
 
 ### Panel sizes and constraints
 
-Sizes are set as pixels or as a percentage of the split. A panel without `data-size` takes an equal share of what is left. Dragging a gutter stops at each panel's minimum and maximum.
+Sizes are set as pixels or as a percentage of the split. A panel without `data-size` takes an equal share of what is left. A `data-size` percentage is measured once, against the full size of the split. A `data-min` or `data-max` percentage is measured against the space left once the gutters are subtracted, and follows the container as it resizes. Dragging a gutter stops at each panel's minimum and maximum.
 
 ```html
 <div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle">
@@ -216,6 +212,21 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 </div>
 ```
 
+### Remember the layout
+
+With `data-key`, the sizes are written to `localStorage` shortly after each change and restored on the next load, as long as the same number of panels is visible. Where the browser refuses access to local storage, such as in a sandboxed iframe, the sizes are not saved. Drag the gutter and reload the page to see the sizes come back.
+
+```html
+<div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle" data-key="docs-split-remember">
+  <div class="rounded-md border shadow-md" x-h-split-panel data-size="30%">
+    <div class="flex size-full items-center justify-center overflow-hidden">Navigation</div>
+  </div>
+  <div class="rounded-md border shadow-md" x-h-split-panel>
+    <div class="flex size-full items-center justify-center overflow-hidden">Editor</div>
+  </div>
+</div>
+```
+
 ### Nested splits
 
 ```html
@@ -238,7 +249,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 ### Hide panels based on screen size
 
-You can use the Breakpoint Listener in order to hide a panel (or panels) based on screen size.
+You can use the Breakpoint Listener in order to hide a panel (or panels) based on screen size. A hidden panel hands its space to the panels that stay visible, and gets its share back when it is shown again.
 In the following example, the left and right panels will hide if the screen is less than 1024 pixels wide.
 
 ```html
@@ -274,7 +285,7 @@ In the following example, the left and right panels will hide if the screen is l
 
 ### Dynamically add/remove panels
 
-You can use the `x-for` directive to add or remove panels dynamically.
+You can use the `x-for` directive to add or remove panels dynamically. Adding or removing a panel re-applies every panel's declared size, so sizes the user dragged are not carried across the change.
 
 ```html
 <div x-data="DynamicSplitController" class="vbox size-full">

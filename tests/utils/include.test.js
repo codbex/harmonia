@@ -156,7 +156,7 @@ describe('h-include directive', () => {
     expect(event.bubbles).toBe(false);
     expect(event.detail).toEqual({ url: '/missing.html', status: 404, error: response });
     expect(onLoaded).not.toHaveBeenCalled();
-    expect(console.error).toHaveBeenCalledWith(response);
+    expect(console.error).toHaveBeenCalledWith('h-include: could not load "/missing.html" (HTTP 404)');
   });
 
   it('dispatches fragment:error without a status when fetch rejects', async () => {
@@ -171,5 +171,215 @@ describe('h-include directive', () => {
     expect(detail.url).toBe('/bad.html');
     expect(detail.status).toBeUndefined();
     expect(detail.error).toBe(error);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs and dispatches an error thrown while inserting the fragment', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new Error('init failed');
+    alpine.initTree.mockImplementation(() => {
+      throw error;
+    });
+    global.fetch = vi.fn().mockResolvedValue({ status: 200, text: async () => '<div></div>' });
+    const onError = vi.fn();
+    el.addEventListener('fragment:error', onError);
+    invokeDirective('/page.html');
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(onError.mock.calls[0][0].detail).toEqual({ url: '/page.html', status: undefined, error });
+    expect(console.error).toHaveBeenCalledWith(error);
+  });
+
+  it('dispatches fragment:error without logging when the response body cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = new TypeError('network error');
+    global.fetch = vi.fn().mockResolvedValue({ status: 200, text: () => Promise.reject(error) });
+    const onError = vi.fn();
+    el.addEventListener('fragment:error', onError);
+    invokeDirective('/page.html');
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(onError.mock.calls[0][0].detail).toEqual({ url: '/page.html', status: undefined, error });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('dispatches fragment:error without logging when a script file of the fragment fails to load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // happy-dom loads no script files and reports each one it meets in the document on its own console.
+    // Out of the document it leaves the script alone, and the test fires the `error` event a browser
+    // fires on a script whose file cannot be loaded.
+    el.remove();
+    el.setAttribute('data-js', 'true');
+    global.fetch = vi.fn().mockResolvedValue({ status: 200, text: async () => '<p>Fragment</p><script src="/missing.js"></script>' });
+    const onError = vi.fn();
+    const onLoaded = vi.fn();
+    el.addEventListener('fragment:error', onError);
+    el.addEventListener('fragment:loaded', onLoaded);
+    invokeDirective('/page.html');
+    await vi.waitFor(() => expect(el.querySelector('script')).not.toBeNull());
+    const scriptError = new Event('error');
+    el.querySelector('script').dispatchEvent(scriptError);
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(onError.mock.calls[0][0].detail).toEqual({ url: '/page.html', status: undefined, error: scriptError });
+    expect(onLoaded).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  describe('same-origin check', () => {
+    function withBase(href, run) {
+      const base = document.createElement('base');
+      base.setAttribute('href', href);
+      document.head.appendChild(base);
+      try {
+        run();
+      } finally {
+        base.remove();
+      }
+    }
+
+    it('throws for a URL on another origin', () => {
+      expect(() => invokeDirective('https://other.example/page.html')).toThrow('h-include: external requests not allowed');
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('throws for a relative path that a <base> takes to another origin', () => {
+      withBase('https://other.example/assets/', () => {
+        expect(() => invokeDirective('page.html')).toThrow('h-include: external requests not allowed');
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('loads a relative path under a <base> of the same origin', () => {
+      global.fetch = vi.fn().mockResolvedValue({ status: 200, text: async () => '' });
+      withBase(`${window.location.origin}/assets/`, () => {
+        invokeDirective('page.html');
+      });
+      expect(global.fetch).toHaveBeenCalledWith('page.html');
+    });
+  });
+
+  describe('a load that ends after it is no longer wanted', () => {
+    // Lets the test settle the promise chain of a load, for asserting that nothing happened.
+    const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+    // A fetch that the test answers per URL, in the order it chooses.
+    function deferFetch() {
+      const pending = {};
+      global.fetch = vi.fn(
+        (url) =>
+          new Promise((resolve, reject) => {
+            pending[url] = { resolve, reject };
+          })
+      );
+      return {
+        answer: (url, body, status = 200) => pending[url].resolve({ status, text: async () => body }),
+        fail: (url, error) => pending[url].reject(error),
+      };
+    }
+
+    // Mounts the directive on a path the test can change, re-running its effect as Alpine does.
+    function invokeBound(url) {
+      let current = url;
+      let run;
+      let destroy;
+      invokeDirective(null, [], {
+        evaluateLater: () => (cb) => cb(current),
+        effect: (cb) => {
+          run = cb;
+          cb();
+        },
+        cleanup: (cb) => {
+          destroy = cb;
+        },
+      });
+      return {
+        setUrl(next) {
+          current = next;
+          run();
+        },
+        destroy: () => destroy(),
+      };
+    }
+
+    function listen() {
+      const urls = { loaded: [], error: [] };
+      el.addEventListener('fragment:loaded', (event) => urls.loaded.push(event.detail.url));
+      el.addEventListener('fragment:error', (event) => urls.error.push(event.detail.url));
+      return urls;
+    }
+
+    it.each([
+      ['without data-js', false],
+      ['with data-js', true],
+    ])('drops a fragment that arrives after the path changed, %s', async (_name, js) => {
+      if (js) el.setAttribute('data-js', 'true');
+      const loads = deferFetch();
+      const urls = listen();
+      const bound = invokeBound('/slow.html');
+      bound.setUrl('/fast.html');
+      loads.answer('/fast.html', '<p>fast</p>');
+      await vi.waitFor(() => expect(urls.loaded).toEqual(['/fast.html']));
+      loads.answer('/slow.html', '<p>slow</p>');
+      await flush();
+      expect(el.innerHTML).toBe('<p>fast</p>');
+      expect(urls).toEqual({ loaded: ['/fast.html'], error: [] });
+    });
+
+    it('drops a fragment that arrives after the path was emptied', async () => {
+      const loads = deferFetch();
+      const urls = listen();
+      const bound = invokeBound('/slow.html');
+      bound.setUrl('');
+      loads.answer('/slow.html', '<p>slow</p>');
+      await flush();
+      expect(el.innerHTML).toBe('');
+      expect(alpine.initTree).not.toHaveBeenCalled();
+      expect(urls).toEqual({ loaded: [], error: [] });
+    });
+
+    it('drops a fragment that arrives after the directive was cleaned up', async () => {
+      const loads = deferFetch();
+      const urls = listen();
+      const bound = invokeBound('/slow.html');
+      bound.destroy();
+      loads.answer('/slow.html', '<p>slow</p>');
+      await flush();
+      expect(el.innerHTML).toBe('');
+      expect(alpine.initTree).not.toHaveBeenCalled();
+      expect(urls).toEqual({ loaded: [], error: [] });
+    });
+
+    it('logs the HTTP error of a dropped load without dispatching fragment:error', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const loads = deferFetch();
+      const urls = listen();
+      const bound = invokeBound('/slow.html');
+      bound.setUrl('/fast.html');
+      loads.answer('/slow.html', 'Not Found', 404);
+      await flush();
+      expect(console.error).toHaveBeenCalledWith('h-include: could not load "/slow.html" (HTTP 404)');
+      expect(urls).toEqual({ loaded: [], error: [] });
+    });
+
+    it('dispatches no fragment:error for a dropped load whose request fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const loads = deferFetch();
+      const urls = listen();
+      const bound = invokeBound('/slow.html');
+      bound.setUrl('/fast.html');
+      loads.fail('/slow.html', new TypeError('Failed to fetch'));
+      await flush();
+      expect(console.error).not.toHaveBeenCalled();
+      expect(urls).toEqual({ loaded: [], error: [] });
+    });
+
+    it('still reports the load that replaced a dropped one', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const loads = deferFetch();
+      const urls = listen();
+      const bound = invokeBound('/slow.html');
+      bound.setUrl('/missing.html');
+      loads.answer('/missing.html', 'Not Found', 404);
+      await vi.waitFor(() => expect(urls.error).toEqual(['/missing.html']));
+      expect(urls.loaded).toEqual([]);
+    });
   });
 });

@@ -4,11 +4,7 @@ A horizontal navigation bar where items are either direct links or triggers that
 
 ## Usage
 
-Place `x-h-nav-trigger` items next to a `x-h-menu` to get dropdown navigation. Place `x-h-nav-link` items for plain links (`<a>`) or toplevel navigational items (`<button>`). All dropdowns are powered by the existing Menu component, so all menu features - submenus, labels, separators, checkbox and radio items - are available inside them.
-
-::: info aria-label is required
-`x-h-nav` requires an `aria-label` attribute to distinguish it from other navigation landmarks on the page.
-:::
+Use a navigation menu for the main navigation of a site or an application, with dropdowns for groups of pages. For the commands of an application, use a [Menubar](/components/menubar), and for persistent side navigation, a [Sidebar](/components/sidebar).
 
 ## Keyboard Handling
 
@@ -23,6 +19,10 @@ Top-level items follow standard Tab navigation. Once a dropdown is open, the ful
 - `Esc` - Closes the menu or submenu and returns focus to the trigger.
 - `Tab` - Closes the menu and moves focus to the next element.
 - `Character keys (A-Z)` - Moves focus to the next item whose label starts with the typed character.
+
+## Accessibility
+
+The navigation menu requires an `aria-label` to distinguish it from other navigation landmarks on the page.
 
 ## API Reference
 
@@ -69,6 +69,8 @@ x-h-nav-link
 ## Examples
 
 ### Basic
+
+An `x-h-nav-trigger` next to an `x-h-menu` opens a dropdown, and an `x-h-nav-link` is a plain link (`<a>`) or a top-level button.
 
 <LiveExample data-class="flex flex-col items-start">
 
@@ -236,6 +238,8 @@ Hover and active states show a border outline instead of a filled background.
 </LiveExample>
 
 ### With submenus and icons
+
+The dropdowns are menus, so submenus, labels, separators, checkbox and radio items all work inside them.
 
 <LiveExample data-class="flex flex-col items-start">
 

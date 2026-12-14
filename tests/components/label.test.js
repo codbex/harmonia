@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import labelPlugin from '../../src/components/label.js';
 import { mountDirective } from '../test-utils.js';
 
@@ -33,14 +33,14 @@ describe('h-label', () => {
     expect(el.classList.contains('peer-disabled:opacity-disabled')).toBe(true);
   });
 
-  it('sets data-slot="label" without modifier', () => {
+  it('sets data-slot="label" outside a field', () => {
     mountDirective(labelPlugin, 'h-label', el);
     expect(el.getAttribute('data-slot')).toBe('label');
   });
 
   it('sets data-slot="field-label" inside a field element', () => {
     const parent = document.createElement('div');
-    parent.setAttribute('data-slot', 'field');
+    parent._h_field = { register: vi.fn(), unregister: vi.fn() };
     parent.appendChild(el);
     document.body.appendChild(parent);
     mountDirective(labelPlugin, 'h-label', el);
@@ -49,31 +49,29 @@ describe('h-label', () => {
 
   it('adds field-specific classes inside a field element', () => {
     const parent = document.createElement('div');
-    parent.setAttribute('data-slot', 'field');
+    parent._h_field = { register: vi.fn(), unregister: vi.fn() };
     parent.appendChild(el);
     document.body.appendChild(parent);
     mountDirective(labelPlugin, 'h-label', el);
-    expect(el.classList.contains('group/field-label')).toBe(true);
-    expect(el.classList.contains('peer/field-label')).toBe(true);
     expect(el.classList.contains('w-fit')).toBe(true);
     expect(el.classList.contains('leading-snug')).toBe(true);
   });
 
-  it('adds nested field wrapping classes inside a field element', () => {
+  it('registers with its field and unregisters on cleanup', () => {
     const parent = document.createElement('div');
-    parent.setAttribute('data-slot', 'field');
+    parent._h_field = { register: vi.fn(), unregister: vi.fn() };
     parent.appendChild(el);
     document.body.appendChild(parent);
-    mountDirective(labelPlugin, 'h-label', el);
-    expect(el.classList.contains('has-[>[data-slot=field]]:w-full')).toBe(true);
-    expect(el.classList.contains('has-[>[data-slot=field]]:flex-col')).toBe(true);
-    expect(el.classList.contains('has-[>[data-slot=field]]:rounded-md')).toBe(true);
-    expect(el.classList.contains('has-[>[data-slot=field]]:border')).toBe(true);
+    const { ctx } = mountDirective(labelPlugin, 'h-label', el);
+    expect(parent._h_field.register).toHaveBeenCalledWith('label', el);
+    ctx.cleanup.mock.calls[0][0]();
+    expect(parent._h_field.unregister).toHaveBeenCalledWith('label', el);
   });
 
-  it('does not set data-slot="field-label" without field modifier', () => {
-    mountDirective(labelPlugin, 'h-label', el);
+  it('does not register or set data-slot="field-label" outside a field', () => {
+    const { ctx } = mountDirective(labelPlugin, 'h-label', el);
     expect(el.getAttribute('data-slot')).not.toBe('field-label');
+    expect(ctx.cleanup).not.toHaveBeenCalled();
   });
 
   it('adds the required indicator classes', () => {
@@ -90,7 +88,7 @@ describe('h-label', () => {
 
   it('adds the required indicator classes inside a field element', () => {
     const parent = document.createElement('div');
-    parent.setAttribute('data-slot', 'field');
+    parent._h_field = { register: vi.fn(), unregister: vi.fn() };
     parent.appendChild(el);
     document.body.appendChild(parent);
     mountDirective(labelPlugin, 'h-label', el);

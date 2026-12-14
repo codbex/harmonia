@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sheet fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div x-data="{ open: false }" @keydown.escape.window="open = false">
+      <button id="opener" x-h-button @click="open = true">Show</button>
+      <button id="behind" x-h-button data-variant="outline">Behind</button>
+
+      <div id="overlay" x-h-sheet-overlay="open">
+        <div id="sheet" x-h-sheet data-align="right" class="vbox gap-4 p-4" aria-label="Filters">
+          <p>Sheet content.</p>
+          <input id="search" x-h-input aria-label="Search" />
+          <button id="close" x-h-button data-variant="outline" @click="open = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showNote: false }" @keydown.escape.window="showNote = false">
+      <button id="note-opener" x-h-button @click="showNote = true">Show note</button>
+
+      <div id="note-overlay" x-h-sheet-overlay="showNote">
+        <div id="note-sheet" x-h-sheet data-align="bottom" class="p-4" aria-label="Note">
+          <p>Nothing to press here.</p>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showNav: false }" @keydown.escape.window="showNav = false">
+      <button id="nav-opener" x-h-button @click="showNav = true">Show navigation</button>
+      <button id="nav-move-out" x-h-button data-variant="outline" @click="$refs.navSlot.appendChild($refs.navSidebar)">Move navigation out</button>
+      <div x-ref="navSlot"></div>
+
+      <div id="nav-overlay" x-h-sheet-overlay="showNav">
+        <div id="nav-sheet" x-h-sheet data-align="left" aria-label="Navigation">
+          <div x-h-sidebar x-ref="navSidebar">
+            <div x-h-sidebar-content>
+              <div x-h-sidebar-group>
+                <div x-h-sidebar-group-label>Application</div>
+                <div x-h-sidebar-group-content>
+                  <ul x-h-sidebar-menu>
+                    <li x-h-sidebar-menu-item>
+                      <button id="nav-home" x-h-sidebar-menu-nav>Home</button>
+                    </li>
+                    <li x-h-sidebar-menu-item>
+                      <button id="nav-docs" x-h-sidebar-menu-nav data-active="true">Documents</button>
+                    </li>
+                    <li x-h-sidebar-menu-item>
+                      <button id="nav-extensions" x-h-sidebar-menu-nav>Extensions</button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showAligned: false, side: 'left' }" @keydown.escape.window="showAligned = false">
+      <button id="aligned-opener" x-h-button @click="showAligned = true">Show aligned</button>
+      <button id="align-left" x-h-button data-variant="outline" @click="side = 'left'">Left</button>
+      <button id="align-right" x-h-button data-variant="outline" @click="side = 'right'">Right</button>
+
+      <div id="aligned-overlay" x-h-sheet-overlay="showAligned">
+        <div id="aligned-sheet" x-h-sheet :data-align="side" class="p-4" aria-label="Aligned">
+          <button id="aligned-close" x-h-button data-variant="outline" @click="showAligned = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showWide: false }" @keydown.escape.window="showWide = false">
+      <button id="wide-opener" x-h-button @click="showWide = true">Show wide</button>
+
+      <div id="wide-overlay" x-h-sheet-overlay="showWide">
+        <div id="wide-sheet" x-h-sheet data-align="right" class="w-full max-w-lg p-4" aria-label="History">
+          <button x-h-button data-variant="outline" @click="showWide = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The sidebar starts in the page and is moved into the sheet, as a page does on a narrow screen. -->
+    <div x-data="{ showMoved: false }" @keydown.escape.window="showMoved = false">
+      <button id="moved-opener" x-h-button @click="showMoved = true">Show moved navigation</button>
+      <button id="move-in" x-h-button data-variant="outline" @click="$refs.movedSheet.appendChild($refs.movedSidebar)">Move navigation in</button>
+
+      <div x-h-sidebar x-ref="movedSidebar">
+        <div x-h-sidebar-content>
+          <div x-h-sidebar-group>
+            <div x-h-sidebar-group-content>
+              <ul x-h-sidebar-menu>
+                <li x-h-sidebar-menu-item>
+                  <a id="moved-home" href="#" x-h-sidebar-menu-nav>Home</a>
+                </li>
+                <li x-h-sidebar-menu-item>
+                  <a id="moved-docs" href="#" x-h-sidebar-menu-nav data-active="true">Documents</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="moved-overlay" x-h-sheet-overlay="showMoved">
+        <div x-h-sheet x-ref="movedSheet" data-align="left" aria-label="Moved navigation">
+          <button id="moved-close" x-h-button data-variant="outline" @click="showMoved = false">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- A confirmation opened from the sheet, whose second action closes both. -->
+    <div x-data="{ showDetails: false, confirming: false }">
+      <button id="details-opener" x-h-button @click="showDetails = true">Show details</button>
+
+      <div id="details-overlay" x-h-sheet-overlay="showDetails">
+        <div x-h-sheet data-align="right" class="vbox gap-4 p-4" aria-label="Details">
+          <button id="details-delete" x-h-button data-variant="outline" @click="confirming = true">Delete</button>
+        </div>
+      </div>
+
+      <div id="confirm-overlay" x-h-dialog-overlay :data-open="confirming">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Delete the record?</h2>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="confirm-cancel" x-h-button data-variant="outline" @click="confirming = false">Cancel</button>
+            <button id="confirm-delete" x-h-button data-variant="primary" @click="confirming = false; showDetails = false">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Makes the document scroll, so a hold on it is observable. -->
+    <div style="height: 200rem"></div>
+  </body>
+</html>

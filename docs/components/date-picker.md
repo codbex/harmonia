@@ -4,7 +4,7 @@ Allows users to enter a date either by typing it directly or by selecting it fro
 
 ## Usage
 
-Use the Date Picker when users need to input a specific date while providing both manual entry and visual selection options. For scenarios requiring only simple date selection, a [Calendar Inline](/components/calendar) alone may suffice.
+Use the Date Picker when users need to input a specific date while providing both manual entry and visual selection options. For scenarios requiring only simple date selection, an [Inline Calendar](/components/inline-calendar) alone may suffice.
 
 ## Behavior
 
@@ -13,22 +13,21 @@ The month and the year in the calendar header are buttons. Pressing the month sh
 - While the month grid is shown, the back/forward buttons step the month.
 - While the year list is shown, they are replaced by back/forward year buttons.
 - Picking a month or a year shows its days and keeps the calendar open. It changes only the displayed month, never the selected date.
-- The years run from the `min` year to the `max` year when those are set, otherwise 100 years either side of the current one.
-- The back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
-- The calendar always opens on the days. With no value, it shows the current month, or the nearest month inside `min` and `max`.
+- The year list runs 100 years either side of the current year.
+- The calendar always opens on the days, on the month of the value or of a range's start, with focus on that day. With no value, it shows the current month, or the nearest month inside `min` and `max`.
 
 ## Keyboard Handling
 
-The user can use the following keyboard shortcuts in order to navigate trough the date picker:
+The user can use the following keyboard shortcuts in order to navigate through the date picker:
 
 - `Up` / `Down` - Moves focus to the day above/below the current day.
 - `Right` - Moves focus to the next day.
 - `Left` - Moves focus to the previous day.
-- `Enter` / `Space` - Shows and moves focus the calendar. If already shown, selects the focused day. Pressing it on the already selected day deselects it and clears the value (single date mode).
-- `Home` - Selects the first day of the month.
-- `End` - Selects the last day of the month.
-- `PageUp` - Selects the same or closest day of the previous month.
-- `PageDown` - Selects the same or closest day of the next month.
+- `Enter` / `Space` - Opens the calendar and moves focus into it. If already shown, selects the focused day. Pressing it on the already selected day deselects it and clears the value (single date mode).
+- `Home` - Moves focus to the first day of the month.
+- `End` - Moves focus to the last day of the month.
+- `PageUp` - Moves focus to the same or closest day of the previous month.
+- `PageDown` - Moves focus to the same or closest day of the next month.
 - `Tab` / `Shift+Tab` - Moves between the calendar's buttons and the days. Focus stays inside the open calendar.
 - `Esc` - Closes the date picker calendar and returns focus to the control that opened it.
 
@@ -44,7 +43,7 @@ In the month and year grids:
 
 ## Accessibility
 
-The calendar popup is a modal `dialog` holding the same ARIA date grid as the [Inline Calendar](/components/inline-calendar#accessibility), including its month and year toggle buttons and grids.
+The calendar popup is a modal `dialog` holding the same ARIA date grid as the [Inline Calendar](/components/inline-calendar#accessibility), including its month and year toggle buttons and grids. It takes its name from the trigger's label, unless it carries an `aria-label` or `aria-labelledby` of its own.
 
 ## API Reference
 
@@ -66,21 +65,40 @@ x-h-date-picker-popup
 
 #### x-h-date-picker-popup
 
-| Attribute              | Values                                                                                                                                                                        | Required | Description                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| data-align             | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the calendar popup relative to the date picker trigger.                                     |
-| data-aria-prev-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button.                                |
-| data-aria-prev-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous month button.                               |
-| data-aria-next-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next month button.                                   |
-| data-aria-next-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.                                    |
-| data-aria-choose-month | string                                                                                                                                                                        | false    | Sets the text after the month name in the month button's `aria-label`. Defaults to `choose month`. |
-| data-aria-choose-year  | string                                                                                                                                                                        | false    | Sets the text after the year in the year button's `aria-label`. Defaults to `choose year`.         |
+| Attribute              | Values                                                                                                                                                                        | Required | Description                                                                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-align             | `bottom-start`<br/>`bottom`<br/>`bottom-end`<br/>`right-start`<br/>`right`<br/>`right-end`<br/>`left-start`<br/>`left`<br/>`left-end`<br/>`top-start`<br/>`top`<br/>`top-end` | false    | Aligns the calendar popup relative to the date picker trigger.                                                                                                                                        |
+| data-aria-prev-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous year button.                                                                                                                                   |
+| data-aria-prev-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the previous month button.                                                                                                                                  |
+| data-aria-next-month   | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next month button.                                                                                                                                      |
+| data-aria-next-year    | string                                                                                                                                                                        | false    | Sets the `aria-label` attribute value for the next year button.                                                                                                                                       |
+| data-aria-choose-month | string                                                                                                                                                                        | false    | Sets the text after the month name in the month button's `aria-label`. Defaults to `choose month`.                                                                                                    |
+| data-aria-choose-year  | string                                                                                                                                                                        | false    | Sets the text after the year in the year button's `aria-label`. Defaults to `choose year`.                                                                                                            |
+| data-invalid-label     | string                                                                                                                                                                        | false    | Validation message of the input when the typed text or the bound value is not a valid date. Defaults to `Input value is not a valid date.`, or `Input value is not a valid date range.` with `range`. |
 
 ### Modifiers
 
 | Modifier | Description                                                                                         |
 | -------- | --------------------------------------------------------------------------------------------------- |
 | table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
+
+### Model
+
+The date picker reads and writes dates as `YYYY-MM-DD` strings (e.g. `"2025-06-09"`), matching the value format of a native `<input type="date">`. The display format shown in the text input is separate and can be customised via the `options` key in the calendar config.
+
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `6/9/2025` sends `2025-06-09`. A range is sent as one ISO 8601 interval, such as `2025-06-09/2025-06-15`. Text typed into the input that is not a valid date is sent as typed. The picker marks such an input invalid, so only a form that skips validation sends it.
+
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-06-09`, or for a range as its two dates joined by the `rangeSeparator`, `2025-06-09 - 2025-06-15`. A form reset returns the picker, and the bound model, to the date in that attribute, or to no date when the input has no `value` attribute.
+
+To clear the value, delete the text in the input, click the already selected day in the calendar (single date mode), or set the bound model to an empty string. In range mode a cleared model has both `start` and `end` unset, and clicking a day of an existing range starts a new range instead of deselecting.
+
+### Events
+
+| Event  | Description                                                                                                                                                                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| change | Fired on the inner input when the user picks a date from the calendar or types a valid date. The event bubbles, so a listener can be placed on the `x-h-date-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
+
+There is no need to use `$watch` to react to user selection - listen for `change` instead. See [Listening for changes](#listening-for-changes).
 
 ### Configuration
 
@@ -99,20 +117,6 @@ You can pass a configuration object to the popup as an expression or as a value.
 | rangeSeparator | Text placed between the two dates in the display input when `range` is enabled. Defaults to `" - "`.                                                                                                                                                                                                               |
 | placeholder    | When `true`, shows the display format as the input's placeholder, in the locale's own letters (for example `mm/dd/yyyy`, `TT.MM.JJJJ` or `年/月/日`). In range mode the format shows twice, joined by `rangeSeparator`. A format with a month name has no pattern to show, so the input keeps its own placeholder. |
 
-### Model
-
-The date picker reads and writes dates as `YYYY-MM-DD` strings (e.g. `"2025-06-09"`), matching the value format of a native `<input type="date">`. The display format shown in the text input is separate and can be customised via the `options` key in the calendar config.
-
-To clear the value, delete the text in the input, click the already selected day in the calendar (single date mode), or set the bound model to an empty string. In range mode a cleared model has both `start` and `end` unset, and clicking a day of an existing range starts a new range instead of deselecting.
-
-### Events
-
-| Event  | Description                                                                                                                                                                                                                                                                               |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| change | Fired on the inner input when the user picks a date from the calendar or types a valid date. The event bubbles, so a listener can be placed on the `x-h-date-picker` element. Read the new value from the bound model, as the input's own value holds the formatted display text instead. |
-
-There is no need to use `$watch` to react to user selection - listen for `change` instead. See [Listening for changes](#listening-for-changes).
-
 ### Display format
 
 By default the input displays the date using the user's locale. To customise it, pass [Intl.DateTimeFormat options](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options) via the `options` key on `x-h-date-picker-popup`. The model value always remains `YYYY-MM-DD` regardless of the display format.
@@ -125,7 +129,7 @@ By default the input displays the date using the user's locale. To customise it,
 </div>
 ```
 
-Manual input typed by the user is parsed using the configured display format. For formats where the month appears as a word rather than a number, parsing falls back to the browser's native `Date` constructor.
+Typed text is read in the display format or as an ISO `YYYY-MM-DD` date. The locale's own text around the date, such as the ` г.` after a `bg-BG` date or a weekday, and the spaces in its separators can be left out. Anything else, or a day that does not exist such as 31 February, is refused as not a valid date, and the model keeps its value. Text in a format that writes the month as a word is read by the browser instead. With a calendar other than the Gregorian one, such as the Buddhist calendar of `th-TH`, only an ISO date is read.
 
 ### Range selection
 
@@ -242,7 +246,7 @@ In a locale that writes the year before the month, such as Japanese, Chinese or 
 
 ### With translated labels
 
-Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language.
+Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels along with the locale, so screen readers announce every button in the page's language. `data-invalid-label` translates the validation message for a value that is not a valid date.
 
 <LiveExample data-exclude="generator">
 
@@ -268,6 +272,7 @@ Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels alo
     data-aria-next-year="следваща година"
     data-aria-choose-month="изберете месец"
     data-aria-choose-year="изберете година"
+    data-invalid-label="Невалидна дата."
   ></div>
 </div>
 ```
@@ -299,7 +304,7 @@ Translate the trigger's `aria-label` and the calendar's `data-aria-*` labels alo
 
 ### With min and max dates
 
-Days before `min` and after `max` cannot be selected. The month grid disables the months outside the range, and the year list holds only the years inside it.
+Days before `min` and after `max` cannot be selected. The month grid disables the months outside the range, the year list holds only the years inside it, and the back/forward buttons are disabled at the `min` and `max` months. The keys keep focus between the `min` and `max` days.
 
 <LiveExample data-exclude="generator">
 

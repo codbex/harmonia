@@ -10,15 +10,19 @@ Use dialogs to capture critical decisions, confirmations, or inputs that demand 
 
 ## Behavior
 
-By default a dialog is a centered window with a maximum width. In fullscreen mode it fills the whole viewport instead, without rounded corners, border or shadow, which suits long forms and multi-step tasks, especially on small screens.
+A dialog is a centered window that never grows past the screen, in width or in height. From the `sm` breakpoint up it is 32rem wide.
 
-Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. In a fullscreen dialog this keeps the title and the actions visible at all times.
+Wrapping the body of a dialog in `x-h-dialog-content` makes it the only scrolling part, so the header and the footer stay in place while the content scrolls between them. Without it the dialog has no scrolling part, so wrap the body whenever it may grow taller than the screen.
 
-A border cab be added on the header and footer by using the `border-t` and a `border-b` classes respectivly. Used when the dialog body is expected to scroll. Both header and footer automatically set their own padding when the border class is set.
+The footer stacks its actions on a narrow screen. On a wider one it lines them up at its end and wraps the ones that do not fit in one row.
+
+Add and remove an optional part with `x-if`. A part that is only hidden, such as with `x-show`, can still affect the spacing of the parts around it.
+
+While a dialog is open, the page behind it does not scroll, not even when a scroll inside the dialog reaches its end.
 
 ## Directives
 
-`x-h-dialog-overlay` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-dialog-overlay`
 - `x-h-dialog`
@@ -62,15 +66,13 @@ A border cab be added on the header and footer by using the `border-t` and a `bo
 
 ## Accessibility
 
-When a dialog opens, focus moves to a control inside it. The focused element is either the first input/textarea, the first button or a control marked with `autofocus`. Fields that a component keeps behind its own interface are passed over, so an OTP in a dialog starts on its first cell rather than on the native field it hides.
+The dialog is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. A `role` you set on it is kept, such as `alertdialog` for a dialog that asks the user to confirm an action.
 
-While it is open the dialog keeps focus inside itself - `Tab` and `Shift+Tab` cycle through its own focusable content instead of reaching the page behind, and if focus is somewhere else when the user presses `Tab` it is brought back in. Closing hands focus back to whatever had it when the dialog opened, so a keyboard user returns to the button they came from. A dialog with nothing focusable inside holds focus on the overlay itself.
+When a dialog opens, focus moves to the control inside it marked with `autofocus`. Without one, focus goes to the first field or widget, or to the first button when there is none, or to the first link when there is neither. A dialog with nothing focusable inside, such as one that only shows progress, takes focus itself, so a screen reader announces its title and a key press cannot reach the control that opened it.
 
-Because the surrounding component owns the open state, wire up your own dismissal, for example closing on `Esc`, to match your use case.
+While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Closing it returns focus to the control that had it before, usually the button that opened it.
 
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
+The dialog does not close itself, so close it from your page, for example on `Esc`.
 
 ## Examples
 
@@ -107,12 +109,14 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ### Separated header and footer
 
+A `border-b` on the header and a `border-t` on the footer draw a line between them and a body that is expected to scroll. Both adjust their own padding to the line.
+
 ```html
 <div x-data="{ showDialog: false }">
   <button x-h-button @click="showDialog = !showDialog">Show bordered</button>
 
   <div x-h-dialog-overlay :data-open="showDialog">
-    <div x-h-dialog style="max-height: 24rem">
+    <div x-h-dialog style="max-height: min(24rem, 100% - 2rem)">
       <div x-h-dialog-header class="border-b">
         <h2 x-h-dialog-title>Lorem Ipsum</h2>
         <p x-h-dialog-description>The dialog body scrolls.</p>
@@ -138,7 +142,66 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 </div>
 ```
 
+### Wide dialog
+
+A `max-w-` class replaces the default width, here `max-w-3xl` for a table, except while the dialog is fullscreen. A class with a breakpoint, such as `md:max-w-3xl` from the extended utility classes, widens the dialog from that breakpoint up. The table sits in a `flush` body, so it spans the dialog from edge to edge and scrolls sideways on a narrow screen.
+
+```html
+<div x-data="{ showDialog: false }">
+  <button x-h-button @click="showDialog = !showDialog">Show rates</button>
+
+  <div x-h-dialog-overlay :data-open="showDialog">
+    <div x-h-dialog class="max-w-3xl">
+      <div x-h-dialog-header class="border-b">
+        <h2 x-h-dialog-title>Shipping rates</h2>
+        <p x-h-dialog-description>Check the rates before they go live in the store.</p>
+      </div>
+      <div x-h-dialog-content.flush>
+        <div x-h-table-container>
+          <table x-h-table data-borders="rows">
+            <thead x-h-table-header>
+              <tr x-h-table-row>
+                <th x-h-table-head scope="col">Region</th>
+                <th x-h-table-head scope="col">Carrier</th>
+                <th x-h-table-head scope="col">Delivery time</th>
+                <th x-h-table-head scope="col" class="text-right">Rate</th>
+              </tr>
+            </thead>
+            <tbody x-h-table-body>
+              <tr x-h-table-row>
+                <td x-h-table-cell>Domestic</td>
+                <td x-h-table-cell>Northline Parcel</td>
+                <td x-h-table-cell>2-3 business days</td>
+                <td x-h-table-cell class="text-right">$6.50</td>
+              </tr>
+              <tr x-h-table-row>
+                <td x-h-table-cell>Neighboring countries</td>
+                <td x-h-table-cell>Northline Parcel</td>
+                <td x-h-table-cell>4-6 business days</td>
+                <td x-h-table-cell class="text-right">$14.00</td>
+              </tr>
+              <tr x-h-table-row>
+                <td x-h-table-cell>Rest of the world</td>
+                <td x-h-table-cell>Harbor Freight Air</td>
+                <td x-h-table-cell>7-12 business days</td>
+                <td x-h-table-cell class="text-right">$29.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div x-h-dialog-footer class="border-t">
+        <button x-h-button data-variant="outline" @click="showDialog = false">Cancel</button>
+        <button x-h-button data-variant="primary" @click="showDialog = false">Publish</button>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
 ### Fullscreen dialog
+
+A fullscreen dialog fills the whole viewport, without rounded corners, border or shadow, which suits long forms and multi-step tasks, especially on small screens. Its `x-h-dialog-content` keeps the title and the actions visible at all times.
 
 ```html
 <div x-data="{ showDialog: false, submitted: '' }">

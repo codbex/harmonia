@@ -1,20 +1,27 @@
 # File Upload
 
-Lets users choose one or more files for upload. It looks like a regular input with a "Browse" button on the side. Clicking the field or the button opens the native file picker, and the chosen files are shown as tags inside the field.
+Lets users choose files to upload. It can look like a text field with a Browse button, an area where files can be dropped onto, or a single button, such as the attach button of a message box. Clicking it opens the file picker. The text field shows the chosen files as tags, and a drop zone can list them with a preview, with a size and a remove button.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
 ## Usage
 
-Use the File Upload when a form needs the user to attach files, such as a document, an avatar image, or supporting evidence. Constrain the selection to what you actually accept: set `accept` to limit file types and add `multiple` only when several files are genuinely allowed. Pair it with a clear label describing what to upload and any size or format requirements, and prefer it over a bare native file input when you want the selection to stay visible and on-brand. For a single short text value, use a plain Input instead.
+Use the File Upload when a form asks the user for files, such as a document or an avatar image. Choose the drop zone when uploading is the main task of a page or a step, such as handing in several documents, and the single button where space is tight, as in a chat composer or a toolbar. List the chosen files when the user should review them, remove some or follow their upload.
 
 ## Behavior
 
-The tags always show what the input holds. Emptying it puts the placeholder back, whether that happens through the picker, a form reset, or setting the input's `value` to `''` in code, which is how the same file is offered for picking a second time.
+The tags and the model follow every pick, drop and form reset. Setting the input's `value` to `''` in code clears them too, which lets the user pick the same file again.
 
-## Directive
+A drop keeps only the files that match `accept`. A pick keeps the files chosen in the dialog, as a plain file input does. An input without `multiple` keeps the first file. When none of the new files can be kept, the files chosen before stay.
+
+## Directives
+
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-file-upload`
+- `x-h-file-upload-trigger`
+- `x-h-file-preview`
+- `x-h-file-size`
 
 ## API
 
@@ -22,22 +29,55 @@ The tags always show what the input holds. Emptying it puts the placeholder back
 
 #### x-h-file-upload
 
-| Attribute        | Values | Required | Description                                                        |
-| ---------------- | ------ | -------- | ------------------------------------------------------------------ |
-| data-placeholder | string | false    | Text shown when no file is selected (default: `"No file chosen"`). |
+| Attribute        | Values              | Required | Description                                                                                                                                  |
+| ---------------- | ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-placeholder | string              | false    | Text the tag group shows when no file is chosen (default: `"No file chosen"`).                                                               |
+| data-selection   | `replace`, `append` | false    | Whether new files replace the chosen ones (default) or are added to them, on an input with `multiple`. `append` skips a file already chosen. |
+| data-max-size    | string              | false    | Largest size of a file, in bytes or with a unit (`B`, `KB`, `MB`, `GB` or `TB`), such as `5MB`. 1 MB is 1,000,000 bytes.                     |
+| data-max-files   | number              | false    | Most files an input with `multiple` can hold.                                                                                                |
 
-The `<input type="file">` keeps its native attributes - set `multiple`, `accept`, `required`, `name` and `disabled` directly on it. The selected files are shown as display-only tags. Picking again replaces the selection, mirroring the native control (there is no per-file remove button).
+Set `multiple`, `accept`, `required`, `name` and `disabled` on the `<input type="file">` as usual. Tags cannot be removed one by one. To let users remove a single file, list the files of the model with a remove button each, as in the file list example.
+
+#### x-h-file-size
+
+| Attribute   | Values | Required | Description                                                                                |
+| ----------- | ------ | -------- | ------------------------------------------------------------------------------------------ |
+| data-locale | string | false    | Language the size is written in (default: the page's `lang`, then the browser's language). |
+
+### Modifiers
+
+#### x-h-file-upload
+
+| Modifier | Description                                                         |
+| -------- | ------------------------------------------------------------------- |
+| dropzone | Draws the upload as a dashed area that takes files dropped onto it. |
 
 ### Model
 
-There is no `x-model`. The native `<input type="file">` is the source of truth: listen to its `change` event and read its `.files`, exactly as you would with a plain file input.
+`x-model` holds the chosen files as an array of `File` objects, in the input's order, and follows every pick, drop, reset and clear. Writing an array to it sets the input's files, so `files = files.filter((f) => f !== file)` removes one. A write is not checked against `accept` or the limits, and fires no `change`. Without `x-model`, read the input's `files` in its `change` event, as with a plain file input.
+
+### Events
+
+| Event       | Description                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| file-reject | Fired on the `x-h-file-upload` element for each file a pick or a drop leaves out. `event.detail.file` is the file and `event.detail.reason` is `type` (a dropped file does not match `accept`), `size` (larger than `data-max-size`) or `count` (past `data-max-files`, or past the first file on an input without `multiple`). |
 
 ### Data Slots
 
-| Slot                     | Element                                  |
-| ------------------------ | ---------------------------------------- |
-| `input-group-control`    | The file input inside `x-h-file-upload`  |
-| `file-input-placeholder` | Placeholder created by `x-h-file-upload` |
+| Slot                     | Element                                                         |
+| ------------------------ | --------------------------------------------------------------- |
+| `file-upload`            | The element with `x-h-file-upload`, outside an input group      |
+| `input-group-control`    | The file input, when `x-h-file-upload` is on an input group     |
+| `file-upload-input`      | The file input, when `x-h-file-upload` is not on an input group |
+| `file-input-placeholder` | Placeholder created by `x-h-file-upload`                        |
+
+## Accessibility
+
+The tag group announces the chosen files when they change. A drop zone shows no tags, so add a visually hidden status line, such as "2 files chosen", as the drop zone examples do.
+
+A button with `x-h-file-upload-trigger` replaces the hidden file input for keyboard and screen reader users. It takes the input's place in the tab order, gets focus when a form submit fails on the upload, and is disabled with the input. In a field, screen readers read the field's label before its own text, unless it has an `aria-label` or `aria-labelledby`, and read the field's description and error with it. Give an icon-only trigger an `aria-label`. Dropping files needs a pointer, so a drop zone stays usable from the keyboard through its trigger, or through the file input when it has none.
+
+In a list of files, name each remove button after its file, such as "Remove site-plan.pdf", since a screen reader user hears it out of context. Give a preview an empty `alt`, since the file's name is next to it. Announce a refused file, as the limits example does with `role="alert"` on its message.
 
 ## Examples
 
@@ -56,6 +96,8 @@ There is no `x-model`. The native `<input type="file">` is the source of truth: 
 ```
 
 ### Multiple files with a custom placeholder
+
+Limit the file types with `accept`, and add `multiple` only when several files are genuinely allowed.
 
 ```html
 <div x-h-input-group x-h-file-upload data-placeholder="Select images...">
@@ -81,6 +123,234 @@ Listen to the native `change` event on the file input to react to the chosen fil
   </div>
   <div x-h-input-group-addon data-align="inline-end">
     <button type="button" x-h-button.addon>Browse</button>
+  </div>
+</div>
+```
+
+### Drop zone
+
+The `dropzone` modifier draws an area that files can be dropped onto, tinted while files are dragged over it. Dropped files fire `change` and submit with the form, like picked ones. A drop zone shows no tags, so this one lists the files of its `x-model` with their sizes. A new drop replaces the chosen files.
+
+```html
+<div x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files">
+  <input type="file" multiple accept=".pdf,.docx" />
+  <svg x-h-lucide role="presentation" data-lucide="file-up" class="size-8"></svg>
+  <div class="vbox gap-1">
+    <span class="font-medium">Drop the signed contracts here</span>
+    <span class="text-muted-foreground">PDF or Word documents</span>
+  </div>
+  <button type="button" x-h-button x-h-file-upload-trigger data-variant="outline" data-size="sm">Browse files</button>
+  <span class="sr-only" role="status" x-text="files.length === 1 ? '1 file chosen' : files.length + ' files chosen'"></span>
+  <ul x-h-list class="self-stretch text-left" x-show="files.length">
+    <template x-for="file in files" :key="file">
+      <li x-h-list-item>
+        <span class="min-w-0 flex-1 truncate" x-text="file.name"></span>
+        <span x-h-list-secondary x-h-file-size="file" class="text-sm"></span>
+      </li>
+    </template>
+  </ul>
+</div>
+```
+
+### Adding files
+
+With `data-selection="append"`, new files are added to the ones already chosen, so photos from several folders can be gathered one folder at a time.
+
+```html
+<div x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files" data-selection="append">
+  <input type="file" multiple accept="image/*" />
+  <span>Drop photos of the site visit here, a batch at a time</span>
+  <button type="button" x-h-button x-h-file-upload-trigger data-variant="outline" data-size="sm">Add photos</button>
+  <span class="sr-only" role="status" x-text="files.length === 1 ? '1 file chosen' : files.length + ' files chosen'"></span>
+  <ul x-h-list class="self-stretch text-left" x-show="files.length">
+    <template x-for="file in files" :key="file">
+      <li x-h-list-item>
+        <span class="min-w-0 flex-1 truncate" x-text="file.name"></span>
+        <span x-h-list-secondary x-h-file-size="file" class="text-sm"></span>
+      </li>
+    </template>
+  </ul>
+</div>
+```
+
+### File list
+
+Each row can show an image preview, the file's name and size, and a remove button that writes the list without its file. On a page with a Content Security Policy, previews need `blob:` in the policy's `img-src`.
+
+```html
+<div x-h-file-upload.dropzone x-data="{ files: [] }" x-model="files" data-selection="append">
+  <input type="file" multiple accept="image/*,.pdf" />
+  <svg x-h-lucide role="presentation" data-lucide="images" class="size-8"></svg>
+  <div class="vbox gap-1">
+    <span class="font-medium">Drop photos and plans of the site here</span>
+    <span class="text-muted-foreground">Images or PDF documents</span>
+  </div>
+  <div class="hbox gap-2">
+    <button type="button" x-h-button x-h-file-upload-trigger data-variant="outline" data-size="sm">Add files</button>
+    <button type="button" x-h-button data-variant="transparent" data-size="sm" x-show="files.length" @click="files = []">Remove all</button>
+  </div>
+  <span class="sr-only" role="status" x-text="files.length === 1 ? '1 file chosen' : files.length + ' files chosen'"></span>
+  <ul x-h-list class="self-stretch text-left" x-show="files.length">
+    <template x-for="file in files" :key="file">
+      <li x-h-list-item>
+        <template x-if="file.type.startsWith('image/')">
+          <img x-h-file-preview="file" alt="" class="size-10 shrink-0 rounded-lg object-cover" />
+        </template>
+        <template x-if="!file.type.startsWith('image/')">
+          <span class="hbox size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <svg x-h-lucide role="presentation" data-lucide="file-text" class="size-5"></svg>
+          </span>
+        </template>
+        <div class="vbox min-w-0 flex-1">
+          <span class="truncate" x-text="file.name"></span>
+          <span x-h-list-secondary x-h-file-size="file" class="text-sm"></span>
+        </div>
+        <button type="button" x-h-button data-variant="transparent" data-size="icon-sm" :aria-label="'Remove ' + file.name" @click="files = files.filter((f) => f !== file)">
+          <svg x-h-lucide role="presentation" data-lucide="x"></svg>
+        </button>
+      </li>
+    </template>
+  </ul>
+</div>
+```
+
+### Upload progress
+
+The page sends the files itself and keeps each file's progress, here in a `Map` keyed by the file, which `x-h-progress` shows in its row. A timer stands in for the upload, where a real page would read the `progress` events of an `XMLHttpRequest` upload. Removing a file stops its upload.
+
+```html
+<div
+  x-h-file-upload.dropzone
+  x-data="{
+    files: [],
+    progress: new Map(),
+    send(file) {
+      this.progress.set(file, 0);
+      const timer = setInterval(() => {
+        if (!this.files.includes(file)) {
+          clearInterval(timer);
+          this.progress.delete(file);
+          return;
+        }
+        const sent = Math.min(100, this.progress.get(file) + 10);
+        this.progress.set(file, sent);
+        if (sent === 100) clearInterval(timer);
+      }, 300);
+    },
+  }"
+  x-model="files"
+  data-selection="append"
+  @change="files.forEach((file) => progress.has(file) || send(file))"
+>
+  <input type="file" multiple />
+  <svg x-h-lucide role="presentation" data-lucide="cloud-upload" class="size-8"></svg>
+  <span class="font-medium">Drop the files for the archive here</span>
+  <button type="button" x-h-button x-h-file-upload-trigger data-variant="outline" data-size="sm">Add files</button>
+  <span class="sr-only" role="status" x-text="files.length === 1 ? '1 file chosen' : files.length + ' files chosen'"></span>
+  <ul x-h-list class="self-stretch text-left" x-show="files.length">
+    <template x-for="file in files" :key="file">
+      <li x-h-list-item>
+        <span class="hbox size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <svg x-h-lucide role="presentation" data-lucide="file" class="size-5"></svg>
+        </span>
+        <div class="vbox min-w-0 flex-1 gap-1">
+          <span class="truncate" x-text="file.name"></span>
+          <div x-h-list-secondary class="hbox justify-between gap-2 text-sm">
+            <span x-h-file-size="file"></span>
+            <span class="tabular-nums" x-text="(progress.get(file) ?? 0) + '%'"></span>
+          </div>
+          <div x-h-progress="progress.get(file) ?? 0" :aria-label="'Sending ' + file.name"></div>
+        </div>
+        <button type="button" x-h-button data-variant="transparent" data-size="icon-sm" :aria-label="'Remove ' + file.name" @click="files = files.filter((f) => f !== file)">
+          <svg x-h-lucide role="presentation" data-lucide="x"></svg>
+        </button>
+      </li>
+    </template>
+  </ul>
+</div>
+```
+
+### Size and file limits
+
+`data-max-size` and `data-max-files` limit the files a pick or a drop keeps, and `file-reject` reports each file left out with the reason. Here each refused file is listed with a message until it is dismissed.
+
+```html
+<div
+  x-h-file-upload.dropzone
+  x-data="{
+    files: [],
+    refused: [],
+    messages: {
+      type: 'Only PNG and JPEG photos can be added.',
+      size: 'This photo is larger than 5 MB.',
+      count: 'The listing takes 3 photos at most.',
+    },
+  }"
+  x-model="files"
+  data-selection="append"
+  data-max-size="5MB"
+  data-max-files="3"
+  @file-reject="refused.push($event.detail)"
+>
+  <input type="file" multiple accept="image/png,image/jpeg" />
+  <svg x-h-lucide role="presentation" data-lucide="image-up" class="size-8"></svg>
+  <div class="vbox gap-1">
+    <span class="font-medium">Drop up to 3 photos for the listing</span>
+    <span class="text-muted-foreground">PNG or JPEG, up to 5 MB each</span>
+  </div>
+  <button type="button" x-h-button x-h-file-upload-trigger data-variant="outline" data-size="sm">Choose photos</button>
+  <span class="sr-only" role="status" x-text="files.length === 1 ? '1 file chosen' : files.length + ' files chosen'"></span>
+  <ul x-h-list class="self-stretch text-left" x-show="files.length">
+    <template x-for="file in files" :key="file">
+      <li x-h-list-item>
+        <img x-h-file-preview="file" alt="" class="size-10 shrink-0 rounded-lg object-cover" />
+        <div class="vbox min-w-0 flex-1">
+          <span class="truncate" x-text="file.name"></span>
+          <span x-h-list-secondary x-h-file-size="file" class="text-sm"></span>
+        </div>
+        <button type="button" x-h-button data-variant="transparent" data-size="icon-sm" :aria-label="'Remove ' + file.name" @click="files = files.filter((f) => f !== file)">
+          <svg x-h-lucide role="presentation" data-lucide="x"></svg>
+        </button>
+      </li>
+    </template>
+  </ul>
+  <ul x-h-list class="self-stretch text-left" x-show="refused.length">
+    <template x-for="item in refused" :key="item">
+      <li x-h-list-item>
+        <span class="hbox size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-negative">
+          <svg x-h-lucide role="presentation" data-lucide="circle-alert" class="size-5"></svg>
+        </span>
+        <div class="vbox min-w-0 flex-1">
+          <span class="truncate" x-text="item.file.name"></span>
+          <span class="text-sm text-negative" role="alert" x-text="messages[item.reason]"></span>
+        </div>
+        <button type="button" x-h-button data-variant="transparent" data-size="icon-sm" :aria-label="'Dismiss ' + item.file.name" @click="refused = refused.filter((r) => r !== item)">
+          <svg x-h-lucide role="presentation" data-lucide="x"></svg>
+        </button>
+      </li>
+    </template>
+  </ul>
+</div>
+```
+
+### Attach button
+
+On a plain element around a trigger, the upload is a single button, here the attach button of a message box. Without a tag group, read the chosen files in the input's `change` event.
+
+```html
+<div x-h-input-group x-data="{ files: [] }">
+  <textarea x-h-textarea.group placeholder="Reply to the thread..."></textarea>
+  <div x-h-input-group-addon data-align="block-end">
+    <div x-h-file-upload>
+      <input type="file" multiple @change="files = [...$event.target.files].map((f) => f.name)" />
+      <button type="button" x-h-button.addon x-h-file-upload-trigger data-size="icon-sm" data-variant="transparent" aria-label="Attach files">
+        <svg x-h-lucide role="presentation" data-lucide="paperclip"></svg>
+      </button>
+    </div>
+    <span class="min-w-0 truncate" x-text="files.join(', ')"></span>
+    <button type="button" x-h-button.addon data-size="icon-sm" data-variant="primary" class="ml-auto rounded-full" aria-label="Send">
+      <svg x-h-lucide role="presentation" data-lucide="send"></svg>
+    </button>
   </div>
 </div>
 ```

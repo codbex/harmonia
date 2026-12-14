@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>picker form value fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- Every picker in one form, with plain fields before, between and after them, so the order of what the form sends can be checked. -->
+  <body x-data="{ time: '13:33', date: '2026-06-18', stay: { start: '2026-06-18', end: '2026-06-25' }, open: { start: '2026-06-18' }, when: '2026-06-18T13:33', month: '2026-06', week: '2026-W25' }" class="bg-background p-4 text-foreground">
+    <!-- Submits to this page, so a real submit can be read from the URL. -->
+    <form id="form" action="/tests/e2e/fixtures/picker-form-value.html" method="get" class="flex max-w-3xs flex-col gap-2">
+      <input type="text" name="first" value="a" aria-label="First" />
+
+      <div x-h-time-picker>
+        <input type="text" name="time" aria-label="Time" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <div x-h-date-picker>
+        <input type="text" name="date" id="date-input" aria-label="Date" />
+        <button type="button" x-h-date-picker-trigger aria-label="Choose date"></button>
+        <div x-h-date-picker-popup x-model="date"></div>
+      </div>
+
+      <div x-h-date-picker>
+        <input type="text" name="stay" aria-label="Stay" />
+        <button type="button" x-h-date-picker-trigger aria-label="Choose stay"></button>
+        <div x-h-date-picker-popup="{ range: true }" x-model="stay"></div>
+      </div>
+
+      <!-- A range with only its start. -->
+      <div x-h-date-picker>
+        <input type="text" name="open" aria-label="Open stay" />
+        <button type="button" x-h-date-picker-trigger aria-label="Choose open stay"></button>
+        <div x-h-date-picker-popup="{ range: true }" x-model="open"></div>
+      </div>
+
+      <input type="text" name="middle" value="m" aria-label="Middle" />
+
+      <div x-h-datetime-picker>
+        <input type="text" name="when" aria-label="When" />
+        <button type="button" x-h-datetime-picker-trigger aria-label="Choose when"></button>
+        <div x-h-datetime-picker-popup x-model="when"></div>
+      </div>
+
+      <div x-h-month-picker>
+        <input type="text" name="month" id="month-input" aria-label="Month" />
+        <button type="button" x-h-month-picker-trigger aria-label="Choose month"></button>
+        <div x-h-month-picker-popup x-model="month"></div>
+      </div>
+
+      <div x-h-week-picker>
+        <input type="text" name="week" aria-label="Week" />
+        <button type="button" x-h-week-picker-trigger aria-label="Choose week"></button>
+        <div x-h-week-picker-popup x-model="week"></div>
+      </div>
+
+      <!-- Two pickers of one name, as the rows of a list have, without x-model. -->
+      <div x-h-time-picker>
+        <input type="text" name="slot" aria-label="First slot" value="08:00" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+      <div x-h-time-picker>
+        <input type="text" name="slot" aria-label="Second slot" value="20:15" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A disabled field is left out by the browser. -->
+      <div x-h-time-picker>
+        <input type="text" name="off" aria-label="Disabled" value="10:00" x-h-time-picker-input disabled />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <input type="text" name="last" value="z" aria-label="Last" />
+
+      <!-- No name, so it is not part of what the form sends. -->
+      <button type="reset" id="reset">Reset</button>
+    </form>
+
+    <!-- Pickers without x-model. The input is the only place their value is kept, and it starts as the `value` attribute. -->
+    <form id="plain" class="flex max-w-3xs flex-col gap-2 pt-4">
+      <div x-h-date-picker>
+        <input type="text" name="date" value="2026-06-18" aria-label="Plain date" />
+        <button type="button" x-h-date-picker-trigger aria-label="Choose plain date"></button>
+        <div x-h-date-picker-popup></div>
+      </div>
+
+      <div x-h-datetime-picker>
+        <input type="text" name="when" value="2026-06-18T13:33" aria-label="Plain when" />
+        <button type="button" x-h-datetime-picker-trigger aria-label="Choose plain when"></button>
+        <div x-h-datetime-picker-popup></div>
+      </div>
+
+      <div x-h-month-picker>
+        <input type="text" name="month" value="2026-06" aria-label="Plain month" />
+        <button type="button" x-h-month-picker-trigger aria-label="Choose plain month"></button>
+        <div x-h-month-picker-popup></div>
+      </div>
+
+      <div x-h-week-picker>
+        <input type="text" name="week" value="2026-W25" aria-label="Plain week" />
+        <button type="button" x-h-week-picker-trigger aria-label="Choose plain week"></button>
+        <div x-h-week-picker-popup></div>
+      </div>
+
+      <button type="reset" id="plain-reset">Reset</button>
+    </form>
+  </body>
+</html>

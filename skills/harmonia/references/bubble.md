@@ -6,11 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Every part of the bubble is optional. Place any combination of `x-h-bubble-header`, `x-h-bubble-content`, `x-h-bubble-footer`, attachment previews and `x-h-bubble-reactions` inside an `x-h-bubble` element. Use `data-align="right"` for sent messages and the default left alignment for received ones. A `<time>` element inside the header is automatically de-emphasized.
+Use a bubble for each message of a conversation, such as a chat between people or with an assistant. For a notice that is not part of a conversation, use an Alert.
 
 ## Directives
 
-`x-h-bubble` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-bubble`
 - `x-h-bubble-header`
@@ -80,6 +80,8 @@ The bubble itself is a plain container and gets no role. Give the surrounding me
 ## Examples
 
 ### Basic conversation
+
+Every part of a bubble is optional, and a `<time>` element in the header is de-emphasized.
 
 ```html
 <div class="vbox w-full gap-2">

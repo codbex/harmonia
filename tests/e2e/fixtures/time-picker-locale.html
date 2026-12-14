@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>time picker locale fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ time: '13:33' }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col gap-2">
+      <div id="us" x-h-time-picker="{ locale: 'en-US' }">
+        <input type="text" aria-label="en-US" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <div id="bg" x-h-time-picker="{ locale: 'bg-BG' }">
+        <input type="text" aria-label="bg-BG" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A locale that writes its own day periods before the hour. -->
+      <div id="ko" x-h-time-picker="{ locale: 'ko-KR' }">
+        <input type="text" aria-label="ko-KR" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A 24-hour locale shown on a 12-hour clock, with its own day periods after the hour. -->
+      <div id="bg12" x-h-time-picker="{ locale: 'bg-BG', is12Hour: true }">
+        <input type="text" aria-label="bg-BG, 12 hours" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A locale whose 12-hour clock counts the hours from 0, shown at midnight. -->
+      <div id="ja" x-data="{ midnight: '00:05' }" x-h-time-picker="{ locale: 'ja-JP', is12Hour: true }">
+        <input type="text" aria-label="ja-JP, 12 hours" x-model="midnight" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- An explicit is12Hour decides over the locale. -->
+      <div id="override" x-h-time-picker="{ locale: 'en-US', is12Hour: false }">
+        <input type="text" aria-label="en-US, 24 hours" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- No configuration: the clock of the page's <html lang>. -->
+      <div id="page" x-h-time-picker>
+        <input type="text" aria-label="Page language" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A locale bound to data of the page, and no value, so the input shows its placeholder. -->
+      <div id="bound" x-data="{ lang: 'bg-BG', none: '' }" x-h-time-picker="{ locale: lang }">
+        <input type="text" aria-label="Bound locale" x-model="none" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- Inside a right-to-left block, where the picker keeps its left-to-right layout. -->
+      <div dir="rtl">
+        <div id="rtl" x-h-time-picker="{ locale: 'en-US' }">
+          <input type="text" aria-label="Right to left" x-model="time" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

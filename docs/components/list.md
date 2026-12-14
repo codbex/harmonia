@@ -8,15 +8,7 @@ Use lists to present multiple related items, such as options, tasks, or entries.
 
 ## Behavior
 
-An item is a container rather than a control, so a list is made interactive by putting a real button or link inside the item with `x-h-list-item-button`. Everything about the interaction (`@click`, `href`, `aria-current` and `disabled`) belongs on that control.
-
-The control fills the row and takes the row's padding, so the area that responds to a click is the area that lights up. The item is what paints, which is why the highlight still spans the full width.
-
-A button placed beside the control, for an action on the row rather than the row itself, is an ordinary `x-h-button` and stays outside `x-h-list-item-button`. It gets its own hover and leaves the row alone, so the two never light up at once.
-
-Which row is the current one stays yours to manage. Bind `aria-current` on the control to mark it, since the list never changes it. Use `page` for a list of destinations and a bound boolean for a list you select from.
-
-Supporting content in a row, whether a secondary line of text or a decorative icon, goes on `x-h-list-secondary`. It renders muted and reacts to a highlighted row, so it stays legible. Use it instead of `text-muted-foreground` inside a list.
+An item is a container rather than a control, so a list becomes interactive through a real button or link inside the item. The list never marks the current row on its own.
 
 ## Keyboard Handling
 
@@ -78,6 +70,8 @@ x-h-list-header
 
 ### Interactive with disabled items
 
+Put `x-h-list-item-button` on the control inside each item. Everything about the interaction (`@click`, `aria-current` and `disabled`) belongs on it. It fills the row, so the area that responds to a click is the area that lights up. A bound boolean `aria-current` marks the selected row.
+
 <LiveExample>
 
 ```html
@@ -94,7 +88,7 @@ x-h-list-header
 
 ### With secondary text and icons
 
-The icon and the second line share the `x-h-list-secondary` slot, so both are muted and both stay readable on the current row.
+The icon and the second line share the `x-h-list-secondary` slot, so both are muted and both stay readable on the current row. Use it instead of `text-muted-foreground` inside a list.
 
 <LiveExample>
 
@@ -118,6 +112,8 @@ The icon and the second line share the `x-h-list-secondary` slot, so both are mu
 
 ### Interactive with a row action
 
+A button for an action on the row, rather than the row itself, is an ordinary `x-h-button` beside `x-h-list-item-button`. It has its own hover, so the two never light up at once. Add and remove an optional action with `x-if`. An action that is only hidden, such as with `x-show`, still leaves a strip at the end of the row, which lights up with the row but does not respond to a click.
+
 <LiveExample>
 
 ```html
@@ -140,7 +136,9 @@ The icon and the second line share the `x-h-list-secondary` slot, so both are mu
 
 ### As links
 
-<LiveExample>
+`aria-current="page"` marks the destination the reader is on.
+
+<LiveExample data-exclude="generator">
 
 ```html
 <ul x-h-list>
@@ -175,7 +173,7 @@ The icon and the second line share the `x-h-list-secondary` slot, so both are mu
 
 ### With icons and buttons
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <ul x-h-list>

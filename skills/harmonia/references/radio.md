@@ -77,6 +77,33 @@ Use radio buttons when users must choose only one option from a group. All optio
 </form>
 ```
 
+### Selectable tiles
+
+Selectable tiles with radios of the same `name` make a single choice. See the Tile page for the group roles.
+
+```html
+<div x-h-tile-group role="radiogroup" aria-label="Tier" class="flex flex-col gap-2">
+  <label x-h-tile>
+    <span x-h-radio>
+      <input type="radio" name="tier" value="starter" checked />
+    </span>
+    <div x-h-tile-content>
+      <div x-h-tile-title>Starter</div>
+      <p x-h-tile-description>For individuals getting started</p>
+    </div>
+  </label>
+  <label x-h-tile>
+    <span x-h-radio>
+      <input type="radio" name="tier" value="pro" />
+    </span>
+    <div x-h-tile-content>
+      <div x-h-tile-title>Pro</div>
+      <p x-h-tile-description>For growing teams</p>
+    </div>
+  </label>
+</div>
+```
+
 Full docs: https://www.codbex.com/harmonia/components/radio.html
 
 ## Notes

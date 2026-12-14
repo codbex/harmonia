@@ -29,17 +29,25 @@ export function releasePointer(target, e) {
 // and receives the final target (or null when the drop landed on none) in
 // onDrop, which fires only after a real drag (past the threshold) ends with a
 // pointerup, never on pointercancel. canStart(e) can veto a press (e.g. one
-// that begins on a nested interactive element), and onPointerDown runs for
-// every accepted press. Listeners live on the source element itself (pointer
-// capture routes moves there), so they die with the render and nothing
-// outlives the directive.
-export function attachDayDrag(source, { canStart, onPointerDown, resolveTarget, onDrop }) {
+// that begins on a nested interactive element), and onPointerDown(resume) runs
+// for every accepted press. A render that rebuilds the source while the press
+// lasts calls resume with the rebuilt element's { source, resolveTarget, onDrop },
+// and the gesture carries on there, or calls it with nothing to end the gesture
+// without a drop. onEnd runs when the gesture ends, before any onDrop.
+// Listeners live on the element the gesture moves (pointer capture routes moves
+// there), so nothing outlives the directive.
+export function attachDayDrag(source, { canStart, onPointerDown, onEnd, resolveTarget, onDrop }) {
   source.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
     if (canStart && !canStart(e)) return;
-    onPointerDown?.();
     const startX = e.clientX;
     const startY = e.clientY;
+    let lastX = startX;
+    let lastY = startY;
+    // The element the gesture moves and where it drops, handed over by resume.
+    let node = source;
+    let resolve = resolveTarget;
+    let drop = onDrop;
     let dragging = false;
     let target = null;
 
@@ -56,35 +64,61 @@ export function attachDayDrag(source, { canStart, onPointerDown, resolveTarget, 
       }
     };
 
+    const lift = () => {
+      node.setAttribute('data-dragging', 'true');
+      node.classList.add('opacity-50');
+    };
+
     const move = (me) => {
-      if (!source.isConnected) return finish(false);
+      if (!node.isConnected) return finish(false);
       if (!dragging) {
         if (Math.abs(me.clientX - startX) < DRAG_THRESHOLD && Math.abs(me.clientY - startY) < DRAG_THRESHOLD) return;
         dragging = true;
-        source.setAttribute('data-dragging', 'true');
-        source.classList.add('opacity-50');
+        lift();
       }
-      setTarget(resolveTarget(me.clientX, me.clientY));
+      lastX = me.clientX;
+      lastY = me.clientY;
+      setTarget(resolve(lastX, lastY));
     };
 
     const finish = (commit) => {
-      source.removeEventListener('pointermove', move);
-      source.removeEventListener('pointerup', up);
-      source.removeEventListener('pointercancel', cancel);
-      releasePointer(source, e);
+      unlisten(node);
+      releasePointer(node, e);
+      onEnd?.();
       if (!dragging) return;
-      const drop = target;
+      const dropTarget = target;
       setTarget(null);
-      source.removeAttribute('data-dragging');
-      source.classList.remove('opacity-50');
-      if (commit) onDrop(drop);
+      node.removeAttribute('data-dragging');
+      node.classList.remove('opacity-50');
+      if (commit) drop(dropTarget);
     };
     const up = () => finish(true);
     const cancel = () => finish(false);
 
+    const listen = (n) => {
+      n.addEventListener('pointermove', move);
+      n.addEventListener('pointerup', up);
+      n.addEventListener('pointercancel', cancel);
+    };
+    const unlisten = (n) => {
+      n.removeEventListener('pointermove', move);
+      n.removeEventListener('pointerup', up);
+      n.removeEventListener('pointercancel', cancel);
+    };
+
+    const resume = (next) => {
+      if (!next) return finish(false);
+      unlisten(node);
+      ({ source: node, resolveTarget: resolve, onDrop: drop } = next);
+      listen(node);
+      capturePointer(node, e);
+      if (!dragging) return;
+      lift();
+      setTarget(resolve(lastX, lastY));
+    };
+
+    onPointerDown?.(resume);
     capturePointer(source, e);
-    source.addEventListener('pointermove', move);
-    source.addEventListener('pointerup', up);
-    source.addEventListener('pointercancel', cancel);
+    listen(source);
   });
 }

@@ -50,6 +50,7 @@ export default function (Alpine) {
       'group/bottom-nav',
       'bg-object-header',
       '[--badge-ring:var(--object-header)]',
+      '[--fade-color:var(--object-header)]',
       'text-object-header-foreground',
       'shrink-0',
       'w-full',

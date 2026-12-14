@@ -250,7 +250,7 @@
                   <svg x-h-lucide x-h-list-secondary class="size-5 shrink-0" role="presentation" data-lucide="calendar"></svg>
                   <label x-h-label class="flex-1" id="week-start-label" for="week-start">Week starts on</label>
                   <div x-h-select style="max-width: 8rem">
-                    <input x-h-select-input data-id="week-start" aria-labelledby="week-start-label" x-model="settings.firstDay" placeholder="Select" />
+                    <input x-h-select-input data-id="week-start" aria-labelledby="week-start-label" x-model.number="settings.firstDay" placeholder="Select" />
                     <div x-h-select-content>
                       <div x-h-select-list>
                         <div x-h-select-option="'Sunday'" data-value="0"></div>
@@ -535,7 +535,7 @@
           settings: {
             dailyReminders: true,
             reminderTime: "07:30",
-            firstDay: "1",
+            firstDay: 1,
             // Seed from Harmonia's current color scheme ("auto" | "light" | "dark").
             theme: Harmonia.getColorScheme(),
           },
@@ -644,10 +644,9 @@
               });
             }
             this.calendar = {
-              view: this.calendar.view || "month",
-              date: this.calendar.date,
+              view: "month",
               views: true,
-              firstDay: Number(this.settings.firstDay),
+              firstDay: this.settings.firstDay,
               events,
             };
           },
@@ -655,6 +654,14 @@
           init() {
             this.buildCalendar();
             this.$watch("settings.firstDay", () => this.buildCalendar());
+            // A mode picked in another tab or frame, reaches the appearance buttons too.
+            this.colorSchemeListener = (scheme, mode) => {
+              this.settings.theme = mode;
+            };
+            Harmonia.addColorSchemeListener(this.colorSchemeListener);
+          },
+          destroy() {
+            Harmonia.removeColorSchemeListener(this.colorSchemeListener);
           },
         }));
       });

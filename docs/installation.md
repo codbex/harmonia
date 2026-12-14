@@ -46,7 +46,7 @@ npm install @codbex/harmonia
 
 ```[Grape]
 @Grapes(
-    @Grab(group='org.webjars.npm', module='codbex__harmonia', version='webJarVersion.val()')
+    @Grab(group='org.webjars.npm', module='codbex__harmonia', version='__H_VER__')
 )
 ```
 

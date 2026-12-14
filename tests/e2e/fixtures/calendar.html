@@ -51,5 +51,39 @@
     >
       <div id="loaded" x-show="!loading" x-h-calendar="cal" style="height: 600px"></div>
     </div>
+
+    <!-- Draggable week and month calendars. A drop is logged and applied like the docs example. -->
+    <div
+      x-data="{
+        log: [],
+        cal: { view: 'week', date: '2025-06-15', scrollTo: 'first-event', draggable: true, events: [
+          { id: 'review', title: 'Review', start: '2025-06-15T14:00', end: '2025-06-15T15:00' },
+          { id: 'retro', title: 'Retro', start: '2025-06-17T18:00', end: '2025-06-17T19:00' },
+        ] },
+        onDrop(detail) {
+          this.log.push(detail.event.id + ' ' + detail.start + ' rev ' + (detail.event.rev ?? 1));
+          const ev = this.cal.events.find((e) => e.id === detail.event.id);
+          ev.start = detail.start;
+          if (detail.end) ev.end = detail.end;
+        },
+      }"
+    >
+      <div id="drag" x-h-calendar="cal" style="height: 600px" @event-drop="onDrop($event.detail)"></div>
+    </div>
+    <div
+      x-data="{
+        log: [],
+        cal: { view: 'month', date: '2025-06-15', draggable: true, events: [{ id: 'review', title: 'Review', start: '2025-06-15T14:00', end: '2025-06-15T15:00' }] },
+      }"
+    >
+      <div id="drag-month" x-h-calendar="cal" style="height: 600px" @event-drop="log.push($event.detail.event.id + ' ' + $event.detail.start + ' rev ' + ($event.detail.event.rev ?? 1))"></div>
+    </div>
+
+    <!-- Two-way view and date: the line reads them from the configuration, and the button assigns the opening ones again. -->
+    <div x-data="{ cal: { view: 'month', date: '2025-06-15', events: [] } }">
+      <div id="sync" x-h-calendar="cal" style="height: 600px"></div>
+      <p id="sync-shown" x-text="cal.view + ' ' + cal.date"></p>
+      <button id="sync-back" x-h-button @click="cal.view = 'month'; cal.date = '2025-06-15'">Back</button>
+    </div>
   </body>
 </html>

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 10, y: 20, placement: 'bottom' }),
@@ -12,7 +12,7 @@ vi.mock('@floating-ui/dom', () => ({
   size: vi.fn(),
 }));
 
-import { computePosition } from '@floating-ui/dom';
+import { computePosition, size } from '@floating-ui/dom';
 import menuPlugin from '../../src/components/menu.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -371,6 +371,20 @@ describe('h-menu', () => {
       expect(menu.classList.contains('scale-95')).toBe(true);
     });
 
+    // The keys stand for a click, and a click inside such a menu leaves it open.
+    it('clicks an item on Enter and Space and leaves a menu with data-innerclicks open', async () => {
+      const { menu, items } = await openMenu({ items: 2 });
+      menu.setAttribute('data-innerclicks', 'true');
+      const activate = vi.fn();
+      items[0].addEventListener('click', activate);
+      items[0].focus();
+      key(items[0], 'Enter');
+      key(items[0], ' ');
+      expect(activate).toHaveBeenCalledTimes(2);
+      expect(menu.classList.contains('scale-95')).toBe(false);
+      expect(document.activeElement).toBe(items[0]);
+    });
+
     it('treats aria-disabled="false" as enabled, not as a bare attribute', async () => {
       // A bound attribute renders the literal string "false", so a presence
       // check would disable exactly the item the author meant to keep usable.
@@ -579,6 +593,34 @@ describe('h-menu-item', () => {
   });
 });
 
+// The menu fades out under the pointer, so an item's mouseleave can come after a pick handed focus back to the trigger.
+describe('item mouseleave', () => {
+  it.each([
+    ['h-menu-item', undefined],
+    ['h-menu-checkbox-item', undefined],
+    ['h-menu-radio-item', '"one"'],
+  ])('%s moves focus to the menu only while focus is inside it', (name, expression) => {
+    const menu = document.createElement('ul');
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('tabindex', '-1');
+    const item = document.createElement('li');
+    menu.appendChild(item);
+    const outside = document.createElement('button');
+    document.body.append(menu, outside);
+    mountDirective(menuPlugin, name, item, { original: `x-${name}`, expression });
+
+    item.focus();
+    item.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(document.activeElement).toBe(menu);
+
+    outside.focus();
+    item.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(document.activeElement).toBe(outside);
+    menu.remove();
+    outside.remove();
+  });
+});
+
 describe('h-menu-separator', () => {
   it('applies base classes and attributes', () => {
     const el = document.createElement('li');
@@ -761,6 +803,50 @@ describe('h-menu-sub', () => {
     }
   });
 
+  // A click that reached the page closed the whole menu. The chevron's drawing is a child of its svg, so the opener is found by its role.
+  it('opens on a mouse click on its opener and keeps the click from closing the menu', () => {
+    const { sub, open } = createSubSetup();
+    const reached = vi.fn();
+    document.addEventListener('click', reached);
+    const chevron = sub.querySelector('svg');
+    (chevron.firstElementChild ?? chevron).dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'mouse' }));
+    document.removeEventListener('click', reached);
+    expect(open).toHaveBeenCalledOnce();
+    expect(sub.getAttribute('aria-expanded')).toBe('true');
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it('lets a click on an item of its submenu through', () => {
+    const { sub, open } = createSubSetup();
+    const submenu = document.createElement('ul');
+    submenu.setAttribute('role', 'menu');
+    const item = document.createElement('li');
+    item.setAttribute('role', 'menuitem');
+    submenu.appendChild(item);
+    sub.appendChild(submenu);
+    const reached = vi.fn();
+    document.addEventListener('click', reached);
+    item.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'mouse' }));
+    document.removeEventListener('click', reached);
+    expect(open).not.toHaveBeenCalled();
+    expect(reached).toHaveBeenCalledOnce();
+  });
+
+  // A submenu with data-innerclicks stays open on such a click, so its opener must stay expanded.
+  it('stays expanded on a click on an item of its submenu', () => {
+    const { sub } = createSubSetup();
+    const submenu = document.createElement('ul');
+    submenu.setAttribute('role', 'menu');
+    const item = document.createElement('li');
+    item.setAttribute('role', 'menuitemcheckbox');
+    submenu.appendChild(item);
+    sub.appendChild(submenu);
+    sub.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    expect(sub.getAttribute('aria-expanded')).toBe('true');
+    item.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'mouse' }));
+    expect(sub.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('still opens on mouseenter when enabled', () => {
     const { sub, open } = createSubSetup();
     sub.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
@@ -773,10 +859,6 @@ describe('h-menu point mode', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   const key = (target, k) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
   const mounted = [];
-
-  beforeEach(() => {
-    computePosition.mockClear();
-  });
 
   afterEach(() => {
     // Run the directives' cleanups so no document dismiss listener outlives its test.
@@ -826,6 +908,21 @@ describe('h-menu point mode', () => {
     expect(options.placement).toBe('right-start');
     expect(lastReference()).toEqual({ width: 0, height: 0, x: 100, y: 200, top: 200, left: 100, right: 100, bottom: 200 });
     expect(document.activeElement).toBe(menu);
+  });
+
+  it('limits the menu to the room in view, 4px from the edge', async () => {
+    const { menu, state } = createPointMenuSetup();
+    state.menuAt = { x: 100, y: 200 };
+    await flush();
+    const { apply } = size.mock.calls.at(-1)[0];
+    apply({ availableWidth: 300, availableHeight: 200, elements: { floating: menu } });
+    expect(menu.style.maxWidth).toBe('296px');
+    expect(menu.style.maxHeight).toBe('196px');
+    // Less room than the 4px left to the edge is no room at all, never a
+    // negative size the browser would ignore.
+    apply({ availableWidth: 2, availableHeight: -8, elements: { floating: menu } });
+    expect(menu.style.maxWidth).toBe('0px');
+    expect(menu.style.maxHeight).toBe('0px');
   });
 
   it('throws without aria-label or aria-labelledby, like a context menu', () => {

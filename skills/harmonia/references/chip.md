@@ -10,15 +10,11 @@ Use chips to display user-generated input or active selections that can be revie
 
 ## Behavior
 
-A chip is a container that holds its own controls, so it goes on an element that is not itself interactive, such as a `<div>`, a `<span>` or an `<li>`. A chip whose body is clickable puts `x-h-chip-button` on a `<button>` inside it, and a chip that can be dismissed adds `x-h-chip-close` on a `<button>` of its own. A chip needs neither, in which case it is a plain label.
-
-Everything about the interaction (`@click`, `aria-pressed` and `disabled`) belongs on the buttons.
-
-A label longer than the space available needs a `truncate` class of its own, since only the element holding the text can end it with an ellipsis.
+A chip is a container for its own buttons, so it goes on an element that is not interactive, such as a `<div>`, a `<span>` or an `<li>`. Without buttons it is a plain label. Put `@click`, `aria-pressed` and `disabled` on its buttons, not on the chip.
 
 ## Directives
 
-`x-h-chip` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-chip`
 - `x-h-chip-button`
@@ -57,13 +53,13 @@ A label longer than the space available needs a `truncate` class of its own, sin
 
 ## Keyboard Handling
 
-A chip's controls are ordinary buttons, so `Tab` reaches each of them in the order they appear and `Enter` / `Space` activates the one that has focus. A dismissible chip is therefore two tab stops, and a `disabled` control is skipped like any other.
+`Tab` moves through a chip's buttons in order, and `Enter` or `Space` presses the focused one. A chip with both a button and a close button is two tab stops. A `disabled` button is skipped.
 
 ## Accessibility
 
-The chip itself takes no role, since it is a container rather than a control, which leaves its buttons to be announced as buttons.
+The chip itself has no role. Only its buttons are announced as controls.
 
-The close button holds nothing but an icon, so it needs its own `aria-label` or `aria-labelledby`. Name the thing being removed rather than the chip, so "Remove Marketing" instead of "Remove", which is what a screen reader user hears out of context.
+The close button shows only an icon, so give it an `aria-label` or `aria-labelledby` that names what it removes, such as "Remove Marketing" rather than "Remove".
 
 A chip that toggles something carries `aria-pressed` on its button, which is announced as a pressed state and is styled for you.
 
@@ -77,7 +73,7 @@ A chip that toggles something carries `aria-pressed` on its button, which is ann
 
 ### Truncate Text
 
-Give the element holding the label a `truncate` class.
+Put a `truncate` class on the element that holds the label, so a long label ends with an ellipsis.
 
 ```html
 <div x-h-chip style="max-width:4rem">
@@ -96,7 +92,7 @@ Give the element holding the label a `truncate` class.
 
 ### Clickable
 
-Put `x-h-chip-button` on a `<button>` inside the chip. A chip that toggles something carries `aria-pressed`.
+Put `x-h-chip-button` on a `<button>` inside the chip.
 
 ```html
 <div x-data="{ unread: false }">
@@ -107,6 +103,8 @@ Put `x-h-chip-button` on a `<button>` inside the chip. A chip that toggles somet
 ```
 
 ### Icon, Text & Close Button
+
+To make a chip dismissible, put `x-h-chip-close` on a `<button>` inside it.
 
 ```html
 <div x-h-chip>
@@ -203,7 +201,7 @@ The popover panel goes inside the chip, after the button that opens it.
     <span>Enabled</span>
   </button>
   <button x-h-chip-close aria-label="remove chip"></button>
-  <div class="w-64 p-4" x-h-popover>Chip Popover</div>
+  <div class="w-3xs p-4" x-h-popover>Chip Popover</div>
 </div>
 ```
 

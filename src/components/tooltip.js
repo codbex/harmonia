@@ -1,8 +1,62 @@
-import { arrow, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { arrow, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { classListStartsWith } from '../common/class-list';
+import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
+
+// The rects of what `node` shows - its text, with a rect for each line, and the elements in it.
+// The content of a visually hidden descendant (`sr-only`) is left out. Such a descendant clips its text in a
+// one pixel box of its own, but a `Range` over `node` would report that text at its full size, as if `node` cut it.
+function contentRects(node) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const rects = [];
+  let last;
+  for (const hidden of node.querySelectorAll('*')) {
+    // An SVG is not such a descendant, although it clips by default and has no offset width.
+    // A descendant of one that is already left out is skipped, since it is left out with it.
+    if (!(hidden instanceof HTMLElement) || hidden.offsetWidth > 1 || getComputedStyle(hidden).overflowX === 'visible' || last?.contains(hidden)) continue;
+    const before = range.cloneRange();
+    before.setEndBefore(hidden);
+    rects.push(...before.getClientRects());
+    range.setStartAfter(hidden);
+    last = hidden;
+  }
+  // A rect without a width, as a line break has, shows no text.
+  return [...rects, ...range.getClientRects()].filter((rect) => rect.width);
+}
+
+// Whether `node` clips content that does not fit its content box, as an element with the `truncate` or a `line-clamp-` class does to a long text.
+function cutsText(node) {
+  // SVG shapes are not text. An inline box cannot clip and has no client width, and the one pixel box of `sr-only` shows no text to cut.
+  if (!(node instanceof HTMLElement) || node.clientWidth <= 1) return false;
+  const style = getComputedStyle(node);
+  if (style.overflowX === 'visible') return false;
+  const rects = contentRects(node);
+  const box = node.getBoundingClientRect();
+  const insets = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+  // The width of the content. Without any content it is negative infinity, so nothing counts as cut.
+  const width = Math.max(...rects.map((rect) => rect.right)) - Math.min(...rects.map((rect) => rect.left));
+  // The widths come from rects, since `scrollWidth` and `clientWidth` are whole pixels and miss text cut by less than one.
+  // Without padding and borders the two widths can be compared directly.
+  // The hundredth of a pixel covers their rounding on a zoomed page, where a text that fits exactly can measure 0.00002px wider than its box.
+  // With padding or borders, browsers round those for layout and report them unrounded, so the content box is known
+  // only to the pixel and a text that fits can measure a fraction too wide. The cut must then exceed a pixel.
+  if (width - (box.width - insets) > (insets ? 1 : 0.01)) return true;
+  // A line clamp cuts whole lines and lays the hidden ones out below its box, so a line whose middle is below the box is hidden.
+  // Heights are not compared. With a tight line height, the glyphs of a last line that fits reach below the box as well.
+  if (!(parseInt(style.getPropertyValue('-webkit-line-clamp')) > 0)) return false;
+  const bottom = box.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom);
+  return rects.some((rect) => (rect.top + rect.bottom) / 2 > bottom);
+}
+
 export default function (Alpine) {
-  Alpine.directive('h-tooltip-trigger', (el, _, { Alpine, cleanup }) => {
+  Alpine.directive('h-tooltip-trigger', (el, { original, modifiers }, { Alpine, effect, cleanup }) => {
+    const truncated = modifiers.includes('truncated');
+    // The value of a form control is not text the modifier can measure, so its tooltip would never show.
+    if (truncated && el.matches('input, textarea, select')) {
+      throw new Error(`${original} cannot be used on an input, textarea or select element`);
+    }
     el._h_tooltip = Alpine.reactive({
       id: undefined,
       controls: `htp${uuidv4()}`,
@@ -15,7 +69,15 @@ export default function (Alpine) {
       el._h_tooltip.id = `htt${uuidv4()}`;
       el.setAttribute('id', el._h_tooltip.id);
     }
-    if (!el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', el._h_tooltip.controls);
+    // A truncated trigger's tooltip repeats the trigger's text, which screen readers already read in full, so linking it would read it twice.
+    if (!truncated && !el.hasAttribute('aria-describedby')) effect(() => el.setAttribute('aria-describedby', el._h_tooltip.controls));
+
+    // The text is cut off when the trigger, or an element inside it, clips it.
+    // Each element is measured on its own, because the trigger's box says too little.
+    // A label cut inside a button still ends before the icon that follows it.
+    function isTruncated() {
+      return [el, ...el.querySelectorAll('*')].some(cutsText);
+    }
 
     function setVisibility(shown = false) {
       el._h_tooltip.shown = shown;
@@ -35,7 +97,8 @@ export default function (Alpine) {
     };
 
     const handler = (event) => {
-      setVisibility(event.type === 'pointerenter' || event.type === 'focus');
+      const show = event.type === 'pointerenter' || event.type === 'focus';
+      setVisibility(show && (!truncated || isTruncated()));
     };
 
     el.addEventListener('pointerenter', handler);
@@ -62,17 +125,25 @@ export default function (Alpine) {
     if (!tooltip) {
       throw new Error(`${original} must be placed after a tooltip trigger element`);
     }
+    // Without 'whitespace-normal', a tooltip inside a nowrap table cell would stay on one line.
+    if (!classListStartsWith(el.classList, 'whitespace-')) {
+      el.classList.add('whitespace-normal');
+    }
+    // The text wraps at 20rem unless the user set a limit of their own.
+    if (!classListStartsWith(el.classList, 'max-w-')) {
+      el.classList.add('max-w-xs');
+    }
     el.classList.add(
       'absolute',
       'bg-foreground',
       'text-background',
       'z-50',
-      'w-fit',
+      'w-max',
+      'wrap-break-word',
       'rounded-md',
       'px-3',
       'py-1.5',
       'text-xs',
-      'text-balance',
       'transition-[opacity,scale]',
       'motion-reduce:transition-none',
       'duration-100',
@@ -83,7 +154,7 @@ export default function (Alpine) {
     );
     el.setAttribute('data-slot', 'tooltip');
     el.setAttribute('role', 'tooltip');
-    el.setAttribute('id', tooltip._h_tooltip.controls);
+    cleanup(followId(el, tooltip._h_tooltip.controls, (id) => (tooltip._h_tooltip.controls = id)));
 
     const arrowEl = document.createElement('span');
     arrowEl.classList.add('absolute', 'bg-foreground', 'size-2.5', 'rotate-45');
@@ -91,9 +162,32 @@ export default function (Alpine) {
     el.appendChild(arrowEl);
 
     function updatePosition() {
+      // floating-ui measures the arrow, so one hidden at the last showing is shown first.
+      arrowEl.hidden = false;
+      // Keeps the arrow's diamond on the straight part of the edge, clear of the rounded corners.
+      const arrowPadding = Math.max(0, parseFloat(getComputedStyle(el).borderBottomLeftRadius) || 0) + (arrowEl.offsetWidth * (Math.SQRT2 - 1)) / 2;
       computePosition(tooltip, el, {
         placement: 'top',
-        middleware: [offset(10), flip(), shift({ padding: 4 }), arrow({ element: arrowEl })],
+        middleware: [
+          offset(10),
+          flip(),
+          shift({ padding: 4 }),
+          // The limit of the tooltip's `max-w-` class holds while it fits the width in view, 4px from each edge.
+          // Where it is wider, or is not a length (`none`, a percentage), the width in view takes its place,
+          // so a long tooltip wraps instead of running past the screen.
+          size({
+            padding: 4,
+            apply({ availableWidth, elements }) {
+              const { style } = elements.floating;
+              style.maxWidth = '';
+              const limit = getComputedStyle(elements.floating).maxWidth;
+              if (!limit.endsWith('px') || parseFloat(limit) > availableWidth) {
+                style.maxWidth = `${Math.max(0, availableWidth)}px`;
+              }
+            },
+          }),
+          arrow({ element: arrowEl, padding: arrowPadding }),
+        ],
       }).then(({ x, y, middlewareData, placement }) => {
         Object.assign(el.style, {
           left: `${x}px`,
@@ -101,6 +195,8 @@ export default function (Alpine) {
         });
         el.classList.remove('scale-95', 'opacity-0');
         if (middlewareData.arrow) {
+          // Left out when the tooltip has to move so far that the arrow would point beside the trigger.
+          arrowEl.hidden = Math.abs(middlewareData.arrow.centerOffset) > tooltip.getBoundingClientRect().width / 2;
           Object.assign(arrowEl.style, {
             left: middlewareData.arrow.x != null ? `${middlewareData.arrow.x}px` : '',
             top: placement === 'top' ? `${el.offsetHeight - arrowEl.clientHeight / 2}px` : `-${arrowEl.clientHeight / 2}px`,

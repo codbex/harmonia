@@ -6,6 +6,10 @@ The Expansion Panel is a container component that manages multiple collapsible p
 
 Suitable for embedded interactive content such as iframes and side panel/utility views.
 
+## Accessibility
+
+Each content is a region named after its header, so screen reader users can jump to an open panel. A `role` written on the content replaces it.
+
 ## API Reference
 
 ### Component attribute(s)

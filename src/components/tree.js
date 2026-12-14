@@ -353,12 +353,12 @@ export default function (Alpine) {
       '[[data-slot=tree-item][aria-selected=true]>&]:bg-primary',
       '[[data-slot=tree-item][aria-selected=true]>&]:font-medium',
       '[[data-slot=tree-item][aria-selected=true]>&]:text-primary-foreground',
-      // A selected row keeps its primary colour when hovered, one step darker.
+      // A selected row keeps its primary color when hovered, one step darker.
       '[[data-slot=tree-item][aria-selected=true]>&]:hover:bg-primary-active',
       '[[data-slot=tree-item][aria-selected=true]>&]:hover:text-primary-foreground',
       // Two hover backgrounds at once read as one large highlight rather than a
       // button on a row, so the row yields while the pointer is on an action.
-      // Tinting the action instead fails on a theme whose selected colour is
+      // Tinting the action instead fails on a theme whose selected color is
       // already at the end of its range.
       'has-[[data-slot=tree-action]:hover]:bg-transparent!',
       'has-[[data-slot=tree-action]:hover]:text-foreground!',
@@ -457,8 +457,8 @@ export default function (Alpine) {
       'data-[indicator=negative]:text-negative',
       'data-[indicator=warning]:text-warning',
       'data-[indicator=information]:text-information',
-      // A selected row paints its own foreground, which the status colour would
-      // clash with. Flagged because the colour rules above match on two attributes
+      // A selected row paints its own foreground, which the status color would
+      // clash with. Flagged because the color rules above match on two attributes
       // and would otherwise win on specificity.
       '[[data-slot=tree-item][aria-selected=true]_&]:text-primary-foreground!',
       // data-dot keeps the badge's box and centres a dot inside it, so dots and

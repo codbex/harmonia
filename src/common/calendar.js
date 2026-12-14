@@ -1,4 +1,4 @@
-import { createDateFormatter } from '../utils/date-format';
+import { createDateFormatter, dateFromString } from '../utils/date-format';
 import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, createSvg } from './icons';
@@ -11,12 +11,10 @@ export function toDateString(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// A model value as a date. An ISO date is a local day, and an ISO date or
+// date-time whose day does not exist, such as 31 February, is an invalid date.
 export function parseDateValue(value) {
-  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (isoDate) {
-    return new Date(parseInt(isoDate[1]), parseInt(isoDate[2]) - 1, parseInt(isoDate[3]));
-  }
-  return new Date(value);
+  return dateFromString(value);
 }
 
 // A YYYY-MM-DD min or max is a local day. An empty or invalid value sets no bound.
@@ -78,7 +76,8 @@ export function mondayOfIsoWeek(year, week) {
  * Given a focused date and a navigation key, return the date the focus should
  * move to, or null when the key is not a navigation key. Shared by the inline
  * date grid and the event calendar's month / mini-month grids so they navigate
- * identically (Home/End = month bounds, PageUp/PageDown = month).
+ * identically (Home/End = month bounds, PageUp/PageDown = the same or closest
+ * day of the previous/next month).
  */
 export function nextFocusDate(date, key) {
   const d = new Date(date);
@@ -106,20 +105,31 @@ export function nextFocusDate(date, key) {
       d.setDate(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate());
       return d;
     case 'PageUp':
-      d.setMonth(d.getMonth() - 1);
-      return d;
+      return addMonths(d, -1);
     case 'PageDown':
-      d.setMonth(d.getMonth() + 1);
-      return d;
+      return addMonths(d, 1);
     default:
       return null;
   }
 }
 
+/**
+ * The same day `months` months later, or earlier for a negative count.
+ * When that month is shorter, the result is its last day, so January 31st plus one month is February 28th instead of March 3rd.
+ */
+export function addMonths(date, months) {
+  const d = new Date(date);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return d;
+}
+
 // The header aria-labels createCalendarWidget reads off the element it builds into (the
 // previous/next month and year buttons and the month/year view toggles). Components that build
 // the widget into an internal element rather than a consumer-supplied one (slot-picker,
-// datetime-picker) forward these from the element the author sets them on, so the buttons
+// datetime-picker) forward these from the element the user sets them on, so the buttons
 // localize instead of using their English defaults.
 export function forwardCalendarNavAria(from, to) {
   for (const attr of ['data-aria-prev-year', 'data-aria-prev-month', 'data-aria-next-month', 'data-aria-next-year', 'data-aria-choose-month', 'data-aria-choose-year']) {
@@ -195,16 +205,30 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     callbacks.onSelectionChanged(triggerInput);
   }
 
+  // A value the page sets, such as one loaded after the calendar is shown, moves
+  // the tab stop to its day, or to today when empty, unless a day holds focus.
+  // Every caller renders next, which gives the tab stop its new day.
+  function releaseTabStop() {
+    if (view === 'day' && !datesTable.contains(focusedElement())) focusedDay = undefined;
+  }
+
+  // Also runs when the configuration is read again, which with Alpine happens
+  // on every change of the model too, before the model's own update.
   function setFromModel() {
     const value = el._x_model.get();
     if (rangeMode) {
       const start = value && value.start ? parseDateValue(value.start) : undefined;
       const end = value && value.end ? parseDateValue(value.end) : undefined;
       if ((start && isNaN(start)) || (end && isNaN(end))) {
+        // Cleared like a single date that is not valid.
+        releaseTabStop();
+        rangeStart = undefined;
+        rangeEnd = undefined;
         console.error(`${directiveName}: model value is not a valid date range - ${JSON.stringify(value)}`);
         callbacks.onInvalidModel(value);
         return;
       }
+      if (!sameDay(rangeStart, start) || !sameDay(rangeEnd, end)) releaseTabStop();
       rangeStart = start;
       rangeEnd = end;
       if (rangeStart) {
@@ -213,11 +237,14 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       }
       return;
     }
-    selected = parseDateValue(value);
-    if (isNaN(selected)) {
+    const parsed = parseDateValue(value);
+    if (!sameDay(selected, parsed)) releaseTabStop();
+    if (isNaN(parsed)) {
+      selected = undefined;
       console.error(`${directiveName}: input value is not a valid date - ${value}`);
       callbacks.onInvalidModel(value);
     } else {
+      selected = parsed;
       date = new Date(selected);
       callbacks.onModelValid(selected);
     }
@@ -257,6 +284,9 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   }
 
   // --- DOM construction ---
+
+  // Right-to-left is not supported yet, so the calendar keeps its left-to-right layout on such a page.
+  el.setAttribute('dir', 'ltr');
 
   const header = document.createElement('div');
   header.classList.add('hbox', 'gap-2', 'items-center', 'justify-between', 'overflow-visible');
@@ -665,12 +695,12 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     if (lostFocus && !focusDays) toggle.focus();
   }
 
-  // A pick keeps the same day of the month, or the closest one, as PageUp and
-  // PageDown do, and moves focus onto it.
+  // A pick keeps the same day of the month, or the closest one inside min/max,
+  // as PageUp and PageDown do, and moves focus onto it.
   function showPickedMonth() {
-    const base = focusedDay || selected || rangeEnd || rangeStart || new Date();
+    const base = focusedDay;
     const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    focusedDay = new Date(date.getFullYear(), date.getMonth(), Math.min(base.getDate(), lastDay));
+    focusedDay = clampDay(new Date(date.getFullYear(), date.getMonth(), Math.min(base.getDate(), lastDay)));
     setView('day', true);
   }
 
@@ -859,7 +889,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       if (fromNav && focusable) dayCells[cellIndex].focus();
       if (sameDay(new Date(), curr)) {
         dayCells[cellIndex].setAttribute('aria-current', 'date');
-        if (focusedDay === undefined) dayCells[cellIndex].setAttribute('tabindex', '0');
       } else {
         dayCells[cellIndex].removeAttribute('aria-current');
       }
@@ -874,11 +903,12 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       lastDayNum++;
     }
 
-    // With the focused day in another month the grid would have no tab stop at
-    // all, so the selection, today or the 1st takes it, and arrows start there.
+    // Without a focused day in the shown month, as on the first render, on an
+    // opening or after a move to another month, the selection, the start or end
+    // of a range, today or the 1st takes the tab stop, and arrows start there.
     if (view === 'day' && !dayCells.some((cell) => cell.getAttribute('tabindex') === '0')) {
       const inView = (d) => d && d.getFullYear() === year && d.getMonth() === month;
-      let stop = [selected, rangeEnd, rangeStart, new Date()].find(inView) || start;
+      let stop = [selected, rangeStart, rangeEnd, new Date()].find(inView) || start;
       if (inView(clampDay(stop))) stop = clampDay(stop);
       focusedDay = new Date(year, month, stop.getDate());
       dayCells[startDay + stop.getDate() - 1].setAttribute('tabindex', '0');
@@ -922,24 +952,16 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     if (viewToggles.firstElementChild !== first) viewToggles.prepend(first);
   }
 
+  // Each opening shows the month of the selection or of a range's start, or
+  // without one the current month inside min/max, and focuses the day holding
+  // the tab stop, so Tab, Shift+Tab and the arrows start from the focused day.
   function focusDay() {
     // A popover closed while a month/year grid showed reopens on its days.
     setView('day');
-    if (selected || rangeStart) {
-      for (let d = 0; d < dayCells.length; d++) {
-        if (dayCells[d].getAttribute('aria-selected') === 'true') {
-          dayCells[d].focus();
-          return;
-        }
-      }
-    }
-    for (let d = 0; d < dayCells.length; d++) {
-      if (dayCells[d].hasAttribute('aria-current')) {
-        dayCells[d].focus();
-        return;
-      }
-    }
-    // A month holding neither, such as the nearest one inside min/max.
+    const anchor = selected || rangeStart;
+    date = anchor ? new Date(anchor) : clampMonth(new Date());
+    focusedDay = undefined;
+    render();
     dayCells.find((cell) => cell.getAttribute('tabindex') === '0')?.focus();
   }
 
@@ -967,16 +989,6 @@ export function createCalendarWidget(directiveName, el, callbacks) {
     // Tab bubbles on, so the focus trap of a popover host sees it.
     if (event.key === 'Tab') return;
     event.stopPropagation();
-
-    // Base navigation on the cell that actually holds focus (today's cell gets
-    // the initial tabindex stop), not the 1st of the month, or the first arrow
-    // press teleports focus. Adjacent-month cells carry no data-day and are
-    // click-focusable despite tabindex -1, hence the fallback chain.
-    if (!focusedDay) {
-      focusedDay = event.target.hasAttribute('data-day')
-        ? new Date(event.target.getAttribute('data-year'), event.target.getAttribute('data-month'), event.target.getAttribute('data-day'))
-        : selected || rangeEnd || rangeStart || new Date(date.getFullYear(), date.getMonth(), 1);
-    }
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -1061,6 +1073,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
   function applyModel(value) {
     if (rangeMode) {
       if (!value || (!value.start && !value.end)) {
+        releaseTabStop();
         clearSelected();
         return true;
       }
@@ -1073,6 +1086,7 @@ export function createCalendarWidget(directiveName, el, callbacks) {
       return false;
     }
     if (!value) {
+      releaseTabStop();
       clearSelected();
       return true;
     }

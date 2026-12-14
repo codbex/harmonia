@@ -2,14 +2,26 @@
 
 > A UI component library for Alpine.js (@codbex/harmonia). Components are `x-h-*` directives added to plain HTML. Full usage per component is in the linked reference files; start from SKILL.md. Docs site: https://www.codbex.com/harmonia/
 
+Documents version 3.8.0 (Alpine.js ^3.17.5).
+
+## Guides
+
+- [Installation](references/installation.md): Script tag, ES module and WebJar setup, CDN links and font configuration.
+- [Dark Mode](references/dark-mode.md): The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page.
+- [Theme Customization](references/custom-themes.md): Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).
+- [Testing](references/testing.md): Selecting Harmonia elements by `data-slot` in tests, scripts and stylesheets.
+- [Extend Utility Classes](references/extend-utility-classes.md): Compiling any Tailwind class Harmonia does not ship, breakpoint and state variants of shipped classes included, with `harmonia-extend.css` in your own Tailwind CSS v4 build.
+- [RTL Support](references/rtl-support.md): Right-to-left languages are not officially supported yet.
+
 ## Components
 
 - [Accordion](references/accordion.md): Organizes related content into expandable and collapsible sections, allowing users to reveal or hide information as needed while keeping the interface clean and compact.
+- [Activity](references/activity.md): A vertical list of the steps a process took.
 - [Alert](references/alert.md): Communicates important information to the user about a situation or task that requires attention.
 - [Audio Player](references/audio-player.md): An accessible player for a single audio source with a play/pause button, a seek slider and an elapsed/total time readout.
 - [Avatar](references/avatar.md): Represents a person, entity, or object using an image, icon, or text, such as a user photo, initials, or symbolic graphic.
 - [Backdrop](references/backdrop.md): A full-screen overlay that dims the page and animates its content in and out.
-- [Badge](references/badge.md): Displays a short label used to convey the semantic status of an object.
+- [Badge](references/badge.md): Displays a short label for the status, category or count of an item, with an optional icon.
 - [Bottom Navigation](references/bottom-nav.md): A bar of top-level destinations along the bottom of the screen, each an icon over a short label, with the current one highlighted.
 - [Breadcrumb](references/breadcrumb.md): Displays the current page's location within a navigational hierarchy, helping users understand where they are and navigate back to parent pages.
 - [Bubble](references/bubble.md): A chat message bubble with left and right alignment, semantic color variants, and optional previews for image, audio, file and link attachments.
@@ -20,6 +32,7 @@
 - [Carousel](references/carousel.md): A slideshow that cycles through a set of slides one at a time, with previous/next controls, indicator dots, keyboard navigation, wraparound looping, and optional autoplay.
 - [Checkbox](references/checkbox.md): Allows users to select or deselect an option, representing a binary choice (true/false).
 - [Chip](references/chip.md): A compact element used to represent an applied filter, a selected item, or a categorization.
+- [Code Block](references/code-block.md): A bordered surface for code, terminal output, logs and diffs.
 - [Combobox](references/combobox.md): A list of options that belongs to a text field, filtered as the user types.
 - [Date Picker](references/date-picker.md): Allows users to enter a date either by typing it directly or by selecting it from a calendar popover.
 - [Date Time Picker](references/datetime-picker.md): Lets users pick a date and a time together.
@@ -27,8 +40,8 @@
 - [Expansion Panel](references/expansion-panel.md): The Expansion Panel is a container component that manages multiple collapsible panels within a layout.
 - [Floating Action Button](references/fab.md): A floating action button presents the single most important action of a screen as a prominent, elevated button that can stay pinned to a bottom corner while the rest of the page scrolls beneath it.
 - [Fieldset](references/fieldset.md): A container that groups related form elements, including labels, controls, and helper text, to create accessible and organized input sections.
-- [File Upload](references/file-upload.md): Lets users choose one or more files for upload.
-- [Icon](references/icon.md): Renders an SVG graphic, either from a link or a set of built-in icons, that can represent an action, status, or decorative element.
+- [File Upload](references/file-upload.md): Lets users choose files to upload.
+- [Icon](references/icon.md): Renders an SVG icon or image, loaded from a link or taken from a set of built-in icons.
 - [Info Page](references/info-page.md): Provides a structured layout to display instructional content, messages, or status information, such as empty states or error notifications.
 - [Inline Calendar](references/inline-calendar.md): A compact calendar for selecting a single date or a date range within a monthly context.
 - [Input](references/input.md): Provides a single-line field for users to enter text or color values.
@@ -66,7 +79,7 @@
 - [Tile](references/tile.md): A container that presents content, previews, or shortcuts in a compact, visually distinct format.
 - [Time Picker](references/time-picker.md): Allows users to select a specific time, providing a controlled and consistent input method for hours, minutes and seconds.
 - [Toolbar](references/toolbar.md): A container that groups actions (like buttons, inputs, or popovers) relevant to the current view.
-- [Tooltip](references/tooltip.md): A small pop-up that provides additional information or context about an interface element, displayed on hover.
+- [Tooltip](references/tooltip.md): A small pop-up that provides additional information or context about an interface element, shown while the element is hovered or focused.
 - [Tree](references/tree.md): Displays hierarchical data in a structured, expandable format, allowing users to explore nested items efficiently.
 - [Week Picker](references/week-picker.md): Allows users to select a whole ISO week, either by typing it directly or by choosing from a month calendar whose rows are weeks (Monday-first).
 
@@ -90,6 +103,7 @@
 - [Breakpoint Listener](references/breakpoint-listener.md): Creates a listener that triggers actions when the viewport reaches specified breakpoint.
 - [Chart Export](references/chart-export.md): Utility functions for exporting a chart as an image.
 - [Date Format](references/date-format.md): A behavior-only directive that renders a date value as a locale-aware date string into the element's text content, plus a `$dateFormat` magic that exposes the same formatting engine for use directly in Alpine expressions.
+- [Fade](references/fade.md): A directive that fades the edges of a scrolling area to show that there is more content to scroll to.
 - [Focus](references/focus.md): A behavior-only directive that programmatically sets focus on an element based on a specified condition.
 - [Include](references/include.md): The include directive makes it easy to fetch and insert an external HTML fragment inside an element.
 - [Native Notifications](references/native-notifications.md): Utility functions for showing operating system notifications through the browser's Notification API.

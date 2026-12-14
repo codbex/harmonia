@@ -6,7 +6,11 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Give the chart a container with an explicit height (charts fill their parent). Provide the `slices` to draw, each with a `label` and a `value`. Use a pie chart to show how parts make up a whole. To compare discrete categories use a Bar Chart, and for trends over an ordered sequence use a Line Chart.
+Use a pie chart to show how parts make up a whole. To compare discrete categories use a Bar Chart, and for trends over an ordered sequence use a Line Chart.
+
+## Behavior
+
+The chart fills its parent, so give the container an explicit height.
 
 ## Directive
 
@@ -19,28 +23,6 @@ Give the chart a container with an explicit height (charts fill their parent). P
 | Attribute      | Type                                 | Required | Description                                                                                       |
 | -------------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------- |
 | data-font-size | `xs`<br />`sm`<br />`base`<br />`lg` | false    | Changes the size of all chart text, such as labels, axis ticks, and the legend. Defaults to `xs`. |
-
-### Configuration
-
-| Key             | Type                              | Default                | Description                                                                                             |
-| --------------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `slices`        | `{ label, value, color? }[]`      | required               | The slices to draw. Only positive values are shown. For `color` values, see Colors.          |
-| `series`        | `{ data: number[] }[]` + `labels` | required               | Alternative to `slices`. Тhe first series' values become slices, named by `labels`.                     |
-| `legend`        | boolean                           | `true`                 | Show the color/label key.                                                                               |
-| `tooltip`       | boolean                           | `true`                 | Show a tooltip on hover and emit interaction events.                                                    |
-| `dataLabels`    | boolean                           | `true`                 | Draw each slice's percentage on the slice (hidden for slices under 5%).                                 |
-| `labelPosition` | `'inside'` \| `'outside'`         | `'inside'`             | Place the percentage labels inside each slice or just outside the slice edge.                           |
-| `valueFormat`   | `(value) => string`               | locale number          | Formats values in tooltips.                                                                             |
-| `palette`       | string[]                          | `color-1` to `color-9` | Chart colors cycled for slices without an explicit `color`. See Colors for more information. |
-| `tableLabels`   | `{ segment?, value? }`            | English defaults       | Column headers of the hidden data table read by screen readers.                                         |
-
-#### Colors
-
-A slice `color` (and the `palette` entries) is one of the chart colors `color-1` to `color-12`. They paint with the theme's `--chart-color-1` to `--chart-color-12` variables (see Theme Customization). By default, they map to blue, red, green, orange, purple, teal, pink, indigo, yellow, gray, white and black. The standard color names (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`, `gray`, `white` and `black`) are deprecated. They still work but they will be removed in the next major version.
-
-### Accessibility
-
-The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its segments and values, so screen-reader users get the underlying numbers (the visual slices and legend are marked decorative). It defaults to the accessible name "Pie chart". Set an `aria-label` attribute on the element to give it a more meaningful name.
 
 ### Events
 
@@ -68,6 +50,25 @@ Each event's `detail` is:
 
 Clicking or tapping a data point pins its tooltip open (useful on touchscreens, where there is no hover). The pinned tooltip stays until another point is clicked or a press lands elsewhere.
 
+### Configuration
+
+| Key             | Type                              | Default                | Description                                                                                             |
+| --------------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `slices`        | `{ label, value, color? }[]`      | required               | The slices to draw. Only positive values are shown. For `color` values, see Colors.          |
+| `series`        | `{ data: number[] }[]` + `labels` | required               | Alternative to `slices`. The first series' values become slices, named by `labels`.                     |
+| `legend`        | boolean                           | `true`                 | Show the color/label key.                                                                               |
+| `tooltip`       | boolean                           | `true`                 | Show a tooltip on hover and emit interaction events.                                                    |
+| `dataLabels`    | boolean                           | `true`                 | Draw each slice's percentage on the slice (hidden for slices under 5%).                                 |
+| `labelPosition` | `'inside'` \| `'outside'`         | `'inside'`             | Place the percentage labels inside each slice or just outside the slice edge.                           |
+| `valueFormat`   | `(value) => string`               | locale number          | Formats values in tooltips.                                                                             |
+| `palette`       | string[]                          | `color-1` to `color-9` | Chart colors cycled for slices without an explicit `color`. See Colors for more information. |
+| `tableLabels`   | `{ segment?, value? }`            | `Segment`, `Value`     | Column headers of the hidden data table read by screen readers.                                         |
+| `emptyLabel`    | string                            | `No data`              | Text shown when there is nothing to draw.                                                               |
+
+#### Colors
+
+A slice `color` (and the `palette` entries) is one of the chart colors `color-1` to `color-12`. They paint with the theme's `--chart-color-1` to `--chart-color-12` variables (see Theme Customization). By default, they map to blue, red, green, orange, purple, teal, pink, indigo, yellow, gray, white and black. The standard color names (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `indigo`, `purple`, `pink`, `gray`, `white` and `black`) are deprecated. They still work but they will be removed in the next major version.
+
 ### Data Slots
 
 | Slot                  | Element                                   |
@@ -81,6 +82,10 @@ Clicking or tapping a data point pins its tooltip open (useful on touchscreens, 
 | `chart-tooltip`       | The hover tooltip                         |
 | `chart-table`         | The data table for assistive technologies |
 | `chart-empty`         | The message shown when there is no data   |
+
+## Accessibility
+
+The chart is exposed to assistive technologies as a `figure` with a visually-hidden data table of its segments and values, so screen-reader users get the underlying numbers (the visual slices and legend are marked decorative). It defaults to the accessible name "Pie chart". Set an `aria-label` or `aria-labelledby` on the element to give it a more meaningful name.
 
 ## Examples
 

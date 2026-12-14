@@ -73,5 +73,48 @@
       <div id="range" x-h-slot-picker="range" style="height: 12rem" @range-change="range.slots = [{ date: $event.detail.from, start: '09:00', end: '09:30', description: 'Loaded ' + $event.detail.from }]"></div>
       <button id="range-go" x-h-button @click="range.date = '2025-06-22'">Go to 22 June</button>
     </div>
+    <div x-data="{ stacked: { date: '2025-06-15', days: 3, slots: [{ date: '2025-06-15', start: '09:00', end: '09:30' }, { date: '2025-06-16', start: '10:00', end: '10:30' }] } }">
+      <div id="stacked" x-h-slot-picker.responsive="stacked" style="height: 30rem"></div>
+    </div>
+    <div x-data="{ adaptive: { date: '2025-06-18', firstDay: 1, days: { base: 1, md: 7 }, slots: [] }, ranges: [] }">
+      <div id="adaptive" x-h-slot-picker="adaptive" style="height: 12rem" @range-change="ranges.push($event.detail.from + ' to ' + $event.detail.to)"></div>
+      <pre id="adaptive-log" x-text="ranges.join(' | ')"></pre>
+    </div>
+    <div x-data="{ sync: { date: '2025-06-15', days: 3, start: '09:00', end: '11:00' }, dates: [], picked: null }">
+      <div id="sync" x-h-slot-picker="sync" x-model="picked" style="height: 12rem" @date-change="dates.push($event.detail.date)">
+        <div x-h-toolbar>
+          <button id="sync-next" x-h-button x-h-slot-picker-next aria-label="Next">Next</button>
+        </div>
+      </div>
+      <output id="sync-date" x-text="sync.date"></output>
+      <button id="sync-back" x-h-button @click="sync.date = '2025-06-15'">Back to 15 June</button>
+      <button id="sync-reload" x-h-button @click="sync = { date: '2025-06-15', days: 3, slots: [{ date: '2025-06-18', start: '09:00', end: '09:30' }] }">Reload</button>
+      <pre id="sync-dates" x-text="dates.join(' | ')"></pre>
+    </div>
+    <div x-data="{ cleared: { date: '2025-06-15', days: 3, start: '09:00', end: '11:00' } }">
+      <div id="cleared" x-h-slot-picker="cleared" style="height: 12rem">
+        <div x-h-toolbar>
+          <button id="cleared-next" x-h-button x-h-slot-picker-next aria-label="Next">Next</button>
+        </div>
+      </div>
+      <button id="cleared-clear" x-h-button @click="cleared = null">Clear</button>
+    </div>
+    <div
+      x-data="{
+        described: {
+          date: '2025-06-15',
+          days: 3,
+          start: '09:00',
+          end: '18:00',
+          disabledDates: ['2025-06-17'],
+          dayDetails: {
+            '2025-06-16': { description: 'Leave requested, waits for a decision by the practice manager', color: 'orange', status: 'unconfirmed', class: 'bg-muted' },
+            '2025-06-17': { description: 'Public holiday', color: 'red' },
+          },
+        },
+      }"
+    >
+      <div id="described" x-h-slot-picker="described" style="width: 24rem; height: 14rem"></div>
+    </div>
   </body>
 </html>

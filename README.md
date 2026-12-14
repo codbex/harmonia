@@ -114,17 +114,18 @@ harmonia/
   dist/                 Build output (generated)
   skills/               Agent skill (generated from docs/**)
   docs/                 VitePress documentation site
+  agents/               Convention files that AGENTS.md points to
 ```
 
 Two source entry points produce four bundles (see [scripts/build.cjs](scripts/build.cjs)): `src/index.js` builds `harmonia.js` / `.min.js` for browsers and CDNs, and `src/module.js` builds `harmonia.esm.js` / `.min.js` for bundlers. A new component must be wired into **both** entry points, or it silently breaks one build target.
 
-Tailwind only scans `src/**`, so a utility class ships in `dist/harmonia.css` only if it appears somewhere under `src/`. For the deep architectural conventions see [AGENTS.md](AGENTS.md). The most intricate component (split) is documented in [SPLIT.md](SPLIT.md).
+Tailwind only scans `src/**`, so a utility class ships in `dist/harmonia.css` only if it appears somewhere under `src/`. For the deep architectural conventions see [AGENTS.md](AGENTS.md) and [agents/components.md](agents/components.md). The most intricate component (split) is documented in [SPLIT.md](SPLIT.md).
 
 ## Documentation
 
 The documentation is a [VitePress](https://vitepress.dev/) site under `docs/`, with pages grouped by kind: `docs/components/`, `docs/layouts/`, `docs/charts/`, `docs/utilities/` and `docs/plugins/`. Static assets (images, photos, templates, the theme generator) live under `docs/public/`.
 
-Every doc page follows one canonical structure enforced by [tests/docs-structure.test.js](tests/docs-structure.test.js). See the Documentation section of [AGENTS.md](AGENTS.md) for the details.
+Every doc page follows one canonical structure enforced by [tests/docs-structure.test.js](tests/docs-structure.test.js). See [agents/docs.md](agents/docs.md) for the details.
 
 To run the docs locally:
 
@@ -167,7 +168,7 @@ They are served by the docs site, so with `npm run docs:dev` running you can ope
 4. Add an info card to the [docs/components.md](docs/components.md) grid: an `<a class="card">` entry with an `<svg-icon class="card-media" src="./images/<name>.svg">`, an `<h3>` title, and a one-line description.
 5. Keep the theme generator in sync.
 
-See [AGENTS.md](AGENTS.md) for the full checklist and conventions.
+See [AGENTS.md](AGENTS.md) and the files it points to for the full checklist and conventions.
 
 ### Add an icon
 
@@ -230,7 +231,7 @@ Locally the suite runs on Chromium only. In CI (GitHub Actions) it also runs on 
 
 ## Contributing
 
-Conventions live in [AGENTS.md](AGENTS.md). The split component has its own guide in [SPLIT.md](SPLIT.md). Formatting is enforced by ESLint (flat config) and Prettier, so run `npm run lint` and `npm run format:check` before committing. After editing anything under `src/**`, run `npm run build` so the generated `dist/`, CSS and skill stay in sync.
+Conventions live in [CONTRIBUTING.md](CONTRIBUTING.md). If you use a coding agent, you can also point it to [AGENTS.md](AGENTS.md). The split component has its own guide in [SPLIT.md](SPLIT.md). Formatting is enforced by ESLint (flat config) and Prettier, so run `npm run lint` and `npm run format:check` before committing. After editing anything under `src/**`, run `npm run build` so the generated `dist/`, CSS and skill stay in sync.
 
 ## License
 

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>spinner fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex flex-col items-start gap-4">
+      <div id="surface" class="bg-primary p-2 text-primary-foreground">
+        <span id="surface-spinner" x-h-spinner data-variant="foreground"></span>
+      </div>
+
+      <!-- The inline color tells the button's own spinner color apart from the text color. -->
+      <button id="button" x-h-button style="color: rgb(255, 0, 0)">
+        <span id="button-plain" x-h-spinner></span>
+        <span id="button-variant" x-h-spinner data-variant="foreground"></span>
+      </button>
+    </div>
+  </body>
+</html>

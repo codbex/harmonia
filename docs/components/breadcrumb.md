@@ -6,6 +6,10 @@ Displays the current page's location within a navigational hierarchy, helping us
 
 Use breadcrumbs on pages that are deeply nested within a site hierarchy. Avoid them on top-level pages where the context is already clear.
 
+## Behavior
+
+Without a variant, the edge that hides more items fades out, in the color of the surface behind the breadcrumb. On a container with a background of its own, set `--fade-color` to that background, as the [custom surface](/utilities/fade#custom-surface-and-size) example on the Fade page shows.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -20,11 +24,12 @@ x-h-breadcrumb-page
 
 ### Attributes
 
-| Attribute     | Values                      | Required | Description                                                                                                                                 |
-| ------------- | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-variant  | `outline`<br/>`default`     | false    | Changes the visual style of the breadcrumb.                                                                                                 |
-| data-size     | `sm`<br/>`md`<br/>`default` | false    | Changes the size of the breadcrumb. Only applied when the `outline` variant is set.                                                         |
-| data-overflow | `scroll`<br/>`nowrap`       | false    | `scroll` - enables horizontal scrolling, last item visible on load. `nowrap` - prevents wrapping without scrolling. Wraps items by default. |
+| Attribute     | Values                      | Required | Description                                                                                                                                                            |
+| ------------- | --------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-variant  | `outline`<br/>`default`     | false    | Changes the visual style of the breadcrumb.                                                                                                                            |
+| data-size     | `sm`<br/>`md`<br/>`default` | false    | Changes the size of the breadcrumb. Only applied when the `outline` variant is set.                                                                                    |
+| data-overflow | `scroll`<br/>`nowrap`       | false    | `scroll` - enables horizontal scrolling, last item visible on load. `nowrap` - keeps the items on one line and cuts off those that do not fit. Wraps items by default. |
+| aria-label    | string                      | false    | Names the navigation landmark. Defaults to `breadcrumb`. `aria-labelledby` can name it instead.                                                                        |
 
 ### Data Slots
 
@@ -275,6 +280,9 @@ Sizes are only applied when the `outline` variant is set.
       <a x-h-breadcrumb-link href="#">Page 8</a>
     </li>
     <li x-h-breadcrumb-item>
+      <a x-h-breadcrumb-link href="#">Page 9</a>
+    </li>
+    <li x-h-breadcrumb-item>
       <span x-h-breadcrumb-page>Breadcrumb</span>
     </li>
   </ol>
@@ -311,6 +319,9 @@ Sizes are only applied when the `outline` variant is set.
     </li>
     <li x-h-breadcrumb-item>
       <a x-h-breadcrumb-link href="#">Page 8</a>
+    </li>
+    <li x-h-breadcrumb-item>
+      <a x-h-breadcrumb-link href="#">Page 9</a>
     </li>
     <li x-h-breadcrumb-item>
       <span x-h-breadcrumb-page>Breadcrumb</span>

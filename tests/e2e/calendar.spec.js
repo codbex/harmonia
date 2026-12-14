@@ -92,3 +92,154 @@ test('Tab and Shift+Tab cycle within the open all-day overflow popover', async (
   expect(backward[0].label).toBe(forward[4].label);
   expect(backward[1].label).toBe(forward[3].label);
 });
+
+// The grid holds 24 hours at 60px each in a 600px host, so it scrolls and is a
+// tab stop of its own after the toolbar. Grown past its content, it leaves the
+// tab order again, and keeps the focus it holds.
+test('the time grid is a tab stop that scrolls with the keyboard while it overflows', async ({ page }) => {
+  const grid = page.locator('#visible [data-slot="calendar-time-grid"]');
+  await expect(grid).toHaveAttribute('tabindex', '0');
+  await expect(grid).toHaveAttribute('role', 'group');
+  await expect(grid).toHaveAccessibleName(await page.locator('#visible h2').innerText());
+  await page.locator('#visible').getByRole('button', { name: 'Week' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(grid).toBeFocused();
+  // The ring is drawn around the calendar, above the grid's sticky header.
+  await expect(page.locator('#visible')).toHaveCSS('outline-width', '3px');
+  const before = await grid.evaluate((el) => el.scrollTop);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+  await page.locator('#visible').evaluate((el) => (el.style.height = '1700px'));
+  await expect(grid).toHaveAttribute('tabindex', '-1');
+  await expect(grid).toBeFocused();
+  await page.locator('#visible').getByRole('button', { name: 'Week' }).focus();
+  await page.locator('#visible').evaluate((el) => (el.style.height = '1701px'));
+  await expect(grid).not.toHaveAttribute('tabindex');
+});
+
+// A background refresh replaces the events while the pointer is down (#192, as in the slot picker).
+const refreshEvents = (page, id) =>
+  page.evaluate((id) => {
+    const data = window.Alpine.$data(document.querySelector(`#${id}`));
+    data.cal.events = data.cal.events.map((event) => ({ ...event, rev: 2 }));
+  }, id);
+const dropLog = (page, id) => page.evaluate((id) => [...window.Alpine.$data(document.querySelector(`#${id}`)).log], id);
+const center = async (locator) => {
+  const box = await locator.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+// The loading fixture above appears after 200ms and pushes the drag calendars down, so wait for it before measuring.
+const showDragCalendar = async (page, id) => {
+  await expect(page.locator('#loaded')).toBeVisible();
+  await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+};
+
+test('a timed drag survives a refresh of the events and drops the refreshed event', async ({ page }) => {
+  await showDragCalendar(page, 'drag');
+  await expect.poll(() => page.locator('#drag [data-slot="calendar-time-grid"]').evaluate((el) => el.scrollTop)).toBe(EXPECTED_TOP);
+  const review = page.locator('#drag [aria-label^="Review"]');
+  const box = await review.boundingBox();
+  // Low in the event, clear of the band under the sticky header that scrolls the grid.
+  const from = { x: box.x + box.width / 2, y: box.y + 50 };
+  const tuesday = await center(page.locator('#drag [role="group"][aria-label^="Tuesday"]'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(tuesday.x, from.y + 30, { steps: 10 });
+  await expect(review).toHaveAttribute('data-dragging', 'true');
+  const old = await review.elementHandle();
+  await refreshEvents(page, 'drag');
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  // No pointer move since the refresh: the new element takes over the drag at once.
+  await expect(review).toHaveAttribute('data-dragging', 'true');
+  await page.mouse.up();
+  await expect(review).not.toHaveAttribute('data-dragging');
+  expect(await dropLog(page, 'drag')).toEqual(['review 2025-06-17T14:30 rev 2']);
+});
+
+test('a month drag survives a refresh of the events and keeps its target cell', async ({ page }) => {
+  await showDragCalendar(page, 'drag-month');
+  const pill = page.locator('#drag-month [aria-label^="Review"]');
+  const cell = page.locator('#drag-month [role="gridcell"]:has(time[datetime="2025-06-17"])');
+  const from = await center(pill);
+  const to = await center(cell);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await expect(cell).toHaveAttribute('data-drop-target', 'true');
+  const old = await pill.elementHandle();
+  await refreshEvents(page, 'drag-month');
+  await expect.poll(() => old.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(pill).toHaveAttribute('data-dragging', 'true');
+  await expect(cell).toHaveAttribute('data-drop-target', 'true');
+  await page.mouse.up();
+  await expect(cell).not.toHaveAttribute('data-drop-target');
+  expect(await dropLog(page, 'drag-month')).toEqual(['review 2025-06-17T14:00 rev 2']);
+});
+
+test('an events refresh and an applied drop keep the time grid where the user scrolled it', async ({ page }) => {
+  await showDragCalendar(page, 'drag');
+  const grid = page.locator('#drag [data-slot="calendar-time-grid"]');
+  await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBe(EXPECTED_TOP);
+  await grid.evaluate((el) => (el.scrollTop = 800));
+  await refreshEvents(page, 'drag');
+  // Two frames, so a scroll the render queued would have landed.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await grid.evaluate((el) => el.scrollTop)).toBe(800);
+
+  // Move Retro from Tuesday to Wednesday at the same time. The drop handler applies it.
+  const from = await center(page.locator('#drag [aria-label^="Retro"]'));
+  const wednesday = await center(page.locator('#drag [role="group"][aria-label^="Wednesday"]'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(wednesday.x, from.y, { steps: 10 });
+  await page.mouse.up();
+  expect(await dropLog(page, 'drag')).toEqual(['retro 2025-06-18T18:00 rev 2']);
+  await expect(page.locator('#drag [role="group"][aria-label^="Wednesday"] [aria-label^="Retro"]')).toHaveCount(1);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await grid.evaluate((el) => el.scrollTop)).toBe(800);
+});
+
+// Alpine drops an assignment of the value a property already holds. The calendar
+// keeps `view` and `date` on what it shows, so the opening ones are new values again.
+test('the calendar writes the view and the date back, and returns to the ones the page set before', async ({ page }) => {
+  const calendar = page.locator('#sync');
+  const shown = page.locator('#sync-shown');
+  await calendar.scrollIntoViewIfNeeded();
+  await expect(shown).toHaveText('month 2025-06-15');
+  await calendar.getByRole('button', { name: 'Next' }).click();
+  await expect(calendar.locator('h2')).toHaveText('July 2025');
+  await expect(shown).toHaveText('month 2025-07-15');
+  await calendar.getByRole('button', { name: 'Month' }).click();
+  await calendar.getByRole('menuitem', { name: 'Week' }).click();
+  await expect(shown).toHaveText('week 2025-07-15');
+  await page.locator('#sync-back').click();
+  await expect(calendar.locator('h2')).toHaveText('June 2025');
+  await expect(calendar.locator('[role="grid"]')).toHaveCount(1);
+  await expect(shown).toHaveText('month 2025-06-15');
+});
+
+// The move writes the view and the date to a configuration the page reads, which
+// re-runs it. A render that drew the move before that re-run would build the view twice.
+test('a move builds the view once', async ({ page }) => {
+  const view = page.locator('#sync [data-slot="calendar-view"]');
+  await view.evaluate((area) => {
+    area.built = 0;
+    new MutationObserver((records) => records.forEach((record) => (area.built += record.addedNodes.length))).observe(area, { childList: true });
+  });
+  await page.locator('#sync').getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('#sync h2')).toHaveText('July 2025');
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await view.evaluate((area) => area.built)).toBe(1);
+});
+
+// With a reactive configuration the move is drawn when Alpine re-runs it, a microtask later.
+test('an arrow key in the month view moves focus to the next day and writes it back', async ({ page }) => {
+  const day = (date) => page.locator(`#sync [role="gridcell"]:has(time[datetime="${date}"])`);
+  await day('2025-06-15').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(day('2025-06-16')).toBeFocused();
+  await expect(page.locator('#sync-shown')).toHaveText('month 2025-06-16');
+  await page.keyboard.press('ArrowDown');
+  await expect(day('2025-06-23')).toBeFocused();
+  await expect(page.locator('#sync-shown')).toHaveText('month 2025-06-23');
+});

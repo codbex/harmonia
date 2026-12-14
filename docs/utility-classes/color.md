@@ -6,19 +6,24 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 
 ### Background colors
 
-| Class          | Description                                |
-| -------------- | ------------------------------------------ |
-| bg-background  | Background color.                          |
-| bg-card        | Set card color as background color.        |
-| bg-foreground  | Set foreground color as background color.  |
-| bg-primary     | Set primary color as background color..    |
-| bg-secondary   | Set secondary color as background color.   |
-| bg-muted       | Set muted color as background color.       |
-| bg-negative    | Set negative color as background color.    |
-| bg-positive    | Set positive color as background color.    |
-| bg-warning     | Set warning color as background color.     |
-| bg-information | Set information color as background color. |
-| bg-sidebar     | Set sidebar color as background color.     |
+| Class            | Description                                                |
+| ---------------- | ---------------------------------------------------------- |
+| bg-background    | Background color.                                          |
+| bg-card          | Set card color as background color.                        |
+| bg-foreground    | Set foreground color as background color.                  |
+| bg-primary       | Set primary color as background color..                    |
+| bg-primary/5     | Set primary color as background color with 5% opacity.     |
+| bg-secondary     | Set secondary color as background color.                   |
+| bg-muted         | Set muted color as background color.                       |
+| bg-negative      | Set negative color as background color.                    |
+| bg-negative/5    | Set negative color as background color with 5% opacity.    |
+| bg-positive      | Set positive color as background color.                    |
+| bg-positive/5    | Set positive color as background color with 5% opacity.    |
+| bg-warning       | Set warning color as background color.                     |
+| bg-warning/5     | Set warning color as background color with 5% opacity.     |
+| bg-information   | Set information color as background color.                 |
+| bg-information/5 | Set information color as background color with 5% opacity. |
+| bg-sidebar       | Set sidebar color as background color.                     |
 
 `bg-muted` is also available with the `hover:` variant (`hover:bg-muted`) for interactive surfaces such as list rows and menu items.
 
@@ -99,6 +104,7 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 | Class                         | Description                                           |
 | ----------------------------- | ----------------------------------------------------- |
 | border-border                 | Set the theme's default border color as border color. |
+| border-current                | Set the border color to the current text color.       |
 | border-background             | Set background color as border color.                 |
 | border-foreground             | Set foreground color as border color.                 |
 | border-primary                | Set primary color as border color.                    |
@@ -136,6 +142,21 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 | Pink   | bg-pink-500      | text-pink-500   | fill-pink-500   | stroke-pink-500   |
 | Gray   | bg-gray-500      | text-gray-500   | fill-gray-500   | stroke-gray-500   |
 
+A few further steps are available as background and text classes. The `400` text classes are available only with the `dark:` variant, for a lighter text in the dark theme.
+
+| Color  | Background class | Text classes                                                   |
+| ------ | ---------------- | -------------------------------------------------------------- |
+| Red    | bg-red-600       | text-red-700<br />dark:text-red-400                            |
+| Orange | bg-orange-700    | text-orange-700<br />dark:text-orange-400                      |
+| Yellow | bg-yellow-300    | text-yellow-700<br />text-yellow-950<br />dark:text-yellow-400 |
+| Green  | bg-green-700     | text-green-700<br />dark:text-green-400                        |
+| Teal   | bg-teal-700      | text-teal-700<br />dark:text-teal-400                          |
+| Blue   | bg-blue-600      | text-blue-700<br />dark:text-blue-400                          |
+| Indigo | bg-indigo-600    | text-indigo-700<br />dark:text-indigo-400                      |
+| Purple | bg-purple-600    | text-purple-700<br />dark:text-purple-400                      |
+| Pink   | bg-pink-600      | text-pink-700<br />dark:text-pink-400                          |
+| Gray   | bg-gray-600      | text-gray-700<br />dark:text-gray-400                          |
+
 ## Examples
 
 ### Standard colors
@@ -146,15 +167,46 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 <p class="border bg-white p-4 text-black">white</p>
 <p class="bg-black p-4 text-white">black</p>
 <p class="bg-red-500 p-4 text-white">red-500</p>
+<p class="bg-red-600 p-4 text-white">red-600</p>
 <p class="bg-orange-500 p-4 text-white">orange-500</p>
+<p class="bg-orange-700 p-4 text-white">orange-700</p>
+<p class="bg-yellow-300 p-4 text-yellow-950">yellow-300</p>
 <p class="bg-yellow-500 p-4 text-black">yellow-500</p>
 <p class="bg-green-500 p-4 text-white">green-500</p>
+<p class="bg-green-700 p-4 text-white">green-700</p>
 <p class="bg-teal-500 p-4 text-white">teal-500</p>
+<p class="bg-teal-700 p-4 text-white">teal-700</p>
 <p class="bg-blue-500 p-4 text-white">blue-500</p>
+<p class="bg-blue-600 p-4 text-white">blue-600</p>
 <p class="bg-indigo-500 p-4 text-white">indigo-500</p>
+<p class="bg-indigo-600 p-4 text-white">indigo-600</p>
 <p class="bg-purple-500 p-4 text-white">purple-500</p>
+<p class="bg-purple-600 p-4 text-white">purple-600</p>
 <p class="bg-pink-500 p-4 text-white">pink-500</p>
+<p class="bg-pink-600 p-4 text-white">pink-600</p>
 <p class="bg-gray-500 p-4 text-white">gray-500</p>
+<p class="bg-gray-600 p-4 text-white">gray-600</p>
+```
+
+</LiveExample>
+
+### Dark theme text
+
+A text with a `dark:` class takes that color in the dark theme, and `border-current` draws its border in the text color.
+
+<LiveExample data-class="flex flex-wrap gap-2">
+
+```html
+<p class="border border-current p-4 text-red-700 dark:text-red-400">Red</p>
+<p class="border border-current p-4 text-orange-700 dark:text-orange-400">Orange</p>
+<p class="border border-current p-4 text-yellow-700 dark:text-yellow-400">Yellow</p>
+<p class="border border-current p-4 text-green-700 dark:text-green-400">Green</p>
+<p class="border border-current p-4 text-teal-700 dark:text-teal-400">Teal</p>
+<p class="border border-current p-4 text-blue-700 dark:text-blue-400">Blue</p>
+<p class="border border-current p-4 text-indigo-700 dark:text-indigo-400">Indigo</p>
+<p class="border border-current p-4 text-purple-700 dark:text-purple-400">Purple</p>
+<p class="border border-current p-4 text-pink-700 dark:text-pink-400">Pink</p>
+<p class="border border-current p-4 text-gray-700 dark:text-gray-400">Gray</p>
 ```
 
 </LiveExample>
@@ -165,6 +217,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-primary p-4 text-primary-foreground">Primary</p>
+<p class="bg-primary/5 p-4 text-primary">Primary</p>
 <p class="p-4 text-primary">Primary</p>
 <svg x-h-icon class="size-8 bg-primary fill-primary-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-primary" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -178,6 +231,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-negative p-4 text-negative-foreground">Negative</p>
+<p class="bg-negative/5 p-4 text-negative">Negative</p>
 <p class="p-4 text-negative">Negative</p>
 <svg x-h-icon class="size-8 bg-negative fill-negative-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-negative" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -191,6 +245,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-positive p-4 text-positive-foreground">Positive</p>
+<p class="bg-positive/5 p-4 text-positive">Positive</p>
 <p class="p-4 text-positive">Positive</p>
 <svg x-h-icon class="size-8 bg-positive fill-positive-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-positive" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -204,6 +259,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-warning p-4 text-warning-foreground">Warning</p>
+<p class="bg-warning/5 p-4 text-warning">Warning</p>
 <p class="p-4 text-warning">Warning</p>
 <svg x-h-icon class="size-8 bg-warning fill-warning-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-warning" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
@@ -217,6 +273,7 @@ A subset of the standard color palette is available as `bg-`, `text-`, `fill-`, 
 
 ```html
 <p class="bg-information p-4 text-information-foreground">Information</p>
+<p class="bg-information/5 p-4 text-information">Information</p>
 <p class="p-4 text-information">Information</p>
 <svg x-h-icon class="size-8 bg-information fill-information-foreground" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>
 <svg x-h-icon class="size-8 fill-information" data-link="/harmonia/logo/harmonia-symbolic.svg" role="presentation"></svg>

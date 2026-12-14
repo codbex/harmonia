@@ -19,6 +19,15 @@ const FOCUSABLE_SELECTOR = [
 /**
  * The focusable descendants of an element, in tab order.
  *
+ * A negative tabindex takes an element out of the tab order whatever its tag,
+ * so a select's or an OTP's hidden field and an inactive tab are left out. It
+ * is read from the attribute - the tabIndex property is -1 for a contenteditable
+ * element without one, which is in the tab order.
+ *
+ * `inert` takes a whole subtree out of the tab order, so an element inside an
+ * inert one is left out too, such as the field of an off-screen carousel slide
+ * or the option of a select list that is closing.
+ *
  * checkVisibility covers `display:none`, `visibility:hidden` and `content-visibility`
  * in one call. Environments without it (such as the test DOM) fall back to
  * treating every match as visible, which is the safe direction: a trap that
@@ -28,5 +37,17 @@ const FOCUSABLE_SELECTOR = [
  * @returns {Element[]} the focusable descendants.
  */
 export function getFocusable(root) {
-  return [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => !el.hasAttribute('inert') && (el.checkVisibility?.() ?? true));
+  return [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => !el.closest('[inert]') && !(el.getAttribute('tabindex') || '').startsWith('-') && (el.checkVisibility?.() ?? true));
+}
+
+/**
+ * The controls a surface may send focus to when it opens, its tab order minus
+ * the controls hidden from assistive technology, where focus landing would
+ * strand the user on a control they cannot perceive.
+ *
+ * @param {Element} root element to search within.
+ * @returns {Element[]} the controls, in tab order.
+ */
+export function getFocusTargets(root) {
+  return getFocusable(root).filter((el) => el.getAttribute('aria-hidden') !== 'true');
 }

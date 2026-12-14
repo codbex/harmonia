@@ -28,7 +28,7 @@
     @pinecone:fetch-error.document="onFetchError"
   >
     <div x-h-sheet-overlay="showSidebarSheet">
-      <div x-h-sheet id="sidebar-sheet" data-align="left" x-ref="sidebarSheet"></div>
+      <div x-h-sheet id="sidebar-sheet" data-align="left" aria-label="Navigation" x-ref="sidebarSheet" @keydown.escape.window="showSidebarSheet = false"></div>
     </div>
 
     <!-- The document itself scrolls, so the scrollbar is the browser's own, at the
@@ -206,7 +206,9 @@
                 <div x-h-alert-title>This page could not be loaded</div>
                 <div x-h-alert-description>The page template could not be fetched. Check the network connection and try again.</div>
                 <div x-h-alert-actions>
-                  <button x-h-button data-variant="outline" data-size="sm" @click="loadError = false">Dismiss</button>
+                  <button x-h-button data-size="icon-sm" data-variant="outline" aria-label="Dismiss" @click="loadError = false">
+                    <svg x-h-icon data-icon="close" role="presentation"></svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -219,8 +221,9 @@
       </main>
     </div>
 
-    <!-- Command palette. The backdrop only handles the scrim and the animation,
-         so dismissal and focus are wired here and on the body element. -->
+    <!-- Command palette. The backdrop moves focus to the search field, keeps it
+         inside and holds the page scroll, so only dismissal is wired here and on
+         the body element. -->
     <div x-h-backdrop :data-open="searchOpen" @click.self="closeSearch()" role="dialog" aria-modal="true" aria-label="Search documentation" class="vbox items-center gap-4 p-4 sm:p-12">
       <div class="w-full max-w-xl" x-h-backdrop-item>
         <div x-h-input-group>
@@ -229,42 +232,33 @@
                this keydown is still being processed. Left to run, the browser
                finishes the keystroke on that button and its activation click
                reopens the palette. -->
-          <input
-            x-h-input.group
-            x-ref="searchInput"
-            type="text"
-            placeholder="Search documentation..."
-            aria-label="Search documentation"
-            :aria-expanded="searchOpen"
-            x-model="searchQuery"
-            x-h-focus="searchOpen"
-            @keydown.enter.prevent="pickFirst()"
-          />
+          <input x-h-input.group x-ref="searchInput" type="text" placeholder="Search documentation..." aria-label="Search documentation" :aria-expanded="searchOpen" x-model="searchQuery" @keydown.enter.prevent="pickFirst()" />
           <div x-h-input-group-addon data-align="inline-start">
             <svg x-h-lucide role="presentation" data-lucide="search"></svg>
           </div>
         </div>
       </div>
-      <div x-h-combobox="$refs.searchInput" x-h-backdrop-item aria-label="Search results" class="w-full max-w-xl overflow-auto" style="max-height: 24rem">
-        <!-- The hint and the empty state live outside the list, since the
-             listbox may only hold options. -->
+      <!-- The panel carries the frame. The hint and the empty state sit beside the combobox, which is the listbox and may only hold options. -->
+      <div x-h-backdrop-item class="w-full max-w-xl overflow-auto rounded-control border border-input bg-background shadow-input" style="max-height: 24rem">
         <template x-if="!searchQuery.trim()">
           <p class="px-3 py-2 text-sm text-muted-foreground">Search page titles and sections. Press Enter to open the first result, or use the arrow keys to pick another.</p>
         </template>
         <template x-if="searchQuery.trim() && !searchResults.length">
           <p role="status" class="px-3 py-2 text-sm text-muted-foreground" x-text="'No results for ' + searchQuery.trim() + '.'"></p>
         </template>
-        <ul x-h-list>
-          <template x-for="result in searchResults" :key="result.route + result.heading">
-            <li x-h-list-item class="justify-between gap-3" @click="pick(result)">
-              <div class="vbox min-w-0">
-                <span class="truncate" x-text="result.label"></span>
-                <span x-h-list-secondary class="truncate text-sm" x-show="result.heading" x-text="result.heading"></span>
-              </div>
-              <span x-h-list-secondary class="text-xs" x-text="result.group"></span>
-            </li>
-          </template>
-        </ul>
+        <div x-h-combobox="$refs.searchInput" data-variant="inline" aria-label="Search results" x-show="searchResults.length">
+          <ul x-h-list>
+            <template x-for="result in searchResults" :key="result.route + result.heading">
+              <li x-h-list-item class="justify-between gap-3" @click="pick(result)">
+                <div class="vbox min-w-0">
+                  <span class="truncate" x-text="result.label"></span>
+                  <span x-h-list-secondary class="truncate text-sm" x-show="result.heading" x-text="result.heading"></span>
+                </div>
+                <span x-h-list-secondary class="text-xs" x-text="result.group"></span>
+              </li>
+            </template>
+          </ul>
+        </div>
       </div>
     </div>
 

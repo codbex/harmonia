@@ -4,6 +4,8 @@ export default function (Alpine) {
       'size-4',
       'border-2',
       'border-primary',
+      'data-[variant=foreground]:border-current',
+      '[[data-slot=select-action]_&]:border-current',
       '[[data-slot=button]_&]:border-secondary-foreground',
       '[[data-slot=button][data-variant=primary]_&]:border-primary-foreground',
       '[[data-slot=button][data-variant=positive]_&]:border-positive-foreground',

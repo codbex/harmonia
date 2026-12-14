@@ -1,10 +1,15 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, parseDateValue, toDateString } from '../common/calendar';
-import { eventInsidePicker, setupPopover, setupTrigger } from '../common/picker-popover';
+import { readInputText, sendFormValue } from '../common/form-value';
+import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
-import { dayPeriodLabels, formatTimeDisplay, getSelectedTime, getSystemTime, pad2, partsToValue24 } from '../common/time';
+import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, isTime, pad2, parseTimeDisplay, partsToValue24 } from '../common/time';
+import { resolveLocale } from '../utils/language';
 import uuidv4 from '../utils/uuid';
 import { sizeObserver } from './../common/input-size';
+
+// The model format, `2025-06-25T14:30` or with seconds.
+const MODEL_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 
 const segmentClasses = [
   'inline-flex',
@@ -59,6 +64,7 @@ export default function (Alpine) {
       id: undefined,
       controls: `hdtpc${uuidv4()}`,
       input: undefined,
+      trigger: undefined,
       state,
       inTable: modifiers.includes('table'),
     };
@@ -81,6 +87,8 @@ export default function (Alpine) {
       el.classList.add(...pickerFieldWrapperClasses);
       el.setAttribute('data-slot', 'datetime-picker');
     }
+    // Right-to-left is not supported yet, so the picker keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
 
     el._h_datetimepicker.input.classList.add(
       'bg-transparent',
@@ -150,6 +158,7 @@ export default function (Alpine) {
     const { input } = picker._h_datetimepicker;
     const model = Object.prototype.hasOwnProperty.call(el, '_x_model') ? el._x_model : null;
 
+    cleanup(followPopupId(el, picker._h_datetimepicker));
     el.setAttribute('tabindex', '-1');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
@@ -159,6 +168,8 @@ export default function (Alpine) {
     let is12Hour = false;
     let seconds = false;
     let secondsExplicit = false;
+    // The locale's words for the day periods, set with the config.
+    let periods;
     const parts = { hour: null, minute: null, second: null, period: null };
     // Per-segment digit buffer for native-style typed entry; reset when a segment
     // gains focus so each visit starts fresh.
@@ -208,7 +219,9 @@ export default function (Alpine) {
     let orderedSegments = [];
 
     function hourRange() {
-      return is12Hour ? [1, 12] : [0, 23];
+      if (!is12Hour) return [0, 23];
+      // A locale whose 12-hour clock counts from 0, such as ja-JP, runs 0-11.
+      return periods.h11 ? [0, 11] : [1, 12];
     }
 
     function makeNumberSegment(type, label) {
@@ -255,6 +268,11 @@ export default function (Alpine) {
       orderedSegments = [];
       for (const key of Object.keys(segmentEls)) delete segmentEls[key];
 
+      if (is12Hour) {
+        segmentEls.period = makePeriodSegment(el.getAttribute('data-label-meridiem') || 'AM/PM');
+        // The day period goes on the side the locale writes it, as in the input.
+        if (periods.first) segGroup.append(segmentEls.period, makeSeparator(' '));
+      }
       segmentEls.hour = makeNumberSegment('hour', el.getAttribute('data-label-hours') || 'Hour');
       segGroup.appendChild(segmentEls.hour);
       segGroup.appendChild(makeSeparator(':'));
@@ -265,23 +283,21 @@ export default function (Alpine) {
         segmentEls.second = makeNumberSegment('second', el.getAttribute('data-label-seconds') || 'Second');
         segGroup.appendChild(segmentEls.second);
       }
-      if (is12Hour) {
-        segGroup.appendChild(makeSeparator(' '));
-        segmentEls.period = makePeriodSegment(el.getAttribute('data-label-meridiem') || 'AM/PM');
-        segGroup.appendChild(segmentEls.period);
-      }
-      orderedSegments = [segmentEls.hour, segmentEls.minute, segmentEls.second, segmentEls.period].filter(Boolean);
+      if (is12Hour && !periods.first) segGroup.append(makeSeparator(' '), segmentEls.period);
+      // In the order shown, so Left and Right follow the screen.
+      orderedSegments = [...segGroup.children].filter((child) => child.hasAttribute('data-part'));
       renderSegments();
     }
 
     function setSeg(seg, type) {
       if (!seg) return;
+      const emptyLabel = el.getAttribute('data-label-empty') || 'empty';
       if (type === 'period') {
-        writeSeg(seg, parts.period ?? '--');
+        writeSeg(seg, parts.period ? periods[parts.period] : '--');
         seg.setAttribute('aria-valuemin', '0');
         seg.setAttribute('aria-valuemax', '1');
-        seg.setAttribute('aria-valuenow', parts.period === dayPeriodLabels.pm ? '1' : '0');
-        seg.setAttribute('aria-valuetext', parts.period ?? 'empty');
+        seg.setAttribute('aria-valuenow', parts.period === 'pm' ? '1' : '0');
+        seg.setAttribute('aria-valuetext', parts.period ? periods[parts.period] : emptyLabel);
         return;
       }
       const [min, max] = type === 'hour' ? hourRange() : [0, 59];
@@ -294,7 +310,7 @@ export default function (Alpine) {
         seg.setAttribute('aria-valuetext', value);
       } else {
         seg.removeAttribute('aria-valuenow');
-        seg.setAttribute('aria-valuetext', 'empty');
+        seg.setAttribute('aria-valuetext', emptyLabel);
       }
     }
 
@@ -307,7 +323,7 @@ export default function (Alpine) {
 
     function stepValue(type, delta) {
       if (type === 'period') {
-        parts.period = parts.period === dayPeriodLabels.am ? dayPeriodLabels.pm : dayPeriodLabels.am;
+        parts.period = parts.period === 'am' ? 'pm' : 'am';
         return;
       }
       const [min, max] = type === 'hour' ? hourRange() : [0, 59];
@@ -325,7 +341,7 @@ export default function (Alpine) {
 
     function setExtreme(type, edge) {
       if (type === 'period') {
-        parts.period = edge === 'min' ? dayPeriodLabels.am : dayPeriodLabels.pm;
+        parts.period = edge === 'min' ? 'am' : 'pm';
         return;
       }
       const [min, max] = type === 'hour' ? hourRange() : [0, 59];
@@ -365,6 +381,15 @@ export default function (Alpine) {
       typeBuffers[type] = '';
     }
 
+    // Fills the segments from a 24-hour time, in the clock now shown.
+    function seedTime(time24) {
+      const seeded = getSelectedTime(time24, is12Hour, periods.h11);
+      parts.hour = seeded.hour;
+      parts.minute = seeded.minute;
+      parts.second = seconds ? (seeded.second ?? '00') : null;
+      parts.period = is12Hour ? seeded.period : null;
+    }
+
     function currentTime24() {
       if (parts.hour == null || parts.minute == null) return null;
       if (is12Hour && parts.period == null) return null;
@@ -374,12 +399,13 @@ export default function (Alpine) {
 
     function mainDisplay(date, time24) {
       const dateStr = date ? widget.formatSelectedDate() : '';
-      const timeStr = time24 ? formatTimeDisplay(time24, { is12Hour, seconds }) : '';
+      const timeStr = time24 ? formatTimeDisplay(time24, { is12Hour, seconds, periods }) : '';
       if (dateStr && timeStr) return `${dateStr} ${timeStr}`;
       return dateStr || timeStr || '';
     }
 
-    function combineAndWrite() {
+    // `announce` is false for a value the picker read from its input, where no `change` is due.
+    function combineAndWrite(announce = true) {
       const date = widget.getSelected();
       const time24 = currentTime24();
       const value = date && time24 ? `${toDateString(date)}T${time24}` : '';
@@ -387,7 +413,7 @@ export default function (Alpine) {
       const changed = value !== lastModelValue;
       lastModelValue = value;
       if (model) model.set(value);
-      if (changed) input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (announce && changed) input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     function onTimeKeydown(event) {
@@ -444,7 +470,7 @@ export default function (Alpine) {
           const k = event.key.toLowerCase();
           if (k === 'a' || k === 'p') {
             event.preventDefault();
-            parts.period = k === 'a' ? dayPeriodLabels.am : dayPeriodLabels.pm;
+            parts.period = k === 'a' ? 'am' : 'pm';
           } else if (event.key === 'Backspace' || event.key === 'Delete') {
             event.preventDefault();
             clearSegment('period');
@@ -502,11 +528,7 @@ export default function (Alpine) {
 
     function onNow() {
       const today = new Date();
-      const seeded = getSelectedTime(getSystemTime({ seconds }), is12Hour);
-      parts.hour = seeded.hour;
-      parts.minute = seeded.minute;
-      parts.second = seconds ? (seeded.second ?? '00') : null;
-      parts.period = is12Hour ? seeded.period : null;
+      seedTime(getSystemTime({ seconds }));
       renderSegments();
       widget.setSelectedAndSync(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
       widget.render();
@@ -520,9 +542,16 @@ export default function (Alpine) {
       const cfg = config || {};
       widget.setConfig(cfg);
       is12Hour = !!cfg.is12Hour;
+      periods = dayPeriods(resolveLocale(cfg.locale));
       if (cfg.seconds !== undefined) {
         secondsExplicit = true;
         seconds = !!cfg.seconds;
+      }
+      // A bound locale or clock that changes shows the value in the new one, as the date and time pickers do.
+      const tIndex = lastModelValue.indexOf('T');
+      if (tIndex >= 0) {
+        seedTime(lastModelValue.slice(tIndex + 1));
+        input.value = mainDisplay(widget.getSelected(), currentTime24());
       }
       buildSegments();
     }
@@ -536,9 +565,10 @@ export default function (Alpine) {
       applyConfig({});
     }
 
-    function applyModel(value) {
+    // `force` applies a value the picker already holds, which clears a date or a time picked without the other.
+    function applyModel(value, force = false) {
       const incoming = value || '';
-      if (incoming === lastModelValue) return;
+      if (!force && incoming === lastModelValue) return;
       lastModelValue = incoming;
 
       if (!incoming) {
@@ -558,13 +588,7 @@ export default function (Alpine) {
         buildSegments();
       }
 
-      if (timePart) {
-        const seeded = getSelectedTime(timePart, is12Hour);
-        parts.hour = seeded.hour;
-        parts.minute = seeded.minute;
-        parts.second = seconds ? (seeded.second ?? '00') : null;
-        parts.period = is12Hour ? seeded.period : null;
-      }
+      if (timePart) seedTime(timePart);
       renderSegments();
 
       if (datePart) {
@@ -572,6 +596,10 @@ export default function (Alpine) {
         if (!isNaN(date)) {
           widget.setSelectedAndSync(date);
           widget.render();
+        } else {
+          // Refused like the date picker refuses it, so the day picked before is not shown with the new time.
+          console.error(`${original}: input value is not a valid date - ${incoming}`);
+          widget.clearSelected();
         }
       }
 
@@ -585,6 +613,33 @@ export default function (Alpine) {
       });
     }
 
+    // The value of a text this picker wrote in its input, or `undefined` for any other text.
+    // A space joins the date and the time, and each may hold one of its own, as in `18.06.2026 г.` or `01:33 PM`.
+    // So every space is tried as the place where the two meet.
+    function parseMainDisplay(text) {
+      for (let at = text.indexOf(' '); at !== -1; at = text.indexOf(' ', at + 1)) {
+        const date = widget.parseDisplayValue(text.slice(0, at));
+        const shownTime = text.slice(at + 1);
+        const time24 = is12Hour ? parseTimeDisplay(shownTime, periods) : isTime(shownTime) ? shownTime : undefined;
+        if (!isNaN(date) && time24) return `${toDateString(date)}T${time24}`;
+      }
+    }
+
+    // Reads the input's text into the picker when the picker did not write it.
+    // A `value` attribute, and a reset to it, hold the model format.
+    // A browser that restores the fields of a page after a reload, as Firefox does, writes back the text the picker showed.
+    // Any other text counts as no value, since the input cannot be typed into to correct it.
+    function readInput() {
+      const text = input.value.trim();
+      if (text === mainDisplay(widget.getSelected(), currentTime24())) return;
+      applyModel(MODEL_RE.test(text) ? text : (parseMainDisplay(text) ?? ''), true);
+      // Writes the input and the model from what the picker holds now, without a `change`, which a reset does not fire either.
+      combineAndWrite(false);
+    }
+
+    // After the configuration (which sets the format and the clock the text is read in) and the model (which comes first when it is set).
+    cleanup(readInputText(input, readInput, !!model));
+
     setupPopover(el, {
       anchor: picker,
       pickerState: picker._h_datetimepicker,
@@ -593,6 +648,9 @@ export default function (Alpine) {
       cleanup,
       onOpen: () => widget.focusDay(),
     });
+
+    // A form gets the date and time as the model holds them, which is 'undefined' until a date and a complete time are chosen.
+    cleanup(sendFormValue(input, () => ({ shown: mainDisplay(widget.getSelected(), currentTime24()), value: lastModelValue })));
 
     cleanup(() => {
       widget.cleanup();

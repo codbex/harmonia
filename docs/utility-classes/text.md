@@ -77,6 +77,7 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | tabular-nums        | Uses fixed-width figures so numbers align vertically (`font-variant-numeric: tabular-nums`). Useful for tables, timers, and amounts. |
 | truncate            | Combines `overflow: hidden`, `text-overflow: ellipsis`, and `white-space: nowrap` in one class.                                      |
 | align-middle        | Sets `vertical-align: middle`. Aligns an inline element to the middle of the surrounding text.                                       |
+| whitespace-normal   | Wraps text and collapses whitespace. Browser default (`white-space: normal`).                                                        |
 | whitespace-nowrap   | Prevents text from wrapping, equivalent to `white-space: nowrap`.                                                                    |
 | whitespace-pre      | Preserves whitespace and newlines. Text does not wrap (`white-space: pre`).                                                          |
 | whitespace-pre-wrap | Preserves whitespace and newlines. Text wraps normally (`white-space: pre-wrap`).                                                    |
@@ -84,7 +85,11 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | wrap-break-word     | Breaks long words onto the next line to prevent overflow (`overflow-wrap: break-word`).                                              |
 | wrap-anywhere       | Allows a break at any character to prevent overflow, also within intrinsic sizing (`overflow-wrap: anywhere`).                       |
 | select-none         | Prevents the text from being selected (`user-select: none`).                                                                         |
-| line-clamp-`1-6`    | Truncates text to the given number of lines (1 to 6) with an ellipsis.                                                               |
+
+| Class            | Description                                                            | `!` support |
+| ---------------- | ---------------------------------------------------------------------- | ----------- |
+| line-clamp-`1-6` | Truncates text to the given number of lines (1 to 6) with an ellipsis. | No          |
+| line-clamp-none  | Removes a line clamp, so the text shows all its lines.                 | Yes         |
 
 ## Examples
 

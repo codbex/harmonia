@@ -6,7 +6,11 @@ Lets users pick a date and a time together. The date is chosen from a calendar a
 
 Use the Date Time Picker when a single value needs both a calendar date and a time of day (e.g. scheduling an appointment). For a date only, use the [Date Picker](/components/date-picker). For a time only, use the [Time Picker](/components/time-picker).
 
-The date is selected in the calendar. The time is set by focusing a segment (hour, minute, optional second, optional AM/PM) and pressing the arrow keys, like a native time field. The popover stays open while you adjust both date and time, and closes on Escape or an outside click.
+## Behavior
+
+The popover stays open while both the date and the time are adjusted, and closes on `Esc` or a click outside.
+
+The calendar always opens on the month of the value, with focus on its day. With no value, it shows the current month, or the nearest month inside `min` and `max`.
 
 ## Keyboard Handling
 
@@ -15,7 +19,7 @@ In the calendar grid:
 - `Up` / `Down` / `Left` / `Right` - Move the focused day.
 - `Enter` / `Space` - Select the focused day. Pressing it on the already selected day deselects it.
 - `Home` / `End` - First / last day of the month.
-- `PageUp` / `PageDown` - Previous / next month.
+- `PageUp` / `PageDown` - Same or closest day of the previous / next month.
 
 In the month and year selection grids:
 
@@ -40,7 +44,7 @@ In the time editor:
 
 ## Accessibility
 
-The calendar is exposed as an ARIA date grid (see the [Inline Calendar](/components/calendar) accessibility notes). Its month and year are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. Each time segment is a `spinbutton` with its own label and `aria-valuemin` / `aria-valuemax` / `aria-valuenow` / `aria-valuetext`, so assistive technology announces it and its current value. The trigger advertises `aria-haspopup="dialog"` and its expanded state.
+The popup is a modal `dialog` holding the same ARIA date grid as the [Inline Calendar](/components/inline-calendar#accessibility), including its month and year toggle buttons and grids. It takes its name from the trigger's label, unless it carries an `aria-label` or `aria-labelledby` of its own. Each time segment is a `spinbutton` with its own label, so screen readers announce what it sets and its current value.
 
 ## API Reference
 
@@ -60,12 +64,6 @@ x-h-datetime-picker-popup
 | --------- | ------------------ | -------- | ----------------------------------------- |
 | data-size | `sm`<br/>`default` | false    | Changes the size of the date time picker. |
 
-#### Modifiers
-
-| Modifier | Description                                                                                         |
-| -------- | --------------------------------------------------------------------------------------------------- |
-| table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
-
 #### x-h-datetime-picker-popup
 
 | Attribute              | Values | Required | Description                                                                                        |
@@ -83,6 +81,13 @@ x-h-datetime-picker-popup
 | data-label-seconds     | string | false    | `aria-label` for the second segment (default `"Second"`).                                          |
 | data-label-meridiem    | string | false    | `aria-label` for the AM/PM segment (default `"AM/PM"`).                                            |
 | data-label-now         | string | false    | Text label for the Now button (default `"Now"`).                                                   |
+| data-label-empty       | string | false    | `aria-valuetext` of a time segment that holds no value (default `"empty"`).                        |
+
+### Modifiers
+
+| Modifier | Description                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| table    | Required when the control is inside a table cell. See [Table](/components/table#table-with-inputs). |
 
 ### Model
 
@@ -94,6 +99,10 @@ When using `x-model`, the picker reads and writes a single ISO date-time string 
 ```
 
 The time is always stored in 24-hour form regardless of the display format. The model is set only when both a date and a complete time have been chosen. Until then it is an empty string. Clicking the selected day in the calendar again deselects it, returning the model to an empty string until a day is picked again.
+
+In a form, the picker sends this value under its input's `name`, not the text the input shows. An input showing `6/25/2025 14:30` sends `2025-06-25T14:30`.
+
+Without `x-model`, the picker takes its value from the input's `value` attribute, written as `2025-06-25T14:30`. A form reset returns the picker, and the bound model, to the date and time in that attribute, or to no value when the input has no `value` attribute.
 
 ### Events
 
@@ -107,10 +116,10 @@ There is no need to use `$watch` to react to user selection - listen for `change
 
 You can pass a configuration object to the popup as an expression or as a value. It accepts every [Date Picker](/components/date-picker) calendar key (`locale`, `firstDay`, `min`, `max`, `options`, `delimiter`, `order`) plus the time keys below.
 
-| Key      | Description                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------- |
-| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment.                    |
-| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset. |
+| Key      | Description                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| is12Hour | When `true`, the time editor shows a 12-hour clock with an AM/PM segment. The hours and the day periods follow the locale, such as `12:05 AM` in `en-US` and `午前 00:05` in `ja-JP`. |
+| seconds  | When `true`, the time editor includes a seconds segment. Inferred from the model when unset.                                                                                          |
 
 ### Validation timing
 
@@ -206,6 +215,7 @@ Translate the trigger's `aria-label`, the calendar's `data-aria-*` labels and th
     data-label-hours="Часове"
     data-label-minutes="Минути"
     data-label-now="Сега"
+    data-label-empty="празно"
   ></div>
 </div>
 ```

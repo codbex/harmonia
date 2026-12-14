@@ -4,7 +4,7 @@ Lets users view and set a star rating. Supports half-star precision, keyboard in
 
 ## Usage
 
-Use a Rating to capture or display a subjective score, such as a product review or a satisfaction level. Keep the scale small and consistent (five stars is the familiar default) and label what is being rated. Set `aria-disabled="true"` to show an existing average or a score the user cannot change. For choosing one option from a set that is not a score, use [Radio](/components/radio) instead.
+Use a Rating to capture or display a subjective score, such as a product review or a satisfaction level. Keep the scale small and consistent (five stars is the familiar default) and label what is being rated. For choosing one option from a set that is not a score, use [Radio](/components/radio) instead.
 
 ## Keyboard Handling
 
@@ -107,7 +107,7 @@ Bind a number with `x-model`. The value updates on selection (click, drag, or ke
 
 ### Display only
 
-A score the user cannot change, such as an average. It is locked and dimmed, but stays focusable and announces itself as "Average rating, 4.5 of 5 stars".
+With `aria-disabled="true"` the rating shows a score the user cannot change, such as an average. It is locked and dimmed, but stays focusable and announces itself as "Average rating, 4.5 of 5 stars".
 
 <LiveExample>
 

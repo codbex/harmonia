@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for example reusable headers, footers, or partial views loaded on demand. Point it at a relative path to the fragment. By default any script in the fragment is ignored, so set `data-js` only when you trust the source and need its scripts to run.
+Use it to compose a page from smaller same-origin HTML fragments, for example reusable headers, footers, or partial views loaded on demand.
 
 > **Warning:**
 >
@@ -15,8 +15,9 @@ Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for
 > - Executing untrusted JavaScript code poses significant security risks and should be strictly avoided.
 >
 
-> **Note:**
-> The directive executes before any binding.
+## Behavior
+
+The directive executes before any binding. Scripts in the fragment are ignored unless `data-js` is set to `true`. When the path changes, the element is emptied and the new fragment is loaded, and a fragment still loading for the previous path is dropped. An HTTP error, such as a missing file, is logged in the console.
 
 ## Directive
 
@@ -44,10 +45,10 @@ Use `x-h-include` to compose a page from smaller same-origin HTML fragments, for
 
 ### Events
 
-| Event             | Bubbles | Detail                   | Description                                                                                                                                                                                                                                           |
-| ----------------- | ------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fragment:loaded` | No      | `{ url }`                | Dispatched on the element after the fragment is inserted into the DOM and Alpine has initialized the new tree.                                                                                                                                        |
-| `fragment:error`  | No      | `{ url, status, error }` | Dispatched on the element when the response has a non-200 HTTP status code, when the script inside the fragment fails to execute or when the script link inisde the fragment does not resolve. `status` is can be `undefined` for the last two cases. |
+| Event             | Bubbles | Detail                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fragment:loaded` | No      | `{ url }`                | Dispatched on the element after the fragment is inserted into the DOM and Alpine has initialized the new tree.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `fragment:error`  | No      | `{ url, status, error }` | Dispatched on the element when the request fails, the server answers with a status other than 200, a script file of a `data-js` fragment fails to load, or a directive in the fragment throws while Alpine initializes it. `status` is the HTTP status of an answer other than 200 and `undefined` in every other case. `error` is the `Response` of such an answer, the `error` event of the script file, or otherwise the error itself. Leaving, reloading or stopping the page during a load can dispatch it too. |
 
 ## Examples
 
@@ -74,7 +75,7 @@ el.addEventListener('fragment:loaded', (e) => {
 
 ### Handling a failed load
 
-`fragment:error` does not bubble either, so attach the listener directly to the element. `$event.detail.status` holds the HTTP status code, or `undefined` when the request itself failed:
+`fragment:error` does not bubble either, so attach the listener directly to the element. `$event.detail.status` holds the HTTP status code of an answer other than 200, and is `undefined` for every other failure:
 
 ```html
 <div x-h-include="'/harmonia/components/include/missing.html'" @fragment:error="onFragmentError($event.detail.url, $event.detail.status)"></div>

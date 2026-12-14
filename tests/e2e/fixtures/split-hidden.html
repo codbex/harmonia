@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>split hidden fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ show: false }" class="bg-background p-4 text-foreground">
+    <!-- Hidden at init, revealed by a click. Both splits are 600px wide with a 16px handle gutter. -->
+    <button id="reveal" x-h-button @click="show = true">Show</button>
+    <div x-show="show" class="vbox" style="width: 600px; height: 300px">
+      <div id="percent" x-h-split data-orientation="horizontal" data-variant="handle">
+        <div id="percent-a" x-h-split-panel data-size="25%"><div class="size-full">25%</div></div>
+        <div id="percent-b" x-h-split-panel><div class="size-full">Rest</div></div>
+      </div>
+      <div id="pixel" x-h-split data-orientation="horizontal" data-variant="handle">
+        <div id="pixel-a" x-h-split-panel data-size="200"><div class="size-full">200px</div></div>
+        <div id="pixel-b" x-h-split-panel><div class="size-full">Rest</div></div>
+      </div>
+    </div>
+  </body>
+</html>

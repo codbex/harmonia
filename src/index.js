@@ -1,4 +1,5 @@
 import accordion from './components/accordion';
+import activity from './components/activity';
 import alert from './components/alert';
 import audioPlayer from './components/audio-player';
 import avatar from './components/avatar';
@@ -14,6 +15,7 @@ import carousel from './components/carousel';
 import chart from './components/chart';
 import checkbox from './components/checkbox';
 import chip from './components/chip';
+import codeBlock from './components/code-block';
 import combobox from './components/combobox';
 import datepicker from './components/date-picker';
 import datetimePicker from './components/datetime-picker';
@@ -32,7 +34,7 @@ import menu from './components/menu';
 import menubar from './components/menubar';
 import monthPicker from './components/month-picker';
 import navigationMenu from './components/navigation-menu';
-import notifications from './components/notifications';
+import notifications, { notifications as notificationsApi } from './components/notifications';
 import otp from './components/otp';
 import pagination from './components/pagination';
 import popover from './components/popover';
@@ -74,6 +76,8 @@ import include from './utils/include';
 
 import focus from './utils/focus';
 
+import fade from './utils/fade';
+
 import responsive from './utils/responsive';
 
 import dateFormat, { createDateFormatter } from './utils/date-format';
@@ -94,6 +98,7 @@ window.Harmonia = {
   getColorScheme,
   getNativeNotificationPermission,
   isNativeNotificationSupported,
+  notifications: notificationsApi,
   removeColorSchemeListener,
   requestNativeNotificationPermission,
   setColorScheme,
@@ -105,6 +110,7 @@ window.Harmonia = {
 
 function registerPlugins() {
   window.Alpine.plugin(accordion);
+  window.Alpine.plugin(activity);
   window.Alpine.plugin(alert);
   window.Alpine.plugin(audioPlayer);
   window.Alpine.plugin(avatar);
@@ -120,6 +126,7 @@ function registerPlugins() {
   window.Alpine.plugin(chart);
   window.Alpine.plugin(checkbox);
   window.Alpine.plugin(chip);
+  window.Alpine.plugin(codeBlock);
   window.Alpine.plugin(combobox);
   window.Alpine.plugin(datepicker);
   window.Alpine.plugin(datetimePicker);
@@ -169,6 +176,7 @@ function registerPlugins() {
   window.Alpine.plugin(weekPicker);
   // Utility plugins
   window.Alpine.plugin(focus);
+  window.Alpine.plugin(fade);
   window.Alpine.plugin(responsive);
   window.Alpine.plugin(template);
   window.Alpine.plugin(include);

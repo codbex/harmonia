@@ -79,35 +79,31 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'avatar-image');
     el.setAttribute('role', 'img');
 
-    let interval;
-
     function fallback(active = false) {
       if (active) el.classList.add('hidden');
       else el.classList.remove('hidden');
       avatar._h_avatar.fallback = active;
     }
 
-    function completeCheck() {
-      if (el.complete) {
-        clearInterval(interval);
-        fallback(el.naturalHeight === 0);
-      }
+    function settle() {
+      fallback(el.naturalHeight === 0);
     }
 
-    if (el.complete && el.naturalHeight === 0) {
-      fallback(true);
-    } else {
-      interval = setInterval(completeCheck, 10);
-    }
+    // An image that settled before the directive ran fired its event already.
+    if (el.complete) settle();
+    el.addEventListener('load', settle);
+    el.addEventListener('error', settle);
 
+    // An image without a src fires neither load nor error.
     const observer = new MutationObserver(() => {
-      interval = setInterval(completeCheck, 10);
+      if (!el.hasAttribute('src')) fallback(true);
     });
 
     observer.observe(el, { attributes: true, attributeFilter: ['src'] });
 
     cleanup(() => {
-      if (interval) clearInterval(interval);
+      el.removeEventListener('load', settle);
+      el.removeEventListener('error', settle);
       observer.disconnect();
     });
   });

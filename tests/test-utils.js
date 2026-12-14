@@ -1,12 +1,14 @@
 import { vi } from 'vitest';
 
 let activeEffect = null;
+// Each proxy's target, for `raw`.
+const targets = new WeakMap();
 
 function reactive(obj) {
   // Null prototype so inherited keys like 'constructor' (read by array
   // methods during tracking) are not mistaken for existing dep sets.
   const deps = Object.create(null);
-  return new Proxy(obj, {
+  const proxy = new Proxy(obj, {
     get(target, key) {
       if (activeEffect && typeof key === 'string') {
         if (!deps[key]) deps[key] = new Set();
@@ -30,6 +32,8 @@ function reactive(obj) {
       return result;
     },
   });
+  targets.set(proxy, obj);
+  return proxy;
 }
 
 function effect(fn) {
@@ -55,6 +59,9 @@ export function createMockAlpine() {
       _magics[name] = fn;
     },
     reactive,
+    raw(value) {
+      return targets.get(value) ?? value;
+    },
     findClosest(el, fn) {
       let current = el;
       while (current) {
@@ -100,4 +107,35 @@ export function mountDirective(plugin, directiveName, el, bindings = {}, context
   const ctx = createMockContext(alpine, contextOverrides);
   fn(el, { modifiers: [], expression: '', ...bindings }, ctx);
   return { el, ctx, alpine };
+}
+
+/**
+ * The entries a browser would send for `form`, as `[name, value]` pairs.
+ * happy-dom fires no `formdata` event when a form is collected, so this
+ * collects the named, enabled fields itself and dispatches the event on the form.
+ */
+export function collectForm(form) {
+  const formData = new FormData();
+  for (const field of form.elements) {
+    if (field.name && !field.disabled) formData.append(field.name, field.value);
+  }
+  const event = new Event('formdata');
+  event.formData = formData;
+  form.dispatchEvent(event);
+  return [...formData];
+}
+
+/**
+ * Makes reading `localStorage` throw, as a browser does in an iframe sandboxed
+ * without `allow-same-origin`. Returns a function that puts the real storage back.
+ */
+export function refuseLocalStorage() {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new DOMException('The document is sandboxed.', 'SecurityError');
+    },
+  });
+  return () => Object.defineProperty(globalThis, 'localStorage', original);
 }

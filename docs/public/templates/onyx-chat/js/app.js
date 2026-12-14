@@ -38,10 +38,13 @@ document.addEventListener('alpine:init', () => {
     _messageSeq: 0,
     _activeKey: null,
     _timers: [],
-    _toaster: undefined,
 
     init() {
       this.reset(false);
+      // A mode picked in another tab or frame, reaches the appearance menus too.
+      Harmonia.addColorSchemeListener((scheme, mode) => {
+        this.settings._theme = mode;
+      });
     },
     reset(notify = true) {
       this.clearTimers();
@@ -77,11 +80,8 @@ document.addEventListener('alpine:init', () => {
     },
 
     // ---- notifications (toasts) ----
-    attachToaster(notificationsMagic) {
-      this._toaster = notificationsMagic;
-    },
     toast(title, description = '', variant = 'information') {
-      this._toaster?.add({
+      Harmonia.notifications.add({
         template: 'toast',
         position: 'bottom-right',
         timeout: 4500,
@@ -386,7 +386,6 @@ document.addEventListener('alpine:init', () => {
     notFound() {},
 
     init() {
-      this.$store.chat.attachToaster(this.$notifications);
       this.sidebarBreakpointListener = Harmonia.getBreakpointListener((matches) => {
         this.isSmallScreen = matches;
         if (matches) {

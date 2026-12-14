@@ -129,6 +129,93 @@ test('clicking an event inside the popover keeps it open, clicking outside close
   expect((await popoverState(page, 'week-host')).hidden).toBe(true);
 });
 
+// Reloading the events builds the "+N more" buttons again. The open popover used to
+// stay anchored to the detached button, so floating-ui put it in the window's corner.
+test('an open popover follows its rebuilt trigger when the events are reloaded', async ({ page }) => {
+  await page.locator('#week-cal [data-slot="overflow-more-btn"]').click();
+  await expect.poll(() => page.evaluate(() => document.getElementById('week-host').shadowRoot.activeElement?.textContent)).toBe('Off-site 1');
+  await page.keyboard.press('Tab');
+
+  await page.evaluate(() => {
+    const data = window.Alpine.$data(document.getElementById('week-host').shadowRoot.getElementById('week-cal'));
+    data.cal = { ...data.cal, events: data.cal.events.map((ev) => ({ ...ev, title: ev.id === '2' ? 'Off-site 2 moved' : ev.title })) };
+  });
+
+  await expect.poll(async () => (await popoverState(page, 'week-host')).alignedWithTrigger).toBe(0);
+  const state = await popoverState(page, 'week-host');
+  expect(state.hidden).toBe(false);
+  expect(state.gapBelowTrigger).toBeLessThanOrEqual(8);
+  const inside = await page.evaluate(() => {
+    const root = document.getElementById('week-host').shadowRoot;
+    return {
+      titles: [...root.querySelectorAll('[role="dialog"] button')].map((b) => b.textContent),
+      focus: root.activeElement?.textContent,
+      expanded: root.querySelectorAll('[data-slot="overflow-more-btn"][aria-expanded="true"]').length,
+    };
+  });
+  expect(inside).toEqual({ titles: ['Off-site 1', 'Off-site 2 moved', 'Off-site 3', 'Off-site 4', 'Off-site 5'], focus: 'Off-site 2 moved', expanded: 1 });
+
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => document.getElementById('week-host').shadowRoot.activeElement?.getAttribute('data-slot'))).toBe('overflow-more-btn');
+});
+
+// A resize trims the month cells again and keeps their "+N more" buttons.
+test('an open month popover stays on its trigger when the calendar is resized', async ({ page }) => {
+  await page.locator('#month-cal [data-slot="overflow-more-btn"]').click();
+  const before = await popoverState(page, 'month-host');
+  expect(before.alignedWithTrigger).toBe(0);
+  await page.evaluate(() => (document.getElementById('month-host').shadowRoot.querySelector('[data-slot="overflow-more-btn"]')._marked = true));
+
+  // Narrower only, so the popover keeps the side of the trigger it opened on.
+  await page.setViewportSize({ width: 1000, height: page.viewportSize().height });
+
+  await expect
+    .poll(async () => {
+      const state = await popoverState(page, 'month-host');
+      return { hidden: state.hidden, aligned: state.alignedWithTrigger, gap: state.gapBelowTrigger };
+    })
+    .toEqual({ hidden: false, aligned: 0, gap: before.gapBelowTrigger });
+  expect(await page.evaluate(() => document.getElementById('month-host').shadowRoot.querySelector('[data-slot="overflow-more-btn"]')._marked)).toBe(true);
+});
+
+const monthFocus = (page) =>
+  page.evaluate(() => {
+    const active = document.getElementById('month-host').shadowRoot.activeElement;
+    return active?.getAttribute('data-slot') ?? active?.querySelector(':scope > time')?.getAttribute('datetime') ?? active?.textContent ?? null;
+  });
+
+const setMonthHeight = (page, height) => page.evaluate((height) => (document.getElementById('month-host').shadowRoot.getElementById('month-cal').style.height = height), height);
+
+// Only a real layout trims a month cell to the pills that fit.
+test('a resize moves focus from an event it hides to "+N more", and from a "+N more" it removes to the day', async ({ page }) => {
+  const more = page.locator('#month-cal [data-slot="overflow-more-btn"]');
+  // Tall enough for all five events of 15 June.
+  await setMonthHeight(page, '1400px');
+  await expect(more).toHaveCount(0);
+  await page.locator('#month-cal .event-pill', { hasText: 'Sync 5' }).focus();
+
+  await setMonthHeight(page, '420px');
+  await expect.poll(() => monthFocus(page)).toBe('overflow-more-btn');
+
+  await setMonthHeight(page, '1400px');
+  await expect.poll(() => monthFocus(page)).toBe('2025-06-15');
+});
+
+test('reloading the events moves focus from an event they push behind "+N more" to that button', async ({ page }) => {
+  await setMonthHeight(page, '1400px');
+  await expect(page.locator('#month-cal [data-slot="overflow-more-btn"]')).toHaveCount(0);
+  await page.locator('#month-cal .event-pill', { hasText: 'Sync 5' }).focus();
+
+  // More events earlier on the same day than the cell can show.
+  await page.evaluate(() => {
+    const data = window.Alpine.$data(document.getElementById('month-host').shadowRoot.getElementById('month-cal'));
+    const early = Array.from({ length: 10 }, (_, i) => ({ id: `e${i}`, title: `Early ${i}`, start: '2025-06-15T07:00:00', end: '2025-06-15T08:00:00' }));
+    data.cal = { ...data.cal, events: [...early, ...data.cal.events] };
+  });
+
+  await expect.poll(() => monthFocus(page)).toBe('overflow-more-btn');
+});
+
 // The outside-click handler treats the trigger as inside the popover, so without
 // a toggle a second click falls through to the handler that opens it again.
 test('the trigger toggles the popover shut on a second click', async ({ page }) => {

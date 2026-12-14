@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use the inline calendar when users need to choose specific dates, such as scheduling events but do not need a date input or a fullscreen calendar. For filtering data by date, use a Date Picker. Make sure it is paired with clear labels and context to prevent confusion, especially when selecting critical dates.
+Use the inline calendar when users need to choose specific dates, such as scheduling events, but do not need a date input or a fullscreen calendar. For filtering data by date, use a Date Picker. Make sure it is paired with clear labels and context to prevent confusion, especially when selecting critical dates.
 
 ## Behavior
 
@@ -15,9 +15,8 @@ The month and the year in the header are buttons. Pressing the month shows a gri
 - While the month grid is shown, the back/forward buttons step the month.
 - While the year list is shown, they are replaced by back/forward year buttons.
 - Picking a month or a year shows its days. It changes only the displayed month, never the selected date.
-- The years run from the `min` year to the `max` year when those are set, otherwise 100 years either side of the current one.
-- The back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
-- With no value, the calendar opens on the current month, or on the nearest month inside `min` and `max`.
+- The year list runs 100 years either side of the current year.
+- With no value, the calendar shows the current month, or on the nearest month inside `min` and `max`.
 
 ## Directive
 
@@ -44,6 +43,8 @@ Full ISO datetime strings (e.g. from `new Date().toISOString()`) are also accept
 
 In range mode the model is an object `{ start, end }` instead of a single string.
 
+A value that is not a date, such as `2026-02-31`, or a range with such a start or end, selects no day, logs an error and shows a red ring inside the calendar until the model is valid again.
+
 ### Events
 
 | Event  | Description                                                                                                                                                                                                                               |
@@ -65,16 +66,13 @@ Example:
 </script>
 ```
 
-| Key       | Description                                                                                                                                                                                                          |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| locale    | The locale of the calendar as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale.                                                                  |
-| firstDay  | The start day of the week. `0` is Sunday.                                                                                                                                                                            |
-| min       | The earliest date selectable. Must be provided in the standard ISO 8601 format - `YYYY-MM-DD`.                                                                                                                       |
-| max       | The latest date selectable. Must be provided in the standard ISO 8601 format - `YYYY-MM-DD`.                                                                                                                         |
-| options   | [Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options) options.                                                          |
-| delimiter | Custom separator character between day, month, and year in the display format (e.g. `"-"`). Does not affect the model value.                                                                                         |
-| order     | Custom display order of the date parts as a three-character string of `Y` (year), `M` (month), `D` (day) (e.g. `"MDY"` for month-day-year). Defaults to the locale's natural order. Does not affect the model value. |
-| range     | When `true`, the calendar selects a start-and-end date range instead of a single date. See Range selection.                                                                               |
+| Key      | Description                                                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| locale   | The locale of the calendar as a BCP 47 language tag. If not provided, it is taken from the page's `<html lang>` attribute, then the browser locale. |
+| firstDay | The start day of the week. `0` is Sunday.                                                                                                           |
+| min      | The earliest date selectable. Must be provided in the standard ISO 8601 format - `YYYY-MM-DD`.                                                      |
+| max      | The latest date selectable. Must be provided in the standard ISO 8601 format - `YYYY-MM-DD`.                                                        |
+| range    | When `true`, the calendar selects a start-and-end date range instead of a single date. See Range selection.              |
 
 ### Data Slots
 
@@ -90,10 +88,10 @@ The user can use the following keyboard shortcuts in order to navigate through t
 - `Right` - Moves focus to the next day.
 - `Left` - Moves focus to the previous day.
 - `Enter` / `Space` - Selects the focused day. Pressing it on the already selected day deselects it (single mode).
-- `Home` - Selects the first day of the month.
-- `End` - Selects the last day of the month.
-- `PageUp` - Selects the same or closest day of the previous month.
-- `PageDown` - Selects the same or closest day of the next month.
+- `Home` - Moves focus to the first day of the month.
+- `End` - Moves focus to the last day of the month.
+- `PageUp` - Moves focus to the same or closest day of the previous month.
+- `PageDown` - Moves focus to the same or closest day of the next month.
 
 In the month and year grids:
 
@@ -107,10 +105,6 @@ In the month and year grids:
 ## Accessibility
 
 The calendar is exposed as an ARIA date grid. A visually hidden month/year heading names the grid (announced via `aria-live` as it changes), weekday columns are column headers, and each day is a grid cell with roving focus and `aria-selected` / `aria-disabled` / `aria-current="date"` (today) state. The month and year in the header are toggle buttons (`aria-pressed`) named by their text followed by their purpose, for example "September, choose month". The month and year grids are ARIA grids named by their purpose, with the displayed month or year marked `aria-selected` and the current one `aria-current="date"`. Navigation buttons are labeled (override the defaults with the `data-aria-*` attributes below).
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 
@@ -135,6 +129,16 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
 }"
 >
   <div x-h-calendar-inline="{ locale: 'en-US', firstDay: 1 }" x-model="caldate"></div>
+</div>
+```
+
+### With min and max dates
+
+Days before `min` and after `max` cannot be selected. The year list runs from the `min` year to the `max` year, the back/forward buttons are disabled at the `min` and `max` months, and the keys keep focus between the `min` and `max` days.
+
+```html
+<div x-data="{ date: '2026-07-14' }">
+  <div x-h-calendar-inline="{ min: '2026-07-06', max: '2027-02-19' }" x-model="date"></div>
 </div>
 ```
 

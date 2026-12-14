@@ -276,6 +276,28 @@ describe('h-list-item', () => {
     expect(item.classList.contains('data-[active=true]:bg-table-hover')).toBe(true);
   });
 
+  it('rounds the outer header and option to the corners of a popover or dropdown combobox', () => {
+    // Both variants draw the popover surface, whose corners are not the
+    // control radius the default variant uses.
+    const combobox = document.createElement('div');
+    combobox.setAttribute('data-slot', 'combobox');
+    const list = document.createElement('ul');
+    list.setAttribute('data-slot', 'list');
+    const header = document.createElement('li');
+    const item = document.createElement('li');
+    list.append(header, item);
+    combobox.appendChild(list);
+
+    mountDirective(listPlugin, 'h-list-header', header, { original: 'x-h-list-header' });
+    mountDirective(listPlugin, 'h-list-item', item);
+    for (const variant of ['popover', 'dropdown']) {
+      for (const el of [header, item]) {
+        expect(el.classList.contains(`[[data-slot=combobox][data-variant=${variant}]>*:first-of-type_&:first-of-type]:rounded-t-md`)).toBe(true);
+        expect(el.classList.contains(`[[data-slot=combobox][data-variant=${variant}]>*:last-of-type_&:last-of-type]:rounded-b-md`)).toBe(true);
+      }
+    }
+  });
+
   it('is still an option when a wrapper separates its list from the combobox', () => {
     // The popup can hold a hint, an empty state or a scroll container beside the
     // list, so the lookup must not require the list to be a direct child.

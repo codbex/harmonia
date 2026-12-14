@@ -1,10 +1,22 @@
 import { findAncestorState } from '../common/ancestor';
+import { followId } from '../common/follow-id';
 import { disabledControlClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
 export default function (Alpine) {
   Alpine.directive('h-sidebar', (el, { modifiers }, { cleanup }) => {
-    el.classList.add('group/sidebar', 'bg-sidebar', '[--badge-ring:var(--sidebar)]', 'text-sidebar-foreground', 'border-sidebar-border', 'vbox', 'h-full', 'w-(--sidebar-width,16rem)', 'data-[collapsed=true]:w-min');
+    el.classList.add(
+      'group/sidebar',
+      'bg-sidebar',
+      '[--badge-ring:var(--sidebar)]',
+      '[--fade-color:var(--sidebar)]',
+      'text-sidebar-foreground',
+      'border-sidebar-border',
+      'vbox',
+      'h-full',
+      'w-(--sidebar-width,16rem)',
+      'data-[collapsed=true]:w-min'
+    );
 
     function setBorder() {
       if (el.getAttribute('data-borderless') === 'true') {
@@ -56,6 +68,33 @@ export default function (Alpine) {
 
     cleanup(() => {
       observer.disconnect();
+    });
+
+    // A sheet around the sidebar starts focus on the sidebar's items when it opens.
+    // A page can move the sidebar into a sheet and back out, as a navigation
+    // drawer on a narrow screen does, and Alpine does not initialise a moved
+    // element again, so the sidebar follows its own place in the document.
+    // It registers with the sheet it is in, and leaves the one it was in before.
+    // The sidebar or any element around it can be the one that moves, so the
+    // observer watches every element added or removed in the document.
+    // Each batch of them costs one walk up the sidebar's ancestors.
+    let sheet;
+    const followSheet = () => {
+      const next = findAncestorState(Alpine, el, '_h_sheet_overlay');
+      if (next === sheet) return;
+      sheet?._h_sheet_overlay.unregister('sidebar', el);
+      sheet = next;
+      sheet?._h_sheet_overlay.register('sidebar', el);
+    };
+
+    followSheet();
+
+    const moveObserver = new MutationObserver(followSheet);
+    moveObserver.observe(el.getRootNode(), { childList: true, subtree: true });
+
+    cleanup(() => {
+      moveObserver.disconnect();
+      sheet?._h_sheet_overlay.unregister('sidebar', el);
     });
   });
 
@@ -111,14 +150,16 @@ export default function (Alpine) {
     el._h_sidebar_group = {
       collapsable: modifiers.includes('collapsed'),
       controlId: undefined,
-      controls: undefined,
       state: Alpine.reactive({
         collapsed: evaluate(expression || 'false'),
+        // The content's id, which the label's aria-controls follows.
+        controls: `sgc${uuidv4()}`,
       }),
     };
     if (expression) {
       el._h_sidebar_group.state = Alpine.reactive({
         collapsed: evaluate(expression || 'false'),
+        controls: el._h_sidebar_group.state.controls,
       });
       const getCollapsed = evaluateLater(expression);
       effect(() => {
@@ -177,8 +218,7 @@ export default function (Alpine) {
         group._h_sidebar_group.controlId = `sgl${uuidv4()}`;
         el.setAttribute('id', group._h_sidebar_group.controlId);
       }
-      group._h_sidebar_group.controls = `sgc${uuidv4()}`;
-      el.setAttribute('aria-controls', group._h_sidebar_group.controls);
+      effect(() => el.setAttribute('aria-controls', group._h_sidebar_group.state.controls));
 
       // Written through an effect rather than once, since a bound expression can
       // collapse the group without the click handler ever running. The arrow
@@ -224,7 +264,18 @@ export default function (Alpine) {
     }
   });
 
-  Alpine.directive('h-sidebar-group-actions', (el, { modifiers }) => {
+  // The label of a group with the 'collapsed' modifier is the button that collapses the group.
+  // A button inside it would be a control inside a control, and a click on it would collapse the group too.
+  // The wrapper is checked because it can hold other buttons, and the action because it can be written without the wrapper.
+  const refuseInCollapsingLabel = (el, original) => {
+    const group = findAncestorState(Alpine, el, '_h_sidebar_group');
+    if (group?._h_sidebar_group.collapsable && el.closest('[data-slot=sidebar-group-label]')) {
+      throw new Error(`${original} cannot be used in the label of a group with the "collapsed" modifier`);
+    }
+  };
+
+  Alpine.directive('h-sidebar-group-actions', (el, { original, modifiers }) => {
+    refuseInCollapsingLabel(el, original);
     el.classList.add('ml-auto', 'flex', 'items-center', 'gap-1', 'group-data-[collapsed=true]/sidebar:hidden');
     if (modifiers.includes('autohide')) {
       // Hide only for fine pointers (stays visible on touch); reveal on label hover or focus within.
@@ -234,7 +285,8 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-group-actions');
   });
 
-  Alpine.directive('h-sidebar-group-action', (el) => {
+  Alpine.directive('h-sidebar-group-action', (el, { original }) => {
+    refuseInCollapsingLabel(el, original);
     el.classList.add(
       'text-sidebar-foreground',
       'ring-sidebar-ring',
@@ -265,7 +317,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-group-action');
   });
 
-  Alpine.directive('h-sidebar-group-content', (el, { original }, { effect }) => {
+  Alpine.directive('h-sidebar-group-content', (el, { original }, { effect, cleanup }) => {
     const group = findAncestorState(Alpine, el, '_h_sidebar_group');
     if (!group) {
       throw new Error(`${original} must be placed inside a sidebar group`);
@@ -274,7 +326,8 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-group-content');
 
     if (group._h_sidebar_group.collapsable) {
-      el.setAttribute('id', group._h_sidebar_group.controls);
+      const { state } = group._h_sidebar_group;
+      cleanup(followId(el, state.controls, (id) => (state.controls = id)));
       el.setAttribute('aria-labelledby', group._h_sidebar_group.controlId);
       el.setAttribute('data-collapsed', group._h_sidebar_group.state.collapsed);
       effect(() => {
@@ -299,9 +352,10 @@ export default function (Alpine) {
       isSub: false,
       collapsable: modifiers.includes('collapsed'),
       controlId: undefined,
-      controls: undefined,
       state: Alpine.reactive({
         collapsed: evaluate(expression || 'false'),
+        // The sub menu's id, which the button's aria-controls follows.
+        controls: `sgc${uuidv4()}`,
       }),
     };
     let parent = el.parentElement;
@@ -314,11 +368,8 @@ export default function (Alpine) {
       }
       parent = parent.parentElement;
     }
-    if (!el._h_sidebar_menu_item.isSub) {
-      el.classList.add('group/menu-item', 'relative');
-    } else {
-      el.classList.add('relative');
-    }
+    // The box a menu action in this item is placed against.
+    el.classList.add('relative');
     el.setAttribute('data-slot', 'sidebar-menu-item');
 
     if (expression) {
@@ -346,6 +397,8 @@ export default function (Alpine) {
       const menuItem = findAncestorState(Alpine, el, '_h_sidebar_menu_item');
       const isSub = !!menuItem?._h_sidebar_menu_item.isSub;
       el.classList.add(
+        // A menu action takes its size, place and colors from the control before it.
+        'peer/menu-button',
         'flex',
         'w-full',
         'items-center',
@@ -354,6 +407,7 @@ export default function (Alpine) {
         'rounded-md',
         'align-middle',
         '[&>span]:align-middle',
+        'not-group-data-[collapsed=true]/sidebar:has-[~[data-slot=sidebar-menu-action]]:pr-8',
         'outline-hidden',
         'ring-sidebar-ring',
         'hover:bg-sidebar-secondary',
@@ -392,7 +446,7 @@ export default function (Alpine) {
       }
 
       // 'data-active' is the styling flag, so on its own the current destination is
-      // marked by colour alone. On the nav variant 'aria-current' is what says so
+      // marked by color alone. On the nav variant 'aria-current' is what says so
       // out loud, matching the menu, the navigation menu and the bottom navigation.
       // The plain menu button never touches 'aria-current', since an active button
       // that is not navigation (a trigger, a filter) is not a current page.
@@ -413,17 +467,15 @@ export default function (Alpine) {
       }
 
       if (isSub) {
-        el.classList.add('text-sidebar-foreground', 'h-7', 'min-w-0', '-translate-x-px', 'px-2', '[&>svg:not(:first-child):last-child]:ml-auto', 'group-data-[collapsed=true]/sidebar:hidden');
+        el.classList.add('text-sidebar-foreground', 'min-w-0', '-translate-x-px', 'px-2', '[&>svg:not(:first-child):last-child]:ml-auto', 'group-data-[collapsed=true]/sidebar:hidden');
       } else {
         el.classList.add(
-          'peer/menu-button',
           'text-left',
           'p-2',
           'text-sm',
           'duration-200',
           'transition-[width,height,padding]',
           'motion-reduce:transition-none',
-          'group-has-data-[sidebar=menu-action]/menu-item:pr-8',
           'data-[active=true]:font-medium',
           'aria-[expanded=true]:hover:bg-sidebar-secondary',
           'aria-[expanded=true]:hover:text-sidebar-secondary-foreground',
@@ -456,8 +508,7 @@ export default function (Alpine) {
           menuItem._h_sidebar_menu_item.controlId = `sgl${uuidv4()}`;
           el.setAttribute('id', menuItem._h_sidebar_menu_item.controlId);
         }
-        menuItem._h_sidebar_menu_item.controls = `sgc${uuidv4()}`;
-        el.setAttribute('aria-controls', menuItem._h_sidebar_menu_item.controls);
+        effect(() => el.setAttribute('aria-controls', menuItem._h_sidebar_menu_item.state.controls));
 
         // Written through an effect rather than once, since a bound expression can
         // collapse the item without the click handler ever running. The arrow
@@ -494,7 +545,11 @@ export default function (Alpine) {
   Alpine.directive('h-sidebar-menu-button', menuButton(false));
   Alpine.directive('h-sidebar-menu-nav', menuButton(true));
 
-  Alpine.directive('h-sidebar-menu-action', (el, { modifiers }) => {
+  Alpine.directive('h-sidebar-menu-action', (el, { original, modifiers }) => {
+    // The end of a collapsing item's menu button holds the collapse arrow, which the action would lie over.
+    if (findAncestorState(Alpine, el, '_h_sidebar_menu_item')?._h_sidebar_menu_item.collapsable) {
+      throw new Error(`${original} cannot be used in a menu item with the "collapsed" modifier`);
+    }
     el.classList.add(
       'text-sidebar-foreground',
       'ring-sidebar-ring',
@@ -508,8 +563,8 @@ export default function (Alpine) {
       'peer-active/menu-button:text-sidebar-primary-foreground',
       'peer-data-[active=true]/menu-button:text-sidebar-primary-foreground',
       'absolute',
-      'top-1/2',
-      '-translate-y-1/2',
+      'top-0.5',
+      'peer-data-[size=lg]/menu-button:top-2.5',
       'right-0.5',
       'flex',
       'aspect-square',
@@ -529,7 +584,8 @@ export default function (Alpine) {
       'group-data-[collapsed=true]/sidebar:hidden'
     );
     if (modifiers.includes('autohide')) {
-      el.classList.add('group-focus-within/menu-item:opacity-100', 'group-hover/menu-item:opacity-100', 'aria-[expanded=true]:opacity-100', 'pointer-fine:opacity-0');
+      // Shown while the item it is a child of is hovered or holds focus, so an action in a sub item does not answer to the item around its sub menu.
+      el.classList.add('[:focus-within>&]:opacity-100', '[:hover>&]:opacity-100', 'aria-[expanded=true]:opacity-100', 'pointer-fine:opacity-0');
     }
     if (el.tagName !== 'BUTTON') {
       el.setAttribute('role', 'button');
@@ -570,7 +626,7 @@ export default function (Alpine) {
     el.setAttribute('role', 'none');
   });
 
-  Alpine.directive('h-sidebar-menu-sub', (el, { original }, { effect, Alpine }) => {
+  Alpine.directive('h-sidebar-menu-sub', (el, { original }, { effect, cleanup, Alpine }) => {
     if (el.tagName !== 'UL') {
       throw new Error(`${original} must be an ul element`);
     }
@@ -585,7 +641,8 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-menu-sub');
 
     if (menuItem._h_sidebar_menu_item.collapsable) {
-      el.setAttribute('id', menuItem._h_sidebar_menu_item.controls);
+      const { state } = menuItem._h_sidebar_menu_item;
+      cleanup(followId(el, state.controls, (id) => (state.controls = id)));
       el.setAttribute('aria-labelledby', menuItem._h_sidebar_menu_item.controlId);
       el.setAttribute('data-collapsed', menuItem._h_sidebar_menu_item.state.collapsed);
       effect(() => {

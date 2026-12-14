@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>icon fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The spec routes the link so that it never answers. -->
+  <body x-data class="bg-background p-4 text-foreground">
+    <svg id="pending" x-h-icon data-link="/tests/e2e/fixtures/icon-pending.svg" role="presentation" class="size-6"></svg>
+  </body>
+</html>

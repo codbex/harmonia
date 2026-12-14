@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dialog open on load fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <!-- Open from the start, as a dialog a deep link opens is. -->
+    <div x-data="{ open: true }" @keydown.escape.window="open = false">
+      <button id="opener" x-h-button @click="open = true">Show</button>
+
+      <div id="overlay" x-h-dialog-overlay :data-open="open">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Open on load</h2>
+          </div>
+          <div x-h-dialog-content>
+            <input id="name" x-h-input aria-label="Name" />
+          </div>
+          <div x-h-dialog-footer>
+            <button id="close" x-h-button data-variant="primary" @click="open = false">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Makes the document scroll, so a hold on it is observable. -->
+    <div style="height: 200rem"></div>
+  </body>
+</html>

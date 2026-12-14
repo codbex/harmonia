@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 // A series is painted with a `fill-chart-N` class that reads the
 // `--chart-color-N` theme variable. Whether the rendered color really follows
@@ -27,19 +27,20 @@ const variableFill = (page, name) =>
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'chart');
   await page.waitForSelector('#bar [data-slot=chart-bar]', { state: 'attached' });
-  await settle(page);
 });
 
 test('series without a color paint with the chart color variables', async ({ page }) => {
-  expect(await barFill(page, 0)).toBe(await variableFill(page, '--chart-color-1'));
-  expect(await barFill(page, 1)).toBe(await variableFill(page, '--chart-color-2'));
+  const first = await variableFill(page, '--chart-color-1');
+  const second = await variableFill(page, '--chart-color-2');
+  await expect.poll(() => barFill(page, 0)).toBe(first);
+  await expect.poll(() => barFill(page, 1)).toBe(second);
 });
 
 test('overriding a chart color variable recolors the chart without a re-render', async ({ page }) => {
+  // The bars have no color transition, so the fill of a drawn bar is final.
   const green = await barFill(page, 2);
   await page.evaluate(() => document.documentElement.style.setProperty('--chart-color-1', 'rgb(1, 2, 3)'));
-  await settle(page);
-  expect(await barFill(page, 0)).toBe('rgb(1, 2, 3)');
+  await expect.poll(() => barFill(page, 0)).toBe('rgb(1, 2, 3)');
   // A deprecated standard color name keeps its fixed color.
   expect(await barFill(page, 2)).toBe(green);
 });

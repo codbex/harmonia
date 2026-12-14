@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 import { ChevronDown, createSvg } from './../common/icons';
@@ -62,7 +63,11 @@ export default function (Alpine) {
     el.setAttribute('tabIndex', '-1');
     el.setAttribute('data-slot', 'accordion-header');
 
-    const getLabel = evaluateLater(expression);
+    // The text written inside the header is the title when the expression is missing or gives null or undefined.
+    const fallback = el.textContent.replace(/\s+/g, ' ').trim();
+    el.replaceChildren();
+
+    const getLabel = expression ? evaluateLater(expression) : (receive) => receive();
 
     const chevronDown = createSvg({
       icon: ChevronDown,
@@ -97,13 +102,13 @@ export default function (Alpine) {
 
     effect(() => {
       getLabel((label) => {
-        button.innerText = label;
+        button.innerText = label ?? fallback;
         button.appendChild(chevronDown);
       });
     });
 
     button.setAttribute('id', accordionItem._h_accordionItem.id);
-    button.setAttribute('aria-controls', accordionItem._h_accordionItem.controls);
+    effect(() => button.setAttribute('aria-controls', accordionItem._h_accordionItem.controls));
 
     const setAttributes = () => {
       button.setAttribute('aria-expanded', accordionItem._h_accordionItem.expanded);
@@ -141,15 +146,23 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'accordion-content');
     const parent = findAncestorState(Alpine, el, '_h_accordionItem');
     if (parent) {
-      el.setAttribute('id', parent._h_accordionItem.controls);
+      cleanup(followId(el, parent._h_accordionItem.controls, (id) => (parent._h_accordionItem.controls = id)));
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
       el.setAttribute('aria-labelledby', parent._h_accordionItem.id);
       // Guarded on the live state, not a class snapshot, so a late transitionend
       // from an abandoned collapse cannot hide content reopened mid-fade.
+      // Once the open fade has ended the height limit is lifted, so content added
+      // later, or a nested accordion that is opened, is not cut off.
       const closer = transitionClose(el, () => {
-        if (!parent._h_accordionItem.expanded) {
+        if (parent._h_accordionItem.expanded) {
+          el.style.removeProperty('max-height');
+        } else {
           el.classList.add('hidden');
         }
       });
+
+      // True from the moment the content is displayed until its opening step, which Alpine runs in a timer, has faded it in.
+      let opening = false;
 
       effect(() => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -168,9 +181,14 @@ export default function (Alpine) {
           if (el.classList.contains('hidden')) {
             el.classList.add('pb-4', '[[data-size=md]_&]:pb-3', '[[data-size=sm]_&]:pb-2');
             el.classList.remove('hidden', 'pb-0');
+            opening = true;
             Alpine.nextTick(() => {
+              opening = false;
+              // Closed again before this ran, so fading in now would show closed content.
+              if (!parent._h_accordionItem.expanded) return;
               el.style.maxHeight = `${el.scrollHeight}px`;
               el.classList.remove('opacity-0');
+              closer.schedule();
             });
           } else if (el.classList.contains('opacity-0')) {
             // Reopened while the collapse fade was still running.
@@ -178,8 +196,20 @@ export default function (Alpine) {
             el.classList.remove('pb-0');
             el.style.maxHeight = `${el.scrollHeight}px`;
             el.classList.remove('opacity-0');
+            closer.schedule();
           }
+        } else if (opening) {
+          // Closed again before the opening step ran. Nothing was shown yet, so there is nothing to fade out,
+          // and a collapse would only push the content below down and slide it back.
+          el.classList.add('hidden', 'pb-0', 'pointer-events-none');
+          el.classList.remove('pb-4', '[[data-size=md]_&]:pb-3', '[[data-size=sm]_&]:pb-2');
         } else {
+          if (!el.classList.contains('hidden')) {
+            // The height limit was lifted after the open fade, and a height cannot animate from no limit.
+            // Setting the current height and reading 'offsetHeight' makes the browser apply it before the collapse starts.
+            el.style.maxHeight = `${el.scrollHeight}px`;
+            el.offsetHeight;
+          }
           el.style.maxHeight = '0px';
           // pointer-events-none from the first frame of the fade, so the
           // collapsing content stops swallowing clicks aimed at the page.

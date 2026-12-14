@@ -9,6 +9,7 @@ const moduleRegistered = new Set();
 Harmonia.registerComponents((plugin) => moduleRegistered.add(plugin));
 
 const indexRegistered = new Set();
+let indexHarmonia;
 
 // Map plugin -> named export of src/module.js, for readable failure messages.
 const pluginNames = new Map();
@@ -23,6 +24,7 @@ beforeAll(async () => {
   // already set, and overwrites window.Harmonia.
   window.Alpine = { plugin: (plugin) => indexRegistered.add(plugin) };
   await import('../src/index.js');
+  indexHarmonia = window.Harmonia;
   window.Alpine = previousAlpine;
   window.Harmonia = previousHarmonia;
 });
@@ -46,5 +48,9 @@ describe('entry point registration', () => {
         : 'a plugin registered by src/index.js is absent from src/module.js (add both the named export and the registerComponents line)';
       expect(moduleRegistered.has(plugin), message).toBe(true);
     }
+  });
+
+  it('publishes the same notifications object in both entry points', () => {
+    expect(indexHarmonia.notifications).toBe(Harmonia.notifications);
   });
 });

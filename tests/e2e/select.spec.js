@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { animationsDone, gotoFixture, nextTick } from './helpers.js';
 
 // x-h-select-input turns the real input into a visually hidden model carrier
 // and generates a [data-slot=select-input] button as the interactive trigger.
@@ -12,7 +12,8 @@ test('picking an option updates the bound x-model value and closes the list', as
 
   await trigger(page).click();
   await expect(page.locator('#content')).toBeVisible();
-  await settle(page);
+  // A pick closes the list through the click listener the open attaches in a nextTick.
+  await nextTick(page);
   await page.locator('#opt-banana').click();
 
   await expect(page.locator('#content')).toBeHidden();
@@ -20,11 +21,32 @@ test('picking an option updates the bound x-model value and closes the list', as
   await expect(trigger(page)).toHaveText('Banana');
 });
 
+// data-value is always a string. A model holding a number has to find its
+// option by the string form, and x-model.number has to write the pick back as
+// a number, which only real Alpine's x-model and a bound :data-value show.
+test('a select bound to a number shows its selection and x-model.number writes a number back', async ({ page }) => {
+  await gotoFixture(page, 'select');
+  await expect(trigger(page, '#number-select')).toHaveText('South clinic');
+  await expect(page.locator('#number-select [role=option][aria-selected=true]')).toHaveAttribute('data-value', '2');
+  await expect(page.locator('#number-model')).toHaveText('2');
+
+  await trigger(page, '#number-select').click();
+  await expect(page.locator('#number-content')).toBeVisible();
+  await nextTick(page);
+  await page.locator('#number-select [role=option]', { hasText: 'North clinic' }).click();
+
+  await expect(page.locator('#number-content')).toBeHidden();
+  await expect(trigger(page, '#number-select')).toHaveText('North clinic');
+  await expect(page.locator('#number-model')).toHaveText('1');
+});
+
 test('a select near the bottom edge opens its list upward, inside the viewport', async ({ page }) => {
   await gotoFixture(page, 'select');
   await trigger(page, '#pinned-select').click();
   await expect(page.locator('#pinned-content')).toBeVisible();
-  await settle(page);
+  // The list is placed once it loses `scale-95`, and measured once its zoom-in has run.
+  await expect(page.locator('#pinned-content')).not.toHaveClass(/scale-95/);
+  await animationsDone(page.locator('#pinned-content'));
 
   const input = await trigger(page, '#pinned-select').boundingBox();
   const content = await page.locator('#pinned-content').boundingBox();
@@ -39,7 +61,8 @@ test('the option list is size-limited to fit the available space', async ({ page
   await page.setViewportSize({ width: 800, height: 320 });
   await trigger(page, '#pinned-select').click();
   await expect(page.locator('#pinned-content')).toBeVisible();
-  await settle(page);
+  await expect(page.locator('#pinned-content')).not.toHaveClass(/scale-95/);
+  await animationsDone(page.locator('#pinned-content'));
 
   const content = await page.locator('#pinned-content').boundingBox();
   const viewport = page.viewportSize();
@@ -57,7 +80,6 @@ test('the full keyboard flow selects an option and returns focus', async ({ page
   await trigger(page).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#content')).toBeVisible();
-  await settle(page);
 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -67,6 +89,25 @@ test('the full keyboard flow selects an option and returns focus', async ({ page
   await expect(page.locator('#model')).not.toHaveText('');
   const focusIsTrigger = await page.evaluate(() => document.activeElement.getAttribute('data-slot') === 'select-input');
   expect(focusIsTrigger).toBe(true);
+});
+
+// A key pressed as soon as the list opens, as a test script does, must be
+// handled. Alpine's nextTick runs a task after the list opened, when focus may
+// already be in its search field, which only real Alpine shows. Nothing waits
+// here, since waiting is what hides it.
+test('a key pressed right after the list opens is handled', async ({ page }) => {
+  await gotoFixture(page, 'select');
+  await trigger(page).click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#opt-apple')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#content')).toBeHidden();
+
+  // The list keeps Apple as its tab stop, so ArrowDown moves on from it.
+  await trigger(page).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#opt-banana')).toBeFocused();
 });
 
 // A dialog or sheet that closes on an Escape reaching the window must stay
@@ -84,7 +125,6 @@ test('an Escape that closes the list stops at the select, and passes through onc
   // Focus on the trigger.
   await trigger(page).click();
   await expect(page.locator('#content')).toBeVisible();
-  await settle(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('#content')).toBeHidden();
   expect(await escapesOnWindow()).toBe(0);
@@ -92,7 +132,6 @@ test('an Escape that closes the list stops at the select, and passes through onc
   // Focus on an option.
   await page.keyboard.press('Enter');
   await expect(page.locator('#content')).toBeVisible();
-  await settle(page);
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#content [role=option]:focus')).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -107,7 +146,7 @@ test('clicking outside closes the list without changing the selection', async ({
   await gotoFixture(page, 'select');
   await trigger(page).click();
   await expect(page.locator('#content')).toBeVisible();
-  await settle(page);
+  await nextTick(page);
   await page.mouse.click(500, 400);
   await expect(page.locator('#content')).toBeHidden();
   await expect(page.locator('#model')).toHaveText('');
@@ -132,8 +171,11 @@ test('a required select shows its error after a submit attempt, not after checkV
   const requiredTrigger = trigger(page, '#required-select');
   const negative = await negativeColor(page);
 
-  await page.locator('#required-form').evaluate((form) => form.checkValidity());
-  await settle(page);
+  // The select reads the result of the invalid event in a `setTimeout(0)`, and this one runs after it.
+  await page.locator('#required-form').evaluate((form) => {
+    form.checkValidity();
+    return new Promise((resolve) => setTimeout(resolve));
+  });
   await expect(requiredTrigger).not.toHaveAttribute('aria-invalid');
   await expect(page.locator('#required-error')).toBeHidden();
   expect(await requiredBorder(page)).not.toBe(negative);
@@ -141,8 +183,7 @@ test('a required select shows its error after a submit attempt, not after checkV
   await page.locator('#required-submit').click();
   await expect(requiredTrigger).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#required-error')).toBeVisible();
-  await settle(page);
-  expect(await requiredBorder(page)).toBe(negative);
+  await expect.poll(() => requiredBorder(page)).toBe(negative);
 });
 
 // Closing the list is the select's "edited and left", so an empty required
@@ -155,15 +196,13 @@ test('a required select shows its error once its list is closed empty, until the
 
   await requiredTrigger.click();
   await expect(content).toBeVisible();
-  await settle(page);
   await page.keyboard.press('Escape');
   await expect(content).toBeHidden();
   await expect(requiredTrigger).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#required-error')).toBeVisible();
-  await settle(page);
   // The trigger has focus again here, so this also checks that the invalid
   // border is not lost to the focus ring.
-  expect(await requiredBorder(page)).toBe(negative);
+  await expect.poll(() => requiredBorder(page)).toBe(negative);
 
   await page.locator('#required-form').evaluate((form) => form.reset());
   await expect(requiredTrigger).not.toHaveAttribute('aria-invalid');
@@ -171,7 +210,7 @@ test('a required select shows its error once its list is closed empty, until the
 
   await requiredTrigger.click();
   await expect(content).toBeVisible();
-  await settle(page);
+  await nextTick(page);
   await page.locator('#required-select [data-slot=select-option]').click();
   await expect(content).toBeHidden();
   await expect(requiredTrigger).toHaveText('Apple');
@@ -203,9 +242,10 @@ test('a failed submit scrolls the form scroller to the select, not the window', 
     document.getElementById('main').scrollTop = 0;
     document.getElementById('form').requestSubmit();
   });
-  await settle(page);
 
   await expect(trigger(page, '#low-select')).toHaveAttribute('aria-invalid', 'true');
+  // The window would scroll in the same pass that scrolls the form.
+  await expect.poll(() => page.locator('#main').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   const scroll = await page.evaluate(() => ({
     window: window.scrollY,
     main: document.getElementById('main').scrollTop,
@@ -274,4 +314,206 @@ test('the trigger falls back to the placeholder when the selected option is remo
   await page.evaluate(() => (window.Alpine.$data(document.getElementById('many')).value = 'nope'));
   await expect(many).toHaveText('Select');
   await expect(selectedOptions).toHaveCount(0);
+});
+
+// A custom action (x-h-select-action) is a consumer button below the options.
+// Clicking it must not count as an outside click, and once it loads the last
+// page the fixture removes it with x-if.
+test('a custom action loads more options and keeps the list open', async ({ page }) => {
+  await gotoFixture(page, 'select-action');
+  await trigger(page).click();
+  await expect(page.locator('#content')).toBeVisible();
+  // Once the outside click listener is attached, so the action's click is one it could catch.
+  await nextTick(page);
+  await expect(page.locator('#content [role=option]')).toHaveCount(3);
+
+  await page.locator('#content [data-slot=select-action]').click();
+  await expect(page.locator('#content [role=option]')).toHaveCount(6);
+  await expect(page.locator('#content')).toBeVisible();
+  await expect(page.locator('#content [data-slot=select-action]')).toHaveCount(0);
+
+  await page.mouse.click(500, 400);
+  await expect(page.locator('#content')).toBeHidden();
+  await expect(page.locator('#model')).toHaveText('');
+});
+
+test('the arrow keys reach the custom action after the last option, and its removal hands focus to the list', async ({ page }) => {
+  await gotoFixture(page, 'select-action');
+  await trigger(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#content')).toBeVisible();
+
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#content [data-slot=select-action]:focus')).toHaveCount(1);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#content [role=option]:focus')).toHaveText('Item 1');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('#content [role=option]')).toHaveCount(6);
+  await expect(page.locator('#content')).toBeVisible();
+  await expect(page.locator('#content [data-slot=select-action]')).toHaveCount(0);
+  const focusIsList = await page.evaluate(() => document.activeElement.getAttribute('role') === 'listbox');
+  expect(focusIsList).toBe(true);
+
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#content [role=option]:focus')).toHaveText('Item 6');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#content')).toBeHidden();
+  const focusIsTrigger = await page.evaluate(() => document.activeElement.getAttribute('data-slot') === 'select-input');
+  expect(focusIsTrigger).toBe(true);
+});
+
+// The trigger comes after the popup in the DOM, and the popup stays rendered
+// while it fades out. Only the browser's own Tab shows where focus ends up.
+const openWithEnter = async (page, select, content) => {
+  await trigger(page, select).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(content)).toBeVisible();
+};
+
+test('Tab and Shift+Tab close the list and move to the control after or before the select', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  const leave = async (keys, target) => {
+    await openWithEnter(page, '#select', '#content');
+    for (const key of keys) await page.keyboard.press(key);
+    await expect(page.locator(target)).toBeFocused();
+    await expect(page.locator('#content')).toBeHidden();
+  };
+
+  // From the trigger.
+  await leave(['Tab'], '#after');
+  await leave(['Shift+Tab'], '#before');
+  // From an option, which stays the tab stop of the list from here on.
+  await leave(['ArrowDown', 'Tab'], '#after');
+  await leave(['ArrowDown', 'Shift+Tab'], '#before');
+  // From the trigger again, past the option that holds the stop.
+  await leave(['Shift+Tab'], '#before');
+  // From the action.
+  await leave(['End', 'ArrowDown', 'Tab'], '#after');
+  await leave(['End', 'ArrowDown', 'Shift+Tab'], '#before');
+
+  // The list takes focus again on its next opening.
+  await openWithEnter(page, '#select', '#content');
+  await page.keyboard.press('Home');
+  await expect(page.locator('#opt-apple')).toBeFocused();
+});
+
+test('Tab and Shift+Tab leave a select from its search field', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  const search = page.locator('#search-select [data-slot=select-search-input]');
+
+  await openWithEnter(page, '#search-select', '#search-content');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#search-after')).toBeFocused();
+  await expect(page.locator('#search-content')).toBeHidden();
+
+  await openWithEnter(page, '#search-select', '#search-content');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#search-before')).toBeFocused();
+  await expect(page.locator('#search-content')).toBeHidden();
+
+  // From an option, with the search field before it in the popup.
+  await openWithEnter(page, '#search-select', '#search-content');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#search-content [role=option]:focus')).toHaveCount(1);
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#search-before')).toBeFocused();
+});
+
+test('Space on the trigger closes an open list', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  await openWithEnter(page, '#select', '#content');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#content')).toBeHidden();
+  await expect(trigger(page)).toBeFocused();
+});
+
+// The click that closes the list has already moved focus to what was clicked.
+test('a click on another field while the list is open leaves focus in that field', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  await trigger(page).click();
+  await expect(page.locator('#content')).toBeVisible();
+  await nextTick(page);
+
+  await page.locator('#after').click();
+  await expect(page.locator('#content')).toBeHidden();
+  await page.keyboard.type('abc');
+  await expect(page.locator('#after')).toHaveValue('abc');
+
+  // A pick still hands focus back to the trigger.
+  await trigger(page).click();
+  await expect(page.locator('#content')).toBeVisible();
+  await nextTick(page);
+  await page.locator('#opt-banana').click();
+  await expect(page.locator('#content')).toBeHidden();
+  await expect(page.locator('#model')).toHaveText('banana');
+  await expect(trigger(page)).toBeFocused();
+});
+
+// A busy action drops its highlight, which is also its only focus indicator,
+// so an action that holds keyboard focus has to keep it.
+test('a busy action keeps its highlight under keyboard focus and drops it after a mouse click', async ({ page }) => {
+  const background = () => page.locator('#action').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const transparent = 'rgba(0, 0, 0, 0)';
+
+  await gotoFixture(page, 'select-tab');
+  await openWithEnter(page, '#select', '#content');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#action')).toBeFocused();
+  const highlight = await background();
+  expect(highlight).not.toBe(transparent);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#action')).toHaveAttribute('aria-busy', 'true');
+  expect(await background()).toBe(highlight);
+
+  await gotoFixture(page, 'select-tab');
+  await trigger(page).click();
+  await expect(page.locator('#content')).toBeVisible();
+  await page.locator('#action').click();
+  await expect(page.locator('#action')).toHaveAttribute('aria-busy', 'true');
+  // Off the action, so its hover color is not what is read.
+  await page.mouse.move(600, 500);
+  await expect.poll(background).toBe(transparent);
+});
+
+// The spinner's own color is the color of that highlight, so in an action it
+// has to follow the text instead.
+test('the spinner of a busy action under keyboard focus has the color of its text', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  await openWithEnter(page, '#select', '#content');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#action')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#action-spinner')).toBeVisible();
+  await animationsDone(page);
+
+  const action = await page.locator('#action').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, background: style.backgroundColor };
+  });
+  const spinner = await page.locator('#action-spinner').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { side: style.borderRightColor, top: style.borderTopColor };
+  });
+  expect(spinner.side).toBe(action.color);
+  expect(spinner.side).not.toBe(action.background);
+  expect(spinner.top).toBe('rgba(0, 0, 0, 0)');
+});
+
+test('the arrow keys walk a list swapped in by x-if', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  await openWithEnter(page, '#swap-select', '#swap-content');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#swap-content [role=option]:focus')).toHaveText('Oats');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#swap-content')).toBeHidden();
+
+  await page.locator('#swap').click();
+  await expect(page.locator('#swap-content [role=option]')).toHaveCount(2);
+  await openWithEnter(page, '#swap-select', '#swap-content');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#swap-content [role=option]:focus')).toHaveText('Rye');
 });

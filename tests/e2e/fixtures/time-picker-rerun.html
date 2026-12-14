@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>time picker configuration read again fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- Each configuration reads `tick`, so it is evaluated again whenever `tick` changes, as one that reads data of the page is. -->
+  <body x-data="{ time: '14:30', tick: 0 }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col gap-2">
+      <div id="seconds-set" x-h-time-picker="{ locale: 'en-US', is12Hour: true, seconds: false, tag: tick }">
+        <input type="text" aria-label="Seconds set" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <div id="seconds-unset" x-h-time-picker="{ locale: 'en-US', is12Hour: true, tag: tick }">
+        <input type="text" aria-label="Seconds unset" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A value with seconds. The configuration leaves `seconds` out, so the picker takes it from the value. -->
+      <div id="seconds-kept" x-data="{ stamp: '13:33:20' }" x-h-time-picker="{ locale: 'en-US', tag: tick }">
+        <input type="text" aria-label="Seconds kept" x-model="stamp" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- A value with seconds that arrives after load. -->
+      <div id="seconds-late" x-data="{ late: '' }" x-h-time-picker="{ locale: 'en-US' }">
+        <input type="text" aria-label="Seconds late" x-model="late" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- No x-model, so the input is the only place the time is kept. Its clock is bound. -->
+      <div id="unbound" x-data="{ h12: false }" x-h-time-picker="{ locale: 'en-US', is12Hour: h12 }">
+        <input type="text" aria-label="Unbound" value="13:33" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- No x-model. The time comes from a bound value, which changes after load. -->
+      <div id="bound-value" x-data="{ at: { time: '13:33' }, h12: true }" x-h-time-picker="{ locale: 'en-US', is12Hour: h12 }">
+        <input type="text" aria-label="Bound value" :value="at.time" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- `seconds` is switched on after load, for a value without seconds. -->
+      <div id="seconds-on" x-data="{ secs: false, plain: '13:33' }" x-h-time-picker="{ locale: 'en-US', seconds: secs }">
+        <input type="text" aria-label="Seconds on" x-model="plain" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- The clock and the seconds change while the popup is open, which hides the option that has focus. -->
+      <div id="redraw" x-data="{ h12: false, secs: true, at: '13:33:20' }" x-h-time-picker="{ locale: 'en-US', is12Hour: h12, seconds: secs }">
+        <input type="text" aria-label="Redraw" x-model="at" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+
+      <!-- No x-model, in a form that is reset. -->
+      <form id="reset" class="flex flex-col gap-2">
+        <div x-h-time-picker="{ locale: 'en-US' }">
+          <input type="text" aria-label="Reset" value="13:33" x-h-time-picker-input />
+          <div x-h-time-picker-popup></div>
+        </div>
+        <button type="reset" x-h-button>Reset</button>
+      </form>
+    </div>
+    <!-- Room for the page to scroll. -->
+    <div style="height: 200vh"></div>
+  </body>
+</html>

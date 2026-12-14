@@ -10,7 +10,7 @@ Use toolbars to organize controls that operate on the current content or view, s
 
 ## Directives
 
-`x-h-toolbar` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-toolbar`
 - `x-h-toolbar-image`
@@ -52,10 +52,6 @@ Use toolbars to organize controls that operate on the current content or view, s
 | `toolbar-branding`  | `x-h-toolbar-branding`  |
 | `toolbar-spacer`    | `x-h-toolbar-spacer`    |
 | `toolbar-separator` | `x-h-toolbar-separator` |
-
-## Binding
-
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
 
 ## Examples
 

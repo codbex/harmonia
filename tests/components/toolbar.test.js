@@ -8,6 +8,9 @@ describe('h-toolbar', () => {
     mountDirective(toolbarPlugin, 'h-toolbar', el, { modifiers: [] });
     expect(el.classList.contains('bg-object-header')).toBe(true);
     expect(el.classList.contains('[--badge-ring:var(--object-header)]')).toBe(true);
+    expect(el.classList.contains('[--fade-color:var(--object-header)]')).toBe(true);
+    expect(el.classList.contains('data-[variant=clear]:[--fade-color:var(--background)]')).toBe(true);
+    expect(el.classList.contains('data-[variant=transparent]:[--fade-color:inherit]')).toBe(true);
     expect(el.classList.contains('text-object-header-foreground')).toBe(true);
     expect(el.classList.contains('hbox')).toBe(true);
     expect(el.classList.contains('items-center')).toBe(true);

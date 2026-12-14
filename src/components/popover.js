@@ -1,11 +1,14 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { classListStartsWith } from '../common/class-list';
+import { activeElement } from '../common/focus-trap';
+import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
   Alpine.directive('h-popover-trigger', (el, { expression, modifiers }, { effect, evaluate, evaluateLater, Alpine, cleanup }) => {
-    // The trigger is fully MANUAL only when the author both binds a variable AND
-    // wires their own click handler: they then drive open/close entirely through
+    // The trigger is fully MANUAL only when the user both binds a variable AND
+    // wires their own click handler. They then drive open/close entirely through
     // that variable. In every other case the directive handles opening and
     // closing AUTOMATICALLY (toggle on trigger click, dismiss on outside click);
     // and when a variable is bound it is kept in sync two-way, so setting it
@@ -17,6 +20,10 @@ export default function (Alpine) {
       controls: `hpc${uuidv4()}`,
       auto: !(expression && hasClickHandler),
       expanded: expression ? evaluate(expression) : false,
+      // Closes an automatic popover. Set below, and left undefined for a manual one.
+      close: undefined,
+      // Set by a popover with `data-innerclicks`. Tells whether a click came from inside it.
+      keeps: undefined,
     });
     el.setAttribute('type', 'button');
     if (modifiers.includes('chevron')) {
@@ -25,13 +32,9 @@ export default function (Alpine) {
 
     if (!el.hasAttribute('data-slot')) el.setAttribute('data-slot', 'popover-trigger');
 
-    if (el.hasAttribute('id')) {
-      el._h_popover.id = el.getAttribute('id');
-    } else {
-      el._h_popover.id = `hp${uuidv4()}`;
-      el.setAttribute('id', el._h_popover.id);
-    }
-    el.setAttribute('aria-controls', el._h_popover.controls);
+    // The popover names itself after the trigger, which it refers to by this id.
+    cleanup(followId(el, `hp${uuidv4()}`, (id) => (el._h_popover.id = id)));
+    effect(() => el.setAttribute('aria-controls', el._h_popover.controls));
     el.setAttribute('aria-haspopup', 'dialog');
 
     const setAttributes = () => {
@@ -64,6 +67,26 @@ export default function (Alpine) {
       const open = () => setExpanded(true);
       const close = () => setExpanded(false);
 
+      // The popover closes itself through this, on Escape.
+      el._h_popover.close = close;
+
+      // Any click closes the popover, except one made inside a popover that keeps its inner clicks.
+      // The popover decides that from the path of the click.
+      // It does not stop the click, which a calendar or a list opened inside the popover needs in order to close.
+      const dismiss = (event) => {
+        if (!el._h_popover.keeps?.(event)) close();
+      };
+
+      // Stopped, so the key does not also close a dialog or a sheet around the popover.
+      const onKeyDown = (event) => {
+        if (event.key !== 'Escape' || !el._h_popover.expanded) return;
+        event.stopPropagation();
+        event.preventDefault();
+        close();
+      };
+
+      el.addEventListener('keydown', onKeyDown);
+
       // Swap the trigger-toggle and outside-dismiss listeners off the CURRENT
       // expanded state rather than off the click handlers, so the listeners
       // re-sync even when the popover is opened or closed through the bound
@@ -73,9 +96,9 @@ export default function (Alpine) {
         Alpine.nextTick(() => {
           if (expanded) {
             el.removeEventListener('click', open);
-            addDismiss(el, 'click', close);
+            addDismiss(el, 'click', dismiss);
           } else {
-            removeDismiss(el, 'click', close);
+            removeDismiss(el, 'click', dismiss);
             el.addEventListener('click', open);
           }
         });
@@ -83,7 +106,8 @@ export default function (Alpine) {
 
       cleanup(() => {
         el.removeEventListener('click', open);
-        removeDismiss(el, 'click', close);
+        el.removeEventListener('keydown', onKeyDown);
+        removeDismiss(el, 'click', dismiss);
       });
     }
   });
@@ -98,12 +122,13 @@ export default function (Alpine) {
     })();
 
     if (!popover) {
-      throw new Error(`${original} must be placed after a popover element`);
+      throw new Error(`${original} must be placed after a popover trigger element`);
     }
     el.classList.add(
       'absolute',
       'bg-popover',
       '[--badge-ring:var(--popover)]',
+      '[--fade-color:var(--popover)]',
       '[--table-surface:var(--popover)]',
       'text-popover-foreground',
       'hidden',
@@ -117,7 +142,6 @@ export default function (Alpine) {
       'border',
       'shadow-md',
       'outline-hidden',
-      'overflow-auto',
       'transition-[opacity,scale]',
       'motion-reduce:transition-none',
       'duration-100',
@@ -128,22 +152,48 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'popover');
     el.setAttribute('role', 'dialog');
     el.setAttribute('tabindex', '-1');
-    el.setAttribute('id', popover._h_popover.controls);
-    el.setAttribute('aria-labelledby', popover._h_popover.id);
+    cleanup(followId(el, popover._h_popover.controls, (id) => (popover._h_popover.controls = id)));
 
-    let noScroll = modifiers.includes('no-scroll');
-    if (noScroll) {
-      el.classList.remove('overflow-auto');
-      el.classList.add('overflow-hidden');
+    // The popover is named after its trigger, unless the user named it.
+    // In an effect, so a bound id on the trigger that changes is followed.
+    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+      effect(() => el.setAttribute('aria-labelledby', popover._h_popover.id));
     }
 
-    const stopPropagation = (event) => {
-      event.stopPropagation();
+    const noScroll = modifiers.includes('no-scroll');
+    if (!classListStartsWith(el.classList, 'overflow-')) {
+      el.classList.add(noScroll ? 'overflow-hidden' : 'overflow-auto');
+    }
+
+    // Tells the trigger that a click came from inside this popover, so its dismiss leaves the popover open.
+    // The path is used instead of contains(), since it still holds an element the click's own handler removed.
+    const keeps = (event) => event.composedPath().includes(el);
+
+    // A click inside closes an automatic popover.
+    // Focus goes back to the trigger before the click's own handlers run.
+    // When a button inside the popover opens a dialog, the dialog then remembers the trigger and returns focus to it when it closes.
+    const handBack = () => {
+      if (popover._h_popover.auto && popover._h_popover.expanded) popover.focus();
     };
 
     if (el.getAttribute('data-innerclicks') === 'true') {
-      el.addEventListener('click', stopPropagation);
+      popover._h_popover.keeps = keeps;
+    } else {
+      el.addEventListener('click', handBack, true);
     }
+
+    // Escape closes an automatic popover, and the effect below hands focus back to the trigger.
+    // A manual popover is opened and closed by the page alone.
+    // A control inside that takes Escape itself, such as an open calendar or list, stops the key before it gets here.
+    // Stopped here too, so the key does not also close a dialog or a sheet around the popover.
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape' || !popover._h_popover.auto || !popover._h_popover.expanded) return;
+      event.stopPropagation();
+      event.preventDefault();
+      popover._h_popover.close();
+    };
+
+    el.addEventListener('keydown', onKeyDown);
 
     let autoUpdateCleanup;
 
@@ -154,18 +204,15 @@ export default function (Alpine) {
           offset(4),
           flip(),
           shift({ padding: 4 }),
-          !noScroll
-            ? size({
-                apply({ availableWidth, availableHeight, elements }) {
-                  const maxW = el.getAttribute('data-max-w');
-                  const available = `${Math.max(0, availableWidth) - 4}px`;
-                  Object.assign(elements.floating.style, {
-                    maxWidth: maxW ? `min(${available}, calc(var(--container-${maxW}) - 4px))` : available,
-                    maxHeight: `${Math.max(0, availableHeight) - 4}px`,
-                  });
-                },
-              })
-            : undefined,
+          size({
+            apply({ availableWidth, availableHeight, elements }) {
+              const maxW = el.getAttribute('data-max-w');
+              const available = `${Math.max(0, availableWidth - 4)}px`;
+              elements.floating.style.maxWidth = maxW ? `min(${available}, calc(var(--container-${maxW}) - 4px))` : available;
+              // `no-scroll` lifts the height limit only, the width limit holds for every popover.
+              if (!noScroll) elements.floating.style.maxHeight = `${Math.max(0, availableHeight - 4)}px`;
+            },
+          }),
         ],
       }).then(({ x, y }) => {
         Object.assign(el.style, {
@@ -194,6 +241,8 @@ export default function (Alpine) {
         el.classList.remove('hidden', 'pointer-events-none');
         autoUpdateCleanup = autoUpdate(popover, el, updatePosition);
       } else {
+        // Focus left inside would be lost once the popover hides.
+        if (el.contains(activeElement())) popover.focus();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', 'scale-95', 'opacity-0');
           Object.assign(el.style, {
@@ -211,7 +260,10 @@ export default function (Alpine) {
     });
 
     cleanup(() => {
-      el.removeEventListener('click', stopPropagation);
+      el.removeEventListener('click', handBack, true);
+      el.removeEventListener('keydown', onKeyDown);
+      // Only while it is still this popover's, since an `x-if` swap can mount the new popover first.
+      if (popover._h_popover.keeps === keeps) popover._h_popover.keeps = undefined;
       closer.dispose();
     });
   });

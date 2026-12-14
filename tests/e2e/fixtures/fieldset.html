@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>fieldset fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="vbox w-xs gap-4">
+      <div x-h-field id="vertical-checkbox">
+        <span x-h-checkbox id="checkbox">
+          <input type="checkbox" id="checkbox-input" />
+        </span>
+        <label x-h-label for="checkbox-input">Urgent</label>
+      </div>
+      <div x-h-field id="vertical-radio">
+        <span x-h-radio id="radio">
+          <input type="radio" name="plan" id="radio-input" />
+        </span>
+        <label x-h-label for="radio-input">Pro</label>
+      </div>
+      <div x-h-field id="vertical-switch">
+        <span x-h-switch id="switch">
+          <input type="checkbox" id="switch-input" />
+        </span>
+        <label x-h-label for="switch-input">Notifications</label>
+      </div>
+      <div x-h-field id="vertical-input">
+        <label x-h-label for="text">Name</label>
+        <input x-h-input id="text" />
+      </div>
+      <div x-h-field-group id="responsive">
+        <div x-h-field data-orientation="responsive">
+          <span x-h-checkbox id="responsive-checkbox">
+            <input type="checkbox" id="responsive-checkbox-input" />
+          </span>
+          <label x-h-label for="responsive-checkbox-input">Urgent</label>
+        </div>
+      </div>
+      <div x-h-field id="vertical-range">
+        <label x-h-label>Balance</label>
+        <div x-h-range.vertical id="upright" data-value="30" style="height: 6rem">
+          <input type="text" name="balance" />
+        </div>
+      </div>
+      <div x-h-field-group id="responsive-range">
+        <div x-h-field data-orientation="responsive">
+          <label x-h-label>Treble</label>
+          <div x-h-range.vertical id="responsive-upright" data-value="30" style="height: 6rem">
+            <input type="text" name="treble" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="vbox w-xs gap-4">
+      <div>
+        <p x-h-field-error id="error-outside">The address could not be verified.</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="valid">Valid control</label>
+        <input x-h-input id="valid" value="Main Street 1" />
+        <p x-h-field-error id="error-valid">The address could not be verified.</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="invalid">Control marked invalid</label>
+        <input x-h-input id="invalid" value="Main Street 1" aria-invalid="true" />
+        <p x-h-field-error id="error-invalid">The address could not be verified.</p>
+      </div>
+      <p x-h-fieldset-error id="fieldset-error">The address could not be verified.</p>
+    </div>
+    <form id="validation" class="vbox w-xs gap-4" x-data="{ failed: false, streetId: null }">
+      <div x-h-field>
+        <label x-h-label for="name">Name</label>
+        <input x-h-input id="name" required />
+        <p x-h-field-error id="name-error">Enter a name</p>
+        <p x-h-field-description id="name-hint" data-hide-on-error="true">As on the passport</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="code">Code</label>
+        <input x-h-input id="code" aria-invalid="true" aria-describedby="code-note" />
+        <p x-h-field-error id="code-error">This code is taken</p>
+      </div>
+      <p id="code-note">Codes are case sensitive</p>
+      <div x-h-field>
+        <label x-h-label for="city">City</label>
+        <input x-h-input id="city" :aria-invalid="failed" />
+        <template x-if="failed">
+          <p x-h-field-error id="city-error">The city could not be found</p>
+        </template>
+        <p x-h-field-description id="city-hint" :hidden="failed">Where the parcel goes</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="fruit">Fruit</label>
+        <div x-h-select>
+          <input x-h-select-input data-id="fruit" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'Apple'" data-value="apple"></div>
+            </div>
+          </div>
+        </div>
+        <p x-h-field-description id="fruit-hint">Pick one</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label :for="streetId">Street</label>
+        <input x-h-input name="street" :id="streetId" />
+        <p x-h-field-description id="street-hint">House number first</p>
+      </div>
+      <button x-h-button type="button" id="set-street-id" @click="streetId = streetId ? 'street-b' : 'street-a'">Set the street id</button>
+      <button x-h-button type="button" id="toggle-city" @click="failed = !failed">Check the city</button>
+      <button x-h-button type="submit" id="submit">Submit</button>
+      <button x-h-button type="reset" id="reset">Reset</button>
+    </form>
+    <form id="follow" class="vbox w-xs gap-4" x-data="{ alias: '', open: true, compact: false, note: 'note-a' }">
+      <div x-h-field>
+        <label x-h-label for="zip">Postal code</label>
+        <input x-h-input id="zip" />
+        <p x-h-field-error id="zip-error">This postal code does not exist</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="alias">Alias</label>
+        <input x-h-input id="alias" x-model="alias" required />
+        <p x-h-field-error id="alias-error">Enter an alias</p>
+      </div>
+      <div x-h-field-group data-type="radio">
+        <div x-h-field data-orientation="horizontal">
+          <span x-h-radio>
+            <input type="radio" name="tier" id="tier-basic" value="basic" required />
+          </span>
+          <label x-h-label for="tier-basic">Basic</label>
+        </div>
+        <div x-h-field data-orientation="horizontal">
+          <span x-h-radio>
+            <input type="radio" name="tier" id="tier-plus" value="plus" required />
+          </span>
+          <label x-h-label for="tier-plus">Plus</label>
+        </div>
+        <div x-h-field data-orientation="horizontal">
+          <span x-h-radio>
+            <input type="radio" name="tier" id="tier-max" value="max" required />
+          </span>
+          <label x-h-label for="tier-max">Max</label>
+        </div>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="wrapped">Wrapped</label>
+        <input x-h-input id="wrapped" />
+        <div x-show="open">
+          <p x-h-field-description id="wrapped-hint">Shown with its wrapper</p>
+        </div>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="classed">Classed</label>
+        <input x-h-input id="classed" />
+        <p x-h-field-description id="classed-hint" :class="compact && 'hidden'">Hidden by a class</p>
+      </div>
+      <div x-h-field>
+        <label x-h-label for="noted">Noted</label>
+        <input x-h-input id="noted" :aria-describedby="note" />
+        <p x-h-field-description id="noted-hint">Kept beside the note</p>
+      </div>
+      <p id="note-a">First note</p>
+      <p id="note-b">Second note</p>
+      <div x-h-field data-validate="immediate">
+        <label x-h-label for="instant">Instant</label>
+        <input x-h-input id="instant" required />
+        <p x-h-field-error id="instant-error">Enter a value</p>
+        <p x-h-field-description id="instant-hint" data-hide-on-error="true">Checked at once</p>
+      </div>
+      <button x-h-button type="button" id="reject-zip" @click="document.getElementById('zip').setAttribute('aria-invalid', 'true')">Reject the postal code</button>
+      <button x-h-button type="button" id="fill-alias" @click="alias = 'ada'">Fill the alias</button>
+      <button x-h-button type="button" id="toggle-open" @click="open = !open">Toggle the wrapper</button>
+      <button x-h-button type="button" id="toggle-compact" @click="compact = !compact">Toggle the class</button>
+      <button x-h-button type="button" id="swap-note" @click="note = 'note-b'">Swap the note</button>
+      <button x-h-button type="submit" id="submit-follow">Submit</button>
+    </form>
+    <!-- One control per form, so a failed submit focuses that control. -->
+    <form id="pin-form" class="vbox w-xs gap-4" @submit.prevent>
+      <div x-h-field>
+        <label x-h-label id="pin-label" for="pin-input">Verification code</label>
+        <div x-h-otp id="pin">
+          <input id="pin-input" name="pin" required pattern="[0-9]{4}" />
+          <div x-h-otp-group data-length="2"></div>
+          <div x-h-otp-group data-length="2"></div>
+        </div>
+        <p x-h-field-description id="pin-hint" data-hide-on-error="true">Sent to your phone</p>
+        <p x-h-field-error id="pin-error">Enter the four digits</p>
+      </div>
+      <button x-h-button type="submit" id="pin-submit">Verify</button>
+    </form>
+    <form id="level-form" class="vbox w-xs gap-4" @submit.prevent>
+      <div x-h-field>
+        <label x-h-label id="level-label" for="level-input">Budget</label>
+        <div x-h-range id="level" data-value="80">
+          <input type="text" id="level-input" name="level" x-init="$el.setCustomValidity('Keep the budget at 50 or below')" />
+        </div>
+        <p x-h-field-description id="level-hint">Up to 50</p>
+        <p x-h-field-error id="level-error">Keep the budget at 50 or below</p>
+      </div>
+      <button x-h-button type="submit" id="level-submit">Save</button>
+    </form>
+    <form id="taste-form" class="vbox w-xs gap-4" @submit.prevent>
+      <div x-h-field>
+        <label x-h-label id="taste-label">Taste</label>
+        <div x-h-select id="taste">
+          <input x-h-select-input id="taste-input" name="taste" required placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'Sweet'" data-value="sweet"></div>
+            </div>
+          </div>
+        </div>
+        <p x-h-field-description id="taste-hint">Pick one</p>
+        <p x-h-field-error id="taste-error">Pick a taste</p>
+      </div>
+      <button x-h-button type="submit" id="taste-submit">Save</button>
+    </form>
+    <!-- Controls as a settings page holds them: no form, no fieldset, no field group. -->
+    <div id="preferences" class="vbox w-xs gap-4" x-data="{ late: false, bound: false }">
+      <div x-h-field id="p-language">
+        <label x-h-label>Language</label>
+        <div x-h-select>
+          <input x-h-select-input placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+        <p x-h-field-description id="p-language-hint">Used across the app</p>
+      </div>
+      <div x-h-field id="p-quiet">
+        <label x-h-label>Quiet hours</label>
+        <div x-h-select id="p-quiet-from">
+          <input x-h-select-input placeholder="From" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+        <div x-h-select id="p-quiet-to">
+          <input x-h-select-input placeholder="To" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+        <p x-h-field-description id="p-quiet-hint">No sounds between the two</p>
+      </div>
+      <div x-h-field id="p-region">
+        <label x-h-label for="p-region-trigger">Region</label>
+        <div x-h-select>
+          <input x-h-select-input data-id="p-region-trigger" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="p-currency">
+        <label x-h-label for="p-currency-trigger">Currency</label>
+        <div x-h-select>
+          <input x-h-select-input data-id="p-currency-trigger" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul x-h-list id="p-row">
+        <li x-h-list-item class="gap-3 py-3 pr-3 pl-4">
+          <div class="vbox flex-1 gap-0.5">
+            <label x-h-label id="p-row-label" for="p-row-trigger">Date format</label>
+            <p x-h-list-secondary class="text-sm">Applied to due dates</p>
+          </div>
+          <div x-h-select class="flex-1" style="max-width: 11rem">
+            <input x-h-select-input data-id="p-row-trigger" aria-labelledby="p-row-label" />
+            <div x-h-select-content>
+              <div x-h-select-list>
+                <div x-h-select-option="'One'" data-value="one"></div>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <div id="p-zone">
+        <div x-h-select>
+          <input x-h-select-input aria-label="Time zone" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div x-h-field id="p-digest" data-orientation="horizontal">
+        <div x-h-field-content>
+          <label x-h-label>Digest</label>
+          <p x-h-field-description id="p-digest-hint">Sent on Mondays</p>
+        </div>
+        <div x-h-select>
+          <input x-h-select-input placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div x-h-field id="p-nested">
+        <label x-h-label>Outer</label>
+        <div x-h-field>
+          <label x-h-label>Inner</label>
+          <div x-h-select>
+            <input x-h-select-input placeholder="Select" />
+            <div x-h-select-content>
+              <div x-h-select-list>
+                <div x-h-select-option="'One'" data-value="one"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div x-h-field id="p-device">
+        <label x-h-label>Pairing code</label>
+        <div x-h-otp aria-label="Device code">
+          <input name="device" />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+      </div>
+      <div x-h-field id="p-sound">
+        <label x-h-label>Sound</label>
+        <div x-h-range data-value="40" data-label="Volume">
+          <input type="text" name="sound" />
+        </div>
+      </div>
+      <div x-h-field id="p-phone">
+        <label x-h-label for="p-phone-input">Phone</label>
+        <div x-h-select>
+          <input x-h-select-input placeholder="Country" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+        <input x-h-input id="p-phone-input" />
+        <p x-h-field-description id="p-phone-hint">With the country code</p>
+      </div>
+      <div x-h-field id="p-theme" data-orientation="horizontal">
+        <div x-h-select>
+          <input x-h-select-input placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+        <label x-h-label>Theme</label>
+      </div>
+      <div x-h-field id="p-units">
+        <template x-if="late">
+          <label x-h-label>Units</label>
+        </template>
+        <div x-h-select>
+          <input x-h-select-input placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button x-h-button type="button" id="show-units" @click="late = true">Show the units label</button>
+      <div x-h-field id="p-brightness">
+        <label x-h-label>Brightness</label>
+        <div x-h-range data-value="40">
+          <input type="text" name="brightness" />
+        </div>
+        <p x-h-field-description id="p-brightness-hint">Follows the room</p>
+      </div>
+      <div x-h-field id="p-unlock">
+        <label x-h-label>Unlock code</label>
+        <div x-h-otp>
+          <input name="unlock" />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+        <p x-h-field-description id="p-unlock-hint">Four digits</p>
+      </div>
+      <div x-h-field id="p-price">
+        <label x-h-label>Price</label>
+        <div x-h-range.dual data-value="20,80">
+          <input type="text" name="price" />
+        </div>
+        <p x-h-field-description id="p-price-hint">Pick a band</p>
+      </div>
+      <!-- A label that points at the hidden input with for, and no field around the two. -->
+      <div id="p-contrast">
+        <label x-h-label for="p-contrast-input">Contrast</label>
+        <div x-h-range data-value="40">
+          <input type="text" id="p-contrast-input" name="contrast" />
+        </div>
+      </div>
+      <div id="p-hours">
+        <label x-h-label for="p-hours-input">Hours</label>
+        <div x-h-range.dual data-value="20,80">
+          <input type="text" id="p-hours-input" name="hours" />
+        </div>
+      </div>
+      <div id="p-backup">
+        <label for="p-backup-input">Backup code</label>
+        <div x-h-otp>
+          <input id="p-backup-input" name="backup" />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+      </div>
+      <div id="p-font">
+        <label x-h-label for="p-font-input">Font</label>
+        <div x-h-select>
+          <input x-h-select-input id="p-font-input" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="p-zoom">
+        <template x-if="late">
+          <label for="p-zoom-input">Zoom</label>
+        </template>
+        <div x-h-range data-value="40">
+          <input type="text" id="p-zoom-input" name="zoom" />
+        </div>
+      </div>
+      <!-- A for and an id that are bound and arrive later, with no element added or removed. -->
+      <button x-h-button type="button" id="bind-names" @click="bound = true">Bind the names</button>
+      <div id="p-tint">
+        <label :for="bound ? 'p-tint-input' : null">Tint</label>
+        <div x-h-range data-value="40">
+          <input type="text" id="p-tint-input" name="tint" />
+        </div>
+      </div>
+      <div id="p-pairing">
+        <label for="p-pairing-input">Pairing code</label>
+        <div x-h-otp>
+          <input :id="bound ? 'p-pairing-input' : null" name="pairing" />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+      </div>
+      <div id="p-accent">
+        <label :for="bound ? 'p-accent-input' : null">Accent</label>
+        <div x-h-select>
+          <input x-h-select-input id="p-accent-input" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- A label around the control holds the control's own text, so it does not name it. -->
+      <div id="p-gain">
+        <label>
+          Gain
+          <div x-h-range data-value="40">
+            <input type="text" name="gain" />
+          </div>
+        </label>
+      </div>
+      <div x-h-field id="p-solo">
+        <label x-h-label for="p-solo-input">Display name</label>
+        <input x-h-input id="p-solo-input" required />
+        <p x-h-field-description id="p-solo-hint">Shown to your team</p>
+        <p x-h-field-error id="p-solo-error">Enter a name</p>
+      </div>
+      <div x-h-field id="p-instant" data-validate="immediate">
+        <label x-h-label for="p-instant-input">Handle</label>
+        <input x-h-input id="p-instant-input" required />
+        <p x-h-field-error id="p-instant-error">Enter a handle</p>
+      </div>
+      <!-- Between two controls, so Tab has somewhere to arrive from and to leave to. -->
+      <div x-h-field id="p-receipt">
+        <label x-h-label>Receipt code</label>
+        <div x-h-otp>
+          <input name="receipt" value="4821" readonly />
+          <div x-h-otp-group data-length="4"></div>
+        </div>
+      </div>
+      <div x-h-field id="p-alias">
+        <label x-h-label id="p-alias-label" for="p-alias-input">Alias</label>
+        <div x-h-select>
+          <input x-h-select-input id="p-alias-input" placeholder="Select" />
+          <div x-h-select-content>
+            <div x-h-select-list>
+              <div x-h-select-option="'One'" data-value="one"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- A label around the slider, so every click on the slider is also a click on its label. -->
+    <div class="vbox w-xs gap-4">
+      <label id="band-label">
+        Price band
+        <div x-h-range.dual id="band" data-value="20,80">
+          <input type="text" name="band" />
+        </div>
+      </label>
+    </div>
+  </body>
+</html>

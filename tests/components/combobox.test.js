@@ -1,4 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@floating-ui/dom', () => ({
+  computePosition: vi.fn().mockResolvedValue({ x: 10, y: 20, placement: 'bottom-start' }),
+  // Each run hands back its own stop function, so a test can tell them apart.
+  autoUpdate: vi.fn(() => vi.fn()),
+  flip: vi.fn(),
+  offset: vi.fn(),
+  shift: vi.fn(),
+  size: vi.fn(),
+}));
+
+import { autoUpdate, size } from '@floating-ui/dom';
 import comboboxPlugin from '../../src/components/combobox.js';
 import listPlugin from '../../src/components/list.js';
 import { mountDirective } from '../test-utils.js';
@@ -100,6 +112,7 @@ describe('h-combobox', () => {
     it('swaps the shell for a popover surface', async () => {
       const { combobox } = await createCombobox({ variant: 'popover' });
       expect(combobox.classList.contains('bg-popover')).toBe(true);
+      expect(combobox.classList.contains('[--fade-color:var(--popover)]')).toBe(true);
       expect(combobox.classList.contains('rounded-md')).toBe(true);
       expect(combobox.classList.contains('shadow-md')).toBe(true);
       expect(combobox.classList.contains('border')).toBe(true);
@@ -135,6 +148,150 @@ describe('h-combobox', () => {
       combobox.setAttribute('data-variant', 'inline');
       await flush();
       expect(combobox.classList.contains('rounded-control')).toBe(true);
+    });
+  });
+
+  describe('the dropdown variant', () => {
+    let observers;
+    let OriginalResizeObserver;
+
+    beforeEach(() => {
+      autoUpdate.mockClear();
+      observers = [];
+      OriginalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(callback) {
+          this.callback = callback;
+          this.observe = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+      };
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = OriginalResizeObserver;
+    });
+
+    // The observer watching the panel's own box, fired as the browser would
+    // when the panel is shown, hidden or resized.
+    const panelObserver = (combobox) => observers.find((observer) => observer.observe.mock.calls.some(([target]) => target === combobox));
+    const resize = (combobox) => panelObserver(combobox).callback([]);
+    const stopOf = (run) => autoUpdate.mock.results[run].value;
+
+    it('takes the popover surface and leaves the flow', async () => {
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      expect(combobox.getAttribute('data-slot')).toBe('combobox');
+      for (const name of ['bg-popover', 'rounded-md', 'shadow-md', 'border', 'absolute', 'z-50', 'overflow-y-auto']) {
+        expect(combobox.classList.contains(name), name).toBe(true);
+      }
+      expect(combobox.classList.contains('rounded-control')).toBe(false);
+    });
+
+    it('leaves a popover panel to be placed by the author', async () => {
+      // The Popover variant example places the panel with its own classes.
+      const control = document.createElement('input');
+      document.body.appendChild(control);
+      const combobox = document.createElement('div');
+      combobox.className = 'absolute z-50 mt-4 w-full';
+      combobox.setAttribute('data-variant', 'popover');
+      document.body.appendChild(combobox);
+      mountDirective(comboboxPlugin, 'h-combobox', combobox, { expression: '$refs.query', original: 'x-h-combobox' }, { evaluate: () => control });
+      await flush();
+      resize(combobox);
+      expect(autoUpdate).not.toHaveBeenCalled();
+      expect(combobox.classList.contains('absolute')).toBe(true);
+      expect(combobox.classList.contains('z-50')).toBe(true);
+    });
+
+    it('places the panel against its field while it is shown', async () => {
+      const { control, combobox } = await createCombobox({ variant: 'dropdown' });
+      expect(autoUpdate).toHaveBeenCalledTimes(1);
+      const [reference, floating, update] = autoUpdate.mock.calls[0];
+      expect(reference).toBe(control);
+      expect(floating).toBe(combobox);
+      update();
+      await flush();
+      expect(combobox.style.left).toBe('10px');
+      expect(combobox.style.top).toBe('20px');
+    });
+
+    it('sizes the panel to its field and to the room in view, 4px from the edge', async () => {
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      autoUpdate.mock.calls[0][2]();
+      const { apply } = size.mock.calls.at(-1)[0];
+      const rects = { reference: { width: 120 } };
+      apply({ availableWidth: 300, availableHeight: 200, rects, elements: { floating: combobox } });
+      expect(combobox.style.width).toBe('120px');
+      expect(combobox.style.maxWidth).toBe('296px');
+      expect(combobox.style.maxHeight).toBe('196px');
+      // Less room than the 4px left to the edge is no room at all, never a
+      // negative size the browser would ignore.
+      apply({ availableWidth: 2, availableHeight: -8, rects, elements: { floating: combobox } });
+      expect(combobox.style.maxWidth).toBe('0px');
+      expect(combobox.style.maxHeight).toBe('0px');
+    });
+
+    it('places the panel against the input group that frames its field', async () => {
+      const group = document.createElement('div');
+      group.setAttribute('data-slot', 'input-group');
+      const control = document.createElement('input');
+      group.appendChild(control);
+      document.body.appendChild(group);
+      const combobox = document.createElement('div');
+      combobox.setAttribute('data-variant', 'dropdown');
+      document.body.appendChild(combobox);
+      mountDirective(comboboxPlugin, 'h-combobox', combobox, { expression: '$refs.query', original: 'x-h-combobox' }, { evaluate: () => control });
+      await flush();
+      expect(autoUpdate.mock.calls[0][0]).toBe(group);
+    });
+
+    it('stops placing the panel while it is hidden and starts again once it is shown', async () => {
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      combobox.checkVisibility = () => false;
+      resize(combobox);
+      expect(stopOf(0)).toHaveBeenCalledTimes(1);
+      resize(combobox);
+      expect(stopOf(0)).toHaveBeenCalledTimes(1);
+      combobox.checkVisibility = () => true;
+      resize(combobox);
+      expect(autoUpdate).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not start a second placement when the shown panel resizes', async () => {
+      // A change of the results resizes the panel, which the running placement
+      // already follows.
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      resize(combobox);
+      resize(combobox);
+      expect(autoUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets go of the panel when the variant changes, and takes it back', async () => {
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      autoUpdate.mock.calls[0][2]();
+      await flush();
+      combobox.style.maxHeight = '100px';
+      combobox.style.width = '50px';
+      combobox.style.maxWidth = '200px';
+      combobox.setAttribute('data-variant', 'popover');
+      await flush();
+      expect(stopOf(0)).toHaveBeenCalledTimes(1);
+      expect(combobox.classList.contains('absolute')).toBe(false);
+      expect(combobox.classList.contains('overflow-y-auto')).toBe(false);
+      expect(combobox.classList.contains('bg-popover')).toBe(true);
+      expect(combobox.getAttribute('style') ?? '').toBe('');
+      combobox.setAttribute('data-variant', 'dropdown');
+      await flush();
+      expect(autoUpdate).toHaveBeenCalledTimes(2);
+      expect(combobox.classList.contains('absolute')).toBe(true);
+    });
+
+    it('stops placing the panel and watching its box on cleanup', async () => {
+      const { combobox, ctx } = await createCombobox({ variant: 'dropdown' });
+      ctx.cleanup.mock.calls.at(-1)[0]();
+      expect(stopOf(0)).toHaveBeenCalledTimes(1);
+      expect(panelObserver(combobox).disconnect).toHaveBeenCalled();
     });
   });
 
@@ -247,8 +404,8 @@ describe('h-combobox', () => {
     });
 
     it('keeps the mark when focus moves into the popup', async () => {
-      // Options are focusable, so clicking one really does take focus off the
-      // field. That is a move within the widget, not a departure.
+      // Focus can still reach the popup, such as a button the author placed
+      // there. That is a move within the widget, not a departure.
       const { control, options, press } = await createCombobox();
       press('ArrowDown');
       leave(control, options[1]);
@@ -283,6 +440,37 @@ describe('h-combobox', () => {
       options[0].setAttribute('data-active', 'true');
       leave(control);
       expect(activeOf(options)).toBe(0);
+    });
+
+    // Pressing the mouse button or a finger on an element moves focus to it,
+    // unless the mousedown is prevented.
+    const mouseDown = (target) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it('keeps focus off an option that is clicked or tapped', async () => {
+      // The author's click handler may hide the popup, which would drop focus
+      // from the option to the page.
+      const { options } = await createCombobox();
+      const label = document.createElement('span');
+      options[1].appendChild(label);
+      expect(mouseDown(options[0]).defaultPrevented).toBe(true);
+      expect(mouseDown(label).defaultPrevented).toBe(true);
+    });
+
+    it('leaves a press on the rest of the popup alone', async () => {
+      // The popup's own box holds its scrollbar.
+      const { combobox, list } = await createCombobox({ hint: true });
+      expect(mouseDown(combobox).defaultPrevented).toBe(false);
+      expect(mouseDown(list.firstElementChild).defaultPrevented).toBe(false);
+    });
+
+    it('stops keeping focus off the options on cleanup', async () => {
+      const { options, ctx } = await createCombobox();
+      ctx.cleanup.mock.calls.at(-1)[0]();
+      expect(mouseDown(options[0]).defaultPrevented).toBe(false);
     });
   });
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { refuseLocalStorage } from '../test-utils';
 
 // Must stub window.matchMedia BEFORE the theme module is imported, since it calls
 // initColorScheme() at module level which calls window.matchMedia.
@@ -186,6 +187,68 @@ describe('addColorSchemeListener / removeColorSchemeListener', () => {
   });
 });
 
+describe('listeners run only on a change', () => {
+  beforeEach(() => {
+    window.matchMedia = createMatchMediaMock(false);
+    // Start from a known pair through the public API, since the last notified pair is module state.
+    setColorScheme('dark');
+  });
+
+  it('skips a call that changes neither the shown scheme nor the selected mode', () => {
+    const calls = [];
+    const cb = (scheme, mode) => calls.push(`${scheme}/${mode}`);
+    addColorSchemeListener(cb);
+    ['light', 'light', 'auto', 'dark', 'dark'].forEach((mode) => setColorScheme(mode));
+    expect(calls).toEqual(['light/light', 'light/auto', 'dark/dark']);
+    removeColorSchemeListener(cb);
+  });
+});
+
+describe('listeners that change the list or the scheme while they are called', () => {
+  beforeEach(() => {
+    window.matchMedia = createMatchMediaMock(false);
+    setColorScheme('dark');
+  });
+
+  it('a listener that removes itself does not make the next one miss the change', () => {
+    const next = vi.fn();
+    const once = vi.fn(() => removeColorSchemeListener(once));
+    addColorSchemeListener(once);
+    addColorSchemeListener(next);
+    setColorScheme('light');
+    expect(once).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith('light', 'light');
+    removeColorSchemeListener(next);
+  });
+
+  it('a listener removed by an earlier one is not called', () => {
+    const removed = vi.fn();
+    const remover = vi.fn(() => removeColorSchemeListener(removed));
+    addColorSchemeListener(remover);
+    addColorSchemeListener(removed);
+    setColorScheme('light');
+    expect(removed).not.toHaveBeenCalled();
+    removeColorSchemeListener(remover);
+  });
+
+  // The inner call reports light/light to both listeners. Going on with the outer light/auto
+  // afterwards would leave the second listener with a mode that is no longer selected.
+  it('a listener that changes the scheme leaves the later ones with the newer change', () => {
+    const seen = [];
+    const refuseAuto = (scheme, mode) => {
+      if (mode === 'auto') setColorScheme('light');
+    };
+    const record = (scheme, mode) => seen.push(`${scheme}/${mode}`);
+    addColorSchemeListener(refuseAuto);
+    addColorSchemeListener(record);
+    setColorScheme('auto');
+    expect(seen).toEqual(['light/light']);
+    expect(getColorScheme()).toBe('light');
+    removeColorSchemeListener(refuseAuto);
+    removeColorSchemeListener(record);
+  });
+});
+
 describe('getColorScheme inside a listener', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -253,6 +316,15 @@ describe('storage event sync', () => {
     addColorSchemeListener(cb);
     dispatchStorage(colorSchemeKey, 'auto');
     expect(cb).toHaveBeenCalledWith('dark', 'auto');
+    removeColorSchemeListener(cb);
+  });
+
+  it('does not notify when another document selects the mode already shown', () => {
+    setColorScheme('dark');
+    const cb = vi.fn();
+    addColorSchemeListener(cb);
+    dispatchStorage(colorSchemeKey, 'dark');
+    expect(cb).not.toHaveBeenCalled();
     removeColorSchemeListener(cb);
   });
 
@@ -357,5 +429,81 @@ describe('system scheme changes while "auto" is active', () => {
     created.find((mql) => mql.watching).fire(true);
     expect(cb).toHaveBeenCalledTimes(1);
     removeColorSchemeListener(cb);
+  });
+});
+
+// Kept last: the fresh module instance adds its own storage listener on window.
+describe('the scheme and mode the page loaded with', () => {
+  it('count as the last change, so repeating the loaded mode notifies no one', async () => {
+    vi.resetModules();
+    localStorage.clear();
+    localStorage.setItem(colorSchemeKey, 'dark');
+    document.documentElement.classList.remove('dark');
+    window.matchMedia = createMatchMediaMock(false);
+    const fresh = await import('../../src/utils/theme.js');
+    const cb = vi.fn();
+    fresh.addColorSchemeListener(cb);
+    fresh.setColorScheme('dark');
+    expect(cb).not.toHaveBeenCalled();
+    fresh.setColorScheme('light');
+    expect(cb).toHaveBeenCalledWith('light', 'light');
+    fresh.removeColorSchemeListener(cb);
+  });
+
+  // Nothing saved means `auto`, and the scheme comes from the system, not from the saved value.
+  it('are dark and "auto" when nothing is saved and the system is dark', async () => {
+    vi.resetModules();
+    localStorage.clear();
+    document.documentElement.classList.remove('dark');
+    window.matchMedia = createMatchMediaMock(true);
+    const fresh = await import('../../src/utils/theme.js');
+    const cb = vi.fn();
+    fresh.addColorSchemeListener(cb);
+    fresh.setColorScheme('auto');
+    expect(cb).not.toHaveBeenCalled();
+    fresh.setColorScheme('dark');
+    expect(cb).toHaveBeenCalledWith('dark', 'dark');
+    fresh.removeColorSchemeListener(cb);
+  });
+});
+
+// A browser refuses storage to an iframe sandboxed without `allow-same-origin`. The module
+// reads the saved mode while it loads, so an unguarded read there stops the whole library.
+describe('where the browser refuses local storage', () => {
+  let restore;
+
+  afterEach(() => {
+    restore();
+    localStorage.clear();
+  });
+
+  it('loads in "auto", applies a selected mode and reports it until the page is left', async () => {
+    restore = refuseLocalStorage();
+    vi.resetModules();
+    document.documentElement.classList.remove('dark');
+    window.matchMedia = createMatchMediaMock(false);
+    const fresh = await import('../../src/utils/theme.js');
+    expect(fresh.getColorScheme()).toBe('auto');
+
+    const cb = vi.fn();
+    fresh.addColorSchemeListener(cb);
+    fresh.setColorScheme('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(cb).toHaveBeenCalledWith('dark', 'dark');
+    expect(fresh.getColorScheme()).toBe('dark');
+    fresh.removeColorSchemeListener(cb);
+  });
+
+  it('reports the saved mode again once a later selection could be saved', async () => {
+    restore = refuseLocalStorage();
+    vi.resetModules();
+    window.matchMedia = createMatchMediaMock(false);
+    const fresh = await import('../../src/utils/theme.js');
+    fresh.setColorScheme('dark');
+    restore();
+    fresh.setColorScheme('light');
+    expect(localStorage.getItem(colorSchemeKey)).toBe('light');
+    localStorage.removeItem(colorSchemeKey);
+    expect(fresh.getColorScheme()).toBe('auto');
   });
 });

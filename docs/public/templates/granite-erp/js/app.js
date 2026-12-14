@@ -38,7 +38,7 @@ document.addEventListener('alpine:init', () => {
   const dateDisplays = {
     mdy: { locale: 'en-US', options: { dateStyle: 'medium' } },
     dmy: { locale: 'en-GB', options: { dateStyle: 'medium' } },
-    iso: { order: 'YMD', delimiter: '-', options: { year: 'numeric', month: '2-digit', day: '2-digit' } },
+    iso: { locale: 'en', order: 'YMD', delimiter: '-', options: { year: 'numeric', month: '2-digit', day: '2-digit' } },
   };
   const dateFormatters = {};
 
@@ -58,10 +58,13 @@ document.addEventListener('alpine:init', () => {
     // The day the shifted dataset describes as today, stamped on records the
     // demo creates so they sit alongside the seeded ones.
     today: window.GraniteData.today,
-    _toaster: undefined,
 
     init() {
       this.reset(false);
+      // A mode picked in another tab or frame, reaches the appearance menus too.
+      Harmonia.addColorSchemeListener((scheme, mode) => {
+        this.settings._theme = mode;
+      });
     },
     reset(notify = true) {
       this.invoices = structuredClone(data.invoices);
@@ -106,11 +109,8 @@ document.addEventListener('alpine:init', () => {
     },
 
     // ---- notifications (toasts) ----
-    attachToaster(notificationsMagic) {
-      this._toaster = notificationsMagic;
-    },
     toast(title, description = '', variant = 'information') {
-      this._toaster?.add({
+      Harmonia.notifications.add({
         template: 'toast',
         position: 'bottom-right',
         timeout: 4500,
@@ -289,7 +289,7 @@ document.addEventListener('alpine:init', () => {
       const size = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB';
       // Counted from the highest id rather than the length, which shrinks on a
       // delete and would hand the next upload an id another document still holds.
-      const nextNumber = Math.max(...this.documents.map((d) => Number(d.id.slice(4)))) + 1;
+      const nextNumber = Math.max(0, ...this.documents.map((d) => Number(d.id.slice(4)))) + 1;
       this.documents.unshift({ id: 'DOC-' + nextNumber, name: file.name, type: types[extension] || 'File', size, linkedTo: 'Uploads', uploaded: this.today, tags: ['uploaded'] });
     },
     removeDocument(id) {
@@ -374,7 +374,6 @@ document.addEventListener('alpine:init', () => {
     },
 
     init() {
-      this.$store.erp.attachToaster(this.$notifications);
       this.sidebarBreakpointListener = Harmonia.getBreakpointListener((matches) => {
         this.isSmallScreen = matches;
         if (matches) {
@@ -511,7 +510,7 @@ document.addEventListener('alpine:init', () => {
       }
     },
     ariaSort(key) {
-      if (this.sortKey !== key) return 'none';
+      if (this.sortKey !== key) return null;
       return this.sortAsc ? 'ascending' : 'descending';
     },
     get newInvoiceTotal() {

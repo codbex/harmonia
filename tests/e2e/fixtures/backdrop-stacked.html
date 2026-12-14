@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>backdrop stacked fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <div x-data="{ open: false, confirm: false }">
+      <button id="opener" x-h-button @click="open = true">Show</button>
+
+      <div id="backdrop" x-h-backdrop :data-open="open" class="vbox items-center justify-center p-4">
+        <div x-h-backdrop-item class="rounded-lg bg-background p-4">
+          <button id="confirm" x-h-button data-variant="negative" @click="confirm = true">Delete...</button>
+          <button id="close" x-h-button data-variant="outline" @click="open = false">Close</button>
+        </div>
+      </div>
+
+      <!-- Opened over the backdrop, so two focus traps are open at once. -->
+      <div id="dialog" x-h-dialog-overlay :data-open="confirm">
+        <div x-h-dialog>
+          <div x-h-dialog-header><h2 x-h-dialog-title>Delete the file?</h2></div>
+          <div x-h-dialog-content>
+            <input id="reason" x-h-input type="text" aria-label="Reason" />
+          </div>
+          <div x-h-dialog-footer>
+            <button id="cancel" x-h-button data-variant="outline" @click="confirm = false">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

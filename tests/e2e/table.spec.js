@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, seedColorScheme, settle } from './helpers.js';
+import { animationsDone, gotoFixture, seedColorScheme } from './helpers.js';
 
 test('the header row is sticky while the body scrolls under it', async ({ page }) => {
   await gotoFixture(page, 'table');
@@ -8,7 +8,6 @@ test('the header row is sticky while the body scrolls under it', async ({ page }
   const rowBefore = await page.locator('#row-10').boundingBox();
 
   await page.locator('#scroller').evaluate((el) => (el.scrollTop = 300));
-  await settle(page);
 
   const headAfter = await page.locator('#head').boundingBox();
   const rowAfter = await page.locator('#row-10').boundingBox();
@@ -26,7 +25,6 @@ test('the row header column is sticky during horizontal scroll', async ({ page }
   const cellBefore = await cell.boundingBox();
 
   await page.locator('#scroller').evaluate((el) => (el.scrollLeft = 200));
-  await settle(page);
 
   const headerAfter = await rowHeader.boundingBox();
   const cellAfter = await cell.boundingBox();
@@ -57,10 +55,9 @@ test('hovering a data-hoverable row changes its rendered background', async ({ p
 
   const resting = await background();
   await row.hover();
-  await settle(page);
-  // Assert the settled computed style; el.matches(':hover') stays false under
+  // Assert the computed style, as el.matches(':hover') stays false under
   // automation even when the hover styles really apply.
-  expect(await background()).not.toBe(resting);
+  await expect.poll(background).not.toBe(resting);
 });
 
 // The rendered background of an element, and of the surface behind the table.
@@ -69,7 +66,7 @@ const background = (locator) => locator.evaluate((el) => getComputedStyle(el).ba
 test('a data-sticky=end cell stays at the end edge while the other cells scroll under it', async ({ page }) => {
   await gotoFixture(page, 'table');
   // Measure once the buttons have their final size, or the column is still settling under load.
-  await settle(page);
+  await animationsDone(page);
   const scroller = page.locator('#pinned');
   const pinned = page.locator('#pinned tbody tr').first().locator('td[data-sticky]');
   const note = page.locator('#pinned tbody tr').first().locator('td').nth(2);
@@ -78,7 +75,6 @@ test('a data-sticky=end cell stays at the end edge while the other cells scroll 
   const noteBefore = await note.boundingBox();
 
   await scroller.evaluate((el) => (el.scrollLeft = 200));
-  await settle(page);
 
   const after = await pinned.boundingBox();
   const noteAfter = await note.boundingBox();
@@ -96,7 +92,7 @@ test('a data-sticky=end cell sits at the left edge of a right-to-left table', as
   expect(Math.abs(pinned.x - container.x)).toBeLessThan(24);
 });
 
-test('a pinned cell takes its row hover and selected colours', async ({ page }) => {
+test('a pinned cell takes its row hover and selected colors', async ({ page }) => {
   await gotoFixture(page, 'table');
   const hoverable = page.locator('#pinned tbody tr').first();
   const selected = page.locator('#pinned tbody tr').nth(1);
@@ -104,17 +100,17 @@ test('a pinned cell takes its row hover and selected colours', async ({ page }) 
   expect(await background(selected.locator('td[data-sticky]'))).toBe(await background(selected));
 
   await hoverable.locator('td').first().hover();
-  await settle(page);
-  const rowColour = await background(hoverable);
-  expect(rowColour).not.toBe(await background(page.locator('body')));
-  expect(await background(hoverable.locator('td[data-sticky]'))).toBe(rowColour);
+  const body = await background(page.locator('body'));
+  await expect.poll(() => background(hoverable)).not.toBe(body);
+  const rowColor = await background(hoverable);
+  expect(await background(hoverable.locator('td[data-sticky]'))).toBe(rowColor);
 });
 
 test('a pinned cell inside a card is painted with the card surface', async ({ page, context }) => {
   // Light mode paints the card and the page alike, so dark mode tells them apart.
   await seedColorScheme(context, 'dark');
   await gotoFixture(page, 'table');
-  await settle(page);
+  await animationsDone(page);
   const card = await background(page.locator('#pinned-card'));
   expect(card).not.toBe(await background(page.locator('body')));
   expect(await background(page.locator('#pinned-in-card tbody tr').first().locator('td[data-sticky]'))).toBe(card);
@@ -126,7 +122,8 @@ test('a menu opened from a pinned cell is above the pinned cells of the rows bel
   await page.locator('#pinned-menu-trigger-1').click();
   const menu = page.locator('#pinned-menu-1');
   await menu.waitFor({ state: 'visible' });
-  await settle(page);
+  // The menu sits at the top left of the page until it is placed, and fades in after.
+  await expect(menu).toHaveCSS('opacity', '1');
 
   // The menu's end overlaps the pinned column of rows 2-4: each item must be the element hit there.
   const hits = await menu.evaluate((list) =>
@@ -168,8 +165,7 @@ test('a pinned cell holding an expanded control that is not a popup stays under 
   await gotoFixture(page, 'table');
   const scroller = page.locator('#pinned-expanders');
   await scroller.evaluate((el) => (el.scrollTop = 60));
-  await settle(page);
-  expect(await pinnedHeaderHit(scroller)).toEqual({ headerHit: true, bodyCellZ: '1' });
+  await expect.poll(() => pinnedHeaderHit(scroller)).toEqual({ headerHit: true, bodyCellZ: '1' });
 });
 
 test('a pinned end cell in a table with column borders draws a single line', async ({ page }) => {
@@ -191,12 +187,10 @@ test('a pinned column works inside a dialog', async ({ page }) => {
   await gotoFixture(page, 'table');
   await page.locator('#pinned-dialog-open').click();
   await page.locator('[data-slot=dialog]').waitFor({ state: 'visible' });
-  await settle(page, 400);
 
   const scroller = page.locator('#pinned-dialog-expanders');
   await scroller.evaluate((el) => (el.scrollTop = 60));
-  await settle(page);
-  expect(await pinnedHeaderHit(scroller)).toEqual({ headerHit: true, bodyCellZ: '1' });
+  await expect.poll(() => pinnedHeaderHit(scroller)).toEqual({ headerHit: true, bodyCellZ: '1' });
 
   // The trigger row at the bottom of the dialog body, so the menu opens over the dialog footer.
   const trigger = page.locator('#pinned-dialog-trigger-1');
@@ -204,7 +198,7 @@ test('a pinned column works inside a dialog', async ({ page }) => {
   await trigger.click();
   const menu = page.locator('#pinned-dialog-menu-1');
   await menu.waitFor({ state: 'visible' });
-  await settle(page);
+  await expect(menu).toHaveCSS('opacity', '1');
   const hits = await menu.evaluate((list) => {
     const inMenu = (x, y) => list.contains(document.elementFromPoint(x, y));
     const items = [...list.querySelectorAll('[data-slot=menu-item]')].map((item) => item.getBoundingClientRect());
@@ -234,8 +228,11 @@ test('the row header column stays at the start edge of a right-to-left table dur
   const before = await header.boundingBox();
 
   // A right-to-left scroller counts leftwards from zero.
-  await scroller.evaluate((el) => (el.scrollLeft = -200));
-  await settle(page);
+  const scrolled = await scroller.evaluate((el) => {
+    el.scrollLeft = -200;
+    return el.scrollLeft;
+  });
+  expect(Math.abs(scrolled + 200)).toBeLessThan(1);
 
   const after = await header.boundingBox();
   expect(Math.abs(after.x + after.width - (before.x + before.width))).toBeLessThan(2);
@@ -247,7 +244,8 @@ test('a select list inside a table container opens in full', async ({ page }) =>
   await page.locator('#plain-select [data-slot=select-input]').click();
   const content = page.locator('#plain-select [data-slot=select-content]');
   await content.waitFor({ state: 'visible' });
-  await settle(page);
+  // The list sits at the top left of the page until it is placed, and fades in after.
+  await expect(content).toHaveCSS('opacity', '1');
 
   const result = await content.evaluate((el) => {
     const container = el.closest('[data-slot=table-container]');
@@ -257,4 +255,152 @@ test('a select list inside a table container opens in full', async ({ page }) =>
     return { tallerThanContainer: box.height > container.getBoundingClientRect().height, bottomPainted: el.contains(hit) };
   });
   expect(result).toEqual({ tallerThanContainer: true, bottomPainted: true });
+});
+
+test('a bound data-border takes effect after initialisation', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#toggled');
+  const borderWidth = () => container.evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(await borderWidth()).toBe('0px');
+
+  await page.locator('#toggle-border').click();
+  await expect.poll(borderWidth).toBe('1px');
+
+  await page.locator('#toggle-border').click();
+  await expect.poll(borderWidth).toBe('0px');
+});
+
+test('a whitespace-normal cell wraps instead of widening the table', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const measure = (id) =>
+    page.locator(`#${id}`).evaluate((el) => {
+      const cell = el.querySelector('tbody [data-slot=table-cell]');
+      return {
+        whiteSpace: getComputedStyle(cell).whiteSpace,
+        rowHeight: cell.closest('tr').getBoundingClientRect().height,
+        overflows: el.scrollWidth > el.clientWidth,
+      };
+    });
+  const nowrap = await measure('nowrap');
+  const wrapping = await measure('wrapping');
+  expect(nowrap.whiteSpace).toBe('nowrap');
+  expect(nowrap.overflows).toBe(true);
+  expect(wrapping.whiteSpace).toBe('normal');
+  expect(wrapping.overflows).toBe(false);
+  expect(wrapping.rowHeight).toBeGreaterThan(nowrap.rowHeight);
+});
+
+test('a whitespace class bound after initialisation wraps the cell, and removing it restores one line', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#late-wrap');
+  const setWrap = (wrap) => container.evaluate((el, value) => (window.Alpine.$data(el).wrap = value), wrap);
+  const measure = () =>
+    container.evaluate((el) => ({
+      cell: getComputedStyle(el.querySelector('tbody [data-slot=table-cell]')).whiteSpace,
+      head: getComputedStyle(el.querySelector('thead [data-slot=table-head]')).whiteSpace,
+      overflows: el.scrollWidth > el.clientWidth,
+    }));
+  expect(await measure()).toEqual({ cell: 'nowrap', head: 'nowrap', overflows: true });
+
+  await setWrap(true);
+  await expect.poll(measure).toEqual({ cell: 'normal', head: 'normal', overflows: false });
+
+  await setWrap(false);
+  await expect.poll(measure).toEqual({ cell: 'nowrap', head: 'nowrap', overflows: true });
+});
+
+test('bound data-borders and data-fixed take effect after initialisation', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#late-borders');
+  const set = (state) => container.evaluate((el, values) => Object.assign(window.Alpine.$data(el), values), state);
+  const measure = () =>
+    container.evaluate((el) => {
+      const cells = [...el.querySelector('tbody tr').children].map((cell) => getComputedStyle(cell));
+      return {
+        rowLine: cells[0].borderBottomWidth,
+        columnLine: cells[0].borderInlineEndWidth,
+        // The pinned end cell draws the seam, so the cell before it has no line of its own.
+        beforePinned: cells[1].borderInlineEndWidth,
+        pinnedEdge: cells[2].borderInlineStartWidth,
+        layout: getComputedStyle(el.querySelector('table')).tableLayout,
+      };
+    });
+  const none = { rowLine: '0px', columnLine: '0px', beforePinned: '0px', pinnedEdge: '0px', layout: 'auto' };
+  expect(await measure()).toEqual(none);
+
+  await set({ lines: 'rows' });
+  await expect.poll(measure).toEqual({ ...none, rowLine: '1px' });
+
+  await set({ lines: 'columns', fixed: true });
+  await expect.poll(measure).toEqual({ rowLine: '0px', columnLine: '1px', beforePinned: '0px', pinnedEdge: '1px', layout: 'fixed' });
+
+  await set({ lines: 'both' });
+  await expect.poll(measure).toEqual({ rowLine: '1px', columnLine: '1px', beforePinned: '0px', pinnedEdge: '1px', layout: 'fixed' });
+
+  await set({ lines: null, fixed: false });
+  await expect.poll(measure).toEqual(none);
+});
+
+// How a header cell button sits in its cell.
+const headButton = (page, id) =>
+  page.locator(`#${id}`).evaluate((button) => {
+    const cell = button.parentElement;
+    const style = getComputedStyle(cell);
+    const b = button.getBoundingClientRect();
+    const c = cell.getBoundingClientRect();
+    const border = (side) => parseFloat(style[`border${side}Width`]);
+    return {
+      padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+      // The button fills the cell's padding box.
+      gaps: [b.top - c.top - border('Top'), c.right - border('Right') - b.right, c.bottom - border('Bottom') - b.bottom, b.left - c.left - border('Left')],
+      cellHeight: c.height,
+      labelFits: button.scrollHeight <= button.clientHeight,
+    };
+  });
+
+test('a header cell button fills its cell, also in a header row taller than one line', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  for (const id of ['sort-name', 'sort-stock']) {
+    const { padding, gaps, cellHeight } = await headButton(page, id);
+    expect(padding).toEqual(['0px', '0px', '0px', '0px']);
+    // The wrapping header beside it makes the row taller than the 2.5rem default.
+    expect(cellHeight).toBeGreaterThan(48);
+    for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+  }
+});
+
+test('a header cell button whose own label wraps grows its row and keeps the label inside', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  // Firefox is the engine that shows it: against a fixed cell height it sizes
+  // the button to that height and the label runs out of the cell.
+  for (const id of ['sort-short', 'sort-wrapping']) {
+    const { gaps, cellHeight, labelFits } = await headButton(page, id);
+    expect(cellHeight).toBeGreaterThan(48);
+    expect(labelFits).toBe(true);
+    for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+  }
+});
+
+test('Tab reaches a header cell button and draws its focus ring', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const button = page.locator('#sort-name');
+  const ring = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
+  const resting = await ring();
+
+  await page.locator('#before-sortable').focus();
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  await expect.poll(ring).toContain('inset');
+  expect(await ring()).not.toBe(resting);
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#sort-stock')).toBeFocused();
+});
+
+test('hovering a header cell button paints the table hover background', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const button = page.locator('#sort-stock');
+  const resting = await background(button);
+  await button.hover();
+  await expect.poll(() => background(button)).not.toBe(resting);
 });

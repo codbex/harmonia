@@ -4,11 +4,11 @@ A behavior-only directive that adds or removes classes based on the element's **
 
 ## Usage
 
-Pass an array of condition objects. Each condition has an operator (`op`), a pixel `width`, and a way to react: a list of `classes`, a `callback` function, or both. While the element's width satisfies a condition, that condition's classes are applied. When it no longer satisfies it, they are removed. The element's width is watched continuously, so the classes update as the element grows or shrinks. The directive only ever touches the classes you list, so any other classes on the element are left untouched. Conditions are independent predicates, not exclusive breakpoints, so more than one can match at the same time and all of their classes apply.
+Use it to change an element by its own width rather than the width of the screen, for example a card that changes layout inside a narrow column. To react to the width of the screen, use the [Breakpoint Listener](/utilities/breakpoint-listener).
 
-A `callback` receives a single boolean argument, `true` when the condition currently matches and `false` when it does not. It is called once on mount with the initial state and then once each time that state flips, so it does not fire on every resize while the condition stays on one side of its breakpoint. `classes` and `callback` are each optional, but every condition must have at least one of them.
+## Behavior
 
-By default the width being watched is the element's own. When a condition applies a class that collapses that box (for example `hidden`, which sets `display: none`), the element would measure as zero pixels wide and could never grow back. For those cases add the `parent` modifier so the element's parent is measured instead, giving a stable signal that is not affected by the classes toggled on the element.
+The element's width is watched as it grows or shrinks. While it satisfies a condition, that condition's classes are applied, and they are removed when it no longer does. Only the listed classes are touched. Conditions are independent, so more than one can match at the same time and all of their classes apply.
 
 ## API Reference
 

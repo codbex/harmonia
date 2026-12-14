@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>author ids fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- Every part's id is bound and starts null, so the component starts on its own id, then takes the page's. -->
+  <body
+    x-data="{
+      ids: {},
+      named() {
+        this.ids = {
+          date: 'my-date', datetime: 'my-datetime', month: 'my-month', week: 'my-week', time: 'my-time',
+          popover: 'my-popover', tooltip: 'my-tooltip', list: '1st.list', label: 'my-label',
+          accordion: 'my-accordion', panel: 'my-panel', activity: 'my-activity', group: 'my-group', sub: 'my-sub',
+        };
+      },
+    }"
+    class="bg-background p-4 text-foreground"
+  >
+    <div class="flex max-w-3xs flex-col gap-4">
+      <button id="name" type="button" @click="named()">Name</button>
+      <button id="unname" type="button" @click="ids = {}">Unname</button>
+
+      <div id="date" x-h-date-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Date" />
+        <button x-h-date-picker-trigger aria-label="Choose date"></button>
+        <div x-h-date-picker-popup :id="ids.date" x-model="v"></div>
+      </div>
+
+      <div id="datetime" x-h-datetime-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Date and time" />
+        <button x-h-datetime-picker-trigger aria-label="Choose date and time"></button>
+        <div x-h-datetime-picker-popup :id="ids.datetime" x-model="v"></div>
+      </div>
+
+      <div id="month" x-h-month-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Month" />
+        <button x-h-month-picker-trigger aria-label="Choose month"></button>
+        <div x-h-month-picker-popup :id="ids.month" x-model="v"></div>
+      </div>
+
+      <div id="week" x-h-week-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Week" />
+        <button x-h-week-picker-trigger aria-label="Choose week"></button>
+        <div x-h-week-picker-popup :id="ids.week" x-model="v"></div>
+      </div>
+
+      <div id="time" x-h-time-picker x-data="{ v: '' }">
+        <input type="text" aria-label="Time" x-model="v" x-h-time-picker-input />
+        <div x-h-time-picker-popup :id="ids.time"></div>
+      </div>
+
+      <div id="popover">
+        <button x-h-button x-h-popover-trigger>Details</button>
+        <div x-h-popover :id="ids.popover" class="p-3">Popover content</div>
+      </div>
+
+      <div id="tooltip">
+        <button x-h-button x-h-tooltip-trigger>Save</button>
+        <div x-h-tooltip :id="ids.tooltip">Saves the draft</div>
+      </div>
+
+      <div id="select" x-data="{ v: '' }">
+        <div x-h-select>
+          <input x-h-select-input placeholder="Select" x-model="v" aria-label="Fruit" />
+          <div x-h-select-content>
+            <div x-h-select-search></div>
+            <div x-h-select-list :id="ids.list">
+              <div x-h-select-group>
+                <div x-h-select-label :id="ids.label">Fruits</div>
+                <div x-h-select-option="'Apple'" data-value="apple"></div>
+                <div x-h-select-option="'Banana'" data-value="banana"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="accordion" x-h-accordion>
+        <div x-h-accordion-item="'one'">
+          <h3 x-h-accordion-trigger="'Section'"></h3>
+          <div x-h-accordion-content :id="ids.accordion">Section content</div>
+        </div>
+      </div>
+
+      <div id="panel" x-h-exp-panel style="height: 8rem">
+        <div x-h-exp-panel-item>
+          <h3 x-h-exp-panel-trigger="'Panel'"></h3>
+          <div x-h-exp-panel-content :id="ids.panel">Panel content</div>
+        </div>
+      </div>
+
+      <div id="activity" x-h-activity>
+        <div x-h-activity-item>
+          <button x-h-activity-line x-h-activity-trigger>
+            <span x-h-activity-title>Step</span>
+          </button>
+          <div x-h-activity-content :id="ids.activity">Step content</div>
+        </div>
+      </div>
+
+      <div id="sidebar" x-h-sidebar>
+        <div x-h-sidebar-content>
+          <div x-h-sidebar-group.collapsed="false">
+            <div x-h-sidebar-group-label>Application</div>
+            <div x-h-sidebar-group-content :id="ids.group">
+              <ul x-h-sidebar-menu>
+                <li x-h-sidebar-menu-item.collapsed>
+                  <button type="button" x-h-sidebar-menu-button><span>Tree</span></button>
+                  <ul x-h-sidebar-menu-sub :id="ids.sub">
+                    <li x-h-sidebar-menu-item>
+                      <button type="button" x-h-sidebar-menu-button><span>Leaf</span></button>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

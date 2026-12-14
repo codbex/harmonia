@@ -8,14 +8,19 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use tables to present datasets, lists, or records where a clear relationship between rows and columns is important. Headers must be descriptive and for large datasets, consider features like sorting or filtering. Do NOT use tables for layout purposes.
 
+## Behavior
+
+A cell or header cell keeps its text on one line. A long value widens its column, or runs past its cell in a fixed layout, and the container scrolls sideways. A `whitespace-` class on the cell replaces that default.
+
 ## Directives
 
-`x-h-table-container` is the root. The directives compose one component and must be nested as shown in the Examples below (the library throws at runtime when a required ancestor is missing):
+These directives make up one component. Arrange them as the Examples show:
 
 - `x-h-table-container`
 - `x-h-table`
 - `x-h-table-header`
 - `x-h-table-head`
+- `x-h-table-head-button`
 - `x-h-table-cell`
 - `x-h-table-cell-button`
 - `x-h-table-body`
@@ -101,6 +106,7 @@ Use tables to present datasets, lists, or records where a clear relationship bet
 | `table`              | `x-h-table`              |
 | `table-header`       | `x-h-table-header`       |
 | `table-head`         | `x-h-table-head`         |
+| `table-head-button`  | `x-h-table-head-button`  |
 | `table-cell`         | `x-h-table-cell`         |
 | `cell-input-button`  | `x-h-table-cell-button`  |
 | `table-body`         | `x-h-table-body`         |
@@ -110,9 +116,16 @@ Use tables to present datasets, lists, or records where a clear relationship bet
 | `table-caption`      | `x-h-table-caption`      |
 | `table-footer`       | `x-h-table-footer`       |
 
-## Binding
+## Keyboard Handling
 
-Binds through Alpine `x-model`. See the Examples for the expected value shape.
+Header buttons, cell buttons and group buttons are native buttons, and the table adds no keys of its own.
+
+- `Tab` / `Shift+Tab` - Moves focus to the next or previous button or other control in the table.
+- `Enter` / `Space` - Activates the focused button. On a group button, it collapses or expands the group.
+
+## Accessibility
+
+A header cell is not a tab stop, so a sortable column takes a header button rather than a click handler on the cell. Set `aria-sort` to `ascending` or `descending` on the header cell of the column the rows are sorted by, and leave it off the other header cells, so screen readers announce the order with that column.
 
 ## Examples
 
@@ -127,12 +140,7 @@ Binds through Alpine `x-model`. See the Examples for the expected value shape.
     <thead x-h-table-header>
       <tr x-h-table-row>
         <th x-h-table-head scope="col">Invoice Number</th>
-        <th x-h-table-head scope="col" data-hoverable="true" data-activable="true">
-          <div class="flex items-center justify-between gap-1">
-            <span>Invoice Date</span>
-            <svg x-h-lucide role="presentation" class="size-4" data-lucide="arrow-up-down"></svg>
-          </div>
-        </th>
+        <th x-h-table-head scope="col">Invoice Date</th>
         <th x-h-table-head scope="col">Customer Name</th>
         <th x-h-table-head scope="col">Due Date</th>
         <th x-h-table-head scope="col">Amount Total</th>
@@ -268,7 +276,7 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
         <td x-h-table-cell>Deliver to the side entrance before noon</td>
         <td x-h-table-cell data-sticky="end">
           <button x-h-table-cell-button class="justify-center" aria-label="row actions">
-            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+            <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
           </button>
         </td>
       </tr>
@@ -278,7 +286,7 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
         <td x-h-table-cell>Keep refrigerated during transport</td>
         <td x-h-table-cell data-sticky="end">
           <button x-h-table-cell-button class="justify-center" aria-label="row actions">
-            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+            <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
           </button>
         </td>
       </tr>
@@ -288,9 +296,118 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
         <td x-h-table-cell>Call the site manager on arrival</td>
         <td x-h-table-cell data-sticky="end">
           <button x-h-table-cell-button class="justify-center" aria-label="row actions">
-            <svg x-h-lucide role="presentation" data-lucide="ellipsis-vertical"></svg>
+            <svg x-h-icon data-icon="ellipsis-vertical" role="presentation"></svg>
           </button>
         </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+### Sortable columns
+
+Put `x-h-table-head-button` directly inside the header cell of each sortable column. The button fills the cell, so the whole header responds to a click. The page sorts the rows in the button's `@click` handler and sets `aria-sort` on the header cell of the sorted column. The button draws no icon of its own, so the direction icon here comes from the page.
+
+```html
+<div x-h-table-container data-border="true" x-data="seedCatalogue">
+  <table x-h-table data-borders="both">
+    <thead x-h-table-header>
+      <tr x-h-table-row>
+        <th x-h-table-head scope="col" :aria-sort="ariaSort('variety')">
+          <button x-h-table-head-button @click="sortBy('variety')">
+            Variety
+            <svg x-h-lucide role="presentation" :data-lucide="sortIcon('variety')"></svg>
+          </button>
+        </th>
+        <th x-h-table-head scope="col" :aria-sort="ariaSort('crop')">
+          <button x-h-table-head-button @click="sortBy('crop')">
+            Crop
+            <svg x-h-lucide role="presentation" :data-lucide="sortIcon('crop')"></svg>
+          </button>
+        </th>
+        <th x-h-table-head scope="col" :aria-sort="ariaSort('days')">
+          <button x-h-table-head-button @click="sortBy('days')">
+            Days to harvest
+            <svg x-h-lucide role="presentation" :data-lucide="sortIcon('days')"></svg>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody x-h-table-body>
+      <template x-for="seed in sorted" :key="seed.variety">
+        <tr x-h-table-row>
+          <td x-h-table-cell x-text="seed.variety"></td>
+          <td x-h-table-cell x-text="seed.crop"></td>
+          <td x-h-table-cell x-text="seed.days"></td>
+        </tr>
+      </template>
+    </tbody>
+  </table>
+</div>
+<script type="text/javascript">
+  Alpine.data('seedCatalogue', () => ({
+    seeds: [
+      { variety: 'Scarlet Nantes', crop: 'Carrot', days: 70 },
+      { variety: 'Detroit Dark Red', crop: 'Beet', days: 60 },
+      { variety: 'Sugar Ann', crop: 'Snap pea', days: 56 },
+      { variety: 'Provider', crop: 'Bush bean', days: 50 },
+      { variety: 'Cherokee Purple', crop: 'Tomato', days: 80 },
+    ],
+    sortKey: 'variety',
+    sortDir: 'ascending',
+    get sorted() {
+      const dir = this.sortDir === 'ascending' ? 1 : -1;
+      return [...this.seeds].sort((a, b) => {
+        const left = a[this.sortKey];
+        const right = b[this.sortKey];
+        return (typeof left === 'number' ? left - right : left.localeCompare(right)) * dir;
+      });
+    },
+    sortBy(key) {
+      if (this.sortKey === key) {
+        this.sortDir = this.sortDir === 'ascending' ? 'descending' : 'ascending';
+      } else {
+        this.sortKey = key;
+        this.sortDir = 'ascending';
+      }
+    },
+    ariaSort(key) {
+      return this.sortKey === key ? this.sortDir : null;
+    },
+    sortIcon(key) {
+      if (this.sortKey !== key) return 'chevrons-up-down';
+      return this.sortDir === 'ascending' ? 'arrow-up' : 'arrow-down';
+    },
+  }));
+</script>
+```
+
+### Wrapping cell text
+
+Put `whitespace-normal` on every cell of a column whose values are sentences, so the column wraps instead of widening the table.
+
+```html
+<div x-h-table-container data-border="true" class="max-w-sm">
+  <table x-h-table data-borders="rows">
+    <thead x-h-table-header>
+      <tr x-h-table-row>
+        <th x-h-table-head scope="col">Item</th>
+        <th x-h-table-head scope="col">Qty</th>
+      </tr>
+    </thead>
+    <tbody x-h-table-body>
+      <tr x-h-table-row>
+        <td x-h-table-cell class="whitespace-normal">Stainless steel hex bolts, M8 x 40 mm, pack of 50 with matching washers</td>
+        <td x-h-table-cell>3</td>
+      </tr>
+      <tr x-h-table-row>
+        <td x-h-table-cell class="whitespace-normal">Replacement filter cartridge for the workshop dust extractor, fine grade</td>
+        <td x-h-table-cell>1</td>
+      </tr>
+      <tr x-h-table-row>
+        <td x-h-table-cell class="whitespace-normal">Oak veneer panel, 2440 x 1220 mm, sanded on both faces and ready to finish</td>
+        <td x-h-table-cell>6</td>
       </tr>
     </tbody>
   </table>

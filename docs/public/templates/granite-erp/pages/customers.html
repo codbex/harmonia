@@ -119,7 +119,7 @@
 
   <!-- Customer detail dialog -->
   <div x-h-dialog-overlay :data-open="!!selected" class="backdrop-blur-xs" @keydown.escape.window="selected = null">
-    <div x-h-dialog style="width: 42rem; max-width: calc(100% - 2rem)">
+    <div x-h-dialog class="max-w-2xl">
       <div x-h-dialog-header>
         <h2 x-h-dialog-title x-text="selected ? selected.name : ''"></h2>
         <p x-h-dialog-description x-text="selected ? selected.segment + ', ' + selected.city + ', ' + selected.country : ''"></p>

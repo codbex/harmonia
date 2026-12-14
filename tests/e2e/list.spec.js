@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture, settle } from './helpers.js';
+import { gotoFixture } from './helpers.js';
 
 const bg = (page, id) => page.locator(`#${id}`).evaluate((el) => getComputedStyle(el).backgroundColor);
 const activeId = (page) => page.evaluate(() => document.activeElement.id);
@@ -16,13 +16,10 @@ test('hovering the row control paints the row, hovering the action beside it doe
   const resting = await bg(page, 'with-action');
 
   await page.locator('#row-control').hover();
-  await settle(page);
-  const hovered = await bg(page, 'with-action');
-  expect(hovered).not.toBe(resting);
+  await expect.poll(() => bg(page, 'with-action')).not.toBe(resting);
 
   await page.locator('#row-action').hover();
-  await settle(page);
-  expect(await bg(page, 'with-action')).toBe(resting);
+  await expect.poll(() => bg(page, 'with-action')).toBe(resting);
 });
 
 test('the row control fills the row, leaving only the action beside it', async ({ page }) => {
@@ -39,14 +36,29 @@ test('the row control fills the row, leaving only the action beside it', async (
   expect(control.width).toBeGreaterThan(row.width - action.width - 20);
 });
 
+// Alpine leaves the x-if template in the row as a sibling after the control.
+// It draws nothing, so it must not earn the row the inset an action gets, or
+// the row ends in a strip that lights up but cannot be clicked.
+test('a row gets its end inset only while the action behind an x-if is rendered', async ({ page }) => {
+  await gotoFixture(page, 'list');
+  const endPadding = () => page.locator('#conditional-row').evaluate((el) => getComputedStyle(el).paddingRight);
+  const width = (id) => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().width);
+
+  expect(await endPadding()).toBe('0px');
+  expect(await width('conditional-control')).toBe(await width('conditional-row'));
+
+  await page.evaluate(() => (window.Alpine.$data(document.querySelector('#conditional')).show = true));
+  await expect.poll(endPadding).toBe('8px');
+  expect(await width('conditional-control')).toBeLessThan(await width('conditional-row'));
+});
+
 test('Tab reaches the row control and then the action, and the row paints while the control has focus', async ({ page }) => {
   await gotoFixture(page, 'list');
   const resting = await bg(page, 'with-action');
 
   await page.keyboard.press('Tab');
   expect(await activeId(page)).toBe('row-control');
-  await settle(page);
-  expect(await bg(page, 'with-action')).not.toBe(resting);
+  await expect.poll(() => bg(page, 'with-action')).not.toBe(resting);
 
   await page.keyboard.press('Tab');
   expect(await activeId(page)).toBe('row-action');
@@ -62,8 +74,11 @@ test('a disabled row control is out of the tab order and never paints its row', 
   await gotoFixture(page, 'list');
   const resting = await bg(page, 'disabled');
 
+  // The disabled control lets the pointer through, so the row takes the `pointerover`.
+  // The row has no transition, so one read after it is final.
+  await page.locator('#disabled').evaluate((el) => el.addEventListener('pointerover', () => (window.hovered = true), { once: true }));
   await page.locator('#disabled-control').hover({ force: true });
-  await settle(page);
+  await expect.poll(() => page.evaluate(() => window.hovered)).toBe(true);
   expect(await bg(page, 'disabled')).toBe(resting);
 
   await page.locator('#not-current-control').focus();
@@ -79,6 +94,5 @@ test('the dividers stop at the last rendered row, even with an empty-state templ
   await page.evaluate(() => {
     window.Alpine.$data(document.querySelector('#rendered')).items = [];
   });
-  await settle(page);
-  expect(await borders('#rendered-empty')).toEqual(['0px']);
+  await expect.poll(() => borders('#rendered-empty')).toEqual(['0px']);
 });

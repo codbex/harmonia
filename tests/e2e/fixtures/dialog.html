@@ -71,5 +71,165 @@
         </div>
       </div>
     </div>
+
+    <div x-data="{ showTall: false }">
+      <button id="tall-opener" x-h-button @click="showTall = !showTall">Show tall</button>
+
+      <div id="tall-overlay" x-h-dialog-overlay :data-open="showTall">
+        <div x-h-dialog>
+          <div id="tall-header" x-h-dialog-header>
+            <h2 x-h-dialog-title>Tall form</h2>
+          </div>
+          <div id="tall-content" x-h-dialog-content class="grid gap-4">
+            <!-- Taller than any viewport the suite runs in, so the dialog has to cap itself. -->
+            <div style="height: 150rem">150rem of fields</div>
+          </div>
+          <div id="tall-footer" x-h-dialog-footer>
+            <button x-h-button data-variant="outline" @click="showTall = false">Cancel</button>
+            <button x-h-button data-variant="primary" @click="showTall = false">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ processing: false, payments: 0 }" @keydown.escape.window="processing = false">
+      <button id="pay" x-h-button @click="payments++; processing = true">Pay</button>
+      <p>Payments started: <span id="payments" x-text="payments"></span></p>
+
+      <div id="busy-overlay" x-h-dialog-overlay :data-open="processing">
+        <div id="busy-dialog" x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Processing the payment</h2>
+          </div>
+          <div x-h-dialog-content class="hbox items-center gap-2">
+            <span x-h-spinner></span>
+            <span>Please wait, this takes a few seconds.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showTerms: false }" @keydown.escape.window="showTerms = false">
+      <button id="terms-opener" x-h-button @click="showTerms = !showTerms">Show terms</button>
+
+      <div id="terms-overlay" x-h-dialog-overlay :data-open="showTerms">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Terms</h2>
+          </div>
+          <div x-h-dialog-content>
+            <p>Read the <a id="terms-link" href="#terms">terms and conditions</a> before you continue.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showPick: false, fruit: '' }" @keydown.escape.window="showPick = false">
+      <button id="pick-opener" x-h-button @click="showPick = true">Pick a fruit</button>
+
+      <div id="pick-overlay" x-h-dialog-overlay :data-open="showPick">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Pick a fruit</h2>
+          </div>
+          <div x-h-dialog-content>
+            <div x-h-select>
+              <input x-h-select-input placeholder="Select" x-model="fruit" aria-label="Fruit" />
+              <div x-h-select-content>
+                <div x-h-select-list>
+                  <div x-h-select-option="'Apple'" data-value="apple"></div>
+                  <div x-h-select-option="'Banana'" data-value="banana"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="pick-cancel" x-h-button data-variant="outline" @click="showPick = false">Cancel</button>
+            <button id="pick-save" x-h-button data-variant="primary" @click="showPick = false">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showSlides: false }" @keydown.escape.window="showSlides = false">
+      <button id="slides-opener" x-h-button @click="showSlides = true">Show the slides</button>
+
+      <div id="slides-overlay" x-h-dialog-overlay :data-open="showSlides">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Two slides</h2>
+          </div>
+          <div x-h-dialog-content>
+            <div id="slides" x-h-carousel>
+              <div x-h-carousel-content>
+                <div x-h-carousel-item><input id="slide-one-field" x-h-input aria-label="First slide" /></div>
+                <div x-h-carousel-item><input id="slide-two-field" x-h-input aria-label="Second slide" /></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showCode: false }" @keydown.escape.window="showCode = false">
+      <button id="code-opener" x-h-button @click="showCode = true">Enter a code</button>
+
+      <div id="code-overlay" x-h-dialog-overlay :data-open="showCode">
+        <div x-h-dialog>
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Enter the code</h2>
+          </div>
+          <div x-h-dialog-content>
+            <div x-h-otp>
+              <input name="code" />
+              <div x-h-otp-group data-length="4"></div>
+            </div>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="code-cancel" x-h-button data-variant="outline" @click="showCode = false">Cancel</button>
+            <button id="code-save" x-h-button data-variant="primary" @click="showCode = false">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showWide: false }" @keydown.escape.window="showWide = false">
+      <button id="wide-opener" x-h-button @click="showWide = !showWide">Show wide</button>
+
+      <div id="wide-overlay" x-h-dialog-overlay :data-open="showWide">
+        <div x-h-dialog>
+          <div x-h-dialog-header class="border-b">
+            <h2 x-h-dialog-title>New support request</h2>
+          </div>
+          <div x-h-dialog-content>
+            <p>The customer asks about a delayed delivery.</p>
+          </div>
+          <!-- Three actions wider than the dialog together, so they cannot share a row. -->
+          <div id="wide-footer" x-h-dialog-footer class="border-t">
+            <button x-h-button data-variant="outline" @click="showWide = false">Decline the request</button>
+            <button x-h-button data-variant="outline" @click="showWide = false">Ask for more details</button>
+            <button x-h-button data-variant="primary" @click="showWide = false">Accept and start the chat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="{ showSized: false }" @keydown.escape.window="showSized = false">
+      <button id="sized-opener" x-h-button @click="showSized = !showSized">Show sized</button>
+
+      <div id="sized-overlay" x-h-dialog-overlay :data-open="showSized">
+        <div id="sized-dialog" x-h-dialog class="max-w-3xl">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Edit the page</h2>
+          </div>
+          <div x-h-dialog-content>
+            <p>An editor needs the room.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Makes the document scroll, so a hold on it is observable. -->
+    <div style="height: 200rem"></div>
   </body>
 </html>

@@ -6,7 +6,9 @@ Lets users select a numeric value, or a range between two values, by dragging a 
 
 Use range sliders for selecting numeric values within a defined range, such as volume, price, or time intervals. Avoid using sliders for exact numeric input as precision can be difficult with dragging alone. For precise values, pair the slider with a visible readout or an [Input](/components/input).
 
-The element must contain a native `<input>` as a direct child. The slider hides it and keeps its value in sync (`low,high` in dual mode), while the input carries everything form-related: the submitted `name`, the `disabled` state, constraints, custom validity, and `aria-invalid`. A form reset restores the slider to its initial values.
+## Behavior
+
+The element must contain a native `<input>` as a direct child. The slider hides it and keeps its value in sync, while the input carries the submitted `name`, the `disabled` state, constraints, custom validity and `aria-invalid`. A form reset returns the slider to its `data-value` and a bound model follows. Without a `data-value`, a single slider returns to its minimum and a dual slider returns to its full range.
 
 ## Keyboard Handling
 
@@ -22,7 +24,13 @@ In dual mode the two handles cannot cross, so `Home` on the upper handle stops a
 
 ## Accessibility
 
-Every handle exposes `role="slider"` with `aria-valuemin` / `aria-valuemax` / `aria-valuenow` and `aria-orientation`. When `data-unit` is set, a matching `aria-valuetext` (e.g. "42%") is announced as well. In dual mode the element itself becomes a `role="group"` named "Range" by default, which you can override with your own `aria-label` or `aria-labelledby`, and the handles receive the `data-min-label` / `data-max-label` names. While the inner input is invalid (or carries `aria-invalid`), the handles are marked `aria-invalid` so the state is announced. Pointer dragging, track clicks, and full keyboard operation are all supported, and pressing the track moves the nearest handle.
+Every handle exposes `role="slider"` with `aria-valuemin` / `aria-valuemax` / `aria-valuenow` and `aria-orientation`. When `data-unit` is set, a matching `aria-valuetext` (e.g. "42%") is announced as well. In dual mode the element itself becomes a `role="group"` named "Range" by default, which you can override with your own `aria-label` or `aria-labelledby`, and the handles receive the `data-min-label` / `data-max-label` names. While the slider shows as invalid, its handles carry `aria-invalid`, so screen readers announce the state. Pointer dragging, track clicks, and full keyboard operation are all supported, and pressing the track moves the nearest handle.
+
+A `<label>` whose `for` points at the `id` of the inner input names the slider, and in an `x-h-field` the field's `x-h-label` does so without a `for`. The name goes to the handle of a single slider and to the group of a dual slider. The slider's own name takes priority (`data-label` on a single slider, `aria-label` or `aria-labelledby` on a dual one). A label that wraps the slider does not name it and is not supported.
+
+In an `x-h-field`, the field's description and error are linked to every handle.
+
+A failed submit, and a click on a `<label for="...">` pointing at the `id` of the inner input, move focus to the first handle.
 
 ## API Reference
 
@@ -34,17 +42,17 @@ x-h-range
 
 ### Attributes
 
-| Attribute      | Values            | Required | Description                                                                                                  |
-| -------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| data-min       | number            | false    | Lowest selectable value (default: `0`).                                                                      |
-| data-max       | number            | false    | Highest selectable value (default: `100`).                                                                   |
-| data-step      | number            | false    | Step the values snap to (default: `1`).                                                                      |
-| data-value     | number            | false    | Initial value when no `x-model` is bound. In dual mode, two comma-separated values (e.g. `"20,80"`).         |
-| data-tooltips  | `true`<br/>`auto` | false    | Shows the current value in a tooltip at each handle. With `auto`, only while a handle is dragged or focused. |
-| data-unit      | string            | false    | Suffix appended to tooltip text and `aria-valuetext` (e.g. `"%"`).                                           |
-| data-label     | string            | false    | Accessible name for the handle in single mode (Defaults to `"Value"`). Ignored in dual mode.                 |
-| data-min-label | string            | false    | Accessible name for the lower handle in dual mode (default: `"Minimum"`).                                    |
-| data-max-label | string            | false    | Accessible name for the upper handle in dual mode (default: `"Maximum"`).                                    |
+| Attribute      | Values            | Required | Description                                                                                                           |
+| -------------- | ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| data-min       | number            | false    | Lowest selectable value (default: `0`).                                                                               |
+| data-max       | number            | false    | Highest selectable value (default: `100`).                                                                            |
+| data-step      | number            | false    | Step the values snap to (default: `1`).                                                                               |
+| data-value     | number            | false    | Initial value when no `x-model` is bound. In dual mode, two comma-separated values (e.g. `"20,80"`).                  |
+| data-tooltips  | `true`<br/>`auto` | false    | Shows the current value in a tooltip at each handle. With `auto`, only while a handle is dragged or focused.          |
+| data-unit      | string            | false    | Suffix appended to tooltip text and `aria-valuetext` (e.g. `"%"`).                                                    |
+| data-label     | string            | false    | Accessible name for the handle in single mode (Defaults to `"Value"` or the text of its label). Ignored in dual mode. |
+| data-min-label | string            | false    | Accessible name for the lower handle in dual mode (default: `"Minimum"`).                                             |
+| data-max-label | string            | false    | Accessible name for the upper handle in dual mode (default: `"Maximum"`).                                             |
 
 ### Modifiers
 
@@ -82,7 +90,7 @@ By default this control shows native-constraint errors only after the user attem
 
 ### Default
 
-<LiveExample>
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ volume: 40 }" class="flex items-center gap-4">
@@ -97,7 +105,9 @@ By default this control shows native-constraint errors only after the user attem
 
 ### Dual handles
 
-<LiveExample>
+The inner input holds both values as `low,high`.
+
+<LiveExample data-exclude="generator">
 
 ```html
 <div x-data="{ price: [20, 80] }" class="flex items-center gap-4">
@@ -112,7 +122,7 @@ By default this control shows native-constraint errors only after the user attem
 
 ### Vertical
 
-<LiveExample data-class="flex items-start gap-8">
+<LiveExample data-class="flex items-start gap-8" data-exclude="generator">
 
 ```html
 <div x-h-range.vertical data-value="30" data-label="Balance" style="height: 10rem">
@@ -144,7 +154,7 @@ Set `data-tooltips="true"` for always-visible value tooltips, or `data-tooltips=
 
 ### Steps and bounds
 
-<LiveExample data-class="flex flex-col gap-4">
+<LiveExample data-class="flex flex-col gap-4" data-exclude="generator">
 
 ```html
 <div x-data="{ rating: 6 }" class="flex items-center gap-4">
@@ -192,6 +202,24 @@ Set the native `disabled` attribute on the inner input to disable the slider.
 ```html
 <div x-h-range data-value="40" data-label="Volume">
   <input type="text" name="volume" disabled />
+</div>
+```
+
+</LiveExample>
+
+### In a field
+
+The field's label names the handle, so `data-label` is not needed, and the field's description is read with the handle. The label's `for` points at the inner input, so a click on the label moves focus to the handle.
+
+<LiveExample data-exclude="generator">
+
+```html
+<div x-h-field>
+  <label x-h-label for="alert-volume">Alert volume</label>
+  <div x-h-range data-value="60">
+    <input type="text" id="alert-volume" name="alert-volume" />
+  </div>
+  <p x-h-field-description>Applies to every sound the app plays.</p>
 </div>
 ```
 

@@ -16,6 +16,11 @@ td[data-range="middle"]:has(+ td[data-range="end"]) {
     0.25rem 0 0 color-mix(in oklab, var(--primary) 20%, transparent);
 }
 
+/* Without a middle day, the end of a two-day range bridges the gap to its start. */
+td[data-range="start"] + td[data-range="end"] {
+  box-shadow: -0.25rem 0 0 var(--primary-active);
+}
+
 td[data-range="middle"]:hover {
   background-color: var(--primary-hover);
   color: var(--primary-foreground);

@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isDisabled } from '../common/disabled';
+import { edgeFade } from '../common/edge-fade';
 import { buttonVariants, setButtonClasses } from './button';
 
 // Orientation and floating cross rather than layer, so each combination gets its
@@ -25,9 +26,22 @@ const tabBarStateClasses = {
   'vertical-floating': ['flex-col'],
 };
 
+// The docked bar draws its line under the tab list, where the list's fade overlays would paint over it.
+// Each overlay therefore repeats the line and fades it together with the tabs, so the values here must stay the same as
+// the inset shadows of tabBarStateClasses above.
+// A floating bar draws a border instead, which lies outside the list, and a list without a bar has no line.
+const tabListFadeLineClasses = {
+  'horizontal-docked': ['before:inset-shadow-[0_-.063rem_var(--border)]', 'after:inset-shadow-[0_-.063rem_var(--border)]'],
+  'vertical-docked': ['before:inset-shadow-[-.063rem_0_var(--border)]', 'after:inset-shadow-[-.063rem_0_var(--border)]'],
+  'horizontal-floating': [],
+  'vertical-floating': [],
+};
+
 // The item owns the tab's surface, so selection reads the inner button's
 // aria-selected through has-. The [data-slot=tab] scope keeps aria-selected
-// inside author-placed content (a popover's listbox) from matching.
+// inside author-placed content (a popover's listbox) from matching. A vertical
+// item carries `shrink-0`, since a list too tall for its container would
+// otherwise squeeze every tab below its height before it starts to scroll.
 const tabItemStateClasses = {
   'horizontal-docked': [
     'border-0',
@@ -42,6 +56,7 @@ const tabItemStateClasses = {
     'px-3',
     'w-full',
     'h-8',
+    'shrink-0',
     'hover:inset-shadow-[-.188rem_0_var(--border)]',
     'has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.125rem_0_var(--primary)]',
     'hover:has-[[data-slot=tab][aria-selected=true]]:inset-shadow-[-.188rem_0_var(--primary)]',
@@ -64,6 +79,7 @@ const tabItemStateClasses = {
     'px-2',
     'w-full',
     'h-8',
+    'shrink-0',
     'hover:bg-background',
     'hover:border-border',
     'has-[[data-slot=tab][aria-selected=true]]:bg-background',
@@ -71,7 +87,7 @@ const tabItemStateClasses = {
   ],
 };
 
-// Colours, the focus ring and disabled dimming live on the item so they cover
+// Colors, the focus ring and disabled dimming live on the item so they cover
 // the tab and its actions alike. Hovering an action still lightens the label,
 // and focusing the tab rings the whole visual tab. The cursor-default pair
 // exists because the disabled tab's pointer-events-none hands the cursor to
@@ -138,11 +154,6 @@ const tabListActionStateClasses = {
   'vertical-floating': ['rounded-md', 'h-9', 'w-full'],
 };
 
-// The scrollbar is hidden, so overflow shows as a faded edge instead. mask-image
-// does not combine, so the both-ends case needs the single fade-x-8 or fade-y-8
-// class rather than the two one-edge classes at once.
-const tabListFadeClasses = ['fade-x-8', 'fade-l-8', 'fade-r-8', 'fade-y-8', 'fade-t-8', 'fade-b-8'];
-
 export default function (Alpine) {
   Alpine.directive('h-tabs', (el, _, { Alpine, cleanup }) => {
     el.classList.add('flex', 'data-[orientation=horizontal]:flex-col', 'data-[orientation=vertical]:flex-row');
@@ -163,11 +174,19 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-tab-bar', (el, _, { Alpine, effect, cleanup }) => {
+    // The variant classes outrank bg-object-header through their attribute selector, so they win whatever the stylesheet order.
     el.classList.add(
       'flex',
       'gap-1',
       'bg-object-header',
+      '[--fade-color:var(--object-header)]',
       'text-object-header-foreground',
+      'data-[variant=transparent]:bg-transparent',
+      'data-[variant=transparent]:[--fade-color:inherit]',
+      'data-[variant=transparent]:text-foreground',
+      'data-[variant=clear]:bg-background',
+      'data-[variant=clear]:[--fade-color:var(--background)]',
+      'data-[variant=clear]:text-foreground',
       'data-[floating=true]:border',
       'data-[floating=true]:shadow-xs',
       'data-[floating=true]:z-1',
@@ -203,9 +222,15 @@ export default function (Alpine) {
     // works and reads as docked.
     const bar = findAncestorState(Alpine, el, '_h_tab_bar');
 
-    el.classList.add('text-muted-foreground', 'flex', 'items-start', 'justify-start', 'scrollbar-none');
+    el.classList.add('text-muted-foreground', 'flex', 'items-start', 'justify-start', 'scrollbar-none', '[--fade-size:2rem]');
     el.setAttribute('role', 'tablist');
     el.setAttribute('data-slot', 'tab-list');
+    // Right-to-left is not supported yet, so the tab list keeps its left-to-right layout on such a page.
+    el.setAttribute('dir', 'ltr');
+
+    // The scrollbar is hidden, so overflow shows as a faded edge instead.
+    // Created before the effects below, which update it as soon as they run.
+    const fade = edgeFade(el);
 
     // The axis classes and aria-orientation share one effect rather than reading
     // the same state twice.
@@ -233,21 +258,16 @@ export default function (Alpine) {
       updateFades();
     });
 
+    // Only a docked bar draws a line for the overlays to repeat, so a list without a bar takes the empty floating set.
+    effect(() => applyStateClasses(el, tabListFadeLineClasses, tabsState.vertical, !bar || bar._h_tab_bar.floating));
+
     // The edge that hides more tabs fades out. Everything that can change the
     // overflow re-checks it: the scroll listener, the two effects above,
     // registration, and a resize observer watching the list and each tab, so a
     // late size change (fonts loading, a renamed label) is caught even when the
     // list box itself does not move.
     function updateFades() {
-      const vertical = tabsState.vertical;
-      const position = vertical ? el.scrollTop : el.scrollLeft;
-      const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-      const start = position > 1;
-      const end = position < overflow - 1;
-      el.classList.remove(...tabListFadeClasses);
-      if (start && end) el.classList.add(vertical ? 'fade-y-8' : 'fade-x-8');
-      else if (start) el.classList.add(vertical ? 'fade-t-8' : 'fade-l-8');
-      else if (end) el.classList.add(vertical ? 'fade-b-8' : 'fade-r-8');
+      fade.update(tabsState.vertical);
     }
 
     let fadeFrame = 0;
