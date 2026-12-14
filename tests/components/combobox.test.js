@@ -154,6 +154,9 @@ describe('h-combobox', () => {
   describe('the dropdown variant', () => {
     let observers;
     let OriginalResizeObserver;
+    // The observer leaves its work to the next frame, so the frames are queued
+    // and run on demand.
+    let frames;
 
     beforeEach(() => {
       autoUpdate.mockClear();
@@ -167,16 +170,35 @@ describe('h-combobox', () => {
           observers.push(this);
         }
       };
+      frames = new Map();
+      let lastFrame = 0;
+      vi.stubGlobal('requestAnimationFrame', (callback) => {
+        frames.set(++lastFrame, callback);
+        return lastFrame;
+      });
+      vi.stubGlobal('cancelAnimationFrame', (id) => frames.delete(id));
     });
 
     afterEach(() => {
       global.ResizeObserver = OriginalResizeObserver;
+      vi.unstubAllGlobals();
     });
+
+    const runFrames = () => {
+      const pending = [...frames.values()];
+      frames.clear();
+      for (const callback of pending) callback();
+    };
 
     // The observer watching the panel's own box, fired as the browser would
     // when the panel is shown, hidden or resized.
     const panelObserver = (combobox) => observers.find((observer) => observer.observe.mock.calls.some(([target]) => target === combobox));
-    const resize = (combobox) => panelObserver(combobox).callback([]);
+    const observe = (combobox) => panelObserver(combobox).callback([]);
+    // The observer's callback and the frame after it.
+    const resize = (combobox) => {
+      observe(combobox);
+      runFrames();
+    };
     const stopOf = (run) => autoUpdate.mock.results[run].value;
 
     it('takes the popover surface and leaves the flow', async () => {
@@ -258,6 +280,39 @@ describe('h-combobox', () => {
       expect(autoUpdate).toHaveBeenCalledTimes(2);
     });
 
+    it('starts and stops placing in the frame after the panel shows or hides, not in the observer callback', async () => {
+      // Placing the panel inside the observer's callback is what the browser
+      // reports as a ResizeObserver loop error.
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      combobox.checkVisibility = () => false;
+      observe(combobox);
+      expect(stopOf(0)).not.toHaveBeenCalled();
+      runFrames();
+      expect(stopOf(0)).toHaveBeenCalledTimes(1);
+      combobox.checkVisibility = () => true;
+      observe(combobox);
+      expect(autoUpdate).toHaveBeenCalledTimes(1);
+      runFrames();
+      expect(autoUpdate).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the panel out of sight until it is placed, from the start and after each hide', async () => {
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      expect(combobox.style.visibility).toBe('hidden');
+      autoUpdate.mock.calls[0][2]();
+      await flush();
+      expect(combobox.style.visibility).toBe('');
+      combobox.checkVisibility = () => false;
+      resize(combobox);
+      expect(combobox.style.visibility).toBe('hidden');
+      combobox.checkVisibility = () => true;
+      resize(combobox);
+      expect(combobox.style.visibility).toBe('hidden');
+      autoUpdate.mock.calls[1][2]();
+      await flush();
+      expect(combobox.style.visibility).toBe('');
+    });
+
     it('does not start a second placement when the shown panel resizes', async () => {
       // A change of the results resizes the panel, which the running placement
       // already follows.
@@ -292,6 +347,17 @@ describe('h-combobox', () => {
       ctx.cleanup.mock.calls.at(-1)[0]();
       expect(stopOf(0)).toHaveBeenCalledTimes(1);
       expect(panelObserver(combobox).disconnect).toHaveBeenCalled();
+    });
+
+    it('drops a placement still waiting for its frame on cleanup', async () => {
+      const { combobox, ctx } = await createCombobox({ variant: 'dropdown' });
+      combobox.checkVisibility = () => false;
+      resize(combobox);
+      combobox.checkVisibility = () => true;
+      observe(combobox);
+      ctx.cleanup.mock.calls.at(-1)[0]();
+      runFrames();
+      expect(autoUpdate).toHaveBeenCalledTimes(1);
     });
   });
 

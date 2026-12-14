@@ -44,9 +44,11 @@ export default function (Alpine) {
         dropdown = !dropdown;
         if (dropdown) {
           el.classList.add(...dropdownClasses);
+          // Out of sight until it is first placed, see track().
+          el.style.visibility = 'hidden';
         } else {
           el.classList.remove(...dropdownClasses);
-          for (const property of ['left', 'top', 'width', 'max-width', 'max-height']) el.style.removeProperty(property);
+          for (const property of ['left', 'top', 'width', 'max-width', 'max-height', 'visibility']) el.style.removeProperty(property);
         }
       }
       track();
@@ -85,6 +87,7 @@ export default function (Alpine) {
           left: `${x}px`,
           top: `${y}px`,
         });
+        el.style.removeProperty('visibility');
       });
     }
 
@@ -98,12 +101,24 @@ export default function (Alpine) {
       } else if (!shown && stopPlacing) {
         stopPlacing();
         stopPlacing = null;
+        // Placing starts a frame after the panel shows again, and that frame
+        // would paint it where it was last placed, even if the field has moved
+        // since. Hidden this way it still has its box, so it can be measured.
+        // A panel that is no longer a dropdown is left as setVariant() left it.
+        if (dropdown) el.style.visibility = 'hidden';
       }
     }
 
     // The panel's box goes to zero when it is hidden and comes back when it is
-    // shown, whatever hid it.
-    const visibilityObserver = new ResizeObserver(track);
+    // shown, whatever hid it. Placing the panel changes its box and watches it
+    // with another observer, which inside this observer's callback the browser
+    // reports as a ResizeObserver loop error, so tracking follows in the next
+    // frame instead.
+    let trackFrame = 0;
+    const visibilityObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(trackFrame);
+      trackFrame = requestAnimationFrame(track);
+    });
 
     setVariant(el.getAttribute('data-variant') ?? 'listbox');
 
@@ -231,6 +246,7 @@ export default function (Alpine) {
       observer.disconnect();
       variantObserver.disconnect();
       visibilityObserver.disconnect();
+      cancelAnimationFrame(trackFrame);
       stopPlacing?.();
       stopPlacing = null;
       el.removeEventListener('focusout', onFocusOut);

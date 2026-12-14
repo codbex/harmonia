@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'combobox');
@@ -101,4 +101,50 @@ test('a dropdown panel opens above a field near the bottom of the viewport and s
   await expect.poll(placed).toEqual({ options: 4, placed: true });
   await field.fill('bo');
   await expect.poll(placed).toEqual({ options: 3, placed: true });
+});
+
+test('a dropdown panel opens without a ResizeObserver loop error and is never shown before it is placed', async ({ page }) => {
+  await page.evaluate((gap) => {
+    // Every browser reports the loop as an error event on the window, which
+    // not every one also raises as a page error.
+    window.loopErrors = [];
+    window.addEventListener('error', (event) => window.loopErrors.push(event.message));
+    // Read at the start of each frame, so what the frame before painted. A
+    // panel that could be seen anywhere but under its field is recorded.
+    window.misplaced = [];
+    const pairs = [
+      ['scroll-panel', 'scroll-field'],
+      ['dialog-panel', 'dialog-field'],
+    ].map((ids) => ids.map((id) => document.getElementById(id)));
+    const check = () => {
+      for (const [panel, field] of pairs) {
+        const style = getComputedStyle(panel);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const off = panel.getBoundingClientRect().top - field.getBoundingClientRect().bottom - gap;
+        if (Math.abs(off) >= 1) window.misplaced.push(`${panel.id} ${off}px`);
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  }, GAP);
+  const openNarrowAndClear = async (fieldId, panelId) => {
+    const field = page.locator(`#${fieldId}`);
+    const gapOff = async () => Math.abs((await page.evaluate(([f, p]) => document.getElementById(p).getBoundingClientRect().top - document.getElementById(f).getBoundingClientRect().bottom, [fieldId, panelId])) - GAP);
+    await field.fill('b');
+    // The panel is placed asynchronously, which can outlast a fixed wait, so its gap to the field is polled.
+    await expect.poll(gapOff).toBeLessThan(1);
+    await field.fill('bo');
+    await expect(page.locator(`#${panelId} [role=option]`)).toHaveCount(3);
+    await field.fill('');
+    await expect(page.locator(`#${panelId}`)).toBeHidden();
+  };
+  // On the page first, since the open dialog would keep focus inside it.
+  await openNarrowAndClear('scroll-field', 'scroll-panel');
+  await page.locator('#dialog-open').click();
+  await expect(page.locator('#dialog-field')).toBeFocused();
+  await animationsDone(page);
+  await openNarrowAndClear('dialog-field', 'dialog-panel');
+  // A loop error is reported at the end of the frame that caused it.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => ({ errors: window.loopErrors, misplaced: window.misplaced }))).toEqual({ errors: [], misplaced: [] });
 });
