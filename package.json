@@ -1,6 +1,6 @@
 {
   "name": "@codbex/harmonia",
-  "version": "3.8.0",
+  "version": "3.8.1",
   "description": "A Modern UI Component Library for Alpine.js",
   "repository": {
     "url": "git+https://github.com/codbex/harmonia.git",
@@ -58,7 +58,7 @@
     "docs:preview": "vitepress preview docs"
   },
   "docDependencies": {
-    "alpinejs": "^3.17.5",
+    "alpinejs": "^3.17.6",
     "i18next": "^26.7.1",
     "lucide": "^1.67.0",
     "culori": "^4.0.2",
@@ -70,7 +70,7 @@
     "@playwright/test": "^1.64.1",
     "@tailwindcss/cli": "^4.3.4",
     "@vitest/coverage-v8": "^5.1.0",
-    "alpinejs": "^3.17.5",
+    "alpinejs": "^3.17.6",
     "autoprefixer": "^10.6.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.14.0",
@@ -87,7 +87,7 @@
     "vitest": "^5.1.0"
   },
   "peerDependencies": {
-    "alpinejs": "^3.17.5"
+    "alpinejs": "^3.17.6"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0"

@@ -17,7 +17,7 @@ import { autoUpdate, size } from '@floating-ui/dom';
 import fieldsetPlugin from '../../src/components/fieldset.js';
 import labelPlugin from '../../src/components/label.js';
 import selectPlugin from '../../src/components/select.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { createMockAlpine, createMockContext, mountDirective } from '../test-utils.js';
 
 // The label refresh an option schedules runs in a microtask queued behind this one.
 const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -682,6 +682,22 @@ describe('h-select-input model binding', () => {
     expect(state.label).toEqual(['Banana']);
     expect(isSelected(options.banana)).toBe(true);
     expect(isSelected(options.apple)).toBe(false);
+  });
+
+  // x-html sets up the markup it inserts inside its own effect. A select that
+  // read its label there subscribed that effect, so resolving the label made
+  // x-html insert a new select, which subscribed it again, without end.
+  it('subscribes no enclosing effect to its label while it mounts', async () => {
+    const { effect } = createMockContext(createMockAlpine());
+    let runs = 0;
+    let mounted;
+    effect(() => {
+      runs++;
+      if (!mounted) mounted = createModelSelect('banana');
+    });
+    await flushMicrotasks();
+    expect(mounted.state.label).toEqual(['Banana']);
+    expect(runs).toBe(1);
   });
 
   // An option's label can be reactive. Renaming the selected one reaches the

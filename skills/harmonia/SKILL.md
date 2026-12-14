@@ -11,7 +11,7 @@ Harmonia is a UI component library for [Alpine.js](https://alpinejs.dev/), built
 
 Full documentation: https://www.codbex.com/harmonia/
 
-This skill documents `@codbex/harmonia` 3.8.0 (Alpine.js ^3.17.5). If the project has a different version installed, read the copy shipped in `node_modules/@codbex/harmonia/skills/harmonia/` instead, which matches it, and check [Migration](references/migration.md) for breaking changes in between.
+This skill documents `@codbex/harmonia` 3.8.1 (Alpine.js ^3.17.5). If the project has a different version installed, read the copy shipped in `node_modules/@codbex/harmonia/skills/harmonia/` instead, which matches it, and check [Migration](references/migration.md) for breaking changes in between.
 
 ## How to use this skill
 

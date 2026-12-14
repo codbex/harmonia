@@ -517,3 +517,21 @@ test('the arrow keys walk a list swapped in by x-if', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#swap-content [role=option]:focus')).toHaveText('Rye');
 });
+
+// x-html sets up the markup it inserts inside its own effect. A select that
+// subscribed that effect to its label made x-html insert a new select each time
+// the label resolved, so the page froze.
+test('a select inserted by x-html renders once and stays usable', async ({ page }) => {
+  await gotoFixture(page, 'select-html');
+  await expect(trigger(page)).toHaveText('Banana');
+  expect(await page.evaluate(() => window.renderCount())).toBe(1);
+
+  await trigger(page).click();
+  await expect(page.locator('#select [data-slot=select-content]')).toBeVisible();
+  await nextTick(page);
+  await page.locator('#select [data-slot=select-option][data-value=apple]').click();
+
+  await expect(page.locator('#model')).toHaveText('apple');
+  await expect(trigger(page)).toHaveText('Apple');
+  expect(await page.evaluate(() => window.renderCount())).toBe(1);
+});

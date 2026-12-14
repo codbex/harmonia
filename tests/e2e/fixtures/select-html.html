@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>select x-html fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script>
+      // Counts the runs of x-html. A re-render loop is stopped after a few runs,
+      // so a test reads a failure instead of a frozen page.
+      let renders = 0;
+      window.render = (markup) => (++renders > 5 ? "" : markup);
+      window.renderCount = () => renders;
+    </script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <template id="markup">
+      <div id="select" x-h-select>
+        <input x-h-select-input placeholder="Select" x-model="value" aria-label="Fruit" />
+        <div x-h-select-content>
+          <div x-h-select-list>
+            <div x-h-select-option="'Apple'" data-value="apple"></div>
+            <div x-h-select-option="'Banana'" data-value="banana"></div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <div x-data="{ value: 'banana', markup: document.getElementById('markup').innerHTML }" class="flex max-w-3xs flex-col gap-2">
+      <div x-html="render(markup)"></div>
+      <span id="model" x-h-text x-text="value"></span>
+    </div>
+  </body>
+</html>

@@ -286,8 +286,6 @@ export default function (Alpine) {
       }
     }
 
-    getPlaceholder();
-
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.attributeName === 'placeholder') getPlaceholder();

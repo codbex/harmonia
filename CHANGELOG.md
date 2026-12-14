@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.8.1
+
+A bugfix release for the Select. A select that holds a value no longer freezes the page when `x-html` inserts it. There are no breaking changes.
+
+### Select
+
+- **Fixed: a select that holds a value froze the page when `x-html` inserted it.** Setting up the select made `x-html` depend on the select's label, so resolving the label inserted the markup again, without end.
+
 ## v3.8.0
 
 A feature release that adds two new components - "Activity" and "Code Block". It also adds a fade directive, which fades the edges of a scrolling area without hiding popups.
