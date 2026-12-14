@@ -172,6 +172,42 @@ A tile written as a link or a button keeps its own role. In a group, put each on
 </div>
 ```
 
+### Long description
+
+A description shows at most two lines and is meant for a short phrase. A `line-clamp-` class on it sets another limit, such as `line-clamp-3`, and `line-clamp-none` shows the whole text, as for a message whose length the page does not control. Beside a description, the media keeps to the top of the tile.
+
+```html
+<div x-h-tile data-variant="outline">
+  <div x-h-tile-media data-variant="icon">
+    <svg x-h-lucide role="presentation" data-lucide="message-square" class="size-5"></svg>
+  </div>
+  <div x-h-tile-content>
+    <div x-h-tile-title>Question about a delivery</div>
+    <p x-h-tile-description>
+      The parcel arrived on time, but the box was open and one of the two lamps was missing. The tracking page still says that both were delivered. Can you send the second lamp, or should I return the first one and order the set again?
+    </p>
+  </div>
+  <div x-h-tile-actions>
+    <button x-h-button data-size="md" data-variant="outline">Reply</button>
+  </div>
+</div>
+
+<div x-h-tile data-variant="outline">
+  <div x-h-tile-media data-variant="icon">
+    <svg x-h-lucide role="presentation" data-lucide="message-square" class="size-5"></svg>
+  </div>
+  <div x-h-tile-content>
+    <div x-h-tile-title>Change of address</div>
+    <p x-h-tile-description class="line-clamp-none">
+      We are moving our office at the end of the month, so please send the next invoices to the new address. The old one will still receive post until the fifteenth, and our phone numbers and the contact person for orders stay the same.
+    </p>
+  </div>
+  <div x-h-tile-actions>
+    <button x-h-button data-size="md" data-variant="outline">Reply</button>
+  </div>
+</div>
+```
+
 ### In group
 
 ```html

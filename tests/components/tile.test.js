@@ -260,7 +260,16 @@ describe('h-tile-description', () => {
     expect(el.classList.contains('text-muted-foreground')).toBe(true);
     expect(el.classList.contains('text-sm')).toBe(true);
     expect(el.classList.contains('line-clamp-2')).toBe(true);
+    expect(el.classList.contains('text-balance')).toBe(false);
     expect(el.getAttribute('data-slot')).toBe('tile-description');
+  });
+
+  it.each(['line-clamp-1', 'line-clamp-none', 'line-clamp-none!'])('keeps a %s class the user set instead of the default two lines', (clamp) => {
+    const el = document.createElement('div');
+    el.classList.add(clamp);
+    mountDirective(tilePlugin, 'h-tile-description', el);
+    expect(el.classList.contains(clamp)).toBe(true);
+    expect(el.classList.contains('line-clamp-2')).toBe(false);
   });
 });
 

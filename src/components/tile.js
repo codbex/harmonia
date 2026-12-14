@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { classListStartsWith } from '../common/class-list';
 
 export default function (Alpine) {
   Alpine.directive('h-tile-group', (el) => {
@@ -109,7 +110,8 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-tile-description', (el) => {
-    el.classList.add('text-muted-foreground', 'line-clamp-2', 'text-sm', 'leading-normal', 'font-normal', 'text-balance', '[&>a:hover]:text-primary', '[&>a]:underline', '[&>a]:underline-offset-4');
+    el.classList.add('text-muted-foreground', 'text-sm', 'leading-normal', 'font-normal', '[&>a:hover]:text-primary', '[&>a]:underline', '[&>a]:underline-offset-4');
+    if (!classListStartsWith(el.classList, 'line-clamp-')) el.classList.add('line-clamp-2');
     el.setAttribute('data-slot', 'tile-description');
   });
 
