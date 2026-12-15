@@ -1,5 +1,31 @@
 # Changelog
 
+## v3.8.3
+
+A bugfix release for the Combobox, the Menu, the Select, the Sidebar and the Tile. A `dropdown` combobox no longer raises a ResizeObserver loop error when it opens, a menu now answers a key pressed right after it opens, the Select's search filters text that arrives without a key, such as a paste, and no longer slows down in a long list, a sidebar group label no longer touches the menu below it, and a `line-clamp-` class on a tile description now sets how many lines it shows, and its lines use the full width. There are no breaking changes.
+
+### Combobox
+
+- **Fixed: opening a `dropdown` panel raised a "ResizeObserver loop completed with undelivered notifications." error.** It fired on every open, in every browser, and WebKit reported it as an uncaught error. The panel is now placed in the frame after it shows, and stays invisible until it is placed.
+
+### Menu
+
+- **Fixed: a key pressed right after a menu opened could be lost in Chromium.** The menu now takes focus and listens for keys in the step that opens it, so `Escape`, the arrow keys and `Enter` reach it at once. The same holds for a context menu, for a submenu opened by a key, and when `Left` or `Escape` closes a submenu.
+
+### Select
+
+- **Fixed: text that reached the search without a key did not filter.** A paste, dropped text, dictation, autofill and the text an input method commits now filter the options at once, and a search whose `data-filter` changed from `none` to a filter now filters.
+- **Fixed: the search was slow in a long list.** Every option laid the list out again to read its own text, so in Chromium a letter typed in the search of a list with 2,000 options took over three seconds. The options now read their text without a layout.
+
+### Sidebar
+
+- **Fixed: a group label touched the first item of the menu below it.** A group that holds a menu now leaves the same gap below its label as between the menu's items, so a label's hover color and focus ring no longer run into the first item.
+
+### Tile
+
+- **Fixed: a `line-clamp-1` class on a tile description still showed two lines.** A `line-clamp-` class on `x-h-tile-description` now replaces its default limit of two lines.
+- **Fixed: a tile description ended its lines short of its right edge.** The description no longer balances the length of its lines, so its text uses the full width.
+
 ## v3.8.2
 
 A bugfix release for pages that switch language. A label attribute, such as `data-aria-prev-year` or `data-label-now`, was read once when the component started, so a bound label that changed later kept the old words. Every component now applies such a change at once, and a removed label attribute brings back the default, as does the `aria-label` that names a select's search. A component without a `locale` formats for `<html lang>`, which was also read only once. A later change of `<html lang>` now formats dates, times and file sizes again in the new language, and the chart writes its numbers in that language too. A changed configuration no longer moves an inline calendar back to the selected month, and the date, month and week pickers keep a typed value they refused. There are no breaking changes.

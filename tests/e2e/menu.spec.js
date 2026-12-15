@@ -217,6 +217,26 @@ test('a submenu answers a key pressed right after it opens or closes', async ({ 
   await expect(page.locator('#submenu')).toBeHidden();
 });
 
+// The pick closes the menu above too, which has not yet listened for picks on its own.
+test('a pick by key in a submenu right after the menu opens closes every menu', async ({ page }) => {
+  await gotoFixture(page, 'menu');
+  await page.evaluate(() => {
+    window.picks = 0;
+    document.getElementById('sub-15').addEventListener('click', () => window.picks++);
+  });
+  for (let round = 1; round <= 5; round++) {
+    await page.locator('#trigger').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#trigger')).toBeFocused();
+    expect(await page.evaluate(() => window.picks)).toBe(round);
+  }
+});
+
 test('a context menu closes on an Escape pressed right after it opens', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'only Chromium sends a contextmenu event for a scripted Shift+F10');
   await gotoFixture(page, 'menu');

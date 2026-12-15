@@ -971,11 +971,11 @@ export default function (Alpine) {
 
     effect(() => {
       if (select._h_select.search) {
-        const haystack = (select._h_select.includeDesc && descriptionEl ? `${labelEl.innerText} ${descriptionEl.innerText}` : labelEl.innerText).toLowerCase();
+        // `textContent`, since `innerText` needs a fresh layout, which the option before has just undone by hiding itself.
+        const haystack = (select._h_select.includeDesc && descriptionEl ? `${labelEl.textContent} ${descriptionEl.textContent}` : labelEl.textContent).toLowerCase();
         if (select._h_select.filterType === FilterType['starts-with']) {
-          // starts-with always keys off the label, since a prefix match inside
-          // the description would be surprising.
-          setHidden(!labelEl.innerText.toLowerCase().startsWith(select._h_select.search));
+          // starts-with always keys off the label, since a prefix match inside the description would be surprising.
+          setHidden(!labelEl.textContent.toLowerCase().startsWith(select._h_select.search));
         } else if (select._h_select.filterType === FilterType.contains) {
           setHidden(!haystack.includes(select._h_select.search));
         } else if (select._h_select.filterType === FilterType['contains-each']) {

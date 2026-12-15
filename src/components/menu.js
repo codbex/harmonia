@@ -167,7 +167,7 @@ export default function (Alpine) {
       }
     }
 
-    el._menu = { close };
+    el._menu = { close, listenForPicks };
 
     // Where a pick or Esc sends focus:
     // - the trigger of a dropdown
@@ -274,7 +274,7 @@ export default function (Alpine) {
       if (isSubmenu) menuSubItem._menu_sub.collapse();
     }
 
-    // Added a `nextTick` after the menu opens.
+    // The pick and outside-click listeners, added a `nextTick` after the menu opens.
     // The click that opened it is still on its way up to the page and would close it again.
     // A key the menu handles is a later event, so a pick by key adds them itself first.
     // Adding a listener twice keeps one.
@@ -323,7 +323,8 @@ export default function (Alpine) {
             if (isSubmenu) event.stopPropagation();
             if (isDisabled(event.target.closest('[role^=menuitem]'))) break;
             // The key stands for a click, so the menus close or stay open as they do for one.
-            listenForPicks();
+            // The pick closes the menus above too, so each listens before the click.
+            for (let menu = el; menu?._menu; menu = menu.parentElement.closest('[role=menu]')) menu._menu.listenForPicks();
             event.target.click();
             break;
           }

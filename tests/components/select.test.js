@@ -1244,6 +1244,30 @@ describe('h-select-option', () => {
     expect(option.querySelector('.text-xs')).toBeNull();
   });
 
+  // The rendered text needs a fresh layout, which the option before has just
+  // undone by hiding itself, so a long list was laid out once per option.
+  it.each(['starts-with', 'contains', 'contains-each'])('filters with %s without reading the rendered text', (filter) => {
+    const { host, option } = mountOption({ expression: "'Apple'" }, { description: 'A red fruit' });
+    const search = document.createElement('div');
+    search.setAttribute('data-filter', filter);
+    search.setAttribute('data-include-desc', 'true');
+    host.appendChild(search);
+    mountDirective(selectPlugin, 'h-select-search', search, { original: 'x-h-select-search' });
+    const input = search.querySelector('input');
+    const read = vi.spyOn(HTMLElement.prototype, 'innerText', 'get');
+    try {
+      input.value = 'pear';
+      input.dispatchEvent(new Event('input'));
+      expect(option.classList.contains('hidden')).toBe(true);
+      input.value = filter === 'starts-with' ? 'app' : 'red';
+      input.dispatchEvent(new Event('input'));
+      expect(option.classList.contains('hidden')).toBe(false);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it('updates the description when the data-description attribute changes', async () => {
     const { option } = mountOption({ expression: "'Apple'" }, { description: 'Old' });
     const describedby = option.getAttribute('aria-describedby');

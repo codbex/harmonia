@@ -658,6 +658,23 @@ describe('h-menu', () => {
       expect(trigger._h_menu_trigger.moveInBar).not.toHaveBeenCalled();
     });
 
+    // The menus above close on the pick too, so they listen for it before their own next tick.
+    it('closes every menu on a pick with Enter in a submenu and hands focus back to the trigger', async () => {
+      const { trigger, menu, sub, subItems } = createHeldMenu();
+      const picked = vi.fn();
+      subItems[0].addEventListener('click', picked);
+      trigger.click();
+      await flush();
+      key(menu, 'ArrowDown');
+      key(document.activeElement, 'ArrowDown');
+      key(sub, 'ArrowRight');
+      expect(document.activeElement).toBe(subItems[0]);
+      key(subItems[0], 'Enter');
+      expect(picked).toHaveBeenCalledOnce();
+      expect(trigger._h_menu_trigger.setOpen).toHaveBeenLastCalledWith(false);
+      expect(document.activeElement).toBe(trigger);
+    });
+
     it('does not listen for an outside click once it closed before the next tick', async () => {
       const pending = [];
       const alpine = createMockAlpine();
