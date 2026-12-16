@@ -235,12 +235,28 @@ describe('i18next plugin', () => {
       expect(el.textContent).toBe('Pick one');
     });
 
-    it('logs an error and leaves the element untouched when the global is missing', () => {
+    it('logs one error and renders the fallback, with its placeholders filled, when the global is missing', () => {
       delete window.i18next;
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const { el } = setup({ expression: "'greeting'", value: 'greeting', text: 'Untouched fallback' });
-      expect(el.textContent).toBe('Untouched fallback');
+      const { el } = setup({ expression: "['welcome', { name }]", value: ['welcome', { name: 'Ada' }], text: 'Welcome, {{name}}!' });
+      expect(el.textContent).toBe('Welcome, Ada!');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('x-h-translate'));
+    });
+
+    it('logs one error and renders the key when the global is missing and there is no fallback', () => {
+      delete window.i18next;
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+      expect(el.textContent).toBe('greeting');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('chooses the default text of the plural form over the fallback, before init', () => {
+      window.i18next = mockI18next({ initialized: false, withStore: false });
+      const options = (count) => ['items', { count, lng: 'en', defaultValue_one: '{{count}} item' }];
+      expect(setup({ expression: 'items', value: options(1), text: '{{count}} things' }).el.textContent).toBe('1 item');
+      expect(setup({ expression: 'items', value: options(2), text: '{{count}} things' }).el.textContent).toBe('2 things');
     });
 
     it('attaches the i18next listeners once per registration, not per element', () => {
@@ -380,7 +396,7 @@ describe('i18next plugin', () => {
         ['spaces inside the braces', 'Hi {{ name }}', { name: 'Ada' }, 'Hi Ada'],
         ['a dotted path', 'Hi {{user.name}}', { user: { name: 'Ada' } }, 'Hi Ada'],
         ['the unescaped form', 'Hi {{- name}}', { name: 'Ada' }, 'Hi Ada'],
-        ['a format, which is not applied', '{{count, number}} left', { count: 1234.5 }, '1234.5 left'],
+        ['a format', '{{count, number}} left', { count: 1234.5, lng: 'en' }, '1,234.5 left'],
         ['the values in replace', 'Hi {{name}}', { replace: { name: 'Ada' } }, 'Hi Ada'],
         ['zero', '{{count}} left', { count: 0 }, '0 left'],
         ['a value that was not given, left as written', 'Hi {{name}} {{ other }}', { name: 'Ada' }, 'Hi Ada {{ other }}'],
@@ -391,6 +407,262 @@ describe('i18next plugin', () => {
         const { t } = setupMagics();
         expect(t('nope', text, options)).toBe(expected);
       });
+
+      it('chooses the default text of the plural form', () => {
+        const { t } = setupMagics();
+        const forms = { lng: 'en', defaultValue_one: '{{count}} item', defaultValue_other: '{{count, number}} items' };
+        expect(t('items', { count: 1, ...forms })).toBe('1 item');
+        expect(t('items', { count: 1234, ...forms })).toBe('1,234 items');
+      });
+    });
+  });
+
+  // What the plugin does itself for a text i18next does not return: without the library, and before init().
+  describe('a default text without i18next', () => {
+    beforeEach(() => {
+      delete window.i18next;
+      i18nextPlugin.setLibraryOptional(true);
+    });
+
+    afterEach(() => {
+      i18nextPlugin.setLibraryOptional(false);
+      document.documentElement.removeAttribute('lang');
+    });
+
+    // MutationObserver callbacks are asynchronous.
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const JUN_19 = new Date(2026, 5, 19);
+
+    it.each([
+      ['number', '{{n, number}}', { n: 1234.5 }, '1,234.5'],
+      ['number, with its options', '{{n, number(minimumFractionDigits: 2)}}', { n: 5 }, '5.00'],
+      ['number, with a false option', '{{n, number(useGrouping: false)}}', { n: 1234.5 }, '1234.5'],
+      ['currency, with its code', '{{price, currency(EUR)}}', { price: 5 }, '€5.00'],
+      ['currency, with the code in formatParams', '{{price, currency}}', { price: 5, formatParams: { price: { currency: 'USD' } } }, '$5.00'],
+      ['currency, with the code in formatParams over the one written with it', '{{price, currency(EUR)}}', { price: 5, formatParams: { price: { currency: 'USD' } } }, '$5.00'],
+      ['number, with an option of the call over the one written with it', '{{n, number(maximumFractionDigits: 0)}}', { n: 1234.5, maximumFractionDigits: 1 }, '1,234.5'],
+      ['datetime', '{{when, datetime}}', { when: JUN_19, lng: 'en-US' }, '6/19/2026'],
+      ['datetime, with its options', '{{when, datetime(month: long; year: numeric)}}', { when: JUN_19 }, 'June 2026'],
+      ['relativetime, in days', '{{days, relativetime}}', { days: 3 }, 'in 3 days'],
+      ['relativetime, with its unit', '{{hours, relativetime(hour)}}', { hours: -2 }, '2 hours ago'],
+      ['list', '{{names, list}}', { names: ['Ada', 'Grace', 'Edsger'] }, 'Ada, Grace, and Edsger'],
+      ['list, with its options', '{{names, list(type: disjunction)}}', { names: ['Ada', 'Grace'] }, 'Ada or Grace'],
+      ['a format name in capitals', '{{n, NUMBER}}', { n: 1234.5 }, '1,234.5'],
+      ['the values in replace', '{{n, number}}', { replace: { n: 1234.5 } }, '1,234.5'],
+      ['an option of the format among the values in replace', '{{price, currency}}', { replace: { price: 5, currency: 'EUR' } }, '€5.00'],
+      ['a format that is not built in, leaving the value', '{{n, shout}}', { n: 1234.5 }, '1234.5'],
+      ['the built-in format beside one that is not', '{{n, shout, number}}', { n: 1234.5 }, '1,234.5'],
+      ['a format that throws, leaving the value', '{{price, currency}}', { price: 5 }, '5'],
+      ['no format for a null value', '[{{n, number}}]', { n: null }, '[]'],
+      ['the language in formatParams over the one of the call', '{{n, number}}', { n: 1234.5, formatParams: { n: { lng: 'de' } } }, '1.234,5'],
+    ])('applies %s', (_, text, options, expected) => {
+      const { t } = setupMagics();
+      expect(t('nope', text, { lng: 'en', ...options })).toBe(expected);
+    });
+
+    it('formats for the language of the call, or else for the one of the page', () => {
+      document.documentElement.setAttribute('lang', 'de');
+      const { t } = setupMagics();
+      expect(t('nope', '{{n, number}}', { n: 1234.5 })).toBe('1.234,5');
+      expect(t('nope', '{{n, number}}', { n: 1234.5, lng: 'en' })).toBe('1,234.5');
+      expect(t('nope', '{{n, number}}', { n: 1234.5, lng: 'en_US' })).toBe('1,234.5');
+    });
+
+    it('formats again when <html lang> changes later', async () => {
+      document.documentElement.setAttribute('lang', 'en');
+      const { t, ctx } = setupMagics();
+      let seen;
+      ctx.effect(() => {
+        seen = t('items', { count: 1234, defaultValue_one: '{{count}} Stück', defaultValue_other: '{{count, number}} items' });
+      });
+      expect(seen).toBe('1,234 items');
+      document.documentElement.setAttribute('lang', 'de');
+      await flush();
+      expect(seen).toBe('1.234 items');
+    });
+
+    it('does not render again on a change of <html lang> while i18next translates', async () => {
+      window.i18next = mockI18next();
+      document.documentElement.setAttribute('lang', 'en');
+      const { t, ctx } = setupMagics();
+      let runs = 0;
+      ctx.effect(() => {
+        runs++;
+        t('greeting');
+      });
+      document.documentElement.setAttribute('lang', 'de');
+      await flush();
+      expect(runs).toBe(1);
+    });
+
+    it.each([
+      ['the form of the count', { count: 1, defaultValue_one: '{{count}} item', defaultValue_other: '{{count}} items' }, '1 item'],
+      ['the other form', { count: 2, defaultValue_one: '{{count}} item', defaultValue_other: '{{count}} items' }, '2 items'],
+      ['the zero form for a count of 0', { count: 0, defaultValue_zero: 'No items', defaultValue_other: '{{count}} items' }, 'No items'],
+      ['the form of the count for 0 without a zero form', { count: 0, defaultValue_one: '{{count}} item', defaultValue_other: '{{count}} items' }, '0 items'],
+      ['the form of a count given as a bigint', { count: 1n, defaultValue_one: 'One item', defaultValue_other: 'Items' }, 'One item'],
+      ['the form of another language', { count: 3, lng: 'ru', defaultValue_one: 'one', defaultValue_few: 'few', defaultValue_many: 'many', defaultValue_other: 'other' }, 'few'],
+      ['the ordinal form', { count: 2, ordinal: true, defaultValue_ordinal_two: '{{count}}nd', defaultValue_ordinal_other: '{{count}}th' }, '2nd'],
+      ['the cardinal form where the ordinal one is not given', { count: 1, ordinal: true, defaultValue_one: 'First', defaultValue_ordinal_other: '{{count}}th' }, 'First'],
+      ['the cardinal form over the plain default, with ordinal', { count: 1, ordinal: true, defaultValue: 'Plain', defaultValue_one: 'First' }, 'First'],
+      ['the plain default over the other ordinal form', { count: 2, ordinal: true, defaultValue: 'Plain', defaultValue_ordinal_other: '{{count}}th' }, 'Plain'],
+      ['the other ordinal form last', { count: 2, ordinal: true, defaultValue_ordinal_other: '{{count}}th' }, '2th'],
+      ['the plain default where the form is not given', { count: 1, defaultValue: 'Items', defaultValue_other: '{{count}} items' }, 'Items'],
+      ['the other form where neither is given', { count: 1, defaultValue_other: '{{count}} items' }, '1 items'],
+      ['the plain default for a count given as a string', { count: '1', defaultValue: 'Items', defaultValue_one: 'One item' }, 'Items'],
+    ])('chooses %s', (_, options, expected) => {
+      const { t } = setupMagics();
+      expect(t('items', { lng: 'en', ...options })).toBe(expected);
+    });
+
+    it('chooses the form of the count over a default text given as the second argument', () => {
+      const { t } = setupMagics();
+      expect(t('items', 'Items', { count: 1, lng: 'en', defaultValue_one: 'One item' })).toBe('One item');
+      expect(t('items', 'Items', { count: 2, lng: 'en', defaultValue_one: 'One item' })).toBe('Items');
+    });
+  });
+
+  describe('where the library is optional', () => {
+    let errorSpy;
+
+    beforeEach(() => {
+      delete window.i18next;
+      i18nextPlugin.setLibraryOptional(true);
+      errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      i18nextPlugin.setLibraryOptional(false);
+    });
+
+    it('logs no error for a text shown without the library', () => {
+      const { t, i18n } = setupMagics();
+      expect(t('greeting', 'Good day')).toBe('Good day');
+      expect(t('items', { count: 2, lng: 'en', defaultValue_other: '{{count}} items' })).toBe('2 items');
+      expect(setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' }).el.textContent).toBe('Good day');
+      expect(setup({ expression: "'greeting'", value: 'greeting', attrs: { 'data-fallback': 'Good day' } }).el.textContent).toBe('Good day');
+      expect(i18n.language).toBeUndefined();
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it('logs one error per key that $t shows for lack of a default text', () => {
+      const { t } = setupMagics();
+      expect(t('greeting')).toBe('greeting');
+      expect(t('greeting')).toBe('greeting');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/^\$t: "greeting" has no default text/));
+      expect(t('farewell')).toBe('farewell');
+      expect(errorSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('logs one error for an x-h-translate that shows its key for lack of a fallback', () => {
+      const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+      expect(el.textContent).toBe('greeting');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/^x-h-translate: "greeting" has no fallback text/));
+    });
+
+    it('still logs an error for a language that cannot be changed', async () => {
+      const { i18n } = setupMagics();
+      await expect(i18n.changeLanguage('de')).resolves.toBeUndefined();
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs no error once the library is there, also for a key it does not have', () => {
+      window.i18next = mockI18next();
+      const { t } = setupMagics();
+      expect(t('nope')).toBe('nope');
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it('is set by true only, and unset again by false', () => {
+      i18nextPlugin.setLibraryOptional('yes');
+      const { t } = setupMagics();
+      t('greeting', 'Good day');
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('is not available'));
+    });
+  });
+
+  describe('attach', () => {
+    beforeEach(() => {
+      delete window.i18next;
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      i18nextPlugin.attach(null);
+    });
+
+    it('translates an x-h-translate that started without the library', () => {
+      const { el } = setup({ expression: "['welcome', { name }]", value: ['welcome', { name: 'Ada' }], text: 'Hi, {{name}}!' });
+      expect(el.textContent).toBe('Hi, Ada!');
+      i18nextPlugin.attach(mockI18next());
+      expect(el.textContent).toBe('Welcome, Ada!');
+      expect(window.i18next).toBeUndefined();
+    });
+
+    it('translates a $t that rendered without the library, once the attached library has initialized', () => {
+      const { t, ctx } = setupMagics();
+      let seen;
+      ctx.effect(() => {
+        seen = t('greeting', 'Good day');
+      });
+      expect(seen).toBe('Good day');
+      const library = mockI18next({ language: 'de', initialized: false, withStore: false });
+      i18nextPlugin.attach(library);
+      expect(seen).toBe('Good day');
+      library.store = makeStore();
+      library.isInitialized = true;
+      library.emit('initialized');
+      expect(seen).toBe('Hallo');
+      expect(library.store._handlers.added).toHaveLength(1);
+    });
+
+    it('follows a language change of the attached library', async () => {
+      const { el } = setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+      const library = mockI18next();
+      i18nextPlugin.attach(library);
+      expect(el.textContent).toBe('Hello');
+      await library.changeLanguage('de');
+      expect(el.textContent).toBe('Hallo');
+    });
+
+    it('uses a library attached before the plugin is registered, without an error', () => {
+      i18nextPlugin.attach(mockI18next());
+      const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+      expect(el.textContent).toBe('Hello');
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('adopts the stored language of a library attached initialized', () => {
+      localStorage.setItem(LANGUAGE_KEY, 'de');
+      const { el } = setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+      const library = mockI18next();
+      i18nextPlugin.attach(library);
+      expect(library.changeLanguage).toHaveBeenCalledWith('de');
+      expect(el.textContent).toBe('Hallo');
+    });
+
+    it('attaches the i18next listeners once when the library is attached twice', () => {
+      setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+      const library = mockI18next();
+      i18nextPlugin.attach(library);
+      i18nextPlugin.attach(library);
+      expect(library._handlers.languageChanged).toHaveLength(1);
+    });
+
+    it('works the same where the library is optional', () => {
+      i18nextPlugin.setLibraryOptional(true);
+      try {
+        const { el } = setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+        expect(el.textContent).toBe('Good day');
+        i18nextPlugin.attach(mockI18next());
+        expect(el.textContent).toBe('Hello');
+        expect(console.error).not.toHaveBeenCalled();
+      } finally {
+        i18nextPlugin.setLibraryOptional(false);
+      }
     });
   });
 

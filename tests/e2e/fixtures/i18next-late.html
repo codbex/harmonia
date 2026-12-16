@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next loaded later fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/dist/harmonia-i18next.js"></script>
+    <script>
+      Harmonia.plugins.i18next.setLibraryOptional(true);
+    </script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The page is written in English and has no i18next. A click on #load loads and initializes it in German, as for a reader of another language. -->
+  <body x-data="{ count: 1234 }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <h2 id="title" x-h-translate="'orders.title'">Orders</h2>
+      <input x-h-input id="search" type="text" :placeholder="$t('orders.search', { defaultValue: 'Search orders' })" aria-label="Search orders" />
+      <p id="count" x-text="$t('orders.count', { count, defaultValue_one: '{{count}} order', defaultValue_other: '{{count, number}} orders' })"></p>
+      <!-- No fallback text, so its key is shown. -->
+      <p id="bare" x-h-translate="'orders.empty'"></p>
+      <button id="load" type="button" @click="loadI18next()">Load i18next</button>
+    </div>
+    <script>
+      window.loadI18next = () => {
+        const script = document.createElement("script");
+        script.src = "/node_modules/i18next/dist/umd/i18next.min.js";
+        script.onload = () => {
+          Harmonia.plugins.i18next.attach(i18next);
+          i18next.init({
+            lng: "de",
+            resources: {
+              de: {
+                translation: {
+                  orders: {
+                    title: "Bestellungen",
+                    search: "Bestellungen suchen",
+                    count_one: "{{count}} Bestellung",
+                    count_other: "{{count, number}} Bestellungen",
+                    empty: "Keine Bestellungen",
+                  },
+                },
+              },
+            },
+          });
+        };
+        document.head.appendChild(script);
+      };
+    </script>
+  </body>
+</html>

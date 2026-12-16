@@ -4,15 +4,122 @@
 // for use in expressions and Alpine.data objects. Everything re-renders
 // reactively when the language changes or translation resources load. i18next
 // is treated as an external global (`window.i18next`) and is never bundled;
-// ESM consumers assign `window.i18next` themselves before Alpine starts.
+// ESM consumers assign `window.i18next` themselves before Alpine starts, or
+// hand the library over with `attach`, which a page that loads i18next later calls once it has arrived.
 // Language changes made through $i18n.changeLanguage propagate to every other
 // same-origin document (tabs and iframes) the way the theme utility's color
 // mode does, via localStorage and the storage event.
 
 import { readStorage, writeStorage } from '../common/storage';
-import { getLanguageStorageKey } from '../utils/language';
+import { getLanguageStorageKey, observeDocumentLanguage, resolveLocale } from '../utils/language';
 
-export default function (Alpine) {
+// The i18next the page handed over with `attach`. Without one the plugin reads the `window.i18next` global.
+let library = null;
+// Whether the page may run without i18next. The error for a missing library is then logged only for a key shown with no default text.
+let libraryOptional = false;
+// Tells the plugin registered last that a library was attached. A page registers the plugin once.
+let onAttach = null;
+
+const setLibraryOptional = (value) => {
+  libraryOptional = value === true;
+};
+
+const attach = (i18next) => {
+  library = i18next || null;
+  if (onAttach) onAttach();
+};
+
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+// The language a default text is formatted for and its plural form is chosen in (the one the call names, or else the page's `lang` attribute).
+// i18next also takes a code written with an underscore, such as `en_US`.
+const languageOf = (code) => resolveLocale(typeof code === 'string' ? code.replace(/_/g, '-') : undefined);
+
+// The default text of a `t` call, chosen as i18next chooses it.
+// With a `count` that is not a string, the text of its plural form (`defaultValue_one`, or `defaultValue_ordinal_one` with `ordinal`) comes first,
+// after `defaultValue_zero` for a count of 0, then `defaultValue` or `fallback`, then `defaultValue_other`.
+function defaultText(options, fallback) {
+  const plain = options.defaultValue === undefined ? fallback : options.defaultValue;
+  const count = options.count;
+  if (count === undefined || typeof count === 'string') return plain;
+  const form = (type) => new Intl.PluralRules(languageOf(options.lng), { type }).select(Number(count));
+  const cardinal = options[`defaultValue_${form('cardinal')}`];
+  if (options.ordinal) return options[`defaultValue_ordinal_${form('ordinal')}`] ?? cardinal ?? plain ?? options.defaultValue_ordinal_other;
+  const zero = count === 0 || (typeof count === 'bigint' && !count);
+  return (zero ? options.defaultValue_zero : undefined) ?? cardinal ?? plain ?? options.defaultValue_other;
+}
+
+// The formats i18next has built in, each made as i18next makes it.
+const formats = {
+  number: (value, lng, options) => new Intl.NumberFormat(lng, options).format(value),
+  currency: (value, lng, options) => new Intl.NumberFormat(lng, { ...options, style: 'currency' }).format(value),
+  datetime: (value, lng, options) => new Intl.DateTimeFormat(lng, options).format(value),
+  relativetime: (value, lng, options) => new Intl.RelativeTimeFormat(lng, options).format(value, options.range || 'day'),
+  list: (value, lng, options) => new Intl.ListFormat(lng, options).format(value),
+};
+
+// Reads one format, such as `number`, `currency(EUR)` or `number(minimumFractionDigits: 2; useGrouping: false)`, as i18next reads it.
+function parseFormat(format) {
+  const text = format.trim();
+  const open = text.indexOf('(');
+  if (open < 0) return { name: text.toLowerCase(), params: {} };
+  const name = text.slice(0, open).toLowerCase().trim();
+  const close = text.lastIndexOf(')');
+  const inner = close > open ? text.slice(open + 1, close) : text.slice(open + 1);
+  const params = {};
+  if (name === 'currency' && !inner.includes(':')) params.currency = inner.trim();
+  else if (name === 'relativetime' && !inner.includes(':')) params.range = inner.trim();
+  else {
+    for (const pair of inner.split(';')) {
+      if (!pair) continue;
+      const [param, ...rest] = pair.split(':');
+      const value = rest
+        .join(':')
+        .trim()
+        .replace(/^'+|'+$/g, '');
+      // A number can stay a string, which `Intl` reads as one.
+      params[param.trim()] = value === 'true' ? true : value === 'false' ? false : value;
+    }
+  }
+  return { name, params };
+}
+
+// Applies the formats written after the comma of a placeholder, such as `{{price, currency(EUR)}}`, one after the other.
+// The options of a format are those written with it, then the options of the call, then the `formatParams` of the value.
+// A format that is not built in, such as one the page added to i18next, and one that throws leave the value as it is.
+function applyFormats(value, text, name, options) {
+  const own = (options.formatParams && options.formatParams[name]) || {};
+  const lng = languageOf(own.locale || own.lng || options.locale || options.lng);
+  return text.split(',').reduce((result, part) => {
+    const format = parseFormat(part);
+    if (!hasOwn(formats, format.name)) return result;
+    try {
+      return formats[format.name](result, lng, { ...format.params, ...options, ...own });
+    } catch {
+      return result;
+    }
+  }, value);
+}
+
+// Fills the {{name}} placeholders of a default text the plugin returns itself, which i18next does for every text it returns.
+// A value is read as i18next reads it, from the options, or from `replace` when that is given, and by a dotted path when it is nested.
+// A format after a comma is applied to it, and a value that was not given leaves its placeholder as written.
+// Values go in as they are, not escaped for HTML, since the result is text.
+function interpolate(text, options) {
+  if (typeof text !== 'string') return text;
+  const data = options.replace && typeof options.replace === 'object' ? options.replace : options;
+  return text.replace(/\{\{-?([^{}]+)\}\}/g, (placeholder, inner) => {
+    const [first, ...rest] = inner.split(',');
+    const name = first.trim();
+    let value = data;
+    for (const part of name.split('.')) value = value && typeof value === 'object' && hasOwn(value, part) ? value[part] : undefined;
+    if (value === undefined) return hasOwn(data, name) ? '' : placeholder;
+    if (value === null) return '';
+    return String(rest.length ? applyFormats(value, rest.join(','), name, { ...options, ...data }) : value);
+  });
+}
+
+function i18nextPlugin(Alpine) {
   // One reactive cell shared by the directive and both magics. Every i18next
   // event that can change a translation bumps it, so any Alpine effect that
   // read a translation re-runs.
@@ -20,20 +127,22 @@ export default function (Alpine) {
   let bound = false;
   let boundStore = null;
   let warned = false;
+  // The keys already reported as shown with no default text, so each is reported once.
+  const reported = new Set();
 
   const bump = () => {
     state.tick++;
   };
 
-  // Resolve the i18next global and, on first success, attach the event
-  // listeners exactly once. The lookup is lazy (per use, not at plugin
-  // registration) so ESM consumers can assign window.i18next after
+  // Resolve the attached i18next, or else the global, and, on first success,
+  // attach the event listeners exactly once. The lookup is lazy (per use, not
+  // at plugin registration) so ESM consumers can assign window.i18next after
   // Alpine.plugin() as long as it happens before Alpine starts. The listeners
   // are plugin level, not element level (like the theme utility's storage
   // listener), so they live for the lifetime of the page; the directive
   // itself adds none.
   function resolve() {
-    const i18next = typeof window === 'undefined' ? undefined : window.i18next;
+    const i18next = library || (typeof window === 'undefined' ? undefined : window.i18next);
     if (!i18next || typeof i18next.on !== 'function') return null;
     if (!bound) {
       bound = true;
@@ -73,6 +182,17 @@ export default function (Alpine) {
     }
   }
 
+  // Where the library is optional, a text shown without it is not an error. A key shown for lack of a default text is.
+  function missingText(caller, key) {
+    if (reported.has(key)) return;
+    reported.add(key);
+    console.error(`${caller || '$t'}: "${key}" has no ${caller ? 'fallback' : 'default'} text, so its key is shown until i18next is loaded.`);
+  }
+
+  // Before `init()` has been called i18next cannot translate, and what its `t` answers then depends on the version (`undefined` up to 26.6, an empty string from 26.7 on).
+  // So it is not asked until `init()` has created the resource store, which it does before it can translate.
+  const canTranslate = (i18next) => !!i18next && typeof i18next.t === 'function' && !!i18next.store;
+
   // Cross frame propagation, mirroring the theme utility: $i18n.changeLanguage
   // persists the language, and the storage listener keeps this document in
   // sync when another same-origin document (an embedded iframe or another
@@ -97,6 +217,14 @@ export default function (Alpine) {
 
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
 
+  // A text the plugin fills itself is formatted for the page's language when the call names none, so it follows a later change of `<html lang>`.
+  // Plugin level, like the listeners above. A text i18next returns is formatted for its own language and is not rendered again.
+  if (typeof document !== 'undefined') {
+    observeDocumentLanguage(() => {
+      if (!canTranslate(resolve())) bump();
+    });
+  }
+
   // The options of a `t` call, read as i18next's default overload handler reads them:
   // `(key, options)`, or `(key, defaultValue, options)`, where a `defaultValue` in the options wins over the one before them.
   function readOptions(args) {
@@ -105,46 +233,31 @@ export default function (Alpine) {
     return second && typeof second === 'object' ? second : {};
   }
 
-  const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-
-  // Fills the {{name}} placeholders of a default text the plugin returns itself, which i18next does for every text it returns.
-  // A value is read as i18next reads it, from the options, or from `replace` when that is given, and by a dotted path when it is nested.
-  // A format after a comma is not applied, and a value that was not given leaves its placeholder as written.
-  // Values go in as they are, not escaped for HTML, since the result is text.
-  function interpolate(text, options) {
-    if (typeof text !== 'string') return text;
-    const data = options.replace && typeof options.replace === 'object' ? options.replace : options;
-    return text.replace(/\{\{-?([^{}]+)\}\}/g, (placeholder, inner) => {
-      const name = inner.split(',')[0].trim();
-      let value = data;
-      for (const part of name.split('.')) value = value && typeof value === 'object' && hasOwn(value, part) ? value[part] : undefined;
-      if (value === undefined) return hasOwn(data, name) ? '' : placeholder;
-      return value === null ? '' : String(value);
-    });
-  }
-
   // Translate with the arguments of `i18next.t`, reading the reactive tick so any Alpine effect calling this re-runs on language or resource changes.
   // While the key cannot be resolved (i18next missing or not yet initialized, or the key absent from the loaded resources) the default text renders:
-  // the `defaultValue` of the call, or else `fallback`, the text the directive found in its markup.
+  // the default text of the call, or else `fallback`, the text the directive found in its markup.
   // Without either, the key itself is the last resort.
   // The fallback rides i18next's own `defaultValue` option, so a `defaultValue` passed by the caller keeps precedence.
-  function translate(args, fallback) {
+  // `caller` is the directive's name, for an error it reports.
+  function translate(args, fallback, caller) {
     void state.tick;
     const key = args[0];
     const options = readOptions(args);
-    const text = options.defaultValue === undefined ? fallback : options.defaultValue;
     const empty = key === null || key === undefined || key === '';
-    const unresolved = () => (text === undefined ? (empty ? '' : String(key)) : interpolate(text, options));
-    if (empty) return unresolved();
+    const show = (text) => (text === undefined ? (empty ? '' : String(key)) : interpolate(text, options));
+    if (empty) return show(defaultText(options, fallback));
     const i18next = resolve();
-    // Before `init()` has been called i18next cannot translate, and what its `t` answers then depends on the version (`undefined` up to 26.6, an empty string from 26.7 on).
-    // So it is not asked until `init()` has created the resource store, which it does before it can translate.
-    if (!i18next || typeof i18next.t !== 'function' || !i18next.store) {
-      if (!i18next) missing();
-      return unresolved();
+    if (!canTranslate(i18next)) {
+      const text = defaultText(options, fallback);
+      if (!i18next) {
+        if (libraryOptional) {
+          if (text === undefined) missingText(caller, String(key));
+        } else if (!caller) missing();
+      }
+      return show(text);
     }
     const result = fallback === undefined ? i18next.t(...args) : i18next.t(key, { defaultValue: fallback, ...options });
-    return result === null || result === undefined ? unresolved() : result;
+    return result === null || result === undefined ? show(defaultText(options, fallback)) : result;
   }
 
   const t = (...args) => translate(args);
@@ -157,7 +270,7 @@ export default function (Alpine) {
     get language() {
       void state.tick;
       const i18next = resolve();
-      if (!i18next) missing();
+      if (!i18next && !libraryOptional) missing();
       return i18next ? i18next.language : undefined;
     },
     get languages() {
@@ -198,10 +311,8 @@ export default function (Alpine) {
   Alpine.magic('i18n', () => i18n);
 
   Alpine.directive('h-translate', (el, { expression, original }, { effect, evaluateLater }) => {
-    if (!resolve()) {
-      missing(original);
-      return;
-    }
+    // Reported once per element. The element still renders its fallback, and its translation once i18next is attached.
+    if (!resolve() && !libraryOptional) missing(original);
 
     if (!expression) {
       console.error(`${original}: no translation key found. Pass the key as the expression, e.g. x-h-translate="'app.title'".`);
@@ -220,7 +331,7 @@ export default function (Alpine) {
     const getValue = evaluateLater(expression);
 
     function render(value) {
-      el.textContent = translate(Array.isArray(value) ? value : [value], fallback());
+      el.textContent = translate(Array.isArray(value) ? value : [value], fallback(), original);
     }
 
     effect(() => {
@@ -236,4 +347,15 @@ export default function (Alpine) {
   // Alpine renders. Resolves to null silently otherwise, keeping the lazy
   // path for ESM consumers that assign window.i18next after Alpine.plugin().
   resolve();
+
+  // A library attached later is bound like one found at registration, and everything rendered without it renders again.
+  onAttach = () => {
+    resolve();
+    bump();
+  };
 }
+
+i18nextPlugin.attach = attach;
+i18nextPlugin.setLibraryOptional = setLibraryOptional;
+
+export default i18nextPlugin;

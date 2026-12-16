@@ -3,7 +3,7 @@
 An optional plugin that binds the [i18next](https://www.i18next.com/) internationalization library to Alpine and Harmonia. It adds the `x-h-translate` directive, which renders a translation into the element's text content, and two magics: `$t`, which returns a translated string anywhere an Alpine expression runs (including `Alpine.data` objects), and `$i18n`, which exposes the current language reactively along with switching helpers. Everything re-renders automatically when the language changes or translation resources load, and languages switched through `$i18n.changeLanguage` propagate to other same-origin tabs and iframes the way the color mode does.
 
 ::: info
-This plugin is **not** part of the default Harmonia bundle. You opt in by loading it, and i18next itself must be available as a global (`window.i18next`) before Alpine starts.
+This plugin is **not** part of the default Harmonia bundle. You opt in by loading it, and i18next itself must be available as a global (`window.i18next`) before Alpine starts, unless the page [loads it later](#loading-i18next-later).
 :::
 
 ## Usage
@@ -63,9 +63,60 @@ i18next.init({
 });
 ```
 
+### Loading i18next later
+
+A page can start without i18next and load it only when it is needed, as a page written in English does for a reader of another language. Until then, and for a reader who never needs it, every translation shows its fallback or default text. Hand the library to the plugin with `attach` once it has loaded, and everything rendered so far is translated as soon as i18next has initialized.
+
+Call `setLibraryOptional(true)` before Alpine starts, so the missing library is not reported as an error:
+
+```html
+<script src="https://unpkg.com/@codbex/harmonia/dist/harmonia.min.js"></script>
+<script src="https://unpkg.com/@codbex/harmonia/dist/harmonia-i18next.min.js"></script>
+<script>
+  Harmonia.plugins.i18next.setLibraryOptional(true);
+
+  function loadTranslations(lng) {
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/i18next@27/dist/umd/i18next.min.js';
+    script.onload = () => {
+      Harmonia.plugins.i18next.attach(i18next);
+      i18next.init({
+        lng,
+        // ...
+      });
+    };
+    document.head.appendChild(script);
+  }
+</script>
+```
+
+In the ESM build both functions are on the `I18next` export, and a library handed over with `attach` does not have to be assigned to `window.i18next`:
+
+```js
+import { I18next } from '@codbex/harmonia';
+import Alpine from 'alpinejs';
+
+I18next.setLibraryOptional(true);
+Alpine.plugin(I18next);
+Alpine.start();
+
+async function loadTranslations(lng) {
+  const { default: i18next } = await import('i18next');
+  I18next.attach(i18next);
+  await i18next.init({
+    lng,
+    // ...
+  });
+}
+```
+
+A language switched through `$i18n.changeLanguage` on an earlier visit is in localStorage, under the key `getLanguageStorageKey` returns, so the page can read it to decide whether to load i18next. A page that has not loaded i18next does not follow a language switched in another tab.
+
 ## Behavior
 
-Until i18next has initialized, a translation shows its fallback or default text, or its key when there is none, and the placeholders of that text are filled from the options. Before `i18next.init()` has been called, the plugin fills them itself. The values then go in as they are, without the HTML escaping i18next applies by default, so bind the result as text. A format inside a placeholder and a default text per plural form, such as `defaultValue_other`, are applied only once `init()` has been called.
+Until i18next has initialized, and on a page that has not loaded it, a translation shows its fallback or default text, or its key when there is none, and the placeholders of that text are filled from the options. Before `i18next.init()` has been called, the plugin fills them itself, as i18next does. With a `count` it chooses the default text of the plural form, such as `defaultValue_one`, and it applies the formats i18next has built in - `number`, `currency`, `datetime`, `relativetime` and `list`. Both follow the `lng` of the call, or else the language of the page (`<html lang>`, then the browser's), also when `<html lang>` changes later. The values go in as they are, without the HTML escaping i18next applies by default, so bind the result as text. A format the page added to i18next is applied only once `init()` has been called.
+
+A page that renders a translation without i18next gets an error in the console, also where a fallback or default text is shown. After `setLibraryOptional(true)`, the error is logged only for a translation that has neither and so shows its key. It is logged once for each such key.
 
 Translations re-render once i18next has initialized, and again whenever the language changes or resources are loaded, added or removed, including through `i18next.changeLanguage(...)` on the global.
 
@@ -85,7 +136,7 @@ x-h-translate
 
 - `x-h-translate`
 
-Renders the translation into the element's text content (always as plain text, never as HTML). The translation key comes from the expression. The element's initial text content is a fallback, shown while the key cannot be resolved (i18next not yet initialized, or the key missing from the loaded resources). Do not combine it with `x-text` on the same element as both write the text content.
+Renders the translation into the element's text content (always as plain text, never as HTML). The translation key comes from the expression. The element's initial text content is a fallback, shown while the key cannot be resolved (i18next not yet loaded or initialized, or the key missing from the loaded resources). Do not combine it with `x-text` on the same element as both write the text content.
 
 ### Arguments
 
@@ -158,12 +209,14 @@ this.$i18n.changeLanguage('de');
 
 ### Configuration
 
-The plugin adds an `i18next` object to `Harmonia.plugins` (the ESM build exports the same functions by name) for configuring the [language synchronization](#behavior):
+The plugin adds an `i18next` object to `Harmonia.plugins`, with functions for the [language synchronization](#behavior) and for a page that [loads i18next later](#loading-i18next-later). In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and `attach` and `setLibraryOptional` are on the `I18next` export:
 
-| Function              | Description                                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| setLanguageStorageKey | Sets the localStorage key under which the language is persisted and synchronized. Call it before Alpine starts. |
-| getLanguageStorageKey | Returns the current storage key, `codbex.harmonia.language` by default.                                         |
+| Function              | Description                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| setLanguageStorageKey | Sets the localStorage key under which the language is persisted and synchronized. Call it before Alpine starts.                                              |
+| getLanguageStorageKey | Returns the current storage key, `codbex.harmonia.language` by default.                                                                                      |
+| attach                | Hands i18next to the plugin, which then uses it instead of the `window.i18next` global. What was rendered before is translated once i18next has initialized. |
+| setLibraryOptional    | Says whether the page may run without i18next. A fallback or default text shown without it is then not reported as an error. Call it before Alpine starts.   |
 
 - `setLanguageStorageKey` function
 
@@ -173,6 +226,26 @@ The plugin adds an `i18next` object to `Harmonia.plugins` (the ESM build exports
 
 ```js
 Harmonia.plugins.i18next.setLanguageStorageKey('myapp.language');
+```
+
+- `attach` function
+
+| Argument | Type   | Required | Description                                         |
+| -------- | ------ | -------- | --------------------------------------------------- |
+| i18next  | object | true     | The i18next instance, before or after its `init()`. |
+
+```js
+Harmonia.plugins.i18next.attach(i18next);
+```
+
+- `setLibraryOptional` function
+
+| Argument | Type    | Required | Description                                                |
+| -------- | ------- | -------- | ---------------------------------------------------------- |
+| value    | boolean | true     | `true` when i18next is optional. It is `false` by default. |
+
+```js
+Harmonia.plugins.i18next.setLibraryOptional(true);
 ```
 
 ## Examples
@@ -291,14 +364,15 @@ Alpine.data('cart', () => ({
 
 ### Default text
 
-An attribute cannot use the directive, so a placeholder or an `aria-label` is bound with `$t`. Give it a default text, as its second argument or as `defaultValue` in the options, and it returns that text instead of the key while the key cannot be resolved. The keys below have no translation:
+An attribute cannot use the directive, so a placeholder or an `aria-label` is bound with `$t`. Give it a default text, as its second argument or as `defaultValue` in the options, and it returns that text instead of the key while the key cannot be resolved. With a `count`, each plural form can have a default text of its own, and a placeholder can name a format. The keys below have no translation:
 
 <LiveExample>
 
 ```html
-<div x-data="{ name: 'Ada' }" class="vbox items-start gap-2">
+<div x-data="{ name: 'Ada', count: 1250 }" class="vbox items-start gap-2">
   <input x-h-input type="text" :placeholder="$t('missing.search', 'Search orders')" :aria-label="$t('missing.search', 'Search orders')" />
   <span x-text="$t('missing.greeting', { defaultValue: 'Good morning, {{name}}!', name })"></span>
+  <span x-text="$t('missing.orders', { count, defaultValue_one: '{{count}} order', defaultValue_other: '{{count, number}} orders' })"></span>
 </div>
 ```
 
