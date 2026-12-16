@@ -122,6 +122,8 @@ A language switched through `$i18n.changeLanguage` is saved to localStorage, and
 
 A page lists the languages it offers in the `supportedLngs` of `i18next.init()`. A stored language, or one switched in another tab or iframe, that is not among them takes the page to the `fallbackLng` of i18next, or leaves it in its language when it has no `fallbackLng`, and the plugin logs a warning in the console, once for each such language. A regional form of a listed language, such as `de-AT` for `de`, counts as that language. A page that gives no `supportedLngs` follows every language.
 
+The plugin leaves the `lang` attribute of `<html>` as the page wrote it. After `setDocumentLanguage(true)`, it writes the language of i18next there once i18next has initialized, and again on every change of the language, whatever made it. A component that takes its formats from `<html lang>`, such as a formatted date or a time picker, then formats in the language the texts are shown in.
+
 Where the browser refuses access to local storage, such as in a sandboxed iframe, a switched language is not saved or shared with other tabs and iframes, and lasts until the page is reloaded.
 
 ## Directive
@@ -226,7 +228,7 @@ Alpine.store('inbox', {
 
 ### Configuration
 
-The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n`, it has functions for the language synchronization and for a page that loads i18next later. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and all the others are on the `I18next` export, such as `I18next.attach` and `I18next.addLanguageGuard`:
+The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n`, it has functions for the language synchronization, for a page that loads i18next later and for the language of the document. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and all the others are on the `I18next` export, such as `I18next.attach` and `I18next.addLanguageGuard`:
 
 | Function               | Description                                                                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -234,6 +236,7 @@ The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n
 | getLanguageStorageKey  | Returns the current storage key, `codbex.harmonia.language` by default.                                                                                      |
 | attach                 | Hands i18next to the plugin, which then uses it instead of the `window.i18next` global. What was rendered before is translated once i18next has initialized. |
 | setLibraryOptional     | Says whether the page may run without i18next. A fallback or default text shown without it is then not reported as an error. Call it before Alpine starts.   |
+| setDocumentLanguage    | Says whether the plugin writes the language of i18next to `<html lang>`, which every component without a locale formats for.                                 |
 | addLanguageGuard       | Registers a callback that is asked before the page takes over a stored language, or one switched in another tab or iframe, and that can refuse it.           |
 | removeLanguageGuard    | Unregisters a previously registered guard.                                                                                                                   |
 | addLanguageListener    | Registers a callback that runs after the language of the page has changed.                                                                                   |
@@ -267,6 +270,18 @@ Harmonia.plugins.i18next.attach(i18next);
 
 ```js
 Harmonia.plugins.i18next.setLibraryOptional(true);
+```
+
+- `setDocumentLanguage` function
+
+| Argument | Type    | Required | Description                                                            |
+| -------- | ------- | -------- | ---------------------------------------------------------------------- |
+| value    | boolean | true     | `true` when the plugin writes `<html lang>`. It is `false` by default. |
+
+The language written is the one `$i18n.language` shows, with an underscore replaced by a hyphen, so `en_US` is written as `en-US`. Called with `true` while the page is running, it writes the language the page is in at once. Called with `false`, it leaves `<html lang>` as it is.
+
+```js
+Harmonia.plugins.i18next.setDocumentLanguage(true);
 ```
 
 - `addLanguageGuard` and `removeLanguageGuard` functions
@@ -476,6 +491,60 @@ The words a Harmonia component writes itself, such as button labels and the name
     <div x-h-time-picker-popup :data-label-now="$t('now')" :data-label-ok="$t('done')" :data-label-hours="$t('selectHour')" :data-label-minutes="$t('selectMinute')"></div>
   </div>
 </div>
+```
+
+### Dates and times in the language of the page
+
+A component without a locale formats its dates and times for `<html lang>`, which a language switched through i18next does not change. A page that wants them to follow the language turns the document language on, and the plugin then writes the language to `<html lang>` on every switch:
+
+```js
+Harmonia.plugins.i18next.setDocumentLanguage(true);
+```
+
+The frame below is a separate document that has turned it on. Switch the language inside it, and the date and the time field change their format along with the greeting:
+
+```html
+<iframe src="/harmonia/i18next/i18next-format-frame.html" title="Harmonia page that formats in its language" class="w-full rounded-md border border-border" style="height: 29rem"></iframe>
+```
+
+The page in the frame:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/harmonia/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>i18next document language demo | Harmonia</title>
+    <script src="/harmonia/lib/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <!-- Shares the docs demo init (guarded), so the resources match the examples. -->
+    <script src="/harmonia/js/i18next-demo.js"></script>
+    <script defer src="/harmonia/lib/node_modules/alpinejs/dist/cdn.min.js"></script>
+    <script src="/harmonia/lib/node_modules/@codbex/harmonia/dist/harmonia.js"></script>
+    <script src="/harmonia/lib/node_modules/@codbex/harmonia/dist/harmonia-i18next.js"></script>
+    <!-- The plugin now writes the language of i18next to <html lang>. -->
+    <script>
+      Harmonia.plugins.i18next.setDocumentLanguage(true);
+    </script>
+    <link href="/harmonia/lib/node_modules/@codbex/harmonia/dist/harmonia.css" rel="stylesheet" />
+    <link href="/harmonia/fonts.css" rel="stylesheet" />
+  </head>
+  <body class="vbox items-start gap-3 bg-background p-4 text-foreground" x-data="{ time: '13:30' }">
+    <div class="hbox gap-2">
+      <button x-h-button data-size="sm" :data-variant="$i18n.language === 'en' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('en')">English</button>
+      <button x-h-button data-size="sm" :data-variant="$i18n.language === 'de' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('de')">Deutsch</button>
+      <button x-h-button data-size="sm" :data-variant="$i18n.language === 'bg' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('bg')">Български</button>
+    </div>
+    <p x-h-translate="'greeting'"></p>
+    <!-- Neither the date nor the time picker has a locale, so both format for <html lang>. -->
+    <time x-h-date-format="'2026-06-19'" data-options='{ "dateStyle": "long" }'></time>
+    <div x-h-time-picker>
+      <input type="text" :aria-label="$t('time')" x-model="time" x-h-time-picker-input />
+      <div x-h-time-picker-popup :data-label-now="$t('now')" :data-label-ok="$t('done')" :data-label-hours="$t('selectHour')" :data-label-minutes="$t('selectMinute')"></div>
+    </div>
+  </body>
+</html>
 ```
 
 ### Translating in a store

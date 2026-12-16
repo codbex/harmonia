@@ -347,3 +347,44 @@ test('a page without a fallback language keeps its language when one it does not
   await expect(page.locator('#language')).toHaveText('de');
   await expect(page.locator('#title')).toHaveText('Bestellungen');
 });
+
+// The i18next-lang fixture is written with `lang="en-GB"` and starts i18next in `en`. Its date and its time picker have no locale.
+// It turns the document language on, unless `window.keepLang` is set before it loads.
+
+test('with the document language on, <html lang> and the dates and times follow the language of i18next', async ({ page }) => {
+  await gotoFixture(page, 'i18next-lang');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#label')).toHaveText('Due');
+  await expect(page.locator('#date')).toHaveText('6/19/2026');
+  await expect(page.locator('#time')).toHaveValue('01:30 PM');
+
+  await page.locator('#german').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('#label')).toHaveText('Fällig');
+  await expect(page.locator('#date')).toHaveText('19.6.2026');
+  await expect(page.locator('#time')).toHaveValue('13:30');
+});
+
+test('with the document language on, a page that loads with a stored language comes up in it', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, 'de'), STORAGE_KEY);
+  await gotoFixture(page, 'i18next-lang');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('#label')).toHaveText('Fällig');
+  await expect(page.locator('#date')).toHaveText('19.6.2026');
+  await expect(page.locator('#time')).toHaveValue('13:30');
+});
+
+test('a page that has not turned the document language on keeps its <html lang> and its formats', async ({ page }) => {
+  await page.addInitScript(() => (window.keepLang = true));
+  await gotoFixture(page, 'i18next-lang');
+  await expect(page.locator('#label')).toHaveText('Due');
+  await expect(page.locator('#date')).toHaveText('19/06/2026');
+
+  await page.locator('#german').click();
+  // The label changes with the language, which is when <html lang> would have been written.
+  await expect(page.locator('#label')).toHaveText('Fällig');
+  await nextTick(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-GB');
+  await expect(page.locator('#date')).toHaveText('19/06/2026');
+  await expect(page.locator('#time')).toHaveValue('13:30');
+});

@@ -18,6 +18,7 @@ window.Harmonia.plugins.i18next = {
   i18n: i18next.i18n,
   removeLanguageGuard: i18next.removeLanguageGuard,
   removeLanguageListener: i18next.removeLanguageListener,
+  setDocumentLanguage: i18next.setDocumentLanguage,
   setLanguageStorageKey,
   setLibraryOptional: i18next.setLibraryOptional,
   t: i18next.t,

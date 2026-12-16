@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next document language fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/dist/harmonia-i18next.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The page is written as British English and i18next starts in `en`. Neither the date nor the time picker has a locale, so both format for <html lang>. -->
+  <!-- The plugin writes the language of i18next to <html lang>, unless a test set `window.keepLang` before the page loaded. -->
+  <body x-data="{ date: '2026-06-19', time: '13:30' }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <button x-h-button id="english" type="button" @click="$i18n.changeLanguage('en')">English</button>
+      <button x-h-button id="german" type="button" @click="$i18n.changeLanguage('de')">Deutsch</button>
+      <p><span id="label" x-text="$t('due')"></span>: <time id="date" x-h-date-format="date"></time></p>
+      <div x-h-time-picker>
+        <input type="text" id="time" :aria-label="$t('time')" x-model="time" x-h-time-picker-input />
+        <div x-h-time-picker-popup :data-label-now="$t('now')" :data-label-ok="$t('done')"></div>
+      </div>
+    </div>
+    <script>
+      if (!window.keepLang) Harmonia.plugins.i18next.setDocumentLanguage(true);
+      i18next.init({
+        lng: "en",
+        resources: {
+          en: { translation: { due: "Due", time: "Time", now: "Now", done: "Done" } },
+          de: { translation: { due: "Fällig", time: "Uhrzeit", now: "Jetzt", done: "Fertig" } },
+        },
+      });
+    </script>
+  </body>
+</html>

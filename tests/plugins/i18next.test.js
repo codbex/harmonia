@@ -1186,4 +1186,140 @@ describe('i18next plugin', () => {
       });
     });
   });
+
+  // Components without a locale format for `<html lang>`, which the plugin writes only for a page that asked for it.
+  describe('the document language', () => {
+    const html = document.documentElement;
+
+    beforeEach(() => {
+      html.setAttribute('lang', 'en-GB');
+    });
+
+    afterEach(() => {
+      i18nextPlugin.setDocumentLanguage(false);
+      html.removeAttribute('lang');
+    });
+
+    it('is left as the page wrote it by default, also when the language changes', async () => {
+      const { i18n } = setupMagics();
+      expect(html.lang).toBe('en-GB');
+      await i18n.changeLanguage('de');
+      emitStorage(LANGUAGE_KEY, 'en');
+      expect(html.lang).toBe('en-GB');
+    });
+
+    it('is the language of an i18next that initialized before the plugin was registered', () => {
+      i18nextPlugin.setDocumentLanguage(true);
+      i18nextPlugin(createMockAlpine());
+      expect(html.lang).toBe('en');
+    });
+
+    it('follows every language change, whatever made it', async () => {
+      i18nextPlugin.setDocumentLanguage(true);
+      const { i18n } = setupMagics();
+      await i18n.changeLanguage('de');
+      expect(html.lang).toBe('de');
+      await window.i18next.changeLanguage('en');
+      expect(html.lang).toBe('en');
+      emitStorage(LANGUAGE_KEY, 'de');
+      expect(html.lang).toBe('de');
+    });
+
+    it('is the first language of an i18next that initializes after the plugin was registered', () => {
+      // The real library has no language until init(), which reports its first one as a change.
+      window.i18next = mockI18next({ initialized: false });
+      window.i18next.language = undefined;
+      i18nextPlugin.setDocumentLanguage(true);
+      setupMagics();
+      expect(html.lang).toBe('en-GB');
+      window.i18next.language = 'de';
+      window.i18next.emit('languageChanged', 'de');
+      expect(html.lang).toBe('de');
+    });
+
+    it('is the stored language the page adopts', () => {
+      localStorage.setItem(LANGUAGE_KEY, 'de');
+      i18nextPlugin.setDocumentLanguage(true);
+      i18nextPlugin(createMockAlpine());
+      expect(html.lang).toBe('de');
+    });
+
+    it('is not a language a guard refused', () => {
+      const refuse = () => false;
+      i18nextPlugin.addLanguageGuard(refuse);
+      try {
+        i18nextPlugin.setDocumentLanguage(true);
+        setupMagics();
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(html.lang).toBe('en');
+      } finally {
+        i18nextPlugin.removeLanguageGuard(refuse);
+      }
+    });
+
+    it('is written as a language tag when the code has an underscore', async () => {
+      i18nextPlugin.setDocumentLanguage(true);
+      const { i18n } = setupMagics();
+      await i18n.changeLanguage('en_US');
+      expect(html.lang).toBe('en-US');
+    });
+
+    it('is already there when a language listener is told', async () => {
+      const seen = [];
+      const told = () => seen.push(html.lang);
+      i18nextPlugin.addLanguageListener(told);
+      try {
+        i18nextPlugin.setDocumentLanguage(true);
+        const { i18n } = setupMagics();
+        await i18n.changeLanguage('de');
+        expect(seen).toEqual(['de']);
+      } finally {
+        i18nextPlugin.removeLanguageListener(told);
+      }
+    });
+
+    it('is written at once when it is turned on while the page runs, and kept when it is turned off', async () => {
+      const { i18n } = setupMagics();
+      await i18n.changeLanguage('de');
+      expect(html.lang).toBe('en-GB');
+      i18nextPlugin.setDocumentLanguage(true);
+      expect(html.lang).toBe('de');
+      i18nextPlugin.setDocumentLanguage(false);
+      expect(html.lang).toBe('de');
+      await i18n.changeLanguage('en');
+      expect(html.lang).toBe('de');
+    });
+
+    it('is turned on by true only', () => {
+      setupMagics();
+      i18nextPlugin.setDocumentLanguage('yes');
+      i18nextPlugin.setDocumentLanguage(1);
+      expect(html.lang).toBe('en-GB');
+      i18nextPlugin.setDocumentLanguage(true);
+      expect(html.lang).toBe('en');
+    });
+
+    it('is the language of a library attached later', () => {
+      delete window.i18next;
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      i18nextPlugin.setDocumentLanguage(true);
+      setupMagics();
+      expect(html.lang).toBe('en-GB');
+      try {
+        i18nextPlugin.attach(mockI18next({ language: 'de' }));
+        expect(html.lang).toBe('de');
+      } finally {
+        i18nextPlugin.attach(null);
+      }
+    });
+
+    it('is left alone, without an error, on a page without the library', () => {
+      delete window.i18next;
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      i18nextPlugin.setDocumentLanguage(true);
+      setupMagics();
+      expect(html.lang).toBe('en-GB');
+      expect(error).not.toHaveBeenCalled();
+    });
+  });
 });

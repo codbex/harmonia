@@ -37,6 +37,21 @@ const setLibraryOptional = (value) => {
   libraryOptional = value === true;
 };
 
+// Whether the plugin writes the language of i18next to `<html lang>`. A page that has not asked for it keeps the `lang` it wrote itself.
+let documentLanguage = false;
+
+// i18next also takes a code written with an underscore, such as `en_US`, which is not a language tag.
+function writeDocumentLanguage(lng) {
+  if (documentLanguage && lng && typeof document !== 'undefined') document.documentElement.lang = String(lng).replace(/_/g, '-');
+}
+
+// Turned on while the page runs, it applies to the language the page is in. Turned off, `<html lang>` stays as it is.
+const setDocumentLanguage = (value) => {
+  documentLanguage = value === true;
+  const i18next = resolve();
+  if (i18next) writeDocumentLanguage(i18next.language);
+};
+
 // A library attached later is bound like one found at registration, and everything rendered without it renders again.
 const attach = (i18next) => {
   library = i18next || null;
@@ -83,7 +98,9 @@ function callAll(callbacks, ...args) {
 }
 
 // A language change renders every translation again, and the page's listeners are told what the new language is.
+// `<html lang>` is written first, so both already find it there.
 const onLanguageChanged = (lng) => {
+  writeDocumentLanguage(lng);
   bump();
   callAll(listeners, lng);
 };
@@ -204,6 +221,8 @@ function resolve() {
     };
     bindStore();
     i18next.on('initialized', bindStore);
+    // An i18next that initialized before it was bound has already reported its first language.
+    writeDocumentLanguage(i18next.language);
     // Adopt the stored language once this instance is ready, so documents
     // loaded after a change (a late iframe, a new tab, a reload) come up in
     // the language the user already chose. applyLanguage no-ops until
@@ -437,6 +456,7 @@ i18nextPlugin.addLanguageListener = addLanguageListener;
 i18nextPlugin.attach = attach;
 i18nextPlugin.removeLanguageGuard = removeLanguageGuard;
 i18nextPlugin.removeLanguageListener = removeLanguageListener;
+i18nextPlugin.setDocumentLanguage = setDocumentLanguage;
 i18nextPlugin.setLibraryOptional = setLibraryOptional;
 i18nextPlugin.t = t;
 i18nextPlugin.i18n = i18n;
