@@ -168,6 +168,30 @@ test('a slot focused from the keyboard is never hidden under its day header', as
   }
 });
 
+// Every column is as tall as the day with the most slots, so a disabled day's label centered in its column would scroll out of view.
+// It is measured by its text, between the bottom of its day header and the bottom of the scroll area.
+test('the label of a disabled day stays centered in the visible part of its column while the grid scrolls', async ({ page }) => {
+  const grid = page.locator('#described [data-slot="slot-picker-day-grid"]');
+  const end = await grid.evaluate((area) => area.scrollHeight - area.clientHeight);
+  expect(end).toBeGreaterThan(0);
+  for (const top of [0, Math.round(end / 2), end]) {
+    await grid.evaluate((area, to) => (area.scrollTop = to), top);
+    await expect
+      .poll(() =>
+        grid.evaluate((area) => {
+          const day = area.querySelector('[data-date="2025-06-17"]');
+          const header = day.querySelector('[data-slot="slot-picker-header"]').getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(day.lastElementChild);
+          const text = range.getBoundingClientRect();
+          const areaBottom = area.getBoundingClientRect().top + area.clientTop + area.clientHeight;
+          return Math.abs((text.top + text.bottom) / 2 - (header.bottom + areaBottom) / 2);
+        })
+      )
+      .toBeLessThan(1);
+  }
+});
+
 const weekCell = (page, key) => page.locator(`#week [data-slot="slot-picker-cell"][data-key="${key}"]`);
 
 test('a narrow seven-day picker keeps its columns apart and scrolls sideways', async ({ page }) => {
@@ -443,4 +467,175 @@ test('a rounded picker clips its day grid to the corners it reaches', async ({ p
   const picker = page.locator('#picker [data-slot="slot-picker-day-grid"]');
   await expect(picker).toHaveCSS('border-top-left-radius', '0px');
   await expect(picker).toHaveCSS('border-bottom-left-radius', '8px');
+});
+
+// The boxes of a slot's parts in viewport coordinates, so they compare with each other.
+const markedLayout = (page, slot) =>
+  page.locator(`#marked [data-slot="${slot}"]`).evaluate((node) => {
+    const box = (part) => {
+      const rect = part.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+    };
+    const group = (position) => node.querySelector(`[data-slot="slot-picker-icons"][data-position="${position}"]`);
+    const part = (name) => node.querySelector(`[data-slot="slot-picker-${name}"]`);
+    const badge = node.querySelector('[data-slot="badge-indicator"]');
+    return {
+      node: box(node),
+      // A tile sits inside its slot, which clips what leaves it.
+      holder: box(node.closest('[data-slot="slot-picker-slot"]') ?? node),
+      time: part('time') && box(part('time')),
+      desc: part('desc') && box(part('desc')),
+      note: part('note') && box(part('note')),
+      groups: Object.fromEntries(['left', 'right', 'top', 'bottom'].map((position) => [position, group(position) && { ...box(group(position)), icons: [...group(position).children].map(box) }])),
+      images: [...node.querySelectorAll('img')].map(box),
+      badge: badge && box(badge),
+    };
+  });
+
+test('the icons of a slot stack in a column at its side and form rows above and below its text', async ({ page }) => {
+  await expect(async () => {
+    const { node, time, desc, note, groups } = await markedLayout(page, 'slot-picker-cell');
+    const { left, top, bottom } = groups;
+    // A column in the top left corner, which the slot is tall enough to hold.
+    expect(left.icons.length).toBe(3);
+    left.icons.forEach((icon, i) => {
+      expect(Math.abs(icon.left - left.icons[0].left)).toBeLessThan(0.5);
+      if (i) expect(icon.top).toBeGreaterThanOrEqual(left.icons[i - 1].bottom);
+    });
+    expect(left.top - node.top).toBeLessThan(8);
+    expect(left.bottom).toBeLessThan(node.bottom);
+    // The text keeps clear of the column.
+    [time, desc, note].forEach((line) => expect(line.left).toBeGreaterThanOrEqual(left.right));
+    // A centered row above the time, and one below the note.
+    expect(top.icons.length).toBe(2);
+    expect(Math.abs(top.icons[0].top - top.icons[1].top)).toBeLessThan(0.5);
+    expect(top.icons[1].left).toBeGreaterThanOrEqual(top.icons[0].right);
+    expect(top.bottom).toBeLessThanOrEqual(time.top);
+    expect(bottom.top).toBeGreaterThanOrEqual(note.bottom);
+    [top, bottom].forEach((row) => expect(Math.abs((row.left + row.right) / 2 - (node.left + node.right) / 2)).toBeLessThan(1));
+    expect(bottom.bottom).toBeLessThan(node.bottom);
+  }).toPass();
+});
+
+test('a tile keeps a description that is cut short clear of its corner icon', async ({ page }) => {
+  const desc = page.locator('#marked [data-slot="slot-picker-tile"] [data-slot="slot-picker-desc"]');
+  // One line is shown, and the rest of the text is clamped away below it.
+  expect(await desc.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  await expect(async () => {
+    const layout = await markedLayout(page, 'slot-picker-tile');
+    expect(layout.images.length).toBe(1);
+    expect(layout.desc.right).toBeLessThanOrEqual(layout.images[0].left);
+  }).toPass();
+});
+
+test('the badge of a slot is a badge indicator on the chosen corner, and a refresh of the slots builds it again', async ({ page }) => {
+  const slotBadge = page.locator('#marked [data-slot="slot-picker-cell"] [data-slot="badge-indicator"]');
+  const tileBadge = page.locator('#marked [data-slot="slot-picker-tile"] [data-slot="badge-indicator"]');
+  const placed = async () => {
+    await expect(slotBadge).toHaveText('3');
+    await expect(slotBadge).toHaveCSS('position', 'absolute');
+    await expect(async () => {
+      // The top right corner by default, half outside the slot.
+      const slot = await markedLayout(page, 'slot-picker-cell');
+      expect(slot.badge.top).toBeLessThan(slot.node.top);
+      expect(slot.badge.right).toBeGreaterThan(slot.node.right);
+      expect(slot.badge.left).toBeLessThan(slot.node.right);
+      // A dot on the bottom left corner of the tile, which its slot does not clip.
+      const tile = await markedLayout(page, 'slot-picker-tile');
+      expect(tile.badge.width).toBeGreaterThan(0);
+      expect(Math.abs(tile.badge.width - tile.badge.height)).toBeLessThan(0.5);
+      expect(tile.badge.bottom).toBeGreaterThan(tile.node.bottom);
+      expect(tile.badge.left).toBeLessThan(tile.node.left);
+      expect(tile.badge.left).toBeGreaterThan(tile.holder.left);
+      expect(tile.badge.bottom).toBeLessThan(tile.holder.bottom);
+    }).toPass();
+  };
+  await placed();
+  await expect(tileBadge).toHaveText('');
+  // A refresh replaces every slot, and the badge of the new one is initialized like the first.
+  await slotBadge.evaluate((node) => node.setAttribute('data-before-refresh', ''));
+  await page.locator('#marked-refresh').click();
+  await expect(page.locator('#marked [data-before-refresh]')).toHaveCount(0);
+  await placed();
+});
+
+test('a slot is named with the alt texts of its icons and the label of its badge', async ({ page }) => {
+  await expect(page.locator('#marked [data-slot="slot-picker-cell"]')).toHaveAccessibleName('Sunday, June 15, 09:00 to 09:30, Checkup, Running late, Online, Paid, 3 places left');
+  await expect(page.locator('#marked [data-slot="slot-picker-tile"]')).toHaveAccessibleName('Sunday, June 15, 10:00 to 11:00, A consulting room with a name far too long for its tile to show, Step-free');
+});
+
+// Seven days do not fit the picker, so it scrolls sideways and its day columns are as narrow as they get.
+test('a week that scrolls sideways shows every time whole and keeps the text of a slot inside it and clear of its icons', async ({ page }) => {
+  const grid = page.locator('#timed [data-slot="slot-picker-day-grid"]');
+  expect(await grid.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+  await expect(async () => {
+    const slots = await page.locator('#timed').evaluate((picker) => {
+      const box = (node) => {
+        const rect = node.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      };
+      return [...picker.querySelectorAll('[data-slot="slot-picker-cell"], [data-slot="slot-picker-tile"]')].map((slot) => {
+        const time = slot.querySelector('[data-slot="slot-picker-time"]');
+        return {
+          key: slot.getAttribute('data-key'),
+          slot: box(slot),
+          lines: [...slot.querySelectorAll('[data-slot="slot-picker-time"], [data-slot="slot-picker-desc"], [data-slot="slot-picker-note"]')].map(box),
+          icons: [...slot.querySelectorAll('img')].map(box),
+          timeCut: time.scrollWidth > time.clientWidth,
+        };
+      });
+    });
+    expect(slots.length).toBe(22);
+    const overlap = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    for (const { key, slot, lines, icons, timeCut } of slots) {
+      expect(timeCut, `time of ${key}`).toBe(false);
+      for (const line of lines) {
+        expect(line.left, `text of ${key}`).toBeGreaterThanOrEqual(slot.left - 0.5);
+        expect(line.right, `text of ${key}`).toBeLessThanOrEqual(slot.right + 0.5);
+        expect(
+          icons.some((icon) => overlap(line, icon)),
+          `text of ${key} under an icon`
+        ).toBe(false);
+      }
+    }
+  }).toPass();
+  // A one-word note wider than its slot is cut short inside it.
+  const note = page.locator('#timed [data-slot="slot-picker-note"]').first();
+  expect(await note.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+});
+
+test('the header of a slot with tiles keeps its time and its description apart', async ({ page }) => {
+  const group = page.locator('#timed [data-slot="slot-picker-slot"]');
+  await expect(group).toHaveAccessibleName('16:00 Rooms');
+  await expect(async () => {
+    const [time, desc] = await group.locator('[data-slot="slot-picker-slot-header"] > span').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { left: rect.left, right: rect.right };
+      })
+    );
+    expect(desc.left).toBeGreaterThan(time.right);
+  }).toPass();
+});
+
+// Every refresh of the slots draws them again, and the same mistake is worth one report.
+test('a badge that is not an object shows no badge and is reported once', async ({ page }) => {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'warning' || message.type() === 'error') problems.push(message.text());
+  });
+  const drawnAgain = async (button) => {
+    await page
+      .locator('#timed [data-slot="slot-picker-cell"]')
+      .first()
+      .evaluate((node) => node.setAttribute('data-before-refresh', ''));
+    await page.locator(button).click();
+    await expect(page.locator('#timed [data-before-refresh]')).toHaveCount(0);
+  };
+  await drawnAgain('#timed-badge');
+  await drawnAgain('#timed-refresh');
+  await drawnAgain('#timed-refresh');
+  await expect(page.locator('#timed [data-slot="badge-indicator"]')).toHaveCount(0);
+  expect(problems).toEqual(['x-h-slot-picker: the badge of a slot or tile should be an object - 3']);
 });

@@ -8,7 +8,7 @@ Use the Slot Picker when users need to book or choose one or more time slots fro
 
 ## Behavior
 
-The day columns stay side by side at every width. In a narrow container they shrink to the width of their day header, and the picker scrolls sideways when they still do not fit.
+The day columns stay side by side at every width. In a narrow container they shrink to the width of their day header or of their widest slot time, whichever is wider, and the picker scrolls sideways when they still do not fit. A description or note wider than its slot is cut short with an ellipsis.
 
 The picker keeps one day, the day it was last moved to, and the range of days it shows always holds that day. Without a `date` in the configuration, that day is today at first. Three things move the picker to a day, and the range then starts on that day:
 
@@ -16,7 +16,7 @@ The picker keeps one day, the day it was last moved to, and the range of days it
 - the `x-h-slot-picker-today` control, which moves it to today,
 - a day picked in the date dialog of the `x-h-slot-picker-calendar` control.
 
-The `x-h-slot-picker-previous` and `x-h-slot-picker-next` controls move the range and that day together, back or forward by the number of days shown. When the number of days changes, in the configuration or at a breakpoint, the new range starts on that day too. With seven days are shown and `firstDay` is set, the range is the calendar week holding that day instead of starting on it. A range that would run past `maxDate` starts earlier, so that it ends on `maxDate`, but it never starts before `minDate`. The day itself never lies before `minDate` or after `maxDate`.
+The `x-h-slot-picker-previous` and `x-h-slot-picker-next` controls move the range and that day together, back or forward by the number of days shown. When the number of days changes, in the configuration or at a breakpoint, the new range starts on that day too. When seven days are shown and `firstDay` is set, the range is the calendar week holding that day instead of starting on it. A range that would run past `maxDate` starts earlier, so that it ends on `maxDate`, but it never starts before `minDate`. The day itself never lies before `minDate` or after `maxDate`.
 
 The picker writes that day back to `date` on the configuration object, so the page can read it there, and a day assigned to `date` moves the range even when `date` held that day before. This needs a configuration object the page holds, not one built in the expression. A new configuration object that repeats the `date` the page last set keeps the days in view. A `date` that is empty or not a real day counts as not set.
 
@@ -35,7 +35,7 @@ Drag and drop has no keyboard equivalent, so offer the same moves through `slot-
 
 ## Accessibility
 
-The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. When the day grid is rebuilt, as after `slots` is replaced, keyboard focus stays on the same slot, tile or day header. When that one is gone or is no longer a button, focus moves to the first button of the same day, or to the day grid. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The labels of the dialog's month and year navigation buttons can be replaced with the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
+The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). The alt texts of a slot's icons follow in that label, then the `label` of its badge, or the badge's text when it has no `label`. Give a badge a `label` when its text alone does not say what it counts, and always when it is a dot. Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. When the day grid is rebuilt, as after `slots` is replaced, keyboard focus stays on the same slot, tile or day header. When that one is gone or is no longer a button, focus moves to the first button of the same day, or to the day grid. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The labels of the dialog's month and year navigation buttons can be replaced with the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the [Inline Calendar](/components/inline-calendar#behavior) behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
 
 ## API Reference
 
@@ -132,29 +132,30 @@ Pass a configuration object as an Alpine expression.
 | dropMode         | `'reorder'` | How a dragged slot is dropped. `'reorder'` moves it to a position in a day's list. `'slot'` drops it onto another slot. Only slots with `droppable: true` accept it, tiles can be dragged too, and `slot-drop` names the dragged item and the target. Requires `draggable: true`. See [Drop a slot onto another slot](#drop-a-slot-onto-another-slot).                   |
 | clickableHeaders | `false`     | When `true`, each day header is a button that dispatches `day-click` with the day's date. Disabled and out-of-range days keep a plain header and dispatch nothing.                                                                                                                                                                                                       |
 | dayDetails       | -           | Shows a description and markers in the header of specific days and adds classes and `data-*` attributes to their columns. An object keyed by `YYYY-MM-DD` whose values are [day objects](#day-object).                                                                                                                                                                   |
-| dayIcons         | -           | Deprecated and will be removed in the next major version. Use the `icons` of `dayDetails` instead. Markers for the day headers. An object keyed by `YYYY-MM-DD` whose values have the shape of a slot's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                                 |
+| dayIcons         | -           | Deprecated and will be removed in the next major version. Use the `icons` of `dayDetails` instead. Markers for the day headers. An object keyed by `YYYY-MM-DD` whose values have the shape of a day's `icons`, `{ left, right }` arrays of `{ url, alt }` images rendered in the header's top corners.                                                                  |
 | firstDay         | -           | First day of the week, `0` is Sunday and `1` Monday. The date dialog starts its weeks on it. When set and seven days are shown, the visible window is always a calendar week. `date`, the today control and the date dialog move to the week containing the chosen day. Without it the chosen day is the first visible day, unless `maxDate` holds the window back.      |
 
 #### Slot object (explicit mode)
 
-| Key         | Type              | Description                                                                                                                                                                                                                                                                                                                                           |
-| ----------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| date        | string            | The date of the slot in `YYYY-MM-DD` format.                                                                                                                                                                                                                                                                                                          |
-| start       | string            | Start time in `HH:MM` format.                                                                                                                                                                                                                                                                                                                         |
-| end         | string            | End time in `HH:MM` format.                                                                                                                                                                                                                                                                                                                           |
-| available   | boolean           | When `false`, the slot is shown as unavailable and, unless `clickable` is set, unclickable. A colored unavailable slot keeps its color (useful for showing a booked slot).                                                                                                                                                                            |
-| description | string            | A short line rendered under the time.                                                                                                                                                                                                                                                                                                                 |
-| note        | string            | A secondary line rendered under the description.                                                                                                                                                                                                                                                                                                      |
-| color       | string            | Status color: one of `blue`, `red`, `green`, `yellow`, `purple`, `pink`, `indigo`, `orange`, `gray`, `teal`. An unknown value leaves the slot uncolored.                                                                                                                                                                                              |
-| status      | string            | For a colored slot, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border. Ignored when no `color` is set.                                                                                                                                                    |
-| icons       | `{ left, right }` | Badge images rendered in the cell's top corners. `left` and `right` are optional arrays of `{ url, alt }` objects, where `url` is the image path and `alt` is the alt text (defaults to `''`).                                                                                                                                                        |
-| tiles       | Tile[]            | Sub-slots (see below). When present and non-empty, the slot renders as a labeled group and only its tiles are selectable. The slot's own `start` labels the group.                                                                                                                                                                                    |
-| draggable   | boolean           | Set to `false` to exclude the slot from drag and drop when the picker has `draggable: true`.                                                                                                                                                                                                                                                          |
-| clickable   | boolean           | With `available: false`, keeps the slot a focusable button that dispatches `slot-click` (with `available: false`) and `slot-contextmenu`, for example to open a booking's details. It is announced as not available and can never be selected.                                                                                                        |
-| droppable   | boolean           | In `dropMode: 'slot'`, marks the slot as a drop target. Only droppable slots are highlighted and accept a drop.                                                                                                                                                                                                                                       |
-| tooltip     | string            | Hover text of the slot. Replaces the default, which is the description and the note joined by a hyphen. An empty string shows no hover text.                                                                                                                                                                                                          |
-| class       | string            | Extra classes added to the slot's element, for a state that `color` and `status` cannot express.                                                                                                                                                                                                                                                      |
-| data        | object            | Extra `data-*` attributes: each `{ name: value }` becomes `data-name="value"` (`null` and `undefined` entries are skipped). Use lowercase or kebab-case names, since HTML lowercases attribute names. The picker's own attributes (`slot`, `key`, `date`, `start`, `tile-index`, `color`, `status`, `colored`, `dragging`, `drop-target`) always win. |
+| Key         | Type                           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| date        | string                         | The date of the slot in `YYYY-MM-DD` format.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| start       | string                         | Start time in `HH:MM` format.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| end         | string                         | End time in `HH:MM` format.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| available   | boolean                        | When `false`, the slot is shown as unavailable and, unless `clickable` is set, unclickable. A colored unavailable slot keeps its color (useful for showing a booked slot).                                                                                                                                                                                                                                                                                                                     |
+| description | string                         | A short line rendered under the time.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| note        | string                         | A secondary line rendered under the description.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| color       | string                         | Status color: one of `blue`, `red`, `green`, `yellow`, `purple`, `pink`, `indigo`, `orange`, `gray`, `teal`. An unknown value leaves the slot uncolored.                                                                                                                                                                                                                                                                                                                                       |
+| status      | string                         | For a colored slot, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border. Ignored when no `color` is set.                                                                                                                                                                                                                                                                                             |
+| icons       | `{ left, right, top, bottom }` | Small images on the slot. Each key is optional and takes an array of `{ url, alt }` objects, where `url` is the image path and `alt` is the alt text (defaults to `''`). `left` and `right` stack theirs in a column in the top corner of that side, `top` and `bottom` center theirs in a row above or below the text. A slot with `tiles` shows none of its own.                                                                                                                             |
+| badge       | object                         | A count or a dot on a corner of the slot, shown as a [Badge indicator](/components/badge#badge-indicator). `text` is the count or a short text, and a badge without one is a dot. `label` says what the badge means and is read with the slot's name in place of `text`. `variant` and `position` take the values of the indicator's `data-variant` and `data-position`. A value that is not an object shows no badge and logs a console error. A slot with `tiles` shows no badge of its own. |
+| tiles       | Tile[]                         | Sub-slots (see below). When present and non-empty, the slot renders as a labeled group and only its tiles are selectable. The slot's own `start` labels the group.                                                                                                                                                                                                                                                                                                                             |
+| draggable   | boolean                        | Set to `false` to exclude the slot from drag and drop when the picker has `draggable: true`.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| clickable   | boolean                        | With `available: false`, keeps the slot a focusable button that dispatches `slot-click` (with `available: false`) and `slot-contextmenu`, for example to open a booking's details. It is announced as not available and can never be selected.                                                                                                                                                                                                                                                 |
+| droppable   | boolean                        | In `dropMode: 'slot'`, marks the slot as a drop target. Only droppable slots are highlighted and accept a drop.                                                                                                                                                                                                                                                                                                                                                                                |
+| tooltip     | string                         | Hover text of the slot. Replaces the default, which is the description and the note joined by a hyphen. An empty string shows no hover text.                                                                                                                                                                                                                                                                                                                                                   |
+| class       | string                         | Extra classes added to the slot's element, for a state that `color` and `status` cannot express.                                                                                                                                                                                                                                                                                                                                                                                               |
+| data        | object                         | Extra `data-*` attributes: each `{ name: value }` becomes `data-name="value"` (`null` and `undefined` entries are skipped). Use lowercase or kebab-case names, since HTML lowercases attribute names. The picker's own attributes (`slot`, `key`, `date`, `start`, `tile-index`, `color`, `status`, `colored`, `dragging`, `drop-target`) always win.                                                                                                                                          |
 
 Any other field you add stays on your object, which every event hands back as `item`.
 
@@ -162,55 +163,58 @@ Any other field you add stays on your object, which every event hands back as `i
 
 A tile is an individually selectable sub-slot inside a slot's `tiles` array. It inherits the slot's time unless it sets its own `start`/`end`.
 
-| Key         | Type              | Description                                                                                                                                                        |
-| ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| description | string            | The tile's primary label.                                                                                                                                          |
-| note        | string            | A secondary line under the description.                                                                                                                            |
-| color       | string            | Status color, same values as a slot's `color`.                                                                                                                     |
-| status      | string            | For a colored tile, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border. |
-| available   | boolean           | When `false`, the tile is shown as unavailable and, unless `clickable` is set, unclickable.                                                                        |
-| start       | string            | Optional own start time in `HH:MM`. When set, it is shown on the tile, otherwise the group time applies.                                                           |
-| end         | string            | Optional own end time in `HH:MM`.                                                                                                                                  |
-| icons       | `{ left, right }` | Badge images in the tile's top corners, as on a slot.                                                                                                              |
-| clickable   | boolean           | With `available: false`, keeps the tile a focusable button that dispatches `slot-click` with `available: false`. It can never be selected.                         |
-| draggable   | boolean           | Set to `false` to keep the tile in place when the picker has `draggable: true` and `dropMode: 'slot'`. Tiles never drag in reorder mode.                           |
-| tooltip     | string            | Hover text of the tile, replacing the default. An empty string shows no hover text.                                                                                |
-| class       | string            | Extra classes added to the tile's element.                                                                                                                         |
-| data        | object            | Extra `data-*` attributes, as on a slot.                                                                                                                           |
+| Key         | Type                           | Description                                                                                                                                                        |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| description | string                         | The tile's primary label.                                                                                                                                          |
+| note        | string                         | A secondary line under the description.                                                                                                                            |
+| color       | string                         | Status color, same values as a slot's `color`.                                                                                                                     |
+| status      | string                         | For a colored tile, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border. |
+| available   | boolean                        | When `false`, the tile is shown as unavailable and, unless `clickable` is set, unclickable.                                                                        |
+| start       | string                         | Optional own start time in `HH:MM`. When set, it is shown on the tile, otherwise the group time applies.                                                           |
+| end         | string                         | Optional own end time in `HH:MM`.                                                                                                                                  |
+| icons       | `{ left, right, top, bottom }` | Small images on the tile, placed as on a slot.                                                                                                                     |
+| badge       | object                         | A count or a dot on a corner of the tile, as on a slot.                                                                                                            |
+| clickable   | boolean                        | With `available: false`, keeps the tile a focusable button that dispatches `slot-click` with `available: false`. It can never be selected.                         |
+| draggable   | boolean                        | Set to `false` to keep the tile in place when the picker has `draggable: true` and `dropMode: 'slot'`. Tiles never drag in reorder mode.                           |
+| tooltip     | string                         | Hover text of the tile, replacing the default. An empty string shows no hover text.                                                                                |
+| class       | string                         | Extra classes added to the tile's element.                                                                                                                         |
+| data        | object                         | Extra `data-*` attributes, as on a slot.                                                                                                                           |
 
 #### Day object
 
 Sets what one day shows in its header and on its column. The day's slots stay as they are.
 
-| Key         | Type              | Description                                                                                                                                                                     |
-| ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| description | string            | A short text shown as a pill under the date in the day's header and read with the day's name. A long text is cut short and shown in full on hover. A disabled day shows it too. |
-| color       | string            | Color of the description pill, one of the slot colors. Without one, or with an unknown value, the pill is neutral.                                                              |
-| status      | string            | For a colored pill, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border.              |
-| icons       | `{ left, right }` | Markers in the header's top corners, with the same shape as a slot's `icons`.                                                                                                   |
-| class       | string            | Extra classes added to the day's column, separated by spaces, for a state of your own.                                                                                          |
-| data        | object            | Extra `data-*` attributes on the day's column, as on a slot. The picker's own attributes (`slot`, `date`) always win.                                                           |
+| Key         | Type              | Description                                                                                                                                                                                                              |
+| ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| description | string            | A short text shown as a pill under the date in the day's header and read with the day's name. A long text is cut short and shown in full on hover. A disabled day shows it too.                                          |
+| color       | string            | Color of the description pill, one of the slot colors. Without one, or with an unknown value, the pill is neutral.                                                                                                       |
+| status      | string            | For a colored pill, `confirmed` (default) renders it filled, `unconfirmed` renders it as an outline, and `rejected` renders it as an outline with a dashed border.                                                       |
+| icons       | `{ left, right }` | Markers in the header's top corners. `left` and `right` are optional arrays of `{ url, alt }` objects, where `url` is the image path and `alt` is the alt text (defaults to `''`). The markers of a corner sit in a row. |
+| class       | string            | Extra classes added to the day's column, separated by spaces, for a state of your own.                                                                                                                                   |
+| data        | object            | Extra `data-*` attributes on the day's column, as on a slot. The picker's own attributes (`slot`, `date`) always win.                                                                                                    |
 
 ### Data Slots
 
-| Slot                      | Element                                                     |
-| ------------------------- | ----------------------------------------------------------- |
-| `slot-picker`             | `x-h-slot-picker`                                           |
-| `slot-picker-day-grid`    | Scrolling day grid created by `x-h-slot-picker`             |
-| `slot-picker-day`         | Day column created by `x-h-slot-picker`                     |
-| `slot-picker-header`      | Day header created by `x-h-slot-picker`                     |
-| `slot-picker-day-desc`    | Description of a day, in its header                         |
-| `slot-picker-cell`        | Selectable slot created by `x-h-slot-picker`                |
-| `slot-picker-slot`        | Slot with sub-slot tiles, created by `x-h-slot-picker`      |
-| `slot-picker-slot-header` | Header of a slot with sub-slot tiles                        |
-| `slot-picker-tile`        | Selectable sub-slot tile created by `x-h-slot-picker`       |
-| `slot-picker-time`        | Time of a slot or tile                                      |
-| `slot-picker-desc`        | Description of a slot or tile                               |
-| `slot-picker-note`        | Note of a slot or tile                                      |
-| `slot-picker-now`         | Current time indicator created by `x-h-slot-picker`         |
-| `slot-picker-ghost`       | Copy of a slot that follows the pointer while it is dragged |
-| `slot-picker-title`       | `x-h-slot-picker-title`                                     |
-| `slot-picker-calendar`    | Date popover created by `x-h-slot-picker-calendar`          |
+| Slot                      | Element                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `slot-picker`             | `x-h-slot-picker`                                                                     |
+| `slot-picker-day-grid`    | Scrolling day grid created by `x-h-slot-picker`                                       |
+| `slot-picker-day`         | Day column created by `x-h-slot-picker`                                               |
+| `slot-picker-header`      | Day header created by `x-h-slot-picker`                                               |
+| `slot-picker-day-desc`    | Description of a day, in its header                                                   |
+| `slot-picker-cell`        | Selectable slot created by `x-h-slot-picker`                                          |
+| `slot-picker-slot`        | Slot with sub-slot tiles, created by `x-h-slot-picker`                                |
+| `slot-picker-slot-header` | Header of a slot with sub-slot tiles                                                  |
+| `slot-picker-tile`        | Selectable sub-slot tile created by `x-h-slot-picker`                                 |
+| `slot-picker-time`        | Time of a slot or tile                                                                |
+| `slot-picker-desc`        | Description of a slot or tile                                                         |
+| `slot-picker-note`        | Note of a slot or tile                                                                |
+| `slot-picker-icons`       | Icons of one placement on a slot, a tile or a day header, which `data-position` names |
+| `badge-indicator`         | Badge of a slot or tile                                                               |
+| `slot-picker-now`         | Current time indicator created by `x-h-slot-picker`                                   |
+| `slot-picker-ghost`       | Copy of a slot that follows the pointer while it is dragged                           |
+| `slot-picker-title`       | `x-h-slot-picker-title`                                                               |
+| `slot-picker-calendar`    | Date popover created by `x-h-slot-picker-calendar`                                    |
 
 ## Examples
 
@@ -292,7 +296,7 @@ It also sets the height of the slot picker, in order to show how the overflow is
 
 </LiveExample>
 
-### Explicit slots with availability and icon badges
+### Explicit slots with availability and icons
 
 <LiveExample data-class="p-0 overflow-visible">
 
@@ -329,6 +333,66 @@ It also sets the height of the slot picker, in order to show how the overflow is
     }
   }"
   x-model="selected"
+>
+  <div x-h-toolbar data-variant="transparent">
+    <div x-h-button-group>
+      <button x-h-button data-variant="outline" data-size="icon" aria-label="Previous" x-h-slot-picker-previous>
+        <svg x-h-icon data-icon="chevron-left" role="presentation"></svg>
+      </button>
+      <button x-h-button data-variant="outline" data-size="icon" aria-label="Choose date" x-h-slot-picker-calendar>
+        <svg x-h-icon data-icon="calendar" role="presentation"></svg>
+      </button>
+      <button x-h-button data-variant="outline" data-size="icon" aria-label="Next" x-h-slot-picker-next>
+        <svg x-h-icon data-icon="chevron-right" role="presentation"></svg>
+      </button>
+    </div>
+    <div x-h-slot-picker-title></div>
+    <button x-h-button data-variant="outline" x-h-slot-picker-today>Today</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Icon placements and a badge
+
+The `icons` of a slot or tile take four placements. `left` and `right` put theirs in the top corner of that side, stacked in a column, and the slot grows to hold the column. `top` and `bottom` center theirs in a row above or below the text. A `badge` sits on a corner, the top right one unless its `position` names another. It covers the icons of its corner, so keep the two on different corners. Its `label` is read with the slot's name.
+
+<LiveExample data-class="p-0 overflow-visible">
+
+```html
+<div
+  x-h-slot-picker="config"
+  x-data="{
+    config: {},
+    init() {
+      const dateIn = (days) => {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      };
+      const icon = (alt) => ({ url: '/harmonia/logo/harmonia-circle.svg', alt });
+      this.config = {
+        date: dateIn(0),
+        slots: [
+          { date: dateIn(0), start: '09:00', end: '09:30', description: 'Checkup', icons: { left: [icon('First visit'), icon('Paid online')] } },
+          { date: dateIn(0), start: '10:00', end: '10:30', description: 'Vaccination', icons: { top: [icon('First visit'), icon('Paid online')] } },
+          { date: dateIn(0), start: '11:00', end: '11:30', description: 'Follow-up', icons: { bottom: [icon('Paid online')] }, badge: { text: '2', label: '2 new messages', variant: 'negative' } },
+          { date: dateIn(1), start: '09:00', end: '10:00', description: 'Group session', icons: { right: [icon('First visit'), icon('Paid online'), icon('Interpreter booked')] }, badge: { text: '3', label: '3 places left', position: 'top-left' } },
+          { date: dateIn(1), start: '10:00', end: '10:30', description: 'Checkup', badge: { label: 'Moved since you last looked', variant: 'information' } },
+          {
+            date: dateIn(2),
+            start: '09:00',
+            end: '10:00',
+            tiles: [
+              { description: 'Room A', badge: { text: '1', label: '1 place left', variant: 'warning' } },
+              { description: 'Room B', icons: { right: [icon('Step-free access')] } },
+            ],
+          },
+        ],
+      };
+    }
+  }"
 >
   <div x-h-toolbar data-variant="transparent">
     <div x-h-button-group>
@@ -1095,7 +1159,7 @@ Set `dropMode: 'slot'` and mark the free slots `droppable: true`. The bookings a
 
 ### Clickable day headers with markers
 
-Set `clickableHeaders: true` to make each day header a button that dispatches `day-click` with the day's date, for example to open the editor for that day's working hours. The `icons` of a day in `dayDetails` put small markers in its header's top corners, an image with an alt text each, with the same `{ left, right }` shape as a slot's `icons`.
+Set `clickableHeaders: true` to make each day header a button that dispatches `day-click` with the day's date, for example to open the editor for that day's working hours. The `icons` of a day in `dayDetails` put small markers in its header's top corners, an image with an alt text each, listed under `left` and `right`.
 
 <LiveExample data-class="p-0 overflow-visible">
 

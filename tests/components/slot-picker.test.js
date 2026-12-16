@@ -351,11 +351,312 @@ describe('h-slot-picker', () => {
     expect(img.src).toContain('/icons/a.svg');
   });
 
+  describe('icon placements', () => {
+    const icon = (name, alt) => ({ url: `/icons/${name}.svg`, alt });
+    const oneSlot = (extra) => [{ date: FIXED_DATE, start: '09:00', end: '09:30', ...extra }];
+    const cellOf = (slots) => {
+      mount('config', withConfig({ date: FIXED_DATE, slots }));
+      return el.querySelector('[data-slot="slot-picker-cell"]');
+    };
+    const group = (cell, position) => cell.querySelector(`:scope > [data-slot="slot-picker-icons"][data-position="${position}"]`);
+
+    it('stacks the icons of a side in a column in its top corner', () => {
+      const cell = cellOf(oneSlot({ icons: { left: [icon('a'), icon('b')], right: [icon('c'), icon('d'), icon('e')] } }));
+      const left = group(cell, 'left');
+      const right = group(cell, 'right');
+      expect(left.classList.contains('flex-col')).toBe(true);
+      expect(['absolute', 'top-1', 'left-1'].every((name) => left.classList.contains(name))).toBe(true);
+      expect(left.querySelectorAll('img').length).toBe(2);
+      expect(right.classList.contains('flex-col')).toBe(true);
+      expect(['absolute', 'top-1', 'right-1'].every((name) => right.classList.contains(name))).toBe(true);
+      expect(right.querySelectorAll('img').length).toBe(3);
+    });
+
+    it('grows the slot to the taller of its columns and leaves a slot with one icon as tall as it was', () => {
+      expect(cellOf(oneSlot({ icons: { left: [icon('a'), icon('b')], right: [icon('c'), icon('d'), icon('e')] } })).style.minHeight).toBe('3.5rem');
+      el.remove();
+      el = makeEl();
+      expect(cellOf(oneSlot({ icons: { right: [icon('a')] } })).style.minHeight).toBe('');
+    });
+
+    it('keeps room on both sides of a slot with a side icon, and none without', () => {
+      const withIcon = cellOf(oneSlot({ icons: { right: [icon('a')] } }));
+      expect(withIcon.classList.contains('px-5')).toBe(true);
+      expect(withIcon.classList.contains('px-2')).toBe(false);
+      el.remove();
+      el = makeEl();
+      const rowsOnly = cellOf(oneSlot({ icons: { top: [icon('a')], bottom: [icon('b')] } }));
+      expect(rowsOnly.classList.contains('px-2')).toBe(true);
+      expect(rowsOnly.classList.contains('px-5')).toBe(false);
+    });
+
+    it('puts the top icons in a row above the text and the bottom icons in a row below it', () => {
+      const cell = cellOf(oneSlot({ description: 'Checkup', note: 'Room 2', icons: { top: [icon('a', 'A'), icon('b')], bottom: icon('c', 'C') } }));
+      const top = group(cell, 'top');
+      const bottom = group(cell, 'bottom');
+      expect(cell.firstElementChild).toBe(top);
+      expect(top.nextElementSibling.getAttribute('data-slot')).toBe('slot-picker-time');
+      expect(bottom.previousElementSibling.getAttribute('data-slot')).toBe('slot-picker-note');
+      [top, bottom].forEach((row) => {
+        expect(row.classList.contains('absolute')).toBe(false);
+        expect(row.classList.contains('flex-col')).toBe(false);
+        expect(['flex', 'flex-wrap', 'items-center', 'justify-center'].every((name) => row.classList.contains(name))).toBe(true);
+      });
+      expect(top.querySelectorAll('img').length).toBe(2);
+      expect(bottom.querySelector('img').alt).toBe('C');
+    });
+
+    it('ends an unavailable slot with its hidden text, after its icons and its badge', () => {
+      const cell = cellOf(oneSlot({ available: false, icons: { left: [icon('a')], right: [icon('b')], top: [icon('c')], bottom: [icon('d')] }, badge: { text: '3' } }));
+      const last = cell.lastElementChild;
+      expect(last.classList.contains('sr-only')).toBe(true);
+      expect(last.textContent).toBe(', Not available');
+      expect(last.previousElementSibling.getAttribute('data-slot')).toBe('badge-indicator');
+      expect(cell.querySelectorAll('[data-slot="slot-picker-icons"]').length).toBe(4);
+    });
+
+    it('places the icons of a tile like those of a slot', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ tiles: [{ description: 'Room A', icons: { top: [icon('a')], left: [icon('b'), icon('c')] } }] }) }));
+      const tile = el.querySelector('[data-slot="slot-picker-tile"]');
+      expect(tile.firstElementChild).toBe(group(tile, 'top'));
+      expect(group(tile, 'left').classList.contains('flex-col')).toBe(true);
+      expect(tile.classList.contains('px-5')).toBe(true);
+      expect(tile.style.minHeight).toBe('2.5rem');
+    });
+
+    it('keeps the markers of a day header in a row in its top corners, without top and bottom', () => {
+      mount('config', withConfig({ date: FIXED_DATE, dayDetails: { [FIXED_DATE]: { icons: { right: [icon('a'), icon('b')], top: [icon('c')], bottom: [icon('d')] } } } }));
+      const header = el.querySelector('[data-slot="slot-picker-header"]');
+      const groups = header.querySelectorAll('[data-slot="slot-picker-icons"]');
+      expect(groups.length).toBe(1);
+      expect(groups[0].getAttribute('data-position')).toBe('right');
+      expect(groups[0].classList.contains('flex-col')).toBe(false);
+      expect(groups[0].classList.contains('items-center')).toBe(true);
+      expect(header.style.minHeight).toBe('');
+    });
+
+    it('names the slot with the alt texts of its icons, and skips an icon without one', () => {
+      const cell = cellOf(oneSlot({ description: 'Checkup', icons: { left: [icon('a', 'Running late')], right: [icon('b')], top: [icon('c', 'Online')], bottom: [icon('d', 'Paid')] } }));
+      expect(cell.getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30, Checkup, Running late, Online, Paid');
+    });
+
+    it('names a tile with the alt texts of its icons', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ tiles: [{ description: 'Room A', icons: { right: [icon('a', 'Step-free')] } }] }) }));
+      expect(el.querySelector('[data-slot="slot-picker-tile"]').getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30, Room A, Step-free');
+    });
+
+    it('keeps "Not available" last in the name of an unavailable slot that stays clickable', () => {
+      const cell = cellOf(oneSlot({ available: false, clickable: true, icons: { right: [icon('a', 'Booked online')] } }));
+      expect(cell.getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30, Booked online, Not available');
+    });
+  });
+
+  describe('badge', () => {
+    const oneSlot = (extra) => [{ date: FIXED_DATE, start: '09:00', end: '09:30', ...extra }];
+    const badgeOf = (root = el) => root.querySelector('[data-slot="badge-indicator"]');
+    const has = (node, ...names) => names.every((name) => node.classList.contains(name));
+
+    it('puts a badge with its text on the slot, styled as a badge indicator', () => {
+      const { alpine } = mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ badge: { text: 3 } }) }));
+      const cell = el.querySelector('[data-slot="slot-picker-cell"]');
+      const badge = badgeOf(cell);
+      expect(badge.parentElement).toBe(cell);
+      expect(badge.textContent).toBe('3');
+      expect(badge.hasAttribute('data-dot')).toBe(false);
+      expect(['data-variant', 'data-position'].some((name) => badge.hasAttribute(name))).toBe(false);
+      // The indicator's look with its defaults: the primary color, the top right corner and the regular size.
+      expect(has(badge, 'absolute', 'rounded-full', 'bg-primary', 'text-primary-foreground', '-end-0.75', '-top-0.75', 'h-4', 'min-w-4', 'text-xs')).toBe(true);
+      // No directive runs for it, so there is nothing to initialize or to destroy.
+      expect(badge.hasAttribute('x-h-badge-indicator')).toBe(false);
+      expect(alpine.initTree).not.toHaveBeenCalled();
+    });
+
+    it('makes a badge without text a dot', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ badge: { variant: 'positive' } }) }));
+      expect(badgeOf().getAttribute('data-dot')).toBe('true');
+      expect(badgeOf().textContent).toBe('');
+      expect(has(badgeOf(), 'bg-positive', 'h-3', 'min-w-3')).toBe(true);
+      expect(badgeOf().classList.contains('h-4')).toBe(false);
+    });
+
+    it('gives the indicator its variant and position, and no ping', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ badge: { text: '9', variant: 'negative', position: 'bottom-left' } }) }));
+      const badge = badgeOf();
+      expect(badge.getAttribute('data-variant')).toBe('negative');
+      expect(badge.getAttribute('data-position')).toBe('bottom-left');
+      expect(has(badge, 'bg-negative', '-start-0.75', '-bottom-0.75', 'h-3', 'min-w-3', 'text-2xs')).toBe(true);
+      expect(has(badge, 'bg-primary') || has(badge, '-top-0.75') || has(badge, 'h-4')).toBe(false);
+      expect(badge.hasAttribute('data-ping')).toBe(false);
+    });
+
+    it('names the slot with the label of its badge, after the alt texts of its icons', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ icons: { right: [{ url: '/icons/a.svg', alt: 'Online' }] }, badge: { text: '3', label: '3 places left' } }) }));
+      expect(el.querySelector('[data-slot="slot-picker-cell"]').getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30, Online, 3 places left');
+      expect(badgeOf().getAttribute('role')).toBe('img');
+      expect(badgeOf().getAttribute('aria-label')).toBe('3 places left');
+    });
+
+    it('names the slot with the text of a badge that has no label', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ badge: { text: 'New' } }) }));
+      expect(el.querySelector('[data-slot="slot-picker-cell"]').getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30, New');
+      expect(badgeOf().hasAttribute('role')).toBe(false);
+      expect(badgeOf().hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('leaves the name of a slot with an unlabeled dot as it is', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ badge: {} }) }));
+      expect(el.querySelector('[data-slot="slot-picker-cell"]').getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30');
+    });
+
+    it('puts the badge of a tile on the tile, and none on a slot that holds tiles', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({ badge: { text: '1' }, tiles: [{ description: 'Room A', badge: { text: '2', label: '2 places left' } }] }) }));
+      const badges = el.querySelectorAll('[data-slot="badge-indicator"]');
+      expect(badges.length).toBe(1);
+      expect(badges[0].parentElement.getAttribute('data-slot')).toBe('slot-picker-tile');
+      expect(badges[0].parentElement.getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30, Room A, 2 places left');
+    });
+
+    it('shows no badge for a slot without one', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: oneSlot({}) }));
+      expect(badgeOf()).toBeNull();
+    });
+
+    describe('a badge that is not an object', () => {
+      let error;
+
+      beforeEach(() => {
+        error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        error.mockRestore();
+      });
+
+      it('shows no badge, leaves the name as it is and is reported once, however often the slots are drawn', () => {
+        const cfg = createMockAlpine().reactive({ value: { date: FIXED_DATE, slots: oneSlot({ badge: 3 }) } });
+        mount('config', { evaluateLater: () => (cb) => cb(cfg.value) });
+        expect(badgeOf()).toBeNull();
+        expect(el.querySelector('[data-slot="slot-picker-cell"]').getAttribute('aria-label')).toBe('Monday, June 22, 09:00 to 09:30');
+        cfg.value = { date: FIXED_DATE, slots: oneSlot({ badge: 3 }) };
+        expect(error.mock.calls).toEqual([['h-slot-picker: the badge of a slot or tile should be an object - 3']]);
+      });
+
+      it('reports each such value, an array and the badge of a tile included', () => {
+        mount('config', withConfig({ date: FIXED_DATE, slots: [...oneSlot({ badge: 'New' }), { date: FIXED_DATE, start: '10:00', badge: ['a'] }, { date: FIXED_DATE, start: '11:00', tiles: [{ description: 'Room A', badge: true }] }] }));
+        expect(badgeOf()).toBeNull();
+        expect(error.mock.calls.map(([message]) => message)).toEqual([
+          'h-slot-picker: the badge of a slot or tile should be an object - New',
+          'h-slot-picker: the badge of a slot or tile should be an object - a',
+          'h-slot-picker: the badge of a slot or tile should be an object - true',
+        ]);
+      });
+
+      it('stays silent for an empty value', () => {
+        mount('config', withConfig({ date: FIXED_DATE, slots: [null, undefined, false, ''].map((badge, i) => ({ date: FIXED_DATE, start: `1${i}:00`, badge })) }));
+        expect(badgeOf()).toBeNull();
+        expect(error).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  // A day column is as wide as its header, so hidden rows hold the day's slot times and widen it where a time needs more.
+  describe('room for the slot times', () => {
+    const icon = { url: '/icons/a.svg', alt: '' };
+    const sizers = (col) => Array.from(col.querySelectorAll(':scope > [aria-hidden="true"]'));
+    const column = () => el.querySelector('[data-slot="slot-picker-day"]');
+    const kinds = { slot: ['px-4', 'border-x'], 'slot-icons': ['px-7', 'border-x'], tile: ['px-5.5', 'border-x-2'], 'tile-icons': ['px-8.5', 'border-x-2'] };
+    const kindOf = (row) => Object.keys(kinds).find((kind) => kinds[kind].every((name) => row.classList.contains(name)));
+
+    it('gives a day one hidden row with its slot times as written, padded like a slot', () => {
+      mount(
+        'config',
+        withConfig({
+          date: FIXED_DATE,
+          slots: [
+            { date: FIXED_DATE, start: '09:00' },
+            { date: FIXED_DATE, start: '01:30 PM' },
+            { date: FIXED_DATE, start: '09:00', description: 'Again' },
+          ],
+        })
+      );
+      const rows = sizers(column());
+      expect(rows.length).toBe(1);
+      expect(rows[0].textContent).toBe('09:00\n01:30 PM');
+      expect(kindOf(rows[0])).toBe('slot');
+      expect(['invisible', 'h-0', 'overflow-hidden', 'whitespace-pre', 'text-sm', 'font-medium'].every((name) => rows[0].classList.contains(name))).toBe(true);
+      // After the slot list, which stays the header's next sibling.
+      expect(rows[0].previousElementSibling).toBe(column().querySelector('[data-slot="slot-picker-header"]').nextElementSibling);
+    });
+
+    it('keeps a row for each kind of slot the day has, with the room that kind needs', () => {
+      mount(
+        'config',
+        withConfig({
+          date: FIXED_DATE,
+          slots: [
+            { date: FIXED_DATE, start: '09:00' },
+            { date: FIXED_DATE, start: '10:00', icons: { right: [icon] } },
+            { date: FIXED_DATE, start: '11:00', icons: { top: [icon] } },
+            {
+              date: FIXED_DATE,
+              start: '12:00',
+              tiles: [{ description: 'No time of its own' }, { description: 'Room A', start: '12:15' }, { description: 'Room B', start: '12:30', icons: { left: [icon] } }],
+            },
+          ],
+        })
+      );
+      const byKind = Object.fromEntries(sizers(column()).map((row) => [kindOf(row), row.textContent]));
+      // The header time of a slot with tiles is inset like the time of a slot, and icons above the text need no room at the sides.
+      expect(byKind).toEqual({ slot: '09:00\n11:00\n12:00', 'slot-icons': '10:00', tile: '12:15', 'tile-icons': '12:30' });
+    });
+
+    it('gives no row to a disabled day, to a day without slot times or to the responsive layout', () => {
+      mount('config', withConfig({ date: FIXED_DATE, days: 2, disabledDates: [FIXED_DATE], slots: [{ date: FIXED_DATE, start: '09:00' }] }));
+      el.querySelectorAll('[data-slot="slot-picker-day"]').forEach((col) => expect(sizers(col).length).toBe(0));
+      el.remove();
+      el = makeEl();
+      mountResponsive('config', withConfig({ date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00' }] }));
+      expect(el.querySelector('[data-slot="slot-picker-time"]').textContent).toBe('09:00');
+      expect(sizers(column()).length).toBe(0);
+    });
+
+    it('cuts a time, a description and a note short inside the slot', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00', description: 'Checkup', note: 'Extraordinarily' }] }));
+      const part = (name) => el.querySelector(`[data-slot="slot-picker-${name}"]`).classList;
+      expect(['max-w-full', 'truncate'].every((name) => part('time').contains(name))).toBe(true);
+      ['desc', 'note'].forEach((name) => expect(['max-w-full', 'line-clamp-1', 'wrap-anywhere'].every((cls) => part(name).contains(cls))).toBe(true));
+    });
+
+    it('lays the header of a slot with tiles out as a row, with a description that can be cut short', () => {
+      mount('config', withConfig({ date: FIXED_DATE, slots: [{ date: FIXED_DATE, start: '09:00', description: 'Rooms', tiles: [{ description: 'Room A' }] }] }));
+      const header = el.querySelector('[data-slot="slot-picker-slot-header"]');
+      const [time, desc] = header.children;
+      expect(['flex', 'justify-center', 'gap-1.5'].every((name) => header.classList.contains(name))).toBe(true);
+      expect(time.textContent).toBe('09:00');
+      expect(time.classList.contains('shrink-0')).toBe(true);
+      expect(desc.textContent).toBe('Rooms');
+      expect(['min-w-0', 'truncate'].every((name) => desc.classList.contains(name))).toBe(true);
+      // The group is named by the header's text, so a space stands between the two.
+      expect(header.textContent).toBe('09:00 Rooms');
+    });
+  });
+
   it('shows "Not available" placeholder for a day in disabledDates', () => {
     mount('config', withConfig({ date: FIXED_DATE, disabledDates: [FIXED_DATE] }));
     const cols = el.querySelectorAll('[data-slot="slot-picker-header"]');
     expect(cols[0].nextElementSibling.textContent.trim()).toBe('Not available');
     expect(el.querySelectorAll('button[data-slot="slot-picker-cell"]').length).toBe(20); // only 2 days have slots
+  });
+
+  it('holds the "Not available" label in the visible part of a column taller than the picker', () => {
+    mount('config', withConfig({ date: FIXED_DATE, disabledDates: [FIXED_DATE] }));
+    const label = el.querySelector('[data-slot="slot-picker-header"]').nextElementSibling.firstElementChild;
+    expect(label.tagName).toBe('SPAN');
+    expect(label.textContent).toBe('Not available');
+    expect(label.classList.contains('sticky')).toBe(true);
+    // Both insets, so the label is pushed down as well as up to the middle of the scroll area below the header.
+    expect(label.style.top).toBe('calc(50% + var(--h-slot-picker-header, 0rem) / 2 - 0.625rem)');
+    expect(label.style.bottom).toBe('calc(50% - var(--h-slot-picker-header, 0rem) / 2 - 0.625rem)');
   });
 
   it('shows "Not available" for days matching disabledDays (weekday numbers)', () => {
@@ -801,6 +1102,8 @@ describe('h-slot-picker', () => {
       headers().forEach((header, i) => Object.defineProperty(header, 'offsetHeight', { get: () => (i === 1 ? 78 : 50), configurable: true }));
       headerObserver().cb();
       expect(grid().style.scrollPaddingTop).toBe('4.875rem');
+      // The label of a disabled day is centered below the same height.
+      expect(grid().style.getPropertyValue('--h-slot-picker-header')).toBe('4.875rem');
     });
 
     it('watches the headers of each render instead of the ones it replaced', () => {

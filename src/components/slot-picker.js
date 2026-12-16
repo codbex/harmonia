@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { applyBadgeIndicator } from '../common/badge-indicator';
 import { createCalendarWidget, forwardCalendarNavAria, isToday, parseDateValue, startOfWeek, toDateString } from '../common/calendar';
 import { capturePointer, DRAG_THRESHOLD, releasePointer } from '../common/drag';
 import { colorClasses, EVENT_COLORS, ringClass } from '../common/event-colors';
@@ -141,10 +142,13 @@ export default function (Alpine) {
     // The day headers stick to the top of the grid, so a slot that focus scrolls into view would stop under them.
     // The grid's scroll padding keeps the tallest header clear, like the calendar's time grid.
     // The headers are watched, since a description row, a wrapped day name or a breakpoint changes their height.
+    // The label of a disabled day reads the same height, to stay centered below its header.
     let dayHeaders = [];
     const headerObserver = new ResizeObserver(() => {
       const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      scrollBody.style.scrollPaddingTop = `${Math.max(0, ...dayHeaders.map((hdr) => hdr.offsetHeight)) / base}rem`;
+      const headerHeight = `${Math.max(0, ...dayHeaders.map((hdr) => hdr.offsetHeight)) / base}rem`;
+      scrollBody.style.scrollPaddingTop = headerHeight;
+      scrollBody.style.setProperty('--h-slot-picker-header', headerHeight);
     });
 
     // Helpers
@@ -304,21 +308,99 @@ export default function (Alpine) {
 
     function normalizeIcons(item) {
       const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
-      return { left: list(item.icons?.left), right: list(item.icons?.right) };
+      return { left: list(item.icons?.left), right: list(item.icons?.right), top: list(item.icons?.top), bottom: list(item.icons?.bottom) };
     }
 
-    function makeIconBadge(icons, sideClass) {
+    // The icons of one `position`, laid out by `classes`.
+    function makeIconGroup(icons, position, classes) {
       if (!icons.length) return null;
-      const badge = document.createElement('span');
-      badge.classList.add('absolute', 'top-1', sideClass, 'flex', 'items-center', 'gap-0.5', 'pointer-events-none');
+      const group = document.createElement('span');
+      group.setAttribute('data-slot', 'slot-picker-icons');
+      group.setAttribute('data-position', position);
+      group.classList.add('flex', 'gap-0.5', 'pointer-events-none', ...classes);
       icons.forEach((icon) => {
         const img = document.createElement('img');
         img.src = icon.url;
         img.alt = icon.alt ?? '';
         img.classList.add('size-3.5', 'shrink-0', 'object-contain');
-        badge.appendChild(img);
+        group.appendChild(img);
       });
-      return badge;
+      return group;
+    }
+
+    // A day header keeps its markers in a row in a top corner.
+    const HEADER_ICONS = { left: ['absolute', 'top-1', 'left-1', 'items-center'], right: ['absolute', 'top-1', 'right-1', 'items-center'] };
+    // A slot or tile stacks the icons of a side in a column in its top corner.
+    // The icons above and below its text are rows of their own.
+    const ICON_ROW = ['flex-wrap', 'items-center', 'justify-center'];
+    const CELL_ICONS = { left: ['absolute', 'top-1', 'left-1', 'flex-col'], right: ['absolute', 'top-1', 'right-1', 'flex-col'], top: ICON_ROW, bottom: ICON_ROW };
+
+    // The `badge` of a slot or tile, or null when it has none.
+    // A value that is not an object is a mistake of the page.
+    // It is reported once for each such value, since every render reads it again.
+    const reportedBadges = new Set();
+
+    function toBadge(item) {
+      const badge = item.badge;
+      if (badge === null || badge === undefined || badge === false || badge === '') return null;
+      if (typeof badge === 'object' && !Array.isArray(badge)) return badge;
+      const shown = String(badge);
+      if (!reportedBadges.has(shown)) {
+        reportedBadges.add(shown);
+        console.error(`${original}: the badge of a slot or tile should be an object - ${shown}`);
+      }
+      return null;
+    }
+
+    // The badge is styled as a Badge indicator, so it looks like one anywhere else and follows the same theme.
+    function makeBadge(badge) {
+      const node = document.createElement('span');
+      const text = badgeText(badge);
+      if (text) node.textContent = text;
+      else node.setAttribute('data-dot', 'true');
+      ['variant', 'position'].forEach((name) => {
+        if (badge[name]) node.setAttribute(`data-${name}`, badge[name]);
+      });
+      // The label replaces the text for assistive technology, also in an unavailable slot, which is read by its content.
+      if (badge.label) {
+        node.setAttribute('role', 'img');
+        node.setAttribute('aria-label', badge.label);
+      }
+      applyBadgeIndicator(node);
+      return node;
+    }
+
+    function badgeText(badge) {
+      return badge.text === null || badge.text === undefined ? '' : String(badge.text);
+    }
+
+    // A day column is as wide as its header, and its slot list never sizes it (see `contain-inline-size` in render).
+    // So each day gets hidden rows that hold its slot times as written, and the column is wide enough for every one of them.
+    // A row is padded like the slots that show its times - the padding of the slot list, of the slot and, for a tile, of its group.
+    // Its border stands for the borders on the way.
+    const SIZER_INSET = {
+      slot: ['px-4', 'border-x'],
+      'slot-icons': ['px-7', 'border-x'],
+      tile: ['px-5.5', 'border-x-2'],
+      'tile-icons': ['px-8.5', 'border-x-2'],
+    };
+    // The times of the day being built, by the kind of slot that shows them. `null` while no day collects them.
+    let dayTimes = null;
+
+    function collectTime(kind, time) {
+      if (!dayTimes) return;
+      if (!dayTimes.has(kind)) dayTimes.set(kind, new Set());
+      dayTimes.get(kind).add(String(time));
+    }
+
+    function makeTimeSizers() {
+      return Array.from(dayTimes, ([kind, times]) => {
+        const row = document.createElement('div');
+        row.setAttribute('aria-hidden', 'true');
+        row.classList.add('invisible', 'h-0', 'overflow-hidden', 'text-sm', 'font-medium', 'whitespace-pre', ...SIZER_INSET[kind]);
+        row.textContent = Array.from(times).join('\n');
+        return row;
+      });
     }
 
     // A day's description is a pill under the header's date, in a slot's color and status.
@@ -474,7 +556,7 @@ export default function (Alpine) {
     }
 
     // Build a selectable cell shared by top-level slots and sub-slot tiles. `item`
-    // supplies the look (color, description, note, icons, availability).
+    // supplies the look (color, description, note, icons, badge, availability).
     // `payload` is the data dispatched on `slot-click`.
     function buildCell({ key, ariaLabel, visibleTime, item, dataSlot, isTile, payload }) {
       const available = item.available !== false;
@@ -482,6 +564,8 @@ export default function (Alpine) {
       const interactive = available || item.clickable === true;
       const color = resolveColor(item.color);
       const icons = normalizeIcons(item);
+      const sideIcons = icons.left.length > 0 || icons.right.length > 0;
+      const badge = toBadge(item);
 
       const cell = document.createElement(interactive ? 'button' : 'div');
       applyConsumerData(cell, item, OWN_SLOT_DATA);
@@ -491,8 +575,18 @@ export default function (Alpine) {
       if (payload.start != null) cell.setAttribute('data-start', payload.start);
       if (isTile) cell.setAttribute('data-tile-index', String(payload.tileIndex));
       infoByNode.set(cell, { key, payload });
-      cell.classList.add('relative', 'flex', 'flex-col', 'items-center', 'justify-center', 'gap-0.5', 'rounded-md', 'px-2', 'py-1', 'text-center', 'text-sm', 'transition-colors');
+      cell.classList.add('relative', 'flex', 'flex-col', 'items-center', 'justify-center', 'gap-0.5', 'rounded-md', 'py-1', 'text-center', 'text-sm', 'transition-colors');
       cell.classList.add(isTile ? 'min-h-9' : 'min-h-10');
+      // The icons of a side are absolute and take no room, so the slot reserves their room on both sides (the text stays centered).
+      cell.classList.add(sideIcons ? 'px-5' : 'px-2');
+      // The slot also grows to hold its taller column: 0.875rem an icon, 0.125rem between two, 0.25rem above and below, and its two borders.
+      const stacked = Math.max(icons.left.length, icons.right.length);
+      if (stacked > 1) cell.style.minHeight = `${stacked + 0.5}rem`;
+
+      // The slot's `aria-label` replaces its content, so what its icons and its badge say joins the name.
+      const said = [...icons.left, ...icons.right, ...icons.top, ...icons.bottom].map((icon) => icon.alt);
+      if (badge) said.push(badge.label || badgeText(badge));
+      ariaLabel = [ariaLabel, ...said.filter(Boolean)].join(', ');
 
       if (color) {
         // status: 'unconfirmed' outlines the cell, 'rejected' outlines it with a
@@ -538,18 +632,29 @@ export default function (Alpine) {
         }
       }
 
+      const iconGroup = (position) => {
+        const group = makeIconGroup(icons[position], position, CELL_ICONS[position]);
+        if (group) cell.appendChild(group);
+      };
+
+      iconGroup('top');
+
+      // No text leaves the room the slot has for it.
+      // The day's column is wide enough for the time, which is cut short only where a column cannot grow, in the responsive layout.
+      // A description or a note is cut short wherever it is wider than its slot, also when it is a single word.
       if (visibleTime) {
         const timeSpan = document.createElement('span');
         timeSpan.setAttribute('data-slot', 'slot-picker-time');
-        timeSpan.classList.add('text-sm', 'font-medium', 'leading-tight');
+        timeSpan.classList.add('max-w-full', 'truncate', 'text-sm', 'font-medium', 'leading-tight');
         timeSpan.textContent = visibleTime;
         cell.appendChild(timeSpan);
+        collectTime(`${isTile ? 'tile' : 'slot'}${sideIcons ? '-icons' : ''}`, visibleTime);
       }
 
       if (item.description) {
         const desc = document.createElement('span');
         desc.setAttribute('data-slot', 'slot-picker-desc');
-        desc.classList.add('text-sm', 'line-clamp-1');
+        desc.classList.add('max-w-full', 'text-sm', 'line-clamp-1', 'wrap-anywhere');
         desc.textContent = item.description;
         cell.appendChild(desc);
       }
@@ -557,7 +662,7 @@ export default function (Alpine) {
       if (item.note) {
         const note = document.createElement('span');
         note.setAttribute('data-slot', 'slot-picker-note');
-        note.classList.add('text-xs', 'line-clamp-1');
+        note.classList.add('max-w-full', 'text-xs', 'line-clamp-1', 'wrap-anywhere');
         note.textContent = item.note;
         cell.appendChild(note);
       }
@@ -567,17 +672,18 @@ export default function (Alpine) {
       const titleText = item.tooltip != null ? String(item.tooltip) : [item.description, item.note].filter(Boolean).join(' - ');
       if (titleText) cell.title = titleText;
 
+      iconGroup('bottom');
+      iconGroup('left');
+      iconGroup('right');
+      if (badge) cell.appendChild(makeBadge(badge));
+
+      // Last, so a slot read by its content ends with it, as the name of an unavailable slot that stays clickable does.
       if (!interactive) {
         const srUnavailable = document.createElement('span');
         srUnavailable.classList.add('sr-only');
         srUnavailable.textContent = `, ${unavailableLabel()}`;
         cell.appendChild(srUnavailable);
       }
-
-      const leftBadge = makeIconBadge(icons.left, 'left-1');
-      if (leftBadge) cell.appendChild(leftBadge);
-      const rightBadge = makeIconBadge(icons.right, 'right-1');
-      if (rightBadge) cell.appendChild(rightBadge);
 
       if (interactive) {
         cell.addEventListener('click', () => {
@@ -905,17 +1011,22 @@ export default function (Alpine) {
       const header = document.createElement('div');
       header.setAttribute('data-slot', 'slot-picker-slot-header');
       header.setAttribute('id', headerId);
-      header.classList.add('text-center', 'px-2', 'py-1.5', 'text-sm', 'font-medium', 'border-b', 'bg-object-header', 'text-object-header-foreground');
+      // A row, so the time and the description stand apart and a long description is cut short.
+      header.classList.add('flex', 'justify-center', 'gap-1.5', 'text-center', 'px-2', 'py-1.5', 'text-sm', 'font-medium', 'border-b', 'bg-object-header', 'text-object-header-foreground');
       if (slot.tooltip) header.title = String(slot.tooltip);
 
       const headerTime = document.createElement('span');
+      headerTime.classList.add('shrink-0');
       headerTime.textContent = slot.start;
       header.appendChild(headerTime);
+      // The header's time is inset like the time of a slot.
+      if (slot.start != null) collectTime('slot', slot.start);
       if (slot.description) {
         const headerDesc = document.createElement('span');
-        headerDesc.classList.add('text-muted-foreground', 'truncate');
+        headerDesc.classList.add('min-w-0', 'text-muted-foreground', 'truncate');
         headerDesc.textContent = slot.description;
-        header.appendChild(headerDesc);
+        // The space draws nothing in a row. It separates the two in the name the group takes from this header, in every browser.
+        header.append(' ', headerDesc);
       }
       container.appendChild(header);
 
@@ -1213,7 +1324,7 @@ export default function (Alpine) {
         dayGrid.style.gridTemplateColumns = `repeat(${dayCount},minmax(min-content,1fr))`;
       }
 
-      dayGrid.innerHTML = '';
+      dayGrid.replaceChildren();
       cellByKey.clear();
       dragByKey.clear();
       dayCols = [];
@@ -1287,14 +1398,14 @@ export default function (Alpine) {
         // Inside the header, so the description is part of the day's name.
         if (describedRange) hdr.appendChild(makeDayDescription(rowTag, details));
         // Markers sit in the header's top corners like a cell's icons, so a day with markers keeps the height of its neighbours.
-        // The sticky header is the badges' positioned ancestor.
+        // The sticky header is the markers' positioned ancestor.
         // Deprecated in 3.8.0: `dayIcons` is replaced by the `icons` of `dayDetails`. Remove this branch in the next major version.
         const marks = normalizeIcons(details.icons ? details : { icons: dayIcons[dateStr] });
-        const leftMarks = makeIconBadge(marks.left, 'left-1');
+        const leftMarks = makeIconGroup(marks.left, 'left', HEADER_ICONS.left);
         if (leftMarks) hdr.appendChild(leftMarks);
-        const rightMarks = makeIconBadge(marks.right, 'right-1');
+        const rightMarks = makeIconGroup(marks.right, 'right', HEADER_ICONS.right);
         if (rightMarks) hdr.appendChild(rightMarks);
-        // Absolute badges take no room, so reserve it on both sides (the rows stay centered), or a column as narrow as its header puts them over the day name.
+        // Absolute markers take no room, so reserve it on both sides (the rows stay centered), or a column as narrow as its header puts them over the day name.
         if (leftMarks || rightMarks) hdr.classList.add('px-5');
         col.appendChild(hdr);
         dayHeaders.push(hdr);
@@ -1303,7 +1414,15 @@ export default function (Alpine) {
         if (dayDisabled) {
           const placeholder = document.createElement('div');
           placeholder.classList.add('flex', 'flex-1', 'items-center', 'justify-center', 'py-4', 'text-sm', 'text-muted-foreground');
-          placeholder.textContent = unavailableLabel();
+          // A column is as tall as the day with the most slots, so a label centered in it would scroll out of view.
+          // A sticky box's percentage insets are taken from the scroll area's height, which holds the label in the middle of the visible part of its column, below the header.
+          // 0.625rem is half of the label's line.
+          const label = document.createElement('span');
+          label.classList.add('sticky');
+          label.style.top = 'calc(50% + var(--h-slot-picker-header, 0rem) / 2 - 0.625rem)';
+          label.style.bottom = 'calc(50% - var(--h-slot-picker-header, 0rem) / 2 - 0.625rem)';
+          label.textContent = unavailableLabel();
+          placeholder.appendChild(label);
           col.appendChild(placeholder);
           dayGrid.appendChild(col);
           return;
@@ -1316,6 +1435,8 @@ export default function (Alpine) {
 
         const slots = getSlotsForDay(dateStr);
         const trackNow = showNowIndicator && today;
+        // The responsive layout's columns never grow, so they get no sizer rows.
+        dayTimes = responsive ? null : new Map();
 
         slots.forEach((slot) => {
           const key = slotKey(dateStr, slot.start);
@@ -1360,6 +1481,9 @@ export default function (Alpine) {
         }
 
         col.appendChild(slotList);
+        // After the list, which stays the header's next sibling.
+        if (dayTimes) col.append(...makeTimeSizers());
+        dayTimes = null;
         dayGrid.appendChild(col);
       });
 

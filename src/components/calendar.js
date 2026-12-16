@@ -246,7 +246,7 @@ export default function (Alpine) {
     // Focus lands on the event whose `_focusKey` is `focusKey`, or on the first one.
     // `false` leaves focus where it is.
     function showOverflowPopover(anchor, day, dayEvs, focusKey) {
-      overflowPopover.innerHTML = '';
+      overflowPopover.replaceChildren();
       // Opening straight from another day's trigger leaves that one expanded.
       overflowTrigger?.setAttribute('aria-expanded', 'false');
       overflowTrigger = anchor;
@@ -879,7 +879,7 @@ export default function (Alpine) {
       const focused = activeElement();
       const focusKey = keepScroll && viewArea.contains(focused) ? focused._focusKey : undefined;
       markedDay = toDateString(new Date());
-      viewArea.innerHTML = '';
+      viewArea.replaceChildren();
       dragByKey.clear();
       pendingScroll = null;
       currentTrimAll = null;
