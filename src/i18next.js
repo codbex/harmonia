@@ -11,9 +11,13 @@ import { getLanguageStorageKey, setLanguageStorageKey } from './utils/language';
 window.Harmonia = window.Harmonia || {};
 window.Harmonia.plugins = window.Harmonia.plugins || {};
 window.Harmonia.plugins.i18next = {
+  addLanguageGuard: i18next.addLanguageGuard,
+  addLanguageListener: i18next.addLanguageListener,
   attach: i18next.attach,
   getLanguageStorageKey,
   i18n: i18next.i18n,
+  removeLanguageGuard: i18next.removeLanguageGuard,
+  removeLanguageListener: i18next.removeLanguageListener,
   setLanguageStorageKey,
   setLibraryOptional: i18next.setLibraryOptional,
   t: i18next.t,

@@ -108,7 +108,7 @@ async function loadTranslations(lng) {
 }
 ```
 
-A language switched through `$i18n.changeLanguage` on an earlier visit is in localStorage, under the key `getLanguageStorageKey` returns, so the page can read it to decide whether to load i18next. A page that has not loaded i18next does not follow a language switched in another tab.
+A language switched through `$i18n.changeLanguage` on an earlier visit is in localStorage, under the key `getLanguageStorageKey` returns, so the page can read it to decide whether to load i18next. A page that has not loaded i18next does not follow a language switched in another tab, and none of its language guards and listeners is called until i18next is attached.
 
 ## Behavior
 
@@ -118,7 +118,9 @@ A page that renders a translation without i18next gets an error in the console, 
 
 Translations re-render once i18next has initialized, and again whenever the language changes or resources are loaded, added or removed, including through `i18next.changeLanguage(...)` on the global.
 
-A language switched through `$i18n.changeLanguage` is saved to localStorage, and every other same-origin tab and iframe that uses the plugin follows it at once, exactly like the color mode. A document that loads later adopts the stored language once its own i18next has initialized, overriding the configured `lng`. Calling `i18next.changeLanguage(...)` on the global updates only the current document. Only documents using the same storage key stay in sync, so two apps on one origin can keep their languages apart through the Configuration.
+A language switched through `$i18n.changeLanguage` is saved to localStorage, and every other same-origin tab and iframe that uses the plugin follows it at once, exactly like the color mode. A document that loads later adopts the stored language once its own i18next has initialized, overriding the configured `lng`. A document does neither when one of its language guards refuses the language. Calling `i18next.changeLanguage(...)` on the global updates only the current document. Only documents using the same storage key stay in sync, so two apps on one origin can keep their languages apart through the Configuration.
+
+A page lists the languages it offers in the `supportedLngs` of `i18next.init()`. A stored language, or one switched in another tab or iframe, that is not among them takes the page to the `fallbackLng` of i18next, or leaves it in its language when it has no `fallbackLng`, and the plugin logs a warning in the console, once for each such language. A regional form of a listed language, such as `de-AT` for `de`, counts as that language. A page that gives no `supportedLngs` follows every language.
 
 Where the browser refuses access to local storage, such as in a sandboxed iframe, a switched language is not saved or shared with other tabs and iframes, and lasts until the page is reloaded.
 
@@ -224,14 +226,18 @@ Alpine.store('inbox', {
 
 ### Configuration
 
-The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n`, it has functions for the language synchronization and for a page that loads i18next later. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and `attach` and `setLibraryOptional` are on the `I18next` export:
+The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n`, it has functions for the language synchronization and for a page that loads i18next later. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and all the others are on the `I18next` export, such as `I18next.attach` and `I18next.addLanguageGuard`:
 
-| Function              | Description                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| setLanguageStorageKey | Sets the localStorage key under which the language is persisted and synchronized. Call it before Alpine starts.                                              |
-| getLanguageStorageKey | Returns the current storage key, `codbex.harmonia.language` by default.                                                                                      |
-| attach                | Hands i18next to the plugin, which then uses it instead of the `window.i18next` global. What was rendered before is translated once i18next has initialized. |
-| setLibraryOptional    | Says whether the page may run without i18next. A fallback or default text shown without it is then not reported as an error. Call it before Alpine starts.   |
+| Function               | Description                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| setLanguageStorageKey  | Sets the localStorage key under which the language is persisted and synchronized. Call it before Alpine starts.                                              |
+| getLanguageStorageKey  | Returns the current storage key, `codbex.harmonia.language` by default.                                                                                      |
+| attach                 | Hands i18next to the plugin, which then uses it instead of the `window.i18next` global. What was rendered before is translated once i18next has initialized. |
+| setLibraryOptional     | Says whether the page may run without i18next. A fallback or default text shown without it is then not reported as an error. Call it before Alpine starts.   |
+| addLanguageGuard       | Registers a callback that is asked before the page takes over a stored language, or one switched in another tab or iframe, and that can refuse it.           |
+| removeLanguageGuard    | Unregisters a previously registered guard.                                                                                                                   |
+| addLanguageListener    | Registers a callback that runs after the language of the page has changed.                                                                                   |
+| removeLanguageListener | Unregisters a previously registered listener.                                                                                                                |
 
 - `setLanguageStorageKey` function
 
@@ -261,6 +267,53 @@ Harmonia.plugins.i18next.attach(i18next);
 
 ```js
 Harmonia.plugins.i18next.setLibraryOptional(true);
+```
+
+- `addLanguageGuard` and `removeLanguageGuard` functions
+
+| Argument | Type     | Required | Description                                 |
+| -------- | -------- | -------- | ------------------------------------------- |
+| callback | function | true     | The guard, called with the arguments below. |
+
+A guard is asked only about a language the page did not switch to itself and is not already in. Every registered guard is asked, and the page keeps its language when one of them returns `false`. Any other result lets the page take the language over.
+
+| Argument | Type   | Description                                                                                                                                                                        |
+| -------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lng      | string | The language the page is about to take over.                                                                                                                                       |
+| source   | string | Where the language comes from:<br />- `init` for a stored language, found once i18next has initialized<br />- `storage` for a language switched just now in another tab or iframe. |
+
+```js
+// The page keeps the language its server chose, and is loaded again when the language is switched in another tab.
+const guard = (lng, source) => {
+  if (source === 'storage') location.reload();
+  return false;
+};
+Harmonia.plugins.i18next.addLanguageGuard(guard);
+
+Harmonia.plugins.i18next.removeLanguageGuard(guard);
+```
+
+- `addLanguageListener` and `removeLanguageListener` functions
+
+| Argument | Type     | Required | Description                                   |
+| -------- | -------- | -------- | --------------------------------------------- |
+| callback | function | true     | The listener, called with the argument below. |
+
+A listener runs after every change of the page's language, one made through `$i18n.changeLanguage`, one made through `i18next.changeLanguage(...)` on the global, and one taken over from storage. It also runs with the first language when `i18next.init()` is called after Alpine has started, before `i18next.isInitialized` is `true`.
+
+| Argument | Type   | Description                           |
+| -------- | ------ | ------------------------------------- |
+| lng      | string | The language the page has changed to. |
+
+```js
+const listener = (lng) => {
+  // The first language, which i18next reports while it initializes.
+  if (!i18next.isInitialized) return;
+  console.log(`Now showing ${lng}.`);
+};
+Harmonia.plugins.i18next.addLanguageListener(listener);
+
+Harmonia.plugins.i18next.removeLanguageListener(listener);
 ```
 
 ## Examples
@@ -477,6 +530,47 @@ The frame below is a separate document with its own i18next instance, embedded i
   <p x-h-translate="'greeting'"></p>
   <iframe src="/harmonia/i18next/i18next-frame.html" title="Harmonia page in an iframe" class="w-full rounded-md border border-border" style="height: 12rem"></iframe>
 </div>
+```
+
+### Keeping the language of the page
+
+A page whose language is not its own to change, such as one whose server chose it and answered its data in it, registers a language guard. The guard is asked before the page takes over a language switched in another tab or iframe, or a stored one when the page loads. While the switch below is on, the guard returns `false`. Switch the language inside the frame, and the "Asked about" line shows the new language while this page keeps its own. With the switch off the page follows, and the listener shows the language it changed to. The controller adds both in `init()` and removes them in `destroy()`:
+
+```html
+<div x-data="languageKeeper" class="vbox items-start gap-3">
+  <div x-h-field data-orientation="horizontal">
+    <span x-h-switch>
+      <input type="checkbox" id="keep-language" x-model="keep" />
+    </span>
+    <label x-h-label for="keep-language">Keep the language of this page</label>
+  </div>
+  <p x-h-translate="'greeting'"></p>
+  <p class="text-sm text-muted-foreground">Asked about: <span x-text="asked"></span></p>
+  <p class="text-sm text-muted-foreground">Changed to: <span x-text="changed"></span></p>
+  <iframe src="/harmonia/i18next/i18next-frame.html" title="Harmonia page in an iframe" class="w-full rounded-md border border-border" style="height: 12rem"></iframe>
+</div>
+<script>
+  Alpine.data('languageKeeper', () => ({
+    keep: false,
+    asked: 'nothing yet',
+    changed: 'nothing yet',
+    init() {
+      this.guard = (lng) => {
+        this.asked = lng;
+        return !this.keep;
+      };
+      this.listener = (lng) => {
+        this.changed = lng;
+      };
+      Harmonia.plugins.i18next.addLanguageGuard(this.guard);
+      Harmonia.plugins.i18next.addLanguageListener(this.listener);
+    },
+    destroy() {
+      Harmonia.plugins.i18next.removeLanguageGuard(this.guard);
+      Harmonia.plugins.i18next.removeLanguageListener(this.listener);
+    },
+  }));
+</script>
 ```
 
 Full docs: https://www.codbex.com/harmonia/plugins/i18next.html

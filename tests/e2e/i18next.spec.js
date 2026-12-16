@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { gotoFixture, nextTick } from './helpers.js';
 
 // The fixture loads i18next without initializing it, and a click on #load initializes it with a German catalog.
 // #search and #greeting are bound with `$t` and a default text, #welcome is an `x-h-translate` with fallback text,
@@ -187,4 +187,163 @@ test('a plugin loaded after Alpine has started gives a store a t that follows a 
   await page.evaluate(() => window.i18next.changeLanguage('de'));
   await expect(page.locator('#store')).toHaveText('2 Aufgaben warten');
   expect(errors).toEqual([]);
+});
+
+// A second tab of the same origin, which saves each language it switches to. The first tab learns of it through a real `storage` event.
+async function openStoreTab(context) {
+  const other = await context.newPage();
+  await gotoFixture(other, 'i18next-store');
+  return other;
+}
+
+const STORAGE_KEY = 'codbex.harmonia.language';
+
+test('a tab follows a language switched in another tab', async ({ page, context }) => {
+  await gotoFixture(page, 'i18next-store');
+  await expect(page.locator('#component')).toHaveText('2 tasks are waiting');
+
+  const other = await openStoreTab(context);
+  await other.locator('#german').click();
+  await expect(page.locator('#component')).toHaveText('2 Aufgaben warten');
+  await expect(page.locator('#language')).toHaveText('de');
+});
+
+// The i18next-guard fixture reads Bulgarian. Its guard records what it is asked in `window.asked` and refuses it unless `window.follow` is set,
+// and its listener records each language change in `window.changed`. #english switches the page itself with `$i18n`.
+
+test('a guard that answers false keeps the language of the page when another tab switches', async ({ page, context }) => {
+  await gotoFixture(page, 'i18next-guard');
+  await expect(page.locator('#title')).toHaveText('Поръчки');
+  expect(await page.evaluate(() => window.asked)).toEqual([]);
+
+  const other = await openStoreTab(context);
+  await other.locator('#german').click();
+  // The guard is asked before the plugin would switch, which it does at once.
+  await expect.poll(() => page.evaluate(() => window.asked)).toEqual([['de', 'storage']]);
+  await nextTick(page);
+  await expect(page.locator('#title')).toHaveText('Поръчки');
+  await expect(page.locator('#language')).toHaveText('bg');
+  expect(await page.evaluate(() => window.changed)).toEqual([]);
+});
+
+test('a guard is asked about the stored language when the page loads, and keeps the language the page was given', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, 'de'), STORAGE_KEY);
+  await gotoFixture(page, 'i18next-guard');
+  await expect.poll(() => page.evaluate(() => window.asked)).toEqual([['de', 'init']]);
+  await nextTick(page);
+  await expect(page.locator('#title')).toHaveText('Поръчки');
+  await expect(page.locator('#language')).toHaveText('bg');
+});
+
+test('a guard that does not refuse lets the page follow, and the listener is told the new language', async ({ page, context }) => {
+  await gotoFixture(page, 'i18next-guard');
+  await expect(page.locator('#title')).toHaveText('Поръчки');
+  await page.evaluate(() => (window.follow = true));
+
+  const other = await openStoreTab(context);
+  await other.locator('#english').click();
+  await expect(page.locator('#title')).toHaveText('Orders');
+  await expect(page.locator('#language')).toHaveText('en');
+  expect(await page.evaluate(() => window.asked)).toEqual([['en', 'storage']]);
+  expect(await page.evaluate(() => window.changed)).toEqual(['en']);
+});
+
+test('a switch the page makes itself is told to the listener and saved, and the guard is not asked', async ({ page }) => {
+  await gotoFixture(page, 'i18next-guard');
+  await expect(page.locator('#title')).toHaveText('Поръчки');
+
+  await page.locator('#english').click();
+  await expect(page.locator('#title')).toHaveText('Orders');
+  await expect(page.locator('#language')).toHaveText('en');
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe('en');
+  expect(await page.evaluate(() => window.changed)).toEqual(['en']);
+  expect(await page.evaluate(() => window.asked)).toEqual([]);
+});
+
+test('a listener is told the first language when i18next initializes after Alpine has started', async ({ page }) => {
+  await gotoFixture(page, 'i18next');
+  await page.evaluate(() => {
+    window.changed = [];
+    window.Harmonia.plugins.i18next.addLanguageListener((lng) => window.changed.push([lng, window.i18next.isInitialized === true]));
+  });
+
+  await page.locator('#load').click();
+  await expect(page.locator('#greeting')).toHaveText('Hallo, Ada!');
+  // i18next reports its first language before it counts as initialized, which is how a listener tells it from a change.
+  expect(await page.evaluate(() => window.changed)).toEqual([['de', false]]);
+
+  await page.evaluate(() => window.i18next.changeLanguage('en'));
+  expect(await page.evaluate(() => window.changed)).toEqual([
+    ['de', false],
+    ['en', true],
+  ]);
+});
+
+// The i18next-supported fixture reads German and gives i18next `supportedLngs: ['en', 'de']` with English as its fallback language. It has no guard.
+
+// The warnings the plugin logs for a language the page does not offer.
+function unsupportedWarnings(page) {
+  const warnings = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning' && message.text().includes('supportedLngs')) warnings.push(message.text());
+  });
+  return warnings;
+}
+
+const switchTo = (tab, lng) => tab.evaluate((code) => window.Harmonia.plugins.i18next.i18n.changeLanguage(code), lng);
+
+test('a language the page does not offer takes it to its fallback language, with one warning', async ({ page, context }) => {
+  const warnings = unsupportedWarnings(page);
+  await gotoFixture(page, 'i18next-supported');
+  await expect(page.locator('#title')).toHaveText('Bestellungen');
+
+  const other = await openStoreTab(context);
+  await switchTo(other, 'bg');
+  await expect(page.locator('#language')).toHaveText('en');
+  await expect(page.locator('#title')).toHaveText('Orders');
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain('"bg"');
+
+  // A regional form of a language the page offers is that language, and is not reported.
+  await switchTo(other, 'de-AT');
+  await expect(page.locator('#language')).toHaveText('de');
+  await expect(page.locator('#title')).toHaveText('Bestellungen');
+
+  // The same language is reported once.
+  await switchTo(other, 'bg');
+  await expect(page.locator('#language')).toHaveText('en');
+  expect(warnings).toHaveLength(1);
+});
+
+test('a stored language the page does not offer is reported when the page loads', async ({ page }) => {
+  const warnings = unsupportedWarnings(page);
+  await page.addInitScript((key) => localStorage.setItem(key, 'bg'), STORAGE_KEY);
+  await gotoFixture(page, 'i18next-supported');
+  await expect(page.locator('#language')).toHaveText('en');
+  await expect(page.locator('#title')).toHaveText('Orders');
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain('"bg"');
+});
+
+test('a page without a fallback language keeps its language when one it does not offer arrives', async ({ page, context }) => {
+  const warnings = unsupportedWarnings(page);
+  let stripped = false;
+  await page.route('**/i18next-supported.html', async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const body = html.replace('fallbackLng: "en",', '');
+    stripped = body !== html;
+    await route.fulfill({ response, body });
+  });
+  await gotoFixture(page, 'i18next-supported');
+  expect(stripped).toBe(true);
+  await expect(page.locator('#title')).toHaveText('Bestellungen');
+
+  const other = await openStoreTab(context);
+  await switchTo(other, 'bg');
+  // The warning is logged before i18next is handed the language, which it resolves at once.
+  await expect.poll(() => warnings).toHaveLength(1);
+  await nextTick(page);
+  await expect(page.locator('#language')).toHaveText('de');
+  await expect(page.locator('#title')).toHaveText('Bestellungen');
 });

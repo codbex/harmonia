@@ -20,7 +20,8 @@ function emitStorage(key, newValue) {
 // fills the placeholders of a default text too. Until init it returns
 // `beforeInit`: undefined up to i18next 26.6, an empty string from 26.7 on.
 // The real library has no store before init() either (`withStore: false`).
-function mockI18next({ language = 'en', initialized = true, withStore = true, beforeInit } = {}) {
+// With `supportedLngs` it has the options the real library has after init(), where `cimode` is added to the list.
+function mockI18next({ language = 'en', initialized = true, withStore = true, beforeInit, supportedLngs } = {}) {
   const handlers = {};
   const data = {
     en: { greeting: 'Hello', farewell: 'Bye', welcome: 'Welcome, {{name}}!', rich: '<b>Hi</b>' },
@@ -61,6 +62,7 @@ function mockI18next({ language = 'en', initialized = true, withStore = true, be
     _data: data,
   };
   if (withStore) api.store = makeStore();
+  if (supportedLngs) api.options = { supportedLngs: [...supportedLngs, 'cimode'] };
   return api;
 }
 
@@ -904,6 +906,284 @@ describe('i18next plugin', () => {
       expect(i18n.language).toBe('de');
       emitStorage('custom.key', 'en');
       expect(i18n.language).toBe('en');
+    });
+  });
+
+  // A page keeps control of its language with a guard, and learns of every change with a listener.
+  describe('language guards and listeners', () => {
+    const added = [];
+
+    function guard(callback) {
+      i18nextPlugin.addLanguageGuard(callback);
+      added.push(callback);
+      return callback;
+    }
+
+    function listener(callback) {
+      i18nextPlugin.addLanguageListener(callback);
+      added.push(callback);
+      return callback;
+    }
+
+    afterEach(() => {
+      for (const callback of added.splice(0)) {
+        i18nextPlugin.removeLanguageGuard(callback);
+        i18nextPlugin.removeLanguageListener(callback);
+      }
+    });
+
+    describe('a guard', () => {
+      it('is asked before a language switched in another tab is applied, and keeps the language of the page with false', () => {
+        const refuse = guard(vi.fn(() => false));
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(refuse).toHaveBeenCalledTimes(1);
+        expect(refuse).toHaveBeenCalledWith('de', 'storage');
+        expect(window.i18next.changeLanguage).not.toHaveBeenCalled();
+        expect(window.i18next.language).toBe('en');
+        expect(el.textContent).toBe('Hello');
+      });
+
+      it('is asked before the stored language is adopted when i18next initializes', () => {
+        localStorage.setItem(LANGUAGE_KEY, 'de');
+        window.i18next = mockI18next({ initialized: false });
+        const refuse = guard(vi.fn(() => false));
+        const { el } = setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+        expect(refuse).not.toHaveBeenCalled();
+        window.i18next.isInitialized = true;
+        window.i18next.emit('initialized');
+        expect(refuse).toHaveBeenCalledTimes(1);
+        expect(refuse).toHaveBeenCalledWith('de', 'init');
+        expect(window.i18next.changeLanguage).not.toHaveBeenCalled();
+        expect(el.textContent).toBe('Hello');
+      });
+
+      it('is asked at registration when i18next has already initialized', () => {
+        localStorage.setItem(LANGUAGE_KEY, 'de');
+        const refuse = guard(vi.fn(() => false));
+        i18nextPlugin(createMockAlpine());
+        expect(refuse).toHaveBeenCalledTimes(1);
+        expect(refuse).toHaveBeenCalledWith('de', 'init');
+        expect(window.i18next.language).toBe('en');
+      });
+
+      it('is asked for a library attached initialized', () => {
+        delete window.i18next;
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        localStorage.setItem(LANGUAGE_KEY, 'de');
+        const refuse = guard(vi.fn(() => false));
+        const { el } = setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+        const library = mockI18next();
+        try {
+          i18nextPlugin.attach(library);
+          expect(refuse).toHaveBeenCalledWith('de', 'init');
+          expect(library.changeLanguage).not.toHaveBeenCalled();
+          expect(el.textContent).toBe('Hello');
+        } finally {
+          i18nextPlugin.attach(null);
+        }
+      });
+
+      it('lets the plugin switch when it answers anything but false', () => {
+        const silent = guard(vi.fn());
+        const allow = guard(vi.fn(() => true));
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(silent).toHaveBeenCalledWith('de', 'storage');
+        expect(allow).toHaveBeenCalledWith('de', 'storage');
+        expect(window.i18next.changeLanguage).toHaveBeenCalledWith('de');
+        expect(el.textContent).toBe('Hallo');
+      });
+
+      it('is asked along with every other guard, and one false is enough to keep the language', () => {
+        const refuse = guard(vi.fn(() => false));
+        const allow = guard(vi.fn(() => true));
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(refuse).toHaveBeenCalledWith('de', 'storage');
+        expect(allow).toHaveBeenCalledWith('de', 'storage');
+        expect(window.i18next.changeLanguage).not.toHaveBeenCalled();
+        expect(el.textContent).toBe('Hello');
+      });
+
+      it('is not asked for the language the page is in, another key, an empty value or before init', () => {
+        const refuse = guard(vi.fn(() => false));
+        setup({ expression: "'greeting'", value: 'greeting' });
+        emitStorage('some.other.key', 'de');
+        emitStorage(LANGUAGE_KEY, null);
+        emitStorage(LANGUAGE_KEY, 'en');
+        window.i18next = mockI18next({ initialized: false });
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(refuse).not.toHaveBeenCalled();
+      });
+
+      it('is not asked for a switch the page makes itself, which is still saved', async () => {
+        const refuse = guard(vi.fn(() => false));
+        const { i18n } = setupMagics();
+        await i18n.changeLanguage('de');
+        expect(refuse).not.toHaveBeenCalled();
+        expect(i18n.language).toBe('de');
+        expect(localStorage.getItem(LANGUAGE_KEY)).toBe('de');
+      });
+
+      it('is no longer asked once it is removed', () => {
+        const refuse = guard(vi.fn(() => false));
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        i18nextPlugin.removeLanguageGuard(refuse);
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(refuse).not.toHaveBeenCalled();
+        expect(el.textContent).toBe('Hallo');
+      });
+
+      it('that throws does not refuse or stop the other guards, and its error is reported', () => {
+        guard(() => {
+          throw new Error('broken guard');
+        });
+        const after = guard(vi.fn());
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        const queued = [];
+        vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) => queued.push(task));
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(after).toHaveBeenCalledWith('de', 'storage');
+        expect(el.textContent).toBe('Hallo');
+        expect(queued).toHaveLength(1);
+        expect(() => queued[0]()).toThrow('broken guard');
+      });
+    });
+
+    describe('a listener', () => {
+      it('is told the language after every change, whatever made it', async () => {
+        const told = listener(vi.fn());
+        const { i18n } = setupMagics();
+        await i18n.changeLanguage('de');
+        expect(told).toHaveBeenLastCalledWith('de');
+        await window.i18next.changeLanguage('en');
+        expect(told).toHaveBeenLastCalledWith('en');
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(told).toHaveBeenLastCalledWith('de');
+        expect(told).toHaveBeenCalledTimes(3);
+      });
+
+      it('is not told of a language a guard refused', () => {
+        guard(() => false);
+        const told = listener(vi.fn());
+        setupMagics();
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(told).not.toHaveBeenCalled();
+      });
+
+      it('added before the library is attached is told once that library changes its language', async () => {
+        delete window.i18next;
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const told = listener(vi.fn());
+        setup({ expression: "'greeting'", value: 'greeting', text: 'Good day' });
+        const library = mockI18next();
+        try {
+          i18nextPlugin.attach(library);
+          expect(told).not.toHaveBeenCalled();
+          await library.changeLanguage('de');
+          expect(told).toHaveBeenCalledTimes(1);
+          expect(told).toHaveBeenCalledWith('de');
+        } finally {
+          i18nextPlugin.attach(null);
+        }
+      });
+
+      it('is no longer told once it is removed', async () => {
+        const told = listener(vi.fn());
+        const { i18n } = setupMagics();
+        i18nextPlugin.removeLanguageListener(told);
+        await i18n.changeLanguage('de');
+        expect(told).not.toHaveBeenCalled();
+      });
+
+      it('is not told anything, and no guard is asked, on a page without the library', async () => {
+        delete window.i18next;
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const refuse = guard(vi.fn(() => false));
+        const told = listener(vi.fn());
+        const { i18n } = setupMagics();
+        await i18n.changeLanguage('de');
+        emitStorage(LANGUAGE_KEY, 'de');
+        expect(told).not.toHaveBeenCalled();
+        expect(refuse).not.toHaveBeenCalled();
+      });
+
+      it('that throws does not stop the other listeners, and the language is still switched and saved', async () => {
+        listener(() => {
+          throw new Error('broken listener');
+        });
+        const after = listener(vi.fn());
+        const { i18n } = setupMagics();
+        const queued = [];
+        vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) => queued.push(task));
+        await expect(i18n.changeLanguage('de')).resolves.toBeUndefined();
+        expect(after).toHaveBeenCalledWith('de');
+        expect(i18n.language).toBe('de');
+        expect(localStorage.getItem(LANGUAGE_KEY)).toBe('de');
+        expect(queued).toHaveLength(1);
+        expect(() => queued[0]()).toThrow('broken listener');
+      });
+    });
+
+    // A page lists the languages it offers in the `supportedLngs` of i18next, which takes any other to its fallback language without a word.
+    describe('a language the page does not offer', () => {
+      let warn;
+
+      beforeEach(() => {
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      it('is still handed to i18next, with one warning however often it arrives', () => {
+        window.i18next = mockI18next({ supportedLngs: ['en', 'de'] });
+        setupMagics();
+        emitStorage(LANGUAGE_KEY, 'bg');
+        expect(window.i18next.changeLanguage).toHaveBeenCalledWith('bg');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain('"bg"');
+        // The real library is now in its fallback language, so the same language arrives as a new one.
+        window.i18next.language = 'en';
+        emitStorage(LANGUAGE_KEY, 'bg');
+        expect(window.i18next.changeLanguage).toHaveBeenCalledTimes(2);
+        expect(warn).toHaveBeenCalledTimes(1);
+      });
+
+      it('is reported when it is the stored language i18next starts with', () => {
+        localStorage.setItem(LANGUAGE_KEY, 'bg');
+        window.i18next = mockI18next({ supportedLngs: ['en', 'de'] });
+        i18nextPlugin(createMockAlpine());
+        expect(window.i18next.changeLanguage).toHaveBeenCalledWith('bg');
+        expect(warn).toHaveBeenCalledTimes(1);
+      });
+
+      it('is not reported when the page lists it, or a language with the same language part', () => {
+        window.i18next = mockI18next({ supportedLngs: ['en', 'de-DE'] });
+        setupMagics();
+        emitStorage(LANGUAGE_KEY, 'de');
+        emitStorage(LANGUAGE_KEY, 'de-AT');
+        emitStorage(LANGUAGE_KEY, 'en');
+        expect(window.i18next.changeLanguage).toHaveBeenCalledTimes(3);
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      it('is not reported for a page that lists no languages', () => {
+        // The library of the other tests has no options at all, and the real one has `false` for a list that was not given.
+        setupMagics();
+        emitStorage(LANGUAGE_KEY, 'bg');
+        window.i18next.options = { supportedLngs: false };
+        emitStorage(LANGUAGE_KEY, 'fr');
+        expect(window.i18next.language).toBe('fr');
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      it('is not reported when a guard refused it', () => {
+        window.i18next = mockI18next({ supportedLngs: ['en', 'de'] });
+        guard(() => false);
+        setupMagics();
+        emitStorage(LANGUAGE_KEY, 'bg');
+        expect(window.i18next.changeLanguage).not.toHaveBeenCalled();
+        expect(warn).not.toHaveBeenCalled();
+      });
     });
   });
 });

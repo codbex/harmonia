@@ -10,6 +10,7 @@
 // same-origin document (tabs and iframes) the way the theme utility's color
 // mode does, via localStorage and the storage event.
 // An Alpine store or a plain script has no magics, so both are also the `t` and `i18n` properties of the plugin.
+// A page keeps control of its language with a guard, which is asked before a language from storage is applied and can refuse it, and learns of every change with a listener.
 
 import { readStorage, writeStorage } from '../common/storage';
 import { getLanguageStorageKey, observeDocumentLanguage, resolveLocale } from '../utils/language';
@@ -41,6 +42,50 @@ const attach = (i18next) => {
   library = i18next || null;
   resolve();
   bump();
+};
+
+// The page's callbacks. They are kept apart from the registered plugin, so a page can add them before Alpine starts and before i18next has arrived.
+// A guard is asked before the plugin applies a language the page did not switch to itself, which is a saved one or one switched in another tab or frame.
+const guards = new Set();
+// A listener is told once the language has changed, whatever changed it.
+const listeners = new Set();
+
+const addLanguageGuard = (callback) => {
+  guards.add(callback);
+};
+
+const removeLanguageGuard = (callback) => {
+  guards.delete(callback);
+};
+
+const addLanguageListener = (callback) => {
+  listeners.add(callback);
+};
+
+const removeLanguageListener = (callback) => {
+  listeners.delete(callback);
+};
+
+// Calls every callback of a set and returns what each answered.
+// One that throws is reported without stopping the others, and without stopping i18next, which calls the listeners in the middle of its own language change.
+function callAll(callbacks, ...args) {
+  const answers = [];
+  for (const callback of [...callbacks]) {
+    try {
+      answers.push(callback(...args));
+    } catch (error) {
+      queueMicrotask(() => {
+        throw error;
+      });
+    }
+  }
+  return answers;
+}
+
+// A language change renders every translation again, and the page's listeners are told what the new language is.
+const onLanguageChanged = (lng) => {
+  bump();
+  callAll(listeners, lng);
 };
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
@@ -146,7 +191,8 @@ function resolve() {
   if (!i18next || typeof i18next.on !== 'function') return null;
   if (plugin && !plugin.bound) {
     plugin.bound = true;
-    for (const event of ['initialized', 'languageChanged', 'loaded']) i18next.on(event, bump);
+    for (const event of ['initialized', 'loaded']) i18next.on(event, bump);
+    i18next.on('languageChanged', onLanguageChanged);
     // The resource store ('added' / 'removed' events) is created during
     // init(), so bind it when it appears and rebind if a re-init replaces it.
     const bindStore = () => {
@@ -165,7 +211,7 @@ function resolve() {
     const applyStored = () => {
       // Null where the browser refuses storage, and the language i18next was given stays.
       const stored = readStorage(getLanguageStorageKey());
-      if (stored) applyLanguage(stored);
+      if (stored) applyLanguage(stored, 'init');
     };
     i18next.on('initialized', applyStored);
     applyStored();
@@ -204,15 +250,38 @@ const persistLanguage = (lng) => {
   if (lng) writeStorage(getLanguageStorageKey(), lng);
 };
 
-const applyLanguage = (lng) => {
+// The language part of a code, such as `de` of `de-AT`.
+const languagePart = (code) => String(code).split(/[-_]/)[0].toLowerCase();
+
+// Whether the page offers the language, going by the `supportedLngs` it gave i18next.
+// A page that gave none offers every language, as far as the plugin can tell.
+// A code is matched by its language part, as i18next matches it: `de-AT` is `de` for a page that lists `de`, and `de` is `de-DE` for one that lists `de-DE`.
+function isSupported(i18next, lng) {
+  const supported = i18next.options && i18next.options.supportedLngs;
+  if (!Array.isArray(supported) || !supported.length) return true;
+  const part = languagePart(lng);
+  return supported.some((code) => languagePart(code) === part);
+}
+
+// Applies a language the page did not switch to itself. `source` says where it comes from:
+// 'init' for a saved one, found once i18next is ready, and 'storage' for one switched just now in another tab or frame.
+const applyLanguage = (lng, source) => {
   const i18next = resolve();
   if (!i18next || !i18next.isInitialized || typeof i18next.changeLanguage !== 'function') return;
-  if (i18next.language !== lng) i18next.changeLanguage(lng);
+  if (i18next.language === lng) return;
+  // Every guard is asked, so each one sees the language, and a single `false` keeps the page's own.
+  if (callAll(guards, lng, source).includes(false)) return;
+  // i18next takes a language the page does not offer to its fallback language, or keeps its own when it has none, and says nothing.
+  if (!isSupported(i18next, lng) && !plugin.unsupported.has(lng)) {
+    plugin.unsupported.add(lng);
+    console.warn(`Harmonia i18next plugin: the language "${lng}" is not one of the "supportedLngs" of this page.`);
+  }
+  i18next.changeLanguage(lng);
 };
 
 const onStorage = (event) => {
   if (event.key !== getLanguageStorageKey() || !event.newValue) return;
-  applyLanguage(event.newValue);
+  applyLanguage(event.newValue, 'storage');
 };
 
 // The options of a `t` call, read as i18next's default overload handler reads them:
@@ -306,6 +375,8 @@ function i18nextPlugin(Alpine) {
     warned: false,
     // The keys already reported as shown with no default text, so each is reported once.
     reported: new Set(),
+    // The languages already reported as not offered by the page, so each is reported once.
+    unsupported: new Set(),
   };
 
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
@@ -361,7 +432,11 @@ function i18nextPlugin(Alpine) {
   resolve();
 }
 
+i18nextPlugin.addLanguageGuard = addLanguageGuard;
+i18nextPlugin.addLanguageListener = addLanguageListener;
 i18nextPlugin.attach = attach;
+i18nextPlugin.removeLanguageGuard = removeLanguageGuard;
+i18nextPlugin.removeLanguageListener = removeLanguageListener;
 i18nextPlugin.setLibraryOptional = setLibraryOptional;
 i18nextPlugin.t = t;
 i18nextPlugin.i18n = i18n;

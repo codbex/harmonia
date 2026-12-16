@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next guard fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/dist/harmonia-i18next.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The page reads Bulgarian, the language its server chose and #data was fetched in. -->
+  <!-- Its guard records each language it is asked about and refuses it unless `window.follow` is set, and its listener records each language change. -->
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <h2 id="title" x-h-translate="'orders.title'">Orders</h2>
+      <p id="data">Поръчка 42: доставена</p>
+      <p id="language" x-text="$i18n.language"></p>
+      <button x-h-button id="english" type="button" @click="$i18n.changeLanguage('en')">English</button>
+    </div>
+    <script>
+      window.asked = [];
+      window.changed = [];
+      Harmonia.plugins.i18next.addLanguageGuard((lng, source) => {
+        window.asked.push([lng, source]);
+        return window.follow === true;
+      });
+      Harmonia.plugins.i18next.addLanguageListener((lng) => window.changed.push(lng));
+      i18next.init({
+        lng: "bg",
+        fallbackLng: "en",
+        resources: {
+          bg: { translation: { orders: { title: "Поръчки" } } },
+          en: { translation: { orders: { title: "Orders" } } },
+        },
+      });
+    </script>
+  </body>
+</html>

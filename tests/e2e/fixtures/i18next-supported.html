@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next supported languages fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/dist/harmonia-i18next.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The page offers English and German, says so to i18next, and has no guard. -->
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <h2 id="title" x-h-translate="'orders.title'">Orders</h2>
+      <p id="language" x-text="$i18n.language"></p>
+      <button x-h-button id="german" type="button" @click="$i18n.changeLanguage('de')">Deutsch</button>
+    </div>
+    <script>
+      i18next.init({
+        lng: "de",
+        fallbackLng: "en",
+        supportedLngs: ["en", "de"],
+        resources: {
+          en: { translation: { orders: { title: "Orders" } } },
+          de: { translation: { orders: { title: "Bestellungen" } } },
+        },
+      });
+    </script>
+  </body>
+</html>
