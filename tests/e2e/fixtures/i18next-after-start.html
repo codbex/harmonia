@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next plugin loaded after Alpine has started fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The page starts without the plugin. A click on #load loads its bundle, defines a store that translates with `t`, and shows it. -->
+  <body x-data="{ loaded: false }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <template x-if="loaded">
+        <p id="store" x-text="$store.inbox.summary"></p>
+      </template>
+      <button x-h-button id="load" type="button" @click="loadPlugin().then(() => (loaded = true))">Load the plugin</button>
+    </div>
+    <script>
+      i18next.init({
+        lng: "en",
+        resources: {
+          en: { translation: { inbox: { waiting_one: "{{count}} task is waiting", waiting_other: "{{count}} tasks are waiting" } } },
+          de: { translation: { inbox: { waiting_one: "{{count}} Aufgabe wartet", waiting_other: "{{count}} Aufgaben warten" } } },
+        },
+      });
+      window.loadPlugin = () =>
+        new Promise((resolve) => {
+          const script = document.createElement("script");
+          script.src = "/dist/harmonia-i18next.js";
+          script.onload = () => {
+            Alpine.store("inbox", {
+              count: 2,
+              get summary() {
+                return Harmonia.plugins.i18next.t("inbox.waiting", { count: this.count });
+              },
+            });
+            resolve();
+          };
+          document.head.appendChild(script);
+        });
+    </script>
+  </body>
+</html>

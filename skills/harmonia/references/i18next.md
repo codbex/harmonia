@@ -1,6 +1,6 @@
 # i18next
 
-An optional plugin that binds the [i18next](https://www.i18next.com/) internationalization library to Alpine and Harmonia. It adds the `x-h-translate` directive, which renders a translation into the element's text content, and two magics: `$t`, which returns a translated string anywhere an Alpine expression runs (including `Alpine.data` objects), and `$i18n`, which exposes the current language reactively along with switching helpers. Everything re-renders automatically when the language changes or translation resources load, and languages switched through `$i18n.changeLanguage` propagate to other same-origin tabs and iframes the way the color mode does.
+An optional plugin that binds the [i18next](https://www.i18next.com/) internationalization library to Alpine and Harmonia. It adds the `x-h-translate` directive, which renders a translation into the element's text content, and two magics: `$t`, which returns a translated string anywhere an Alpine expression runs (including `Alpine.data` objects), and `$i18n`, which exposes the current language reactively along with switching helpers. An Alpine store or a plain script, which have no magics, uses the plugin's `t` and `i18n` instead. Everything re-renders automatically when the language changes or translation resources load, and languages switched through `$i18n.changeLanguage` propagate to other same-origin tabs and iframes the way the color mode does.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
@@ -199,9 +199,32 @@ this.$i18n.changeLanguage('de');
 | -------- | ------ | -------- | ----------------------------------------------------------------------------------------------- |
 | lng      | string | false    | The language to get the direction for. Defaults to the current one. Returns `'ltr'` or `'rtl'`. |
 
+### Stores and scripts
+
+An [Alpine store](https://alpinejs.dev/globals/alpine-store) and a plain script have no magic properties. For them, `$t` and `$i18n` are also on the `Harmonia.plugins.i18next` object, as `t` and `i18n`. In the ESM build they are on the `I18next` export, as `I18next.t` and `I18next.i18n`.
+
+| Property | Type     | Description                                                         |
+| -------- | -------- | ------------------------------------------------------------------- |
+| t        | function | The same function as `$t`, with its arguments and its default text. |
+| i18n     | object   | The same object as `$i18n`, with its properties and its functions.  |
+
+Read inside an Alpine effect, such as a store getter that an `x-text` shows, both follow a language change and loaded resources, as the magics do. Called before Alpine has started, they answer from i18next as it is at that moment, and a text read then does not change later.
+
+```js
+Alpine.store('inbox', {
+  count: 2,
+  get summary() {
+    return Harmonia.plugins.i18next.t('inbox.waiting', { count: this.count });
+  },
+  switchTo(lng) {
+    return Harmonia.plugins.i18next.i18n.changeLanguage(lng);
+  },
+});
+```
+
 ### Configuration
 
-The plugin adds an `i18next` object to `Harmonia.plugins`, with functions for the language synchronization and for a page that loads i18next later. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and `attach` and `setLibraryOptional` are on the `I18next` export:
+The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n`, it has functions for the language synchronization and for a page that loads i18next later. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and `attach` and `setLibraryOptional` are on the `I18next` export:
 
 | Function              | Description                                                                                                                                                  |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -400,6 +423,30 @@ The words a Harmonia component writes itself, such as button labels and the name
     <div x-h-time-picker-popup :data-label-now="$t('now')" :data-label-ok="$t('done')" :data-label-hours="$t('selectHour')" :data-label-minutes="$t('selectMinute')"></div>
   </div>
 </div>
+```
+
+### Translating in a store
+
+A store has no `$t`, so its getter calls the `t` of the plugin. Shown with `x-text`, the text follows the language and the store's own `count`:
+
+```html
+<div x-data class="vbox items-start gap-3">
+  <div class="hbox gap-2">
+    <button x-h-button :data-variant="$i18n.language === 'en' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('en')">English</button>
+    <button x-h-button :data-variant="$i18n.language === 'de' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('de')">Deutsch</button>
+    <button x-h-button :data-variant="$i18n.language === 'bg' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('bg')">Български</button>
+  </div>
+  <span x-text="$store.basket.summary"></span>
+  <button x-h-button data-size="sm" @click="$store.basket.count++">Add an item</button>
+</div>
+<script>
+  Alpine.store('basket', {
+    count: 1,
+    get summary() {
+      return Harmonia.plugins.i18next.t('items', { count: this.count });
+    },
+  });
+</script>
 ```
 
 ### Reactive key

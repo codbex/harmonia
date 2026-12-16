@@ -10,7 +10,14 @@ import { getLanguageStorageKey, setLanguageStorageKey } from './utils/language';
 // bundle has not run (yet).
 window.Harmonia = window.Harmonia || {};
 window.Harmonia.plugins = window.Harmonia.plugins || {};
-window.Harmonia.plugins.i18next = { attach: i18next.attach, getLanguageStorageKey, setLanguageStorageKey, setLibraryOptional: i18next.setLibraryOptional };
+window.Harmonia.plugins.i18next = {
+  attach: i18next.attach,
+  getLanguageStorageKey,
+  i18n: i18next.i18n,
+  setLanguageStorageKey,
+  setLibraryOptional: i18next.setLibraryOptional,
+  t: i18next.t,
+};
 
 function registerPlugin() {
   window.Alpine.plugin(i18next);

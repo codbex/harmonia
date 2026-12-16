@@ -666,6 +666,110 @@ describe('i18next plugin', () => {
     });
   });
 
+  // An Alpine store or a plain script has no magics, so both are also properties of the plugin.
+  describe('t and i18n, for a store or a plain script', () => {
+    it('are what the $t and $i18n magics return', () => {
+      const { t, i18n } = setupMagics();
+      expect(i18nextPlugin.t).toBe(t);
+      expect(i18nextPlugin.i18n).toBe(i18n);
+    });
+
+    it('follow a language change when read inside an effect', async () => {
+      const { ctx } = setupMagics();
+      let text;
+      let language;
+      ctx.effect(() => {
+        text = i18nextPlugin.t('greeting');
+        language = i18nextPlugin.i18n.language;
+      });
+      expect(text).toBe('Hello');
+      expect(language).toBe('en');
+      await window.i18next.changeLanguage('de');
+      expect(text).toBe('Hallo');
+      expect(language).toBe('de');
+    });
+
+    // A copy of the module that no plugin was registered from, as on a page where Alpine has not started yet.
+    describe('before the plugin is registered', () => {
+      let fresh;
+      let addSpy;
+
+      beforeEach(async () => {
+        vi.resetModules();
+        fresh = (await import('../../src/plugins/i18next')).default;
+        addSpy = vi.spyOn(window, 'addEventListener');
+      });
+
+      afterEach(() => {
+        // A registered plugin listens to `storage` for as long as the page lives, so the listener of this copy is taken off again.
+        for (const [type, listener] of addSpy.mock.calls) window.removeEventListener(type, listener);
+      });
+
+      it('translate with the arguments of $t', () => {
+        expect(fresh).not.toBe(i18nextPlugin);
+        expect(fresh.t('greeting')).toBe('Hello');
+        expect(fresh.t('welcome', { name: 'Ada' })).toBe('Welcome, Ada!');
+        expect(fresh.t('nope', 'Hello, {{name}}!', { name: 'Ada' })).toBe('Hello, Ada!');
+      });
+
+      it('return the default text, or else the key, before init()', () => {
+        window.i18next = mockI18next({ initialized: false, withStore: false });
+        expect(fresh.t('welcome', 'Hello, {{name}}!', { name: 'Ada' })).toBe('Hello, Ada!');
+        expect(fresh.t('greeting')).toBe('greeting');
+        expect(fresh.i18n.isInitialized).toBe(false);
+        expect(window.i18next.t).not.toHaveBeenCalled();
+      });
+
+      it('return the default text, or else the key, without the library, and log nothing', async () => {
+        delete window.i18next;
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect(fresh.t('greeting', 'Good day')).toBe('Good day');
+        expect(fresh.t('greeting')).toBe('greeting');
+        expect(fresh.i18n.language).toBeUndefined();
+        await expect(fresh.i18n.changeLanguage('de')).resolves.toBeUndefined();
+        expect(errorSpy).not.toHaveBeenCalled();
+      });
+
+      it('read and change the language, and save it', async () => {
+        expect(fresh.i18n.language).toBe('en');
+        expect(fresh.i18n.isInitialized).toBe(true);
+        await fresh.i18n.changeLanguage('de');
+        expect(fresh.i18n.language).toBe('de');
+        expect(fresh.t('greeting')).toBe('Hallo');
+        expect(localStorage.getItem(LANGUAGE_KEY)).toBe('de');
+      });
+
+      it('add no i18next listener and do not adopt the stored language', () => {
+        localStorage.setItem(LANGUAGE_KEY, 'de');
+        expect(fresh.t('greeting')).toBe('Hello');
+        expect(fresh.i18n.language).toBe('en');
+        expect(window.i18next._handlers).toEqual({});
+        expect(window.i18next.changeLanguage).not.toHaveBeenCalled();
+        expect(addSpy).not.toHaveBeenCalled();
+      });
+
+      it('follow the plugin once it is registered, which adopts the stored language', async () => {
+        localStorage.setItem(LANGUAGE_KEY, 'de');
+        expect(fresh.t('greeting')).toBe('Hello');
+        const alpine = createMockAlpine();
+        fresh(alpine);
+        expect(alpine._magics.t()).toBe(fresh.t);
+        expect(alpine._magics.i18n()).toBe(fresh.i18n);
+        let text;
+        let language;
+        createMockContext(alpine).effect(() => {
+          text = fresh.t('greeting');
+          language = fresh.i18n.language;
+        });
+        expect(text).toBe('Hallo');
+        expect(language).toBe('de');
+        await window.i18next.changeLanguage('en');
+        expect(text).toBe('Hello');
+        expect(language).toBe('en');
+      });
+    });
+  });
+
   describe('$i18n magic', () => {
     it('exposes the current language reactively', async () => {
       const { i18n, ctx } = setupMagics();
@@ -726,9 +830,9 @@ describe('i18next plugin', () => {
     it('translates and changes the language where the browser refuses local storage', async () => {
       const restore = refuseLocalStorage();
       try {
-        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        const { el, alpine } = setup({ expression: "'greeting'", value: 'greeting' });
         expect(el.textContent).toBe('Hello');
-        const { i18n } = setupMagics();
+        const i18n = alpine._magics.i18n();
         await expect(i18n.changeLanguage('de')).resolves.not.toThrow();
         expect(window.i18next.language).toBe('de');
         expect(el.textContent).toBe('Hallo');

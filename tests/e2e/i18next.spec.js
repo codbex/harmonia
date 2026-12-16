@@ -132,3 +132,59 @@ test('where i18next is optional, an i18next loaded later translates what was ren
   });
   await expect(page.locator('#title')).toHaveText('Orders in English');
 });
+
+// The i18next-store fixture keeps its texts in an Alpine store, which has no magics, so the store uses the `t` and `i18n` of `Harmonia.plugins.i18next`.
+// #component is bound with `$t` and #store with a getter of the store, and #language shows `i18n.language` through the store.
+// #german switches the language with `$i18n` and #english through the store.
+
+test('a store getter that translates with t follows a language change, as $t does', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await gotoFixture(page, 'i18next-store');
+  await expect(page.locator('#component')).toHaveText('2 tasks are waiting');
+  await expect(page.locator('#store')).toHaveText('2 tasks are waiting');
+  await expect(page.locator('#language')).toHaveText('en');
+
+  await page.locator('#german').click();
+  await expect(page.locator('#component')).toHaveText('2 Aufgaben warten');
+  await expect(page.locator('#store')).toHaveText('2 Aufgaben warten');
+  await expect(page.locator('#language')).toHaveText('de');
+
+  // The getter still follows the store's own state.
+  await page.evaluate(() => (window.Alpine.store('inbox').count = 1));
+  await expect(page.locator('#store')).toHaveText('1 Aufgabe wartet');
+  expect(errors).toEqual([]);
+});
+
+test('a language switched with i18n from a store is shown and saved, as with $i18n', async ({ page }) => {
+  await gotoFixture(page, 'i18next-store');
+  await page.locator('#german').click();
+  await expect(page.locator('#store')).toHaveText('2 Aufgaben warten');
+
+  await page.locator('#english').click();
+  await expect(page.locator('#component')).toHaveText('2 tasks are waiting');
+  await expect(page.locator('#store')).toHaveText('2 tasks are waiting');
+  await expect(page.locator('#language')).toHaveText('en');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem(window.Harmonia.plugins.i18next.getLanguageStorageKey()))).toBe('en');
+});
+
+test('t called by a plain script before Alpine has started returns the text', async ({ page }) => {
+  await gotoFixture(page, 'i18next-store');
+  expect(await page.evaluate(() => window.early)).toBe('1 task is waiting');
+});
+
+// The i18next-after-start fixture has no plugin. A click on #load loads its bundle, defines a store that translates with `t` and shows it in #store.
+
+test('a plugin loaded after Alpine has started gives a store a t that follows a language change', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await gotoFixture(page, 'i18next-after-start');
+  expect(await page.evaluate(() => 'i18next' in (window.Harmonia.plugins || {}))).toBe(false);
+
+  await page.locator('#load').click();
+  await expect(page.locator('#store')).toHaveText('2 tasks are waiting');
+
+  await page.evaluate(() => window.i18next.changeLanguage('de'));
+  await expect(page.locator('#store')).toHaveText('2 Aufgaben warten');
+  expect(errors).toEqual([]);
+});

@@ -56,5 +56,7 @@ describe('registerComponents', () => {
   it('carries the functions of the I18next plugin on its export', () => {
     expect(Harmonia.I18next.attach).toBeTypeOf('function');
     expect(Harmonia.I18next.setLibraryOptional).toBeTypeOf('function');
+    expect(Harmonia.I18next.t).toBeTypeOf('function');
+    expect(Harmonia.I18next.i18n.changeLanguage).toBeTypeOf('function');
   });
 });

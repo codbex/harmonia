@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next store fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/dist/harmonia-i18next.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- The inbox store has no magics, so it builds its texts with the `t` and `i18n` of the plugin. -->
+  <body x-data class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <p id="component" x-text="$t('inbox.waiting', { count: $store.inbox.count })"></p>
+      <p id="store" x-text="$store.inbox.summary"></p>
+      <p id="language" x-text="$store.inbox.language"></p>
+      <button x-h-button id="german" type="button" @click="$i18n.changeLanguage('de')">Deutsch</button>
+      <button x-h-button id="english" type="button" @click="$store.inbox.switchTo('en')">English</button>
+    </div>
+    <script>
+      i18next.init({
+        lng: "en",
+        // The catalog is here at once, so the script below can translate before Alpine has started.
+        initAsync: false,
+        resources: {
+          en: { translation: { inbox: { waiting_one: "{{count}} task is waiting", waiting_other: "{{count}} tasks are waiting" } } },
+          de: { translation: { inbox: { waiting_one: "{{count}} Aufgabe wartet", waiting_other: "{{count}} Aufgaben warten" } } },
+        },
+      });
+      // A plain script, run before Alpine has started.
+      window.early = Harmonia.plugins.i18next.t("inbox.waiting", { count: 1 });
+      document.addEventListener("alpine:init", () => {
+        Alpine.store("inbox", {
+          count: 2,
+          get summary() {
+            return Harmonia.plugins.i18next.t("inbox.waiting", { count: this.count });
+          },
+          get language() {
+            return Harmonia.plugins.i18next.i18n.language;
+          },
+          switchTo(lng) {
+            return Harmonia.plugins.i18next.i18n.changeLanguage(lng);
+          },
+        });
+      });
+    </script>
+  </body>
+</html>

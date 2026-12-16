@@ -9,6 +9,7 @@
 // Language changes made through $i18n.changeLanguage propagate to every other
 // same-origin document (tabs and iframes) the way the theme utility's color
 // mode does, via localStorage and the storage event.
+// An Alpine store or a plain script has no magics, so both are also the `t` and `i18n` properties of the plugin.
 
 import { readStorage, writeStorage } from '../common/storage';
 import { getLanguageStorageKey, observeDocumentLanguage, resolveLocale } from '../utils/language';
@@ -17,16 +18,29 @@ import { getLanguageStorageKey, observeDocumentLanguage, resolveLocale } from '.
 let library = null;
 // Whether the page may run without i18next. The error for a missing library is then logged only for a key shown with no default text.
 let libraryOptional = false;
-// Tells the plugin registered last that a library was attached. A page registers the plugin once.
-let onAttach = null;
+// What the registered plugin holds. Until one is registered there is none, and `t` and `i18n` answer without reactive state, bind nothing and report nothing.
+// A page registers the plugin once.
+let plugin = null;
+
+// Every i18next event that can change a translation bumps the plugin's one reactive cell, so any Alpine effect that read a translation re-runs.
+const bump = () => {
+  if (plugin) plugin.state.tick++;
+};
+
+// Reads that cell, which the directive, `t` and `i18n` share.
+const track = () => {
+  if (plugin) void plugin.state.tick;
+};
 
 const setLibraryOptional = (value) => {
   libraryOptional = value === true;
 };
 
+// A library attached later is bound like one found at registration, and everything rendered without it renders again.
 const attach = (i18next) => {
   library = i18next || null;
-  if (onAttach) onAttach();
+  resolve();
+  bump();
 };
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
@@ -119,100 +133,179 @@ function interpolate(text, options) {
   });
 }
 
-function i18nextPlugin(Alpine) {
-  // One reactive cell shared by the directive and both magics. Every i18next
-  // event that can change a translation bumps it, so any Alpine effect that
-  // read a translation re-runs.
-  const state = Alpine.reactive({ tick: 0 });
-  let bound = false;
-  let boundStore = null;
-  let warned = false;
-  // The keys already reported as shown with no default text, so each is reported once.
-  const reported = new Set();
+// Resolve the attached i18next, or else the global, and, on first success,
+// attach the event listeners exactly once. The lookup is lazy (per use, not
+// at plugin registration) so ESM consumers can assign window.i18next after
+// Alpine.plugin() as long as it happens before Alpine starts. The listeners
+// are plugin level, not element level (like the theme utility's storage
+// listener), so they live for the lifetime of the page; the directive
+// itself adds none.
+// Until the plugin is registered nothing is attached, so a `t` called by an early script does not adopt the stored language.
+function resolve() {
+  const i18next = library || (typeof window === 'undefined' ? undefined : window.i18next);
+  if (!i18next || typeof i18next.on !== 'function') return null;
+  if (plugin && !plugin.bound) {
+    plugin.bound = true;
+    for (const event of ['initialized', 'languageChanged', 'loaded']) i18next.on(event, bump);
+    // The resource store ('added' / 'removed' events) is created during
+    // init(), so bind it when it appears and rebind if a re-init replaces it.
+    const bindStore = () => {
+      const store = i18next.store;
+      if (!store || store === plugin.boundStore || typeof store.on !== 'function') return;
+      plugin.boundStore = store;
+      store.on('added', bump);
+      store.on('removed', bump);
+    };
+    bindStore();
+    i18next.on('initialized', bindStore);
+    // Adopt the stored language once this instance is ready, so documents
+    // loaded after a change (a late iframe, a new tab, a reload) come up in
+    // the language the user already chose. applyLanguage no-ops until
+    // isInitialized, so the immediate call only acts when init already ran.
+    const applyStored = () => {
+      // Null where the browser refuses storage, and the language i18next was given stays.
+      const stored = readStorage(getLanguageStorageKey());
+      if (stored) applyLanguage(stored);
+    };
+    i18next.on('initialized', applyStored);
+    applyStored();
+  }
+  return i18next;
+}
 
-  const bump = () => {
-    state.tick++;
-  };
+function missing(caller) {
+  if (caller) {
+    console.error(`${caller}: the global "i18next" library is not available. Load i18next before using x-h-translate.`);
+  } else if (plugin && !plugin.warned) {
+    plugin.warned = true;
+    console.error('Harmonia i18next plugin: the global "i18next" library is not available. Load i18next before using $t or $i18n.');
+  }
+}
 
-  // Resolve the attached i18next, or else the global, and, on first success,
-  // attach the event listeners exactly once. The lookup is lazy (per use, not
-  // at plugin registration) so ESM consumers can assign window.i18next after
-  // Alpine.plugin() as long as it happens before Alpine starts. The listeners
-  // are plugin level, not element level (like the theme utility's storage
-  // listener), so they live for the lifetime of the page; the directive
-  // itself adds none.
-  function resolve() {
-    const i18next = library || (typeof window === 'undefined' ? undefined : window.i18next);
-    if (!i18next || typeof i18next.on !== 'function') return null;
-    if (!bound) {
-      bound = true;
-      for (const event of ['initialized', 'languageChanged', 'loaded']) i18next.on(event, bump);
-      // The resource store ('added' / 'removed' events) is created during
-      // init(), so bind it when it appears and rebind if a re-init replaces it.
-      const bindStore = () => {
-        const store = i18next.store;
-        if (!store || store === boundStore || typeof store.on !== 'function') return;
-        boundStore = store;
-        store.on('added', bump);
-        store.on('removed', bump);
-      };
-      bindStore();
-      i18next.on('initialized', bindStore);
-      // Adopt the stored language once this instance is ready, so documents
-      // loaded after a change (a late iframe, a new tab, a reload) come up in
-      // the language the user already chose. applyLanguage no-ops until
-      // isInitialized, so the immediate call only acts when init already ran.
-      const applyStored = () => {
-        // Null where the browser refuses storage, and the language i18next was given stays.
-        const stored = readStorage(getLanguageStorageKey());
-        if (stored) applyLanguage(stored);
-      };
-      i18next.on('initialized', applyStored);
-      applyStored();
+// Where the library is optional, a text shown without it is not an error. A key shown for lack of a default text is.
+function missingText(caller, key) {
+  if (!plugin || plugin.reported.has(key)) return;
+  plugin.reported.add(key);
+  console.error(`${caller || '$t'}: "${key}" has no ${caller ? 'fallback' : 'default'} text, so its key is shown until i18next is loaded.`);
+}
+
+// Before `init()` has been called i18next cannot translate, and what its `t` answers then depends on the version (`undefined` up to 26.6, an empty string from 26.7 on).
+// So it is not asked until `init()` has created the resource store, which it does before it can translate.
+const canTranslate = (i18next) => !!i18next && typeof i18next.t === 'function' && !!i18next.store;
+
+// Cross frame propagation, mirroring the theme utility: $i18n.changeLanguage
+// persists the language, and the storage listener keeps this document in
+// sync when another same-origin document (an embedded iframe or another
+// browser tab) changes it. The storage event never fires in the document
+// that made the change, and storage driven updates go straight to i18next
+// without re-persisting, so there is no feedback loop.
+// If the browser refuses storage access, the language is not saved, and it lasts until the page is reloaded.
+const persistLanguage = (lng) => {
+  if (lng) writeStorage(getLanguageStorageKey(), lng);
+};
+
+const applyLanguage = (lng) => {
+  const i18next = resolve();
+  if (!i18next || !i18next.isInitialized || typeof i18next.changeLanguage !== 'function') return;
+  if (i18next.language !== lng) i18next.changeLanguage(lng);
+};
+
+const onStorage = (event) => {
+  if (event.key !== getLanguageStorageKey() || !event.newValue) return;
+  applyLanguage(event.newValue);
+};
+
+// The options of a `t` call, read as i18next's default overload handler reads them:
+// `(key, options)`, or `(key, defaultValue, options)`, where a `defaultValue` in the options wins over the one before them.
+function readOptions(args) {
+  const second = args[1];
+  if (typeof second === 'string') return { defaultValue: second, ...(args[3] || args[2]) };
+  return second && typeof second === 'object' ? second : {};
+}
+
+// Translate with the arguments of `i18next.t`, reading the reactive tick so any Alpine effect calling this re-runs on language or resource changes.
+// While the key cannot be resolved (i18next missing or not yet initialized, or the key absent from the loaded resources) the default text renders:
+// the default text of the call, or else `fallback`, the text the directive found in its markup.
+// Without either, the key itself is the last resort.
+// The fallback rides i18next's own `defaultValue` option, so a `defaultValue` passed by the caller keeps precedence.
+// `caller` is the directive's name, for an error it reports.
+function translate(args, fallback, caller) {
+  track();
+  const key = args[0];
+  const options = readOptions(args);
+  const empty = key === null || key === undefined || key === '';
+  const show = (text) => (text === undefined ? (empty ? '' : String(key)) : interpolate(text, options));
+  if (empty) return show(defaultText(options, fallback));
+  const i18next = resolve();
+  if (!canTranslate(i18next)) {
+    const text = defaultText(options, fallback);
+    if (!i18next) {
+      if (libraryOptional) {
+        if (text === undefined) missingText(caller, String(key));
+      } else if (!caller) missing();
     }
-    return i18next;
+    return show(text);
   }
+  const result = fallback === undefined ? i18next.t(...args) : i18next.t(key, { defaultValue: fallback, ...options });
+  return result === null || result === undefined ? show(defaultText(options, fallback)) : result;
+}
 
-  function missing(caller) {
-    if (caller) {
-      console.error(`${caller}: the global "i18next" library is not available. Load i18next before using x-h-translate.`);
-    } else if (!warned) {
-      warned = true;
-      console.error('Harmonia i18next plugin: the global "i18next" library is not available. Load i18next before using $t or $i18n.');
-    }
-  }
+// The `$t` magic, and the plugin's `t`.
+const t = (...args) => translate(args);
 
-  // Where the library is optional, a text shown without it is not an error. A key shown for lack of a default text is.
-  function missingText(caller, key) {
-    if (reported.has(key)) return;
-    reported.add(key);
-    console.error(`${caller || '$t'}: "${key}" has no ${caller ? 'fallback' : 'default'} text, so its key is shown until i18next is loaded.`);
-  }
-
-  // Before `init()` has been called i18next cannot translate, and what its `t` answers then depends on the version (`undefined` up to 26.6, an empty string from 26.7 on).
-  // So it is not asked until `init()` has created the resource store, which it does before it can translate.
-  const canTranslate = (i18next) => !!i18next && typeof i18next.t === 'function' && !!i18next.store;
-
-  // Cross frame propagation, mirroring the theme utility: $i18n.changeLanguage
-  // persists the language, and the storage listener keeps this document in
-  // sync when another same-origin document (an embedded iframe or another
-  // browser tab) changes it. The storage event never fires in the document
-  // that made the change, and storage driven updates go straight to i18next
-  // without re-persisting, so there is no feedback loop.
-  // If the browser refuses storage access, the language is not saved, and it lasts until the page is reloaded.
-  const persistLanguage = (lng) => {
-    if (lng) writeStorage(getLanguageStorageKey(), lng);
-  };
-
-  const applyLanguage = (lng) => {
+// The `$i18n` magic, and the plugin's `i18n`.
+// Reactive i18n surface for language switcher UIs: the getters read the
+// tick, so bindings like `:selected="$i18n.language === 'de'"` stay in sync.
+const i18n = {
+  get language() {
+    track();
     const i18next = resolve();
-    if (!i18next || !i18next.isInitialized || typeof i18next.changeLanguage !== 'function') return;
-    if (i18next.language !== lng) i18next.changeLanguage(lng);
-  };
+    if (!i18next && !libraryOptional) missing();
+    return i18next ? i18next.language : undefined;
+  },
+  get languages() {
+    track();
+    const i18next = resolve();
+    return (i18next && i18next.languages) || [];
+  },
+  get isInitialized() {
+    track();
+    const i18next = resolve();
+    return !!(i18next && i18next.isInitialized);
+  },
+  changeLanguage(lng) {
+    const i18next = resolve();
+    if (!i18next) {
+      missing();
+      return Promise.resolve(undefined);
+    }
+    // Persist after the change settles so a rejected change never
+    // broadcasts and the stored value is the language i18next resolved.
+    return i18next.changeLanguage(lng).then((t) => {
+      persistLanguage(i18next.language || lng);
+      return t;
+    });
+  },
+  exists(key, options) {
+    track();
+    const i18next = resolve();
+    return !!(i18next && typeof i18next.exists === 'function' && i18next.exists(key, options));
+  },
+  dir(lng) {
+    track();
+    const i18next = resolve();
+    return i18next && typeof i18next.dir === 'function' ? i18next.dir(lng) : 'ltr';
+  },
+};
 
-  const onStorage = (event) => {
-    if (event.key !== getLanguageStorageKey() || !event.newValue) return;
-    applyLanguage(event.newValue);
+function i18nextPlugin(Alpine) {
+  plugin = {
+    state: Alpine.reactive({ tick: 0 }),
+    bound: false,
+    boundStore: null,
+    warned: false,
+    // The keys already reported as shown with no default text, so each is reported once.
+    reported: new Set(),
   };
 
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
@@ -225,88 +318,7 @@ function i18nextPlugin(Alpine) {
     });
   }
 
-  // The options of a `t` call, read as i18next's default overload handler reads them:
-  // `(key, options)`, or `(key, defaultValue, options)`, where a `defaultValue` in the options wins over the one before them.
-  function readOptions(args) {
-    const second = args[1];
-    if (typeof second === 'string') return { defaultValue: second, ...(args[3] || args[2]) };
-    return second && typeof second === 'object' ? second : {};
-  }
-
-  // Translate with the arguments of `i18next.t`, reading the reactive tick so any Alpine effect calling this re-runs on language or resource changes.
-  // While the key cannot be resolved (i18next missing or not yet initialized, or the key absent from the loaded resources) the default text renders:
-  // the default text of the call, or else `fallback`, the text the directive found in its markup.
-  // Without either, the key itself is the last resort.
-  // The fallback rides i18next's own `defaultValue` option, so a `defaultValue` passed by the caller keeps precedence.
-  // `caller` is the directive's name, for an error it reports.
-  function translate(args, fallback, caller) {
-    void state.tick;
-    const key = args[0];
-    const options = readOptions(args);
-    const empty = key === null || key === undefined || key === '';
-    const show = (text) => (text === undefined ? (empty ? '' : String(key)) : interpolate(text, options));
-    if (empty) return show(defaultText(options, fallback));
-    const i18next = resolve();
-    if (!canTranslate(i18next)) {
-      const text = defaultText(options, fallback);
-      if (!i18next) {
-        if (libraryOptional) {
-          if (text === undefined) missingText(caller, String(key));
-        } else if (!caller) missing();
-      }
-      return show(text);
-    }
-    const result = fallback === undefined ? i18next.t(...args) : i18next.t(key, { defaultValue: fallback, ...options });
-    return result === null || result === undefined ? show(defaultText(options, fallback)) : result;
-  }
-
-  const t = (...args) => translate(args);
-
   Alpine.magic('t', () => t);
-
-  // Reactive i18n surface for language switcher UIs: the getters read the
-  // tick, so bindings like `:selected="$i18n.language === 'de'"` stay in sync.
-  const i18n = {
-    get language() {
-      void state.tick;
-      const i18next = resolve();
-      if (!i18next && !libraryOptional) missing();
-      return i18next ? i18next.language : undefined;
-    },
-    get languages() {
-      void state.tick;
-      const i18next = resolve();
-      return (i18next && i18next.languages) || [];
-    },
-    get isInitialized() {
-      void state.tick;
-      const i18next = resolve();
-      return !!(i18next && i18next.isInitialized);
-    },
-    changeLanguage(lng) {
-      const i18next = resolve();
-      if (!i18next) {
-        missing();
-        return Promise.resolve(undefined);
-      }
-      // Persist after the change settles so a rejected change never
-      // broadcasts and the stored value is the language i18next resolved.
-      return i18next.changeLanguage(lng).then((t) => {
-        persistLanguage(i18next.language || lng);
-        return t;
-      });
-    },
-    exists(key, options) {
-      void state.tick;
-      const i18next = resolve();
-      return !!(i18next && typeof i18next.exists === 'function' && i18next.exists(key, options));
-    },
-    dir(lng) {
-      void state.tick;
-      const i18next = resolve();
-      return i18next && typeof i18next.dir === 'function' ? i18next.dir(lng) : 'ltr';
-    },
-  };
 
   Alpine.magic('i18n', () => i18n);
 
@@ -337,7 +349,7 @@ function i18nextPlugin(Alpine) {
     effect(() => {
       // Read the tick here as well, so language changes re-render even when
       // the expression callback resolves asynchronously.
-      void state.tick;
+      track();
       getValue(render);
     });
   });
@@ -347,15 +359,11 @@ function i18nextPlugin(Alpine) {
   // Alpine renders. Resolves to null silently otherwise, keeping the lazy
   // path for ESM consumers that assign window.i18next after Alpine.plugin().
   resolve();
-
-  // A library attached later is bound like one found at registration, and everything rendered without it renders again.
-  onAttach = () => {
-    resolve();
-    bump();
-  };
 }
 
 i18nextPlugin.attach = attach;
 i18nextPlugin.setLibraryOptional = setLibraryOptional;
+i18nextPlugin.t = t;
+i18nextPlugin.i18n = i18n;
 
 export default i18nextPlugin;
