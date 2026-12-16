@@ -11,7 +11,7 @@
     lng: localStorage.getItem('codbex.harmonia.language') || 'en',
     fallbackLng: 'en',
     // Initialize synchronously so the examples never flash their raw keys.
-    initImmediate: false,
+    initAsync: false,
     resources: {
       en: {
         translation: {

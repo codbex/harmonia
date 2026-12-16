@@ -19,7 +19,7 @@ Load i18next and Harmonia first, then add the plugin.
 The UMD build of i18next creates the `window.i18next` global itself:
 
 ```html
-<script src="https://unpkg.com/i18next@26/dist/umd/i18next.min.js"></script>
+<script src="https://unpkg.com/i18next@27/dist/umd/i18next.min.js"></script>
 <script src="https://unpkg.com/@codbex/harmonia/dist/harmonia.min.js"></script>
 <!-- opt in: registers x-h-translate, $t and $i18n on alpine:init -->
 <script src="https://unpkg.com/@codbex/harmonia/dist/harmonia-i18next.min.js"></script>
@@ -65,7 +65,9 @@ i18next.init({
 
 ## Behavior
 
-Until i18next has initialized, translated elements show their fallback text, or their key when there is none. They re-render once it has, and again whenever the language changes or resources are loaded, added or removed, including through `i18next.changeLanguage(...)` on the global.
+Until i18next has initialized, a translation shows its fallback or default text, or its key when there is none, and the placeholders of that text are filled from the options. Before `i18next.init()` has been called, the plugin fills them itself. The values then go in as they are, without the HTML escaping i18next applies by default, so bind the result as text. A format inside a placeholder and a default text per plural form, such as `defaultValue_other`, are applied only once `init()` has been called.
+
+Translations re-render once i18next has initialized, and again whenever the language changes or resources are loaded, added or removed, including through `i18next.changeLanguage(...)` on the global.
 
 A language switched through `$i18n.changeLanguage` is saved to localStorage, and every other same-origin tab and iframe that uses the plugin follows it at once, exactly like the color mode. A document that loads later adopts the stored language once its own i18next has initialized, overriding the configured `lng`. Calling `i18next.changeLanguage(...)` on the global updates only the current document. Only documents using the same storage key stay in sync, so two apps on one origin can keep their languages apart through the [Configuration](#configuration).
 
@@ -103,7 +105,7 @@ When the key cannot be resolved and no fallback is provided, the key itself is r
 
 - `$t` function
 
-Returns the translated string for a key. It works inline (`x-text="$t('app.title')"`) and inside [Alpine.data](https://alpinejs.dev/globals/alpine-data) objects (`this.$t('app.title')`), and any effect that uses it re-runs when the language or the loaded resources change. While i18next is not available or not yet initialized, it returns the key itself.
+Returns the translated string for a key. It works inline (`x-text="$t('app.title')"`) and inside [Alpine.data](https://alpinejs.dev/globals/alpine-data) objects (`this.$t('app.title')`), and any effect that uses it re-runs when the language or the loaded resources change. While the key cannot be resolved (i18next is not available or not yet initialized, or the key is missing from the loaded resources), it returns the default text when one is given, and the key itself otherwise.
 
 - `$i18n` object
 
@@ -120,13 +122,15 @@ Returns the translated string for a key. It works inline (`x-text="$t('app.title
 
 - `$t` function
 
-| Argument | Type   | Required | Description                                                                                       |
-| -------- | ------ | -------- | ------------------------------------------------------------------------------------------------- |
-| key      | string | true     | The translation key.                                                                              |
-| options  | object | false    | Passed straight to `i18next.t`: interpolation values, `count` for plurals, `ns`, `lng` and so on. |
+| Argument     | Type   | Required | Description                                                                                                                                                                                |
+| ------------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| key          | string | true     | The translation key.                                                                                                                                                                       |
+| defaultValue | string | false    | The text returned while the key cannot be resolved. It can instead be the `defaultValue` of the options, which wins when both are given.                                                   |
+| options      | object | false    | Passed straight to `i18next.t`:<br />- interpolation values<br />- `count` for plurals<br />- `ns`<br />- `lng`<br />- any other option.<br />It is the second argument without a default. |
 
 ```js
 this.$t('welcome', { name: 'Ada' });
+this.$t('welcome', 'Welcome, {{name}}!', { name: 'Ada' });
 ```
 
 - `changeLanguage` function
@@ -284,6 +288,21 @@ Alpine.data('cart', () => ({
   },
 }));
 ```
+
+### Default text
+
+An attribute cannot use the directive, so a placeholder or an `aria-label` is bound with `$t`. Give it a default text, as its second argument or as `defaultValue` in the options, and it returns that text instead of the key while the key cannot be resolved. The keys below have no translation:
+
+<LiveExample>
+
+```html
+<div x-data="{ name: 'Ada' }" class="vbox items-start gap-2">
+  <input x-h-input type="text" :placeholder="$t('missing.search', 'Search orders')" :aria-label="$t('missing.search', 'Search orders')" />
+  <span x-text="$t('missing.greeting', { defaultValue: 'Good morning, {{name}}!', name })"></span>
+</div>
+```
+
+</LiveExample>
 
 ### Interpolation and plurals
 

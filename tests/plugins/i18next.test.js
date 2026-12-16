@@ -14,8 +14,13 @@ function emitStorage(key, newValue) {
 
 // Minimal i18next global stub: translation lookup with {{name}} interpolation,
 // an event emitter for the instance and (optionally) its resource store, and
-// a changeLanguage that emits 'languageChanged' like the real library.
-function mockI18next({ language = 'en', initialized = true, withStore = true } = {}) {
+// a changeLanguage that emits 'languageChanged' like the real library. Like
+// the real library, `t` reads its arguments as (key, options) or
+// (key, defaultValue, options), where a defaultValue in the options wins, and
+// fills the placeholders of a default text too. Until init it returns
+// `beforeInit`: undefined up to i18next 26.6, an empty string from 26.7 on.
+// The real library has no store before init() either (`withStore: false`).
+function mockI18next({ language = 'en', initialized = true, withStore = true, beforeInit } = {}) {
   const handlers = {};
   const data = {
     en: { greeting: 'Hello', farewell: 'Bye', welcome: 'Welcome, {{name}}!', rich: '<b>Hi</b>' },
@@ -36,11 +41,14 @@ function mockI18next({ language = 'en', initialized = true, withStore = true } =
     emit(event, ...args) {
       for (const cb of [...(handlers[event] || [])]) cb(...args);
     },
-    t: vi.fn((key, options) => {
-      if (!api.isInitialized) return undefined;
+    t: vi.fn((key, second, third) => {
+      if (!api.isInitialized) return beforeInit;
+      const options = typeof second === 'string' ? { defaultValue: second, ...third } : second;
+      const fill = (text) => text.replace(/{{(\w+)}}/g, (_, name) => String(options?.[name] ?? ''));
       const raw = (data[api.language] || {})[key];
-      if (raw === undefined) return options?.defaultValue !== undefined ? options.defaultValue : key;
-      return raw.replace(/{{(\w+)}}/g, (_, name) => String(options?.[name] ?? ''));
+      if (raw !== undefined) return fill(raw);
+      if (options?.defaultValue === undefined) return key;
+      return typeof options.defaultValue === 'string' ? fill(options.defaultValue) : options.defaultValue;
     }),
     exists: vi.fn((key) => (data[api.language] || {})[key] !== undefined),
     changeLanguage: vi.fn((lng) => {
@@ -189,6 +197,28 @@ describe('i18next plugin', () => {
       expect(el.textContent).toBe('greeting');
     });
 
+    // From 26.7 on, i18next answers an empty string before init(), where it has no store yet.
+    it('keeps the fallback, or the key, where i18next answers an empty string before init', () => {
+      window.i18next = mockI18next({ initialized: false, withStore: false, beforeInit: '' });
+      expect(setup({ expression: "'greeting'", value: 'greeting', text: 'Loading' }).el.textContent).toBe('Loading');
+      expect(setup({ expression: "'greeting'", value: 'greeting' }).el.textContent).toBe('greeting');
+    });
+
+    it('fills the placeholders of the initial text before init', () => {
+      window.i18next = mockI18next({ language: 'de', initialized: false });
+      const { el } = setup({ expression: "['welcome', { name }]", value: ['welcome', { name: 'Ada' }], text: 'Welcome, {{name}}!' });
+      expect(el.textContent).toBe('Welcome, Ada!');
+      window.i18next.isInitialized = true;
+      window.i18next.emit('initialized');
+      expect(el.textContent).toBe('Willkommen, Ada!');
+    });
+
+    it('fills the placeholders of data-fallback before init', () => {
+      window.i18next = mockI18next({ initialized: false });
+      const { el } = setup({ expression: "['welcome', { name }]", value: ['welcome', { name: 'Ada' }], attrs: { 'data-fallback': 'Good day, {{name}}!' } });
+      expect(el.textContent).toBe('Good day, Ada!');
+    });
+
     it('writes translations as text, never as markup', () => {
       const { el } = setup({ expression: "'rich'", value: 'rich' });
       expect(el.textContent).toBe('<b>Hi</b>');
@@ -274,6 +304,93 @@ describe('i18next plugin', () => {
       expect(t('greeting')).toBe('greeting');
       expect(t('farewell')).toBe('farewell');
       expect(errorSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes every argument to i18next, so the options after a default text arrive', () => {
+      const { t } = setupMagics();
+      expect(t('welcome', 'Hello, {{name}}!', { name: 'Ada' })).toBe('Welcome, Ada!');
+      expect(window.i18next.t).toHaveBeenCalledWith('welcome', 'Hello, {{name}}!', { name: 'Ada' });
+      expect(t('nope', 'Hello, {{name}}!', { name: 'Ada' })).toBe('Hello, Ada!');
+    });
+
+    it('returns the default text, with its placeholders filled, when the global is missing', () => {
+      delete window.i18next;
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { t } = setupMagics();
+      expect(t('greeting', { defaultValue: 'Good day' })).toBe('Good day');
+      expect(t('welcome', 'Hello, {{name}}!', { name: 'Ada' })).toBe('Hello, Ada!');
+    });
+
+    describe.each([
+      ['undefined, as up to i18next 26.6', undefined],
+      ['an empty string, as from i18next 26.7', ''],
+    ])('before init(), where i18next answers %s', (_, beforeInit) => {
+      beforeEach(() => {
+        window.i18next = mockI18next({ language: 'de', initialized: false, withStore: false, beforeInit });
+      });
+
+      it('does not ask i18next', () => {
+        const { t } = setupMagics();
+        t('greeting', 'Good day');
+        expect(window.i18next.t).not.toHaveBeenCalled();
+      });
+
+      it('returns the default text given as defaultValue in the options', () => {
+        const { t } = setupMagics();
+        expect(t('greeting', { defaultValue: 'Good day' })).toBe('Good day');
+        expect(t('welcome', { defaultValue: 'Hello, {{name}}!', name: 'Ada' })).toBe('Hello, Ada!');
+      });
+
+      it('returns the default text given as the second argument', () => {
+        const { t } = setupMagics();
+        expect(t('greeting', 'Good day')).toBe('Good day');
+        expect(t('welcome', 'Hello, {{name}}!', { name: 'Ada' })).toBe('Hello, Ada!');
+      });
+
+      it('lets a defaultValue in the options win over the second argument', () => {
+        const { t } = setupMagics();
+        expect(t('greeting', 'From the argument', { defaultValue: 'From the options' })).toBe('From the options');
+      });
+
+      it('returns a default value that is not a string as it is', () => {
+        const { t } = setupMagics();
+        expect(t('greeting', { defaultValue: 5 })).toBe(5);
+      });
+
+      it('returns the key when there is no default text', () => {
+        const { t } = setupMagics();
+        expect(t('greeting')).toBe('greeting');
+        expect(t('welcome', { name: 'Ada' })).toBe('welcome');
+      });
+
+      it('turns the default text into the translation once i18next has initialized', () => {
+        const { t, ctx } = setupMagics();
+        let seen;
+        ctx.effect(() => {
+          seen = t('welcome', 'Hello, {{name}}!', { name: 'Ada' });
+        });
+        expect(seen).toBe('Hello, Ada!');
+        window.i18next.store = makeStore();
+        window.i18next.isInitialized = true;
+        window.i18next.emit('initialized');
+        expect(seen).toBe('Willkommen, Ada!');
+      });
+
+      it.each([
+        ['spaces inside the braces', 'Hi {{ name }}', { name: 'Ada' }, 'Hi Ada'],
+        ['a dotted path', 'Hi {{user.name}}', { user: { name: 'Ada' } }, 'Hi Ada'],
+        ['the unescaped form', 'Hi {{- name}}', { name: 'Ada' }, 'Hi Ada'],
+        ['a format, which is not applied', '{{count, number}} left', { count: 1234.5 }, '1234.5 left'],
+        ['the values in replace', 'Hi {{name}}', { replace: { name: 'Ada' } }, 'Hi Ada'],
+        ['zero', '{{count}} left', { count: 0 }, '0 left'],
+        ['a value that was not given, left as written', 'Hi {{name}} {{ other }}', { name: 'Ada' }, 'Hi Ada {{ other }}'],
+        ['an inherited property, left as written', 'Hi {{toString}}', {}, 'Hi {{toString}}'],
+        ['an undefined or null value, left empty', '[{{a}}] [{{b}}]', { a: undefined, b: null }, '[] []'],
+        ['a value with markup characters, inserted as given', 'Hi {{name}}', { name: "O'Brien & <b> 1/2" }, "Hi O'Brien & <b> 1/2"],
+      ])('fills %s', (_, text, options, expected) => {
+        const { t } = setupMagics();
+        expect(t('nope', text, options)).toBe(expected);
+      });
     });
   });
 

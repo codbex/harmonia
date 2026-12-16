@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>i18next fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/node_modules/i18next/dist/umd/i18next.min.js"></script>
+    <script src="/dist/harmonia.js"></script>
+    <script src="/dist/harmonia-i18next.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <!-- i18next is loaded but not initialized. Its catalog arrives with a click on #load, as it would from a fetch. -->
+  <body x-data="{ name: 'Ada' }" class="bg-background p-4 text-foreground">
+    <div class="flex max-w-3xs flex-col items-start gap-2">
+      <input x-h-input id="search" type="text" :placeholder="$t('orders.search', { defaultValue: 'Search orders' })" :aria-label="$t('orders.search', { defaultValue: 'Search orders' })" />
+      <p id="greeting" x-text="$t('orders.greeting', 'Hello, {{name}}!', { name })"></p>
+      <p id="welcome" x-h-translate="['orders.welcome', { name }]">Welcome, {{name}}!</p>
+      <!-- A key the catalog does not have. -->
+      <p id="none" x-text="$t('orders.none', 'No orders for {{name}}', { name })"></p>
+      <button id="load" type="button" @click="loadCatalog()">Load the catalog</button>
+    </div>
+    <script>
+      window.loadCatalog = () =>
+        i18next.init({
+          lng: "de",
+          resources: {
+            de: { translation: { orders: { search: "Bestellungen suchen", greeting: "Hallo, {{name}}!", welcome: "Willkommen, {{name}}!" } } },
+          },
+        });
+    </script>
+  </body>
+</html>

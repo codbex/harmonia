@@ -97,25 +97,59 @@ export default function (Alpine) {
 
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
 
-  // Translate a key, reading the reactive tick so any Alpine effect calling
-  // this re-runs on language or resource changes. `fallback` is what renders
-  // while the key cannot be resolved (i18next missing or not yet initialized,
-  // or the key absent from the loaded resources); without one, the key itself
-  // is the last resort. The fallback rides i18next's own defaultValue option,
-  // so a defaultValue passed by the caller in `options` keeps precedence.
-  function translate(key, options, fallback) {
-    void state.tick;
-    if (key === null || key === undefined || key === '') return fallback === undefined ? '' : fallback;
-    const i18next = resolve();
-    if (!i18next || typeof i18next.t !== 'function') {
-      if (!i18next) missing();
-      return fallback === undefined ? String(key) : fallback;
-    }
-    const result = i18next.t(key, fallback === undefined ? options : { defaultValue: fallback, ...options });
-    return result === null || result === undefined ? (fallback === undefined ? String(key) : fallback) : result;
+  // The options of a `t` call, read as i18next's default overload handler reads them:
+  // `(key, options)`, or `(key, defaultValue, options)`, where a `defaultValue` in the options wins over the one before them.
+  function readOptions(args) {
+    const second = args[1];
+    if (typeof second === 'string') return { defaultValue: second, ...(args[3] || args[2]) };
+    return second && typeof second === 'object' ? second : {};
   }
 
-  Alpine.magic('t', () => (key, options) => translate(key, options));
+  const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+  // Fills the {{name}} placeholders of a default text the plugin returns itself, which i18next does for every text it returns.
+  // A value is read as i18next reads it, from the options, or from `replace` when that is given, and by a dotted path when it is nested.
+  // A format after a comma is not applied, and a value that was not given leaves its placeholder as written.
+  // Values go in as they are, not escaped for HTML, since the result is text.
+  function interpolate(text, options) {
+    if (typeof text !== 'string') return text;
+    const data = options.replace && typeof options.replace === 'object' ? options.replace : options;
+    return text.replace(/\{\{-?([^{}]+)\}\}/g, (placeholder, inner) => {
+      const name = inner.split(',')[0].trim();
+      let value = data;
+      for (const part of name.split('.')) value = value && typeof value === 'object' && hasOwn(value, part) ? value[part] : undefined;
+      if (value === undefined) return hasOwn(data, name) ? '' : placeholder;
+      return value === null ? '' : String(value);
+    });
+  }
+
+  // Translate with the arguments of `i18next.t`, reading the reactive tick so any Alpine effect calling this re-runs on language or resource changes.
+  // While the key cannot be resolved (i18next missing or not yet initialized, or the key absent from the loaded resources) the default text renders:
+  // the `defaultValue` of the call, or else `fallback`, the text the directive found in its markup.
+  // Without either, the key itself is the last resort.
+  // The fallback rides i18next's own `defaultValue` option, so a `defaultValue` passed by the caller keeps precedence.
+  function translate(args, fallback) {
+    void state.tick;
+    const key = args[0];
+    const options = readOptions(args);
+    const text = options.defaultValue === undefined ? fallback : options.defaultValue;
+    const empty = key === null || key === undefined || key === '';
+    const unresolved = () => (text === undefined ? (empty ? '' : String(key)) : interpolate(text, options));
+    if (empty) return unresolved();
+    const i18next = resolve();
+    // Before `init()` has been called i18next cannot translate, and what its `t` answers then depends on the version (`undefined` up to 26.6, an empty string from 26.7 on).
+    // So it is not asked until `init()` has created the resource store, which it does before it can translate.
+    if (!i18next || typeof i18next.t !== 'function' || !i18next.store) {
+      if (!i18next) missing();
+      return unresolved();
+    }
+    const result = fallback === undefined ? i18next.t(...args) : i18next.t(key, { defaultValue: fallback, ...options });
+    return result === null || result === undefined ? unresolved() : result;
+  }
+
+  const t = (...args) => translate(args);
+
+  Alpine.magic('t', () => t);
 
   // Reactive i18n surface for language switcher UIs: the getters read the
   // tick, so bindings like `:selected="$i18n.language === 'de'"` stay in sync.
@@ -186,10 +220,7 @@ export default function (Alpine) {
     const getValue = evaluateLater(expression);
 
     function render(value) {
-      let key = value;
-      let options;
-      if (Array.isArray(value)) [key, options] = value;
-      el.textContent = translate(key, options, fallback());
+      el.textContent = translate(Array.isArray(value) ? value : [value], fallback());
     }
 
     effect(() => {

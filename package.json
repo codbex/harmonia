@@ -1,6 +1,6 @@
 {
   "name": "@codbex/harmonia",
-  "version": "3.8.3",
+  "version": "3.9.0",
   "description": "A Modern UI Component Library for Alpine.js",
   "repository": {
     "url": "git+https://github.com/codbex/harmonia.git",
@@ -59,7 +59,7 @@
   },
   "docDependencies": {
     "alpinejs": "^3.17.6",
-    "i18next": "^26.7.1",
+    "i18next": "^27.2.13",
     "lucide": "^1.67.0",
     "culori": "^4.0.2",
     "@fontsource/open-sans": "^5.3.0",
@@ -77,6 +77,7 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",
     "happy-dom": "^21.0.4",
+    "i18next": "^27.2.13",
     "lucide": "^1.67.0",
     "pinecone-router": "^7.6.0",
     "prettier": "^3.9.10",
