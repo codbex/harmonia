@@ -72,6 +72,9 @@ function makeStore() {
     on(event, cb) {
       (handlers[event] || (handlers[event] = [])).push(cb);
     },
+    off(event, cb) {
+      handlers[event] = (handlers[event] || []).filter((h) => h !== cb);
+    },
     emit(event, ...args) {
       for (const cb of [...(handlers[event] || [])]) cb(...args);
     },
@@ -397,6 +400,8 @@ describe('i18next plugin', () => {
       it.each([
         ['spaces inside the braces', 'Hi {{ name }}', { name: 'Ada' }, 'Hi Ada'],
         ['a dotted path', 'Hi {{user.name}}', { user: { name: 'Ada' } }, 'Hi Ada'],
+        ['a value given under a key with the dots in it', 'Hi {{user.name}}', { 'user.name': 'Ada' }, 'Hi Ada'],
+        ['the value of the path over one given under a key with the dots in it', 'Hi {{user.name}}', { 'user.name': 'Grace', user: { name: 'Ada' } }, 'Hi Ada'],
         ['the unescaped form', 'Hi {{- name}}', { name: 'Ada' }, 'Hi Ada'],
         ['a format', '{{count, number}} left', { count: 1234.5, lng: 'en' }, '1,234.5 left'],
         ['the values in replace', 'Hi {{name}}', { replace: { name: 'Ada' } }, 'Hi Ada'],
@@ -451,15 +456,41 @@ describe('i18next plugin', () => {
       ['list, with its options', '{{names, list(type: disjunction)}}', { names: ['Ada', 'Grace'] }, 'Ada or Grace'],
       ['a format name in capitals', '{{n, NUMBER}}', { n: 1234.5 }, '1,234.5'],
       ['the values in replace', '{{n, number}}', { replace: { n: 1234.5 } }, '1,234.5'],
+      ['a value given under a key with the dots in it', '{{order.total, number}}', { 'order.total': 1234.5 }, '1,234.5'],
       ['an option of the format among the values in replace', '{{price, currency}}', { replace: { price: 5, currency: 'EUR' } }, '€5.00'],
       ['a format that is not built in, leaving the value', '{{n, shout}}', { n: 1234.5 }, '1234.5'],
       ['the built-in format beside one that is not', '{{n, shout, number}}', { n: 1234.5 }, '1,234.5'],
       ['a format that throws, leaving the value', '{{price, currency}}', { price: 5 }, '5'],
       ['no format for a null value', '[{{n, number}}]', { n: null }, '[]'],
       ['the language in formatParams over the one of the call', '{{n, number}}', { n: 1234.5, formatParams: { n: { lng: 'de' } } }, '1.234,5'],
+      ['a format beside an option that cannot be written as JSON', '{{n, number}}', { n: 1234.5, other: 10n }, '1,234.5'],
     ])('applies %s', (_, text, options, expected) => {
       const { t } = setupMagics();
       expect(t('nope', text, { lng: 'en', ...options })).toBe(expected);
+    });
+
+    // `Intl` objects are costly to build, and a page without i18next builds its texts here on every render.
+    it('builds the plural rules and the formatter of a text once, however often it is rendered', () => {
+      const rules = vi.spyOn(Intl, 'PluralRules');
+      const numbers = vi.spyOn(Intl, 'NumberFormat');
+      const { t } = setupMagics();
+      const text = (count) => t('items', { count, lng: 'en-AU', defaultValue_one: '{{count}} item', defaultValue_other: '{{count, number(minimumFractionDigits: 1)}} items' });
+      expect(text(1234)).toBe('1,234.0 items');
+      expect(text(5678)).toBe('5,678.0 items');
+      expect(text(1)).toBe('1 item');
+      expect(text(1234)).toBe('1,234.0 items');
+      expect(rules).toHaveBeenCalledTimes(1);
+      expect(numbers).toHaveBeenCalledTimes(1);
+    });
+
+    it('formats each call with its own value, options and language', () => {
+      const { t } = setupMagics();
+      expect(t('nope', '{{n, number}}', { n: 1234.5, lng: 'en' })).toBe('1,234.5');
+      expect(t('nope', '{{n, number}}', { n: 9876.5, lng: 'en' })).toBe('9,876.5');
+      expect(t('nope', '{{n, number}}', { n: 1234.5, lng: 'de' })).toBe('1.234,5');
+      expect(t('nope', '{{n, number}}', { n: 1234.5, lng: 'en', minimumFractionDigits: 2 })).toBe('1,234.50');
+      expect(t('nope', '{{n, number}} of {{m, number(minimumFractionDigits: 2)}}', { n: 1, m: 2, lng: 'en' })).toBe('1 of 2.00');
+      expect(t('nope', '{{n, number}}', { n: 1234.5, lng: 'en' })).toBe('1,234.5');
     });
 
     it('formats for the language of the call, or else for the one of the page', () => {
@@ -654,6 +685,51 @@ describe('i18next plugin', () => {
       expect(library._handlers.languageChanged).toHaveLength(1);
     });
 
+    // A page that had the global at registration, or one that attaches a second instance.
+    it('follows a library attached in place of the one it was bound to, and no longer the first', async () => {
+      const first = (window.i18next = mockI18next());
+      const told = vi.fn();
+      i18nextPlugin.addLanguageListener(told);
+      try {
+        const { el } = setup({ expression: "'greeting'", value: 'greeting' });
+        expect(el.textContent).toBe('Hello');
+        const second = mockI18next();
+        second._data.en.greeting = 'Good day';
+        second._data.de.greeting = 'Guten Tag';
+        i18nextPlugin.attach(second);
+        expect(el.textContent).toBe('Good day');
+        for (const event of ['initialized', 'loaded', 'languageChanged']) expect(first._handlers[event]).toHaveLength(0);
+        for (const event of ['added', 'removed']) expect(first.store._handlers[event]).toHaveLength(0);
+        expect(second._handlers.languageChanged).toHaveLength(1);
+        expect(second.store._handlers.added).toHaveLength(1);
+
+        await second.changeLanguage('de');
+        expect(el.textContent).toBe('Guten Tag');
+        expect(told).toHaveBeenCalledTimes(1);
+        expect(told).toHaveBeenCalledWith('de');
+        await first.changeLanguage('de');
+        expect(told).toHaveBeenCalledTimes(1);
+
+        // Without a library, the one that was attached is let go of too.
+        delete window.i18next;
+        i18nextPlugin.attach(null);
+        expect(second._handlers.languageChanged).toHaveLength(0);
+        expect(second.store._handlers.added).toHaveLength(0);
+      } finally {
+        i18nextPlugin.removeLanguageListener(told);
+      }
+    });
+
+    it('applies the stored language to a library attached in place of another', () => {
+      window.i18next = mockI18next();
+      setup({ expression: "'greeting'", value: 'greeting' });
+      localStorage.setItem(LANGUAGE_KEY, 'de');
+      const second = mockI18next();
+      i18nextPlugin.attach(second);
+      expect(second.changeLanguage).toHaveBeenCalledWith('de');
+      expect(window.i18next.changeLanguage).not.toHaveBeenCalled();
+    });
+
     it('works the same where the library is optional', () => {
       i18nextPlugin.setLibraryOptional(true);
       try {
@@ -789,6 +865,21 @@ describe('i18next plugin', () => {
       await expect(i18n.changeLanguage('de')).resolves.toBeUndefined();
       expect(window.i18next.changeLanguage).toHaveBeenCalledWith('de');
       expect(i18n.language).toBe('de');
+    });
+
+    // i18next reports the change while `changeLanguage` runs, so inside the effect that called it.
+    it('does not run an effect again, on a later change, that switched the language itself', async () => {
+      const { i18n, ctx } = setupMagics();
+      let runs = 0;
+      ctx.effect(() => {
+        runs++;
+        i18n.changeLanguage('de');
+      });
+      expect(runs).toBe(1);
+      await window.i18next.changeLanguage('en');
+      window.i18next.emit('loaded');
+      expect(runs).toBe(1);
+      expect(i18n.language).toBe('en');
     });
 
     it('delegates exists, dir, languages and isInitialized', () => {
@@ -1062,6 +1153,38 @@ describe('i18next plugin', () => {
         emitStorage(LANGUAGE_KEY, 'de');
         expect(told).toHaveBeenLastCalledWith('de');
         expect(told).toHaveBeenCalledTimes(3);
+      });
+
+      // i18next reports every `changeLanguage`, also one to the language it is in.
+      it('is not told of a switch to the language the page is already in', async () => {
+        const told = listener(vi.fn());
+        const { i18n, ctx } = setupMagics();
+        let renders = 0;
+        ctx.effect(() => {
+          renders++;
+          void i18n.language;
+        });
+        await i18n.changeLanguage('en');
+        await window.i18next.changeLanguage('en');
+        expect(told).not.toHaveBeenCalled();
+        // The translations are still rendered again, as i18next may have loaded resources for it.
+        expect(renders).toBe(3);
+        await i18n.changeLanguage('de');
+        await i18n.changeLanguage('de');
+        expect(told).toHaveBeenCalledTimes(1);
+        expect(told).toHaveBeenCalledWith('de');
+      });
+
+      it('is told the first language of an i18next that initializes after the plugin was registered', () => {
+        // The real library has no language until init(), which reports its first one as a change.
+        window.i18next = mockI18next({ initialized: false });
+        window.i18next.language = undefined;
+        const told = listener(vi.fn());
+        setupMagics();
+        window.i18next.language = 'en';
+        window.i18next.emit('languageChanged', 'en');
+        expect(told).toHaveBeenCalledTimes(1);
+        expect(told).toHaveBeenCalledWith('en');
       });
 
       it('is not told of a language a guard refused', () => {

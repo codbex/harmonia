@@ -9,8 +9,9 @@
 // Language changes made through $i18n.changeLanguage propagate to every other
 // same-origin document (tabs and iframes) the way the theme utility's color
 // mode does, via localStorage and the storage event.
-// An Alpine store or a plain script has no magics, so both are also the `t` and `i18n` properties of the plugin.
-// A page keeps control of its language with a guard, which is asked before a language from storage is applied and can refuse it, and learns of every change with a listener.
+// An Alpine store or a plain script has no magics, so `$t` and `$i18n` are also on the plugin, as its `t` and `i18n`.
+// A page keeps control of its language with a guard, which is asked before a language from storage is applied and can refuse it.
+// A listener tells the page of every change.
 
 import { readStorage, writeStorage } from '../common/storage';
 import { getLanguageStorageKey, observeDocumentLanguage, resolveLocale } from '../utils/language';
@@ -24,8 +25,10 @@ let libraryOptional = false;
 let plugin = null;
 
 // Every i18next event that can change a translation bumps the plugin's one reactive cell, so any Alpine effect that read a translation re-runs.
+// The cell is written without being read. i18next reports a language change while `changeLanguage` runs,
+// so an effect that switches the language would read the cell here and run again on every later change.
 const bump = () => {
-  if (plugin) plugin.state.tick++;
+  if (plugin) plugin.state.tick = ++plugin.ticks;
 };
 
 // Reads that cell, which the directive, `t` and `i18n` share.
@@ -45,7 +48,7 @@ function writeDocumentLanguage(lng) {
   if (documentLanguage && lng && typeof document !== 'undefined') document.documentElement.lang = String(lng).replace(/_/g, '-');
 }
 
-// Turned on while the page runs, it applies to the language the page is in. Turned off, `<html lang>` stays as it is.
+// Turned on while the page runs, it writes the language the page is in at once. Turned off, `<html lang>` stays as it is.
 const setDocumentLanguage = (value) => {
   documentLanguage = value === true;
   const i18next = resolve();
@@ -53,6 +56,7 @@ const setDocumentLanguage = (value) => {
 };
 
 // A library attached later is bound like one found at registration, and everything rendered without it renders again.
+// One attached in place of another takes its place, and the plugin no longer listens to the first.
 const attach = (i18next) => {
   library = i18next || null;
   resolve();
@@ -99,40 +103,90 @@ function callAll(callbacks, ...args) {
 
 // A language change renders every translation again, and the page's listeners are told what the new language is.
 // `<html lang>` is written first, so both already find it there.
+// i18next also reports a switch to the language it is in, which is no change for the listeners.
 const onLanguageChanged = (lng) => {
   writeDocumentLanguage(lng);
   bump();
+  if (lng === plugin.language) return;
+  plugin.language = lng;
   callAll(listeners, lng);
 };
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
-// The language a default text is formatted for and its plural form is chosen in (the one the call names, or else the page's `lang` attribute).
+// The language a default text is formatted in and its plural form is chosen for (the one the call names, or else the page's `lang` attribute, then the browser's).
 // i18next also takes a code written with an underscore, such as `en_US`.
 const languageOf = (code) => resolveLocale(typeof code === 'string' ? code.replace(/_/g, '-') : undefined);
 
+// An `Intl` object costs far more to build than to use, and a page without i18next builds its texts here on every render.
+// So the plural rules of a language and the formatters below are built once and kept, as i18next keeps its own.
+const pluralRules = new Map();
+
+function pluralForm(lng, type, count) {
+  const key = `${lng}|${type}`;
+  let rules = pluralRules.get(key);
+  if (!rules) {
+    rules = new Intl.PluralRules(lng, { type });
+    pluralRules.set(key, rules);
+  }
+  return rules.select(count);
+}
+
 // The default text of a `t` call, chosen as i18next chooses it.
-// With a `count` that is not a string, the text of its plural form (`defaultValue_one`, or `defaultValue_ordinal_one` with `ordinal`) comes first,
-// after `defaultValue_zero` for a count of 0, then `defaultValue` or `fallback`, then `defaultValue_other`.
+// With a `count` that is not a string, the first of these that is given wins:
+// - `defaultValue_zero` for a count of 0
+// - the text of the plural form (`defaultValue_one`)
+// - `defaultValue` or `fallback`
+// - `defaultValue_other`
+// With `ordinal` they are the ordinal form (`defaultValue_ordinal_one`), the cardinal form, `defaultValue` or `fallback`, `defaultValue_ordinal_other`.
 function defaultText(options, fallback) {
   const plain = options.defaultValue === undefined ? fallback : options.defaultValue;
   const count = options.count;
   if (count === undefined || typeof count === 'string') return plain;
-  const form = (type) => new Intl.PluralRules(languageOf(options.lng), { type }).select(Number(count));
+  const lng = languageOf(options.lng);
+  const form = (type) => pluralForm(lng, type, Number(count));
   const cardinal = options[`defaultValue_${form('cardinal')}`];
   if (options.ordinal) return options[`defaultValue_ordinal_${form('ordinal')}`] ?? cardinal ?? plain ?? options.defaultValue_ordinal_other;
   const zero = count === 0 || (typeof count === 'bigint' && !count);
   return (zero ? options.defaultValue_zero : undefined) ?? cardinal ?? plain ?? options.defaultValue_other;
 }
 
-// The formats i18next has built in, each made as i18next makes it.
+const formatWith =
+  (made, ...rest) =>
+  (value) =>
+    made.format(value, ...rest);
+
+// The formats i18next has built in, each made as i18next makes it. Each answers the function that formats a value.
 const formats = {
-  number: (value, lng, options) => new Intl.NumberFormat(lng, options).format(value),
-  currency: (value, lng, options) => new Intl.NumberFormat(lng, { ...options, style: 'currency' }).format(value),
-  datetime: (value, lng, options) => new Intl.DateTimeFormat(lng, options).format(value),
-  relativetime: (value, lng, options) => new Intl.RelativeTimeFormat(lng, options).format(value, options.range || 'day'),
-  list: (value, lng, options) => new Intl.ListFormat(lng, options).format(value),
+  number: (lng, options) => formatWith(new Intl.NumberFormat(lng, options)),
+  currency: (lng, options) => formatWith(new Intl.NumberFormat(lng, { ...options, style: 'currency' })),
+  datetime: (lng, options) => formatWith(new Intl.DateTimeFormat(lng, options)),
+  relativetime: (lng, options) => formatWith(new Intl.RelativeTimeFormat(lng, options), options.range || 'day'),
+  list: (lng, options) => formatWith(new Intl.ListFormat(lng, options)),
 };
+
+// The formatters already built, each found by its format, its language and its options. As in i18next, the oldest is dropped beyond this many.
+const formatters = new Map();
+const FORMATTERS_LIMIT = 1000;
+
+// The formatter of one format, built once for a language and a set of options.
+// The value of the placeholder itself, which `name` names, is left out of what it is found by, so a count that changes finds the same formatter.
+function formatter(format, lng, options, name) {
+  let key;
+  try {
+    key = `${format}|${lng}|${JSON.stringify({ ...options, [name]: undefined })}`;
+  } catch {
+    // Options that cannot be written as JSON, such as one that holds a bigint, are not kept.
+    return formats[format](lng, options);
+  }
+  let made = formatters.get(key);
+  if (!made) {
+    made = formats[format](lng, options);
+    if (formatters.size >= FORMATTERS_LIMIT) formatters.delete(formatters.keys().next().value);
+    formatters.set(key, made);
+  }
+  return made;
+}
 
 // Reads one format, such as `number`, `currency(EUR)` or `number(minimumFractionDigits: 2; useGrouping: false)`, as i18next reads it.
 function parseFormat(format) {
@@ -161,8 +215,8 @@ function parseFormat(format) {
 }
 
 // Applies the formats written after the comma of a placeholder, such as `{{price, currency(EUR)}}`, one after the other.
-// The options of a format are those written with it, then the options of the call, then the `formatParams` of the value.
-// A format that is not built in, such as one the page added to i18next, and one that throws leave the value as it is.
+// The options of a format are those written with it, then the options of the call, then the `formatParams` of the value, and a later one wins.
+// A format that is not built in, such as one the page added to i18next, leaves the value as it is, and so does one that throws.
 function applyFormats(value, text, name, options) {
   const own = (options.formatParams && options.formatParams[name]) || {};
   const lng = languageOf(own.locale || own.lng || options.locale || options.lng);
@@ -170,7 +224,7 @@ function applyFormats(value, text, name, options) {
     const format = parseFormat(part);
     if (!hasOwn(formats, format.name)) return result;
     try {
-      return formats[format.name](result, lng, { ...format.params, ...options, ...own });
+      return formatter(format.name, lng, { ...format.params, ...options, ...own }, name)(result);
     } catch {
       return result;
     }
@@ -179,6 +233,7 @@ function applyFormats(value, text, name, options) {
 
 // Fills the {{name}} placeholders of a default text the plugin returns itself, which i18next does for every text it returns.
 // A value is read as i18next reads it, from the options, or from `replace` when that is given, and by a dotted path when it is nested.
+// Where the path finds nothing, a value given under a key that has the dots in it is taken.
 // A format after a comma is applied to it, and a value that was not given leaves its placeholder as written.
 // Values go in as they are, not escaped for HTML, since the result is text.
 function interpolate(text, options) {
@@ -189,52 +244,68 @@ function interpolate(text, options) {
     const name = first.trim();
     let value = data;
     for (const part of name.split('.')) value = value && typeof value === 'object' && hasOwn(value, part) ? value[part] : undefined;
+    if (value === undefined && hasOwn(data, name)) value = data[name];
     if (value === undefined) return hasOwn(data, name) ? '' : placeholder;
     if (value === null) return '';
     return String(rest.length ? applyFormats(value, rest.join(','), name, { ...options, ...data }) : value);
   });
 }
 
-// Resolve the attached i18next, or else the global, and, on first success,
-// attach the event listeners exactly once. The lookup is lazy (per use, not
-// at plugin registration) so ESM consumers can assign window.i18next after
-// Alpine.plugin() as long as it happens before Alpine starts. The listeners
-// are plugin level, not element level (like the theme utility's storage
-// listener), so they live for the lifetime of the page; the directive
-// itself adds none.
-// Until the plugin is registered nothing is attached, so a `t` called by an early script does not adopt the stored language.
-function resolve() {
-  const i18next = library || (typeof window === 'undefined' ? undefined : window.i18next);
-  if (!i18next || typeof i18next.on !== 'function') return null;
-  if (plugin && !plugin.bound) {
-    plugin.bound = true;
-    for (const event of ['initialized', 'loaded']) i18next.on(event, bump);
-    i18next.on('languageChanged', onLanguageChanged);
-    // The resource store ('added' / 'removed' events) is created during
-    // init(), so bind it when it appears and rebind if a re-init replaces it.
-    const bindStore = () => {
-      const store = i18next.store;
-      if (!store || store === plugin.boundStore || typeof store.on !== 'function') return;
-      plugin.boundStore = store;
-      store.on('added', bump);
-      store.on('removed', bump);
-    };
-    bindStore();
-    i18next.on('initialized', bindStore);
-    // An i18next that initialized before it was bound has already reported its first language.
-    writeDocumentLanguage(i18next.language);
-    // Adopt the stored language once this instance is ready, so documents
-    // loaded after a change (a late iframe, a new tab, a reload) come up in
-    // the language the user already chose. applyLanguage no-ops until
-    // isInitialized, so the immediate call only acts when init already ran.
-    const applyStored = () => {
-      // Null where the browser refuses storage, and the language i18next was given stays.
-      const stored = readStorage(getLanguageStorageKey());
-      if (stored) applyLanguage(stored, 'init');
-    };
-    i18next.on('initialized', applyStored);
-    applyStored();
+// The resource store ('added' / 'removed' events) is created during
+// init(), so bind it when it appears and rebind if a re-init replaces it.
+function bindStore() {
+  const store = plugin.bound.store;
+  if (!store || store === plugin.boundStore || typeof store.on !== 'function') return;
+  plugin.boundStore = store;
+  store.on('added', bump);
+  store.on('removed', bump);
+}
+
+// Adopt the stored language once this instance is ready, so documents
+// loaded after a change (a late iframe, a new tab, a reload) come up in
+// the language the user already chose. applyLanguage no-ops until
+// isInitialized, so the call at binding only acts when init already ran.
+function applyStored() {
+  // Null where the browser refuses storage, and the language i18next was given stays.
+  const stored = readStorage(getLanguageStorageKey());
+  if (stored) applyLanguage(stored, 'init');
+}
+
+// What the plugin listens to on i18next. The handlers of one event are called in this order.
+const handlers = [
+  ['initialized', bump],
+  ['loaded', bump],
+  ['languageChanged', onLanguageChanged],
+  ['initialized', bindStore],
+  ['initialized', applyStored],
+];
+
+// Binds the plugin to the i18next the page has now, and takes its handlers off the one it was bound to before.
+function bind(i18next) {
+  if (plugin.bound) {
+    for (const [event, handler] of handlers) plugin.bound.off(event, handler);
+    if (plugin.boundStore) for (const event of ['added', 'removed']) plugin.boundStore.off(event, bump);
+    plugin.boundStore = null;
   }
+  plugin.bound = i18next;
+  if (!i18next) return;
+  for (const [event, handler] of handlers) i18next.on(event, handler);
+  bindStore();
+  // An i18next that initialized before it was bound has already reported its first language.
+  plugin.language = i18next.language;
+  writeDocumentLanguage(i18next.language);
+  applyStored();
+}
+
+// Resolve the attached i18next, or else the global, and bind the plugin to it when it is not the one already bound.
+// The lookup is lazy (per use, not at plugin registration), so ESM consumers can assign `window.i18next` after `Alpine.plugin()` as long as it happens before Alpine starts.
+// The listeners are plugin level, not element level (like the theme utility's storage listener), so they live for the lifetime of the page.
+// The directive itself adds none.
+// Until the plugin is registered, nothing is attached, so a `t` called by an early script does not adopt the stored language.
+function resolve() {
+  const found = library || (typeof window === 'undefined' ? undefined : window.i18next);
+  const i18next = found && typeof found.on === 'function' ? found : null;
+  if (plugin && plugin.bound !== i18next) bind(i18next);
   return i18next;
 }
 
@@ -290,7 +361,7 @@ const applyLanguage = (lng, source) => {
   if (i18next.language === lng) return;
   // Every guard is asked, so each one sees the language, and a single `false` keeps the page's own.
   if (callAll(guards, lng, source).includes(false)) return;
-  // i18next takes a language the page does not offer to its fallback language, or keeps its own when it has none, and says nothing.
+  // For a language the page does not offer, i18next switches to its fallback language, or keeps its own when it has none, and says nothing.
   if (!isSupported(i18next, lng) && !plugin.unsupported.has(lng)) {
     plugin.unsupported.add(lng);
     console.warn(`Harmonia i18next plugin: the language "${lng}" is not one of the "supportedLngs" of this page.`);
@@ -389,8 +460,13 @@ const i18n = {
 function i18nextPlugin(Alpine) {
   plugin = {
     state: Alpine.reactive({ tick: 0 }),
-    bound: false,
+    // What `tick` was last set to, kept outside the reactive cell.
+    ticks: 0,
+    // The i18next the plugin listens to, and its resource store.
+    bound: null,
     boundStore: null,
+    // The language the listeners were last told, or the one i18next was in when it was bound.
+    language: undefined,
     warned: false,
     // The keys already reported as shown with no default text, so each is reported once.
     reported: new Set(),

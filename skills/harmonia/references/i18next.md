@@ -1,6 +1,6 @@
 # i18next
 
-An optional plugin that binds the [i18next](https://www.i18next.com/) internationalization library to Alpine and Harmonia. It adds the `x-h-translate` directive, which renders a translation into the element's text content, and two magics: `$t`, which returns a translated string anywhere an Alpine expression runs (including `Alpine.data` objects), and `$i18n`, which exposes the current language reactively along with switching helpers. An Alpine store or a plain script, which have no magics, uses the plugin's `t` and `i18n` instead. Everything re-renders automatically when the language changes or translation resources load, and languages switched through `$i18n.changeLanguage` propagate to other same-origin tabs and iframes the way the color mode does.
+An optional plugin that binds the [i18next](https://www.i18next.com/) internationalization library to Alpine and Harmonia. It adds the `x-h-translate` directive, which renders a translation into the element's text content, and two magics: `$t`, which returns a translated string anywhere an Alpine expression runs (including `Alpine.data` objects), and `$i18n`, which exposes the current language reactively along with switching helpers. An Alpine store or a plain script has no magics and uses the plugin's `t` and `i18n` instead. Everything re-renders automatically when the language changes or translation resources load, and languages switched through `$i18n.changeLanguage` propagate to other same-origin tabs and iframes the way the color mode does.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
@@ -112,9 +112,9 @@ A language switched through `$i18n.changeLanguage` on an earlier visit is in loc
 
 ## Behavior
 
-Until i18next has initialized, and on a page that has not loaded it, a translation shows its fallback or default text, or its key when there is none, and the placeholders of that text are filled from the options. Before `i18next.init()` has been called, the plugin fills them itself, as i18next does. With a `count` it chooses the default text of the plural form, such as `defaultValue_one`, and it applies the formats i18next has built in - `number`, `currency`, `datetime`, `relativetime` and `list`. Both follow the `lng` of the call, or else the language of the page (`<html lang>`, then the browser's), also when `<html lang>` changes later. The values go in as they are, without the HTML escaping i18next applies by default, so bind the result as text. A format the page added to i18next is applied only once `init()` has been called.
+Until i18next has initialized, and on a page that has not loaded it, a translation shows its fallback or default text, or its key when there is none, and the placeholders of that text are filled from the options. Before `i18next.init()` has been called, the plugin fills them itself, as i18next does. With a `count` it chooses the default text of the plural form, such as `defaultValue_one`, and it applies the formats i18next has built in - `number`, `currency`, `datetime`, `relativetime` and `list`. The plural form and the formats follow the `lng` of the call, or else the language of the page (`<html lang>`, then the browser's), also when `<html lang>` changes later. The values go in as they are, without the HTML escaping i18next applies by default, so bind the result as text. A format the page added to i18next is applied only once `init()` has been called.
 
-A page that renders a translation without i18next gets an error in the console, also where a fallback or default text is shown. After `setLibraryOptional(true)`, the error is logged only for a translation that has neither and so shows its key. It is logged once for each such key.
+A page that renders a translation without i18next gets an error in the console, also where a fallback or default text is shown. After `setLibraryOptional(true)`, the error is logged only for a translation that has neither and so shows its key. It is logged once for each such key. Calling `$i18n.changeLanguage` without i18next is an error either way.
 
 Translations re-render once i18next has initialized, and again whenever the language changes or resources are loaded, added or removed, including through `i18next.changeLanguage(...)` on the global.
 
@@ -122,7 +122,7 @@ A language switched through `$i18n.changeLanguage` is saved to localStorage, and
 
 A page lists the languages it offers in the `supportedLngs` of `i18next.init()`. A stored language, or one switched in another tab or iframe, that is not among them takes the page to the `fallbackLng` of i18next, or leaves it in its language when it has no `fallbackLng`, and the plugin logs a warning in the console, once for each such language. A regional form of a listed language, such as `de-AT` for `de`, counts as that language. A page that gives no `supportedLngs` follows every language.
 
-The plugin leaves the `lang` attribute of `<html>` as the page wrote it. After `setDocumentLanguage(true)`, it writes the language of i18next there once i18next has initialized, and again on every change of the language, whatever made it. A component that takes its formats from `<html lang>`, such as a formatted date or a time picker, then formats in the language the texts are shown in.
+The plugin leaves the `lang` attribute of `<html>` as the page wrote it. After calling `setDocumentLanguage(true)`, it writes the language of i18next there once i18next has initialized, and again on every change of the language, whatever made it. A component that takes its formats from `<html lang>`, such as a formatted date or a time picker, then formats in the language the texts are shown in.
 
 Where the browser refuses access to local storage, such as in a sandboxed iframe, a switched language is not saved or shared with other tabs and iframes, and lasts until the page is reloaded.
 
@@ -169,11 +169,11 @@ Returns the translated string for a key. It works inline (`x-text="$t('app.title
 
 - `$t` function
 
-| Argument     | Type   | Required | Description                                                                                                                                                                                |
-| ------------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| key          | string | true     | The translation key.                                                                                                                                                                       |
-| defaultValue | string | false    | The text returned while the key cannot be resolved. It can instead be the `defaultValue` of the options, which wins when both are given.                                                   |
-| options      | object | false    | Passed straight to `i18next.t`:<br />- interpolation values<br />- `count` for plurals<br />- `ns`<br />- `lng`<br />- any other option.<br />It is the second argument without a default. |
+| Argument     | Type   | Required | Description                                                                                                                                                                                     |
+| ------------ | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| key          | string | true     | The translation key.                                                                                                                                                                            |
+| defaultValue | string | false    | The text returned while the key cannot be resolved. It can instead be the `defaultValue` of the options, which wins when both are given.                                                        |
+| options      | object | false    | Passed straight to `i18next.t`:<br />- interpolation values<br />- `count` for plurals<br />- `ns`<br />- `lng`<br />- any other option.<br />Without a default text it is the second argument. |
 
 ```js
 this.$t('welcome', { name: 'Ada' });
@@ -230,17 +230,17 @@ Alpine.store('inbox', {
 
 The plugin adds an `i18next` object to `Harmonia.plugins`. Besides `t` and `i18n`, it has functions for the language synchronization, for a page that loads i18next later and for the language of the document. In the ESM build, `setLanguageStorageKey` and `getLanguageStorageKey` are exported by name, and all the others are on the `I18next` export, such as `I18next.attach` and `I18next.addLanguageGuard`:
 
-| Function               | Description                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| setLanguageStorageKey  | Sets the localStorage key under which the language is persisted and synchronized. Call it before Alpine starts.                                              |
-| getLanguageStorageKey  | Returns the current storage key, `codbex.harmonia.language` by default.                                                                                      |
-| attach                 | Hands i18next to the plugin, which then uses it instead of the `window.i18next` global. What was rendered before is translated once i18next has initialized. |
-| setLibraryOptional     | Says whether the page may run without i18next. A fallback or default text shown without it is then not reported as an error. Call it before Alpine starts.   |
-| setDocumentLanguage    | Says whether the plugin writes the language of i18next to `<html lang>`, which every component without a locale formats for.                                 |
-| addLanguageGuard       | Registers a callback that is asked before the page takes over a stored language, or one switched in another tab or iframe, and that can refuse it.           |
-| removeLanguageGuard    | Unregisters a previously registered guard.                                                                                                                   |
-| addLanguageListener    | Registers a callback that runs after the language of the page has changed.                                                                                   |
-| removeLanguageListener | Unregisters a previously registered listener.                                                                                                                |
+| Function               | Description                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setLanguageStorageKey  | Sets the localStorage key under which the language is persisted and synchronized. Call it before Alpine starts.                                                                                                            |
+| getLanguageStorageKey  | Returns the current storage key, `codbex.harmonia.language` by default.                                                                                                                                                    |
+| attach                 | Hands i18next to the plugin, which then uses it instead of the `window.i18next` global. What was rendered before is translated once i18next has initialized. An instance attached later takes the place of the one before. |
+| setLibraryOptional     | Says whether the page may run without i18next. A fallback or default text shown without it is then not reported as an error. Call it before Alpine starts.                                                                 |
+| setDocumentLanguage    | Says whether the plugin writes the language of i18next to `<html lang>`, which every component without a locale formats for.                                                                                               |
+| addLanguageGuard       | Registers a callback that is asked before the page takes over a stored language, or one switched in another tab or iframe, and that can refuse it.                                                                         |
+| removeLanguageGuard    | Unregisters a previously registered guard.                                                                                                                                                                                 |
+| addLanguageListener    | Registers a callback that runs after the language of the page has changed.                                                                                                                                                 |
+| removeLanguageListener | Unregisters a previously registered listener.                                                                                                                                                                              |
 
 - `setLanguageStorageKey` function
 
@@ -314,7 +314,7 @@ Harmonia.plugins.i18next.removeLanguageGuard(guard);
 | -------- | -------- | -------- | --------------------------------------------- |
 | callback | function | true     | The listener, called with the argument below. |
 
-A listener runs after every change of the page's language, one made through `$i18n.changeLanguage`, one made through `i18next.changeLanguage(...)` on the global, and one taken over from storage. It also runs with the first language when `i18next.init()` is called after Alpine has started, before `i18next.isInitialized` is `true`.
+A listener runs after every change of the page's language, one made through `$i18n.changeLanguage`, one made through `i18next.changeLanguage(...)` on the global, and one taken over from storage. A switch to the language the page is already in does not run it. It also runs with the first language when i18next initializes after Alpine has started. `i18next.isInitialized` is not yet `true` during that first run.
 
 | Argument | Type   | Description                           |
 | -------- | ------ | ------------------------------------- |
@@ -434,7 +434,7 @@ Alpine.data('cart', () => ({
 
 ### Default text
 
-An attribute cannot use the directive, so a placeholder or an `aria-label` is bound with `$t`. Give it a default text, as its second argument or as `defaultValue` in the options, and it returns that text instead of the key while the key cannot be resolved. With a `count`, each plural form can have a default text of its own, and a placeholder can name a format. The keys below have no translation:
+An attribute cannot use the directive, so a placeholder or an `aria-label` is bound with `$t`. Give it a default text, as its second argument or as `defaultValue` in the options, and it returns that text instead of the key while the key cannot be resolved. With a `count`, each plural form can have a default text of its own, and a value the text inserts can name a format. The keys below have no translation:
 
 ```html
 <div x-data="{ name: 'Ada', count: 1250 }" class="vbox items-start gap-2">

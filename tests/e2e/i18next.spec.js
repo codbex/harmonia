@@ -168,6 +168,26 @@ test('a language switched with i18n from a store is shown and saved, as with $i1
   await expect.poll(() => page.evaluate(() => localStorage.getItem(window.Harmonia.plugins.i18next.getLanguageStorageKey()))).toBe('en');
 });
 
+test('an effect that switches the language is not run again by a later language change', async ({ page }) => {
+  await gotoFixture(page, 'i18next-store');
+  // The effect switches to the language the page is in. i18next reports that while the effect runs.
+  await page.evaluate(() => {
+    window.runs = 0;
+    window.Alpine.effect(() => {
+      window.runs++;
+      window.Harmonia.plugins.i18next.i18n.changeLanguage('en');
+    });
+  });
+  expect(await page.evaluate(() => window.runs)).toBe(1);
+
+  await page.locator('#german').click();
+  await expect(page.locator('#component')).toHaveText('2 Aufgaben warten');
+  // A second run of the effect would have been queued with the render of the German text.
+  await nextTick(page);
+  expect(await page.evaluate(() => window.runs)).toBe(1);
+  await expect(page.locator('#language')).toHaveText('de');
+});
+
 test('t called by a plain script before Alpine has started returns the text', async ({ page }) => {
   await gotoFixture(page, 'i18next-store');
   expect(await page.evaluate(() => window.early)).toBe('1 task is waiting');
