@@ -358,3 +358,39 @@ A drag carries on when `events` is replaced, such as by a background refresh, if
 ```
 
 </LiveExample>
+
+## Agent Notes
+
+### Place the calendar flush with its box
+
+The calendar has no border around it, so in a box with padding it looks detached from the layout. Let it reach the edges of its box or of the components beside it, and give the padding to the elements around it. In a card, use `x-h-card-content.flush` so it reaches the sides of the card. A border around the calendar, or on some of its sides, is a rare last resort.
+
+Wrong, a calendar in a padded box:
+
+<LiveExample data-class="p-0">
+
+```html
+<main class="vbox gap-1 p-2">
+  <div class="hbox justify-end">
+    <button x-h-button data-variant="outline">New event</button>
+  </div>
+  <div x-h-calendar="{}" style="height: 35rem"></div>
+</main>
+```
+
+</LiveExample>
+
+Correct, the padding moved to the row above the calendar:
+
+<LiveExample data-class="p-0">
+
+```html
+<main class="vbox gap-1">
+  <div class="hbox justify-end px-2 pt-2">
+    <button x-h-button data-variant="outline">New event</button>
+  </div>
+  <div x-h-calendar="{}" style="height: 35rem"></div>
+</main>
+```
+
+</LiveExample>

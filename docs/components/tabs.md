@@ -1149,3 +1149,7 @@ An `x-for` template has a single root, so a list where only some tabs can close 
 ```
 
 </LiveExample>
+
+## Agent Notes
+
+A tab bar without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The [Agent Guidelines](/agent-guidelines) reference shows the rule with a toolbar.

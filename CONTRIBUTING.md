@@ -267,6 +267,7 @@ One-paragraph description
 ## Accessibility       (optional)
 ## API Reference
 ## Examples
+## Agent Notes         (optional, for coding agents, not published)
 ```
 
 `## Usage` is a short summary of when to use the component and optionally, when to use another one instead, if the component is similar or easily confused with another. It does not explain markup, attributes or code, and the structure test fails when it contains a code block, an `x-h-` directive or a `data-` attribute. `## Installation` exists only on opt-in plugin pages and holds the steps that load the plugin.
@@ -276,6 +277,27 @@ One-paragraph description
 Under `## API Reference`, sections appear in a fixed order - `### Component attribute(s)`, then optionally `### Attributes`, `### Modifiers`, `### Model`, `### Events`, `### Configuration`, `### CSS Variables` and `### Data Slots`. The Data Slots table (`| Slot | Element |`) lists every `data-slot` value the page's directives produce, and it is required on every page that documents a directive with a slot of its own. Native HTML attributes such as `disabled`, `readonly` or `required` do not get rows in the Attributes tables. Show them in an example instead. Example variants are `###` subsections under the single `## Examples` heading.
 
 Run `npx vitest run tests/docs-structure.test.js` after editing documentation.
+
+### Notes for coding agents
+
+A page may end with a `## Agent Notes` section, always as its last section. It holds what a coding agent tends to get wrong with the component or additional agent-only information. The section ships in the component's reference in `skills/` and is left out of the built site. `npm run docs:dev` shows it under a "Not published" notice, so you can preview its examples, and `npm run docs:build` drops it from the pages and the search index.
+
+A rule that concerns several components or none in particular goes in `docs/agent-guidelines.md`, a page that ships in the skill only. The page of each component it names gets a short paragraph in its Agent Notes that states the rule for that component and names the Agent Guidelines reference. The dev server serves the page at `/harmonia/agent-guidelines`.
+
+Write each rule as one entry:
+
+```markdown
+### Keep button labels to one or two words
+
+The card, list or dialog around a button already says what it acts on, so a longer label repeats it and clutters the page.
+
+- Wrong: `Add a new vegetable`, `Remove all vegetables`
+- Correct: `Add`, `Remove all`
+```
+
+- The heading is the rule itself, written as what to do and not as the name of the mistake. Use `###` in Agent Notes and `##` in `docs/agent-guidelines.md`. The skill's `SKILL.md` lists every such heading under "Rules", so the heading must make sense on its own.
+- One or two sentences say why, or when the rule applies.
+- The wrong and the correct form follow. When they fit in a phrase, write them as a list as above. Otherwise give each a `<LiveExample>`, introduced by a line that starts with "Wrong" or "Correct" and trimmed to the elements that carry the rule, without the page around them. A correct form that the page's examples already show needs no second example.
 
 ### Runnable examples
 
@@ -301,8 +323,8 @@ The example templates in `docs/public/templates/` are not the place to show off 
 
 Two sets of files are generated from the documentation and must never be hand-edited:
 
-- **`skills/`** is the agent-facing transcription of the docs, rebuilt by `npm run agent-docs:generate` (and by `npm run build`). It covers the component, chart, layout, utility and plugin pages, the main guides (installation, dark mode, theming, testing, extending utility classes) and the utility class pages. [tests/agent-docs.test.js](tests/agent-docs.test.js) fails when it is stale. To change agent-facing content, edit the source documentation and regenerate.
-- **The theme generator fragments** in `docs/public/theming/` are rebuilt by `npm run theming:generate`. They are gitignored build artifacts, produced fresh during deployment. Any component documentation page with live examples is picked up automatically. If the example should not be included in the theme generator, add `data-exclude="generator"` to the `LiveExample` element.
+- **`skills/`** is the agent-facing transcription of the docs, rebuilt by `npm run agent-docs:generate` (and by `npm run build`). It covers the component, chart, layout, utility and plugin pages, the main guides (installation, dark mode, theming, testing, extending utility classes), the utility class pages and the notes for coding agents. [tests/agent-docs.test.js](tests/agent-docs.test.js) fails when it is stale. To change agent-facing content, edit the source documentation and regenerate.
+- **The theme generator fragments** in `docs/public/theming/` are rebuilt by `npm run theming:generate`. They are gitignored build artifacts, produced fresh during deployment. Any component documentation page with live examples is picked up automatically, except for the examples of its `## Agent Notes` section. If the example should not be included in the theme generator, add `data-exclude="generator"` to the `LiveExample` element.
 
 The build also writes the version from `package.json` into `.claude-plugin/plugin.json`, so that file never needs a manual bump.
 

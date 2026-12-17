@@ -57,12 +57,24 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 - **Theming uses CSS variables.** Change colors, fonts, radius and shadows by overriding the theme variables. See the [Theme Customization](references/custom-themes.md) guide.
 - **Accessibility.** Components set sensible ARIA roles and a default `aria-label` only when the author has not set one; provide your own labels where the content is not self-describing.
 
+## Rules
+
+Check every page you write against these rules before you finish. Each one is explained, with examples, in the reference it links to.
+
+- Place docked toolbars, tab bars and expansion panels flush with their box ([details](references/agent-guidelines.md))
+- Never let two borders touch ([details](references/agent-guidelines.md))
+- Give a table in a padded box a border all around it or around its header ([details](references/agent-guidelines.md))
+- **Button:** Keep button labels to one or two words ([details](references/button.md))
+- **Calendar:** Place the calendar flush with its box ([details](references/calendar.md))
+- **Dialog:** Give a dialog one way to dismiss it ([details](references/dialog.md))
+
 ## Component index
 
 ### Guides
 
 | Name | Description | Reference |
 | ---- | ----------- | --------- |
+| Agent Guidelines | Rules for building pages with Harmonia that are not tied to one component, with examples. | [agent-guidelines](references/agent-guidelines.md) |
 | Installation | Script tag, ES module and WebJar setup, CDN links and font configuration. | [installation](references/installation.md) |
 | Dark Mode | The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page. | [dark-mode](references/dark-mode.md) |
 | Theme Customization | Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity). | [custom-themes](references/custom-themes.md) |

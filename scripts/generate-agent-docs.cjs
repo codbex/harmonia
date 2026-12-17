@@ -16,6 +16,15 @@
 // /skill:ignore --> region is docs-site-only and dropped entirely (the prose
 // counterpart of a <LiveExample data-exclude="skill"> block).
 //
+// The opposite, content for agents that the site leaves out, is a page's last
+// section, "## Agent Notes", and a guide marked `skillOnly` in GUIDES. The
+// section is written into the reference ahead of the directives, because a long
+// reference is often read only in part. Each "###" heading in it, and each "##"
+// heading of a skill-only guide, is a rule, and SKILL.md lists them all under
+// "Rules" so they are in context whichever references are opened. The
+// site (docs/.vitepress/config.js) and the theme generator drop the section
+// with stripAgentNotes(), exported below.
+//
 // The utility-class reference (references/utility-classes.md) is generated from
 // src/styles/harmonia.css - the authoritative Tailwind safelist - so agents get
 // the exact set of available classes rather than assuming all of Tailwind.
@@ -66,8 +75,10 @@ const PACKAGE_JSON = path.join(ROOT, 'package.json');
 // Their opening paragraphs introduce the page to a reader of the site rather
 // than summing it up, so the index summary is set here. Overview pages, the
 // coding-agent page and the support policy are left out on purpose.
+// A `skillOnly` guide is written for agents and is never built into the site.
 const GUIDES_LABEL = 'Guides';
 const GUIDES = [
+  { slug: 'agent-guidelines', summary: 'Rules for building pages with Harmonia that are not tied to one component, with examples.', skillOnly: true },
   { slug: 'installation', summary: 'Script tag, ES module and WebJar setup, CDN links and font configuration.' },
   { slug: 'dark-mode', summary: 'The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page.' },
   { slug: 'custom-themes', summary: 'Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).' },
@@ -81,6 +92,9 @@ const GUIDES = [
 // the components (docs/utility-classes/tile.md vs docs/components/tile.md).
 const UTILITY_PAGES_DIR = 'utility-classes';
 const UTILITY_PAGE_PREFIX = 'utility-classes-';
+
+// The H2 that opens a page's agent-only section. It is the page's last section.
+const AGENT_NOTES = 'Agent Notes';
 
 // Doc subdirectories to transcribe, in index order. `requireDirectives` marks
 // the directive-bearing groups where a missing directive block signals drift.
@@ -136,6 +150,34 @@ function findHeading(lines, mask, { level, match, from = 0, to = lines.length })
     return i;
   }
   return -1;
+}
+
+// The page without its "## Agent Notes" section, for the site and the theme
+// generator. A page that has none is returned as it is.
+function stripAgentNotes(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const mask = computeFenceMask(lines);
+  const start = findHeading(lines, mask, { level: 2, match: new RegExp(`^${AGENT_NOTES}$`) });
+  if (start < 0) return text;
+  return (
+    lines
+      .slice(0, start)
+      .concat(lines.slice(sectionEnd(lines, mask, start)))
+      .join('\n')
+      .trimEnd() + '\n'
+  );
+}
+
+// The rules of a page's "## Agent Notes" section: its H3 headings.
+function agentRules(lines, mask) {
+  const start = findHeading(lines, mask, { level: 2, match: new RegExp(`^${AGENT_NOTES}$`) });
+  if (start < 0) return [];
+  const rules = [];
+  for (let i = start + 1; i < sectionEnd(lines, mask, start); i++) {
+    const h = headingAt(lines, mask, i);
+    if (h && h.level === 3) rules.push(h.text);
+  }
+  return rules;
 }
 
 // Converts VitePress-internal markdown links to plain text: `[Menu](/components/menu)`
@@ -366,6 +408,8 @@ function parseDoc(text) {
     keyboard: extractSection(lines, mask, 'Keyboard Handling'),
     accessibility: extractSection(lines, mask, 'Accessibility'),
     examples: extractSection(lines, mask, 'Examples'),
+    agentNotes: extractSection(lines, mask, AGENT_NOTES),
+    agentRules: agentRules(lines, mask),
   };
 }
 
@@ -421,6 +465,13 @@ function renderReference(doc, docUrl) {
     out.push('## Behavior');
     out.push('');
     out.push(doc.behavior);
+    out.push('');
+  }
+
+  if (doc.agentNotes) {
+    out.push(`## ${AGENT_NOTES}`);
+    out.push('');
+    out.push(doc.agentNotes);
     out.push('');
   }
 
@@ -488,13 +539,14 @@ function renderReference(doc, docUrl) {
 // A guide or utility-class page has no directive template to parse, so it is
 // transcribed whole: leading frontmatter dropped, the same normalization as a
 // component section, the docs' __H_VER__ placeholder replaced with the package
-// version (as docs/.vitepress/config.js does for the site), plus the docs link.
+// version (as docs/.vitepress/config.js does for the site), plus the docs link,
+// which a skill-only guide has none of.
 function renderGuide(text, docUrl, version) {
   const source = text.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
   let body = stripComponentWrappers(stripInternalLinks(convertContainers(removeExcludedExamples(removeSkillIgnored(source)))));
   if (version) body = body.replace(/__H_VER__/g, version);
   return (
-    [body.trim(), '', `Full docs: ${docUrl}`]
+    [body.trim(), '', docUrl ? `Full docs: ${docUrl}` : '']
       .join('\n')
       .replace(/\n{3,}/g, '\n\n')
       .trimEnd() + '\n'
@@ -514,7 +566,9 @@ function versionLine(pkg) {
   return `This skill documents \`@codbex/harmonia\` ${pkg.version}${alpine}. If the project has a different version installed, read the copy shipped in \`node_modules/@codbex/harmonia/skills/harmonia/\` instead, which matches it, and check [Migration](references/migration.md) for breaking changes in between.`;
 }
 
-function renderSkill(index, pkg) {
+// rules: [{ text, href, component }] - the rule headings of the skill-only
+// guides, then those of each page's Agent Notes (`component` is the page title).
+function renderSkill(index, pkg, rules = []) {
   const out = [];
   out.push(SKILL_FRONTMATTER);
   out.push('');
@@ -591,6 +645,14 @@ function renderSkill(index, pkg) {
   out.push('- **Theming uses CSS variables.** Change colors, fonts, radius and shadows by overriding the theme variables. See the [Theme Customization](references/custom-themes.md) guide.');
   out.push('- **Accessibility.** Components set sensible ARIA roles and a default `aria-label` only when the author has not set one; provide your own labels where the content is not self-describing.');
   out.push('');
+  if (rules.length) {
+    out.push('## Rules');
+    out.push('');
+    out.push('Check every page you write against these rules before you finish. Each one is explained, with examples, in the reference it links to.');
+    out.push('');
+    for (const rule of rules) out.push(`- ${rule.component ? `**${rule.component}:** ` : ''}${rule.text} ([details](${rule.href}))`);
+    out.push('');
+  }
   out.push('## Component index');
   out.push('');
   out.push(index.trim());
@@ -946,7 +1008,7 @@ function renderUtilityClasses(cssText, pages = []) {
 // ---------------------------------------------------------------------------
 // Pure transform: inputs -> { files, warnings }
 // inputs: [{ category, label, requireDirectives, slug, text }] for the SOURCES
-// docs, plus { category: 'guide', slug, summary, text }, { category:
+// docs, plus { category: 'guide', slug, summary, skillOnly, text }, { category:
 // 'utility-page', slug, text }, { category: 'utility-css' | 'changelog', text }
 // and { category: 'package', version, alpine }.
 // ---------------------------------------------------------------------------
@@ -956,6 +1018,7 @@ function transform(inputs) {
   const warnings = [];
   const seen = new Map();
   const groupsByLabel = new Map();
+  const componentRules = [];
 
   const packageInput = inputs.find((i) => i.category === 'package');
   const pkg = packageInput ? { version: packageInput.version, alpine: packageInput.alpine } : null;
@@ -979,6 +1042,7 @@ function transform(inputs) {
     }
 
     files[`references/${input.slug}.md`] = renderReference(doc, `${DOCS_URL}/${input.category}/${input.slug}.html`);
+    for (const text of doc.agentRules) componentRules.push({ text, href: `references/${input.slug}.md`, component: doc.title });
 
     if (!groupsByLabel.has(input.label)) groupsByLabel.set(input.label, { label: input.label, entries: [] });
     groupsByLabel.get(input.label).entries.push({
@@ -999,6 +1063,7 @@ function transform(inputs) {
   // Guides: whole pages from the docs root, indexed ahead of the components
   // because setup comes first.
   const guideEntries = [];
+  const guideRules = [];
   for (const input of inputs.filter((i) => i.category === 'guide')) {
     const { title, description } = parseDoc(input.text);
     if (!title) {
@@ -1008,7 +1073,12 @@ function transform(inputs) {
       throw new Error(`generate-agent-docs: duplicate slug "${input.slug}" (guide vs ${seen.get(input.slug)})`);
     }
     seen.set(input.slug, 'guide');
-    files[`references/${input.slug}.md`] = renderGuide(input.text, `${DOCS_URL}/${input.slug}.html`, pkg && pkg.version);
+    files[`references/${input.slug}.md`] = renderGuide(input.text, input.skillOnly ? null : `${DOCS_URL}/${input.slug}.html`, pkg && pkg.version);
+    if (input.skillOnly) {
+      for (const h of outline(input.text)) {
+        if (h.level === 2) guideRules.push({ text: h.text, href: `references/${input.slug}.md` });
+      }
+    }
     guideEntries.push({
       slug: input.slug,
       title,
@@ -1069,7 +1139,7 @@ function transform(inputs) {
     });
   }
 
-  files['SKILL.md'] = renderSkill(renderIndex(groups), pkg);
+  files['SKILL.md'] = renderSkill(renderIndex(groups), pkg, [...guideRules, ...componentRules]);
   files['llms.txt'] = renderLlms(groups, pkg);
 
   return { files, warnings };
@@ -1137,7 +1207,7 @@ function readInputs() {
     if (!fs.existsSync(mdPath)) {
       throw new Error(`generate-agent-docs: guide not found: docs/${guide.slug}.md (update GUIDES)`);
     }
-    inputs.push({ category: 'guide', slug: guide.slug, summary: guide.summary, text: expandSnippets(fs.readFileSync(mdPath, 'utf8'), mdPath) });
+    inputs.push({ category: 'guide', slug: guide.slug, summary: guide.summary, skillOnly: guide.skillOnly, text: expandSnippets(fs.readFileSync(mdPath, 'utf8'), mdPath) });
   }
   const utilityPagesDir = path.join(DOCS_DIR, UTILITY_PAGES_DIR);
   if (fs.existsSync(utilityPagesDir)) {
@@ -1180,6 +1250,6 @@ function main() {
   console.warn(`generate-agent-docs: wrote ${refCount} references to ${path.relative(ROOT, REF_DIR)}${warnings.length ? ` (${warnings.length} warning(s))` : ''}`);
 }
 
-module.exports = { transform, parseDoc, outline, readInputs, extractBreakingChanges, SOURCES, GUIDES, OUT_DIR, REF_DIR, DOCS_DIR, DOCS_URL };
+module.exports = { transform, parseDoc, outline, stripAgentNotes, readInputs, extractBreakingChanges, AGENT_NOTES, SOURCES, GUIDES, OUT_DIR, REF_DIR, DOCS_DIR, DOCS_URL };
 
 if (require.main === module) main();

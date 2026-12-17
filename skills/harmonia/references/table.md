@@ -12,6 +12,10 @@ Use tables to present datasets, lists, or records where a clear relationship bet
 
 A cell or header cell keeps its text on one line. A long value widens its column, or runs past its cell in a fixed layout, and the container scrolls sideways. A `whitespace-` class on the cell replaces that default.
 
+## Agent Notes
+
+A container with `data-border="true"` never sits against another border, such as the border of the box around it. A table in a box with padding takes `data-border="true"` on its container or `data-bordered="true"` on its header. The Agent Guidelines reference explains both rules.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

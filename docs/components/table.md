@@ -894,3 +894,7 @@ Bind the same expression to every group to drive them together, for example from
 ```
 
 </LiveExample>
+
+## Agent Notes
+
+A container with `data-border="true"` never sits against another border, such as the border of the box around it. A table in a box with padding takes `data-border="true"` on its container or `data-bordered="true"` on its header. The [Agent Guidelines](/agent-guidelines) reference explains both rules.

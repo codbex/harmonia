@@ -6,6 +6,7 @@ Documents version 3.9.0 (Alpine.js ^3.17.6).
 
 ## Guides
 
+- [Agent Guidelines](references/agent-guidelines.md): Rules for building pages with Harmonia that are not tied to one component, with examples.
 - [Installation](references/installation.md): Script tag, ES module and WebJar setup, CDN links and font configuration.
 - [Dark Mode](references/dark-mode.md): The light, dark and auto color schemes, switching them, and scoping a scheme to part of the page.
 - [Theme Customization](references/custom-themes.md): Restyling Harmonia through its theme CSS variables (colors, fonts, shadows, radius, spacing and opacity).

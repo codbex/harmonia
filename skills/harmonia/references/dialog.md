@@ -20,6 +20,16 @@ Add and remove an optional part with `x-if`. A part that is only hidden, such as
 
 While a dialog is open, the page behind it does not scroll, not even when a scroll inside the dialog reaches its end.
 
+## Agent Notes
+
+### Give a dialog one way to dismiss it
+
+An `x-h-dialog-close` button in the header and a `Cancel` or `Close` button in the footer do the same thing, so a dialog has one of them, never both. The header button suits a dialog without footer actions best, such as one that only informs.
+
+- Wrong: `x-h-dialog-close` in the header and `Cancel` in the footer
+- Correct: `Cancel` and `Save` in the footer, and no `x-h-dialog-close`
+- Correct: `x-h-dialog-close` in the header, and only `Save` in the footer
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

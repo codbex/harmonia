@@ -1,12 +1,20 @@
+import { createRequire } from 'node:module';
 import { defineConfig } from 'vitepress';
 import pkg from '../../package.json' with { type: 'json' };
+
+// The agent docs generator is CommonJS. It decides what is written for coding
+// agents only - a page's "## Agent Notes" section and the guides marked `skillOnly`.
+const { stripAgentNotes, AGENT_NOTES, GUIDES } = createRequire(import.meta.url)('../../scripts/generate-agent-docs.cjs');
 
 const { version } = pkg;
 const basePath = '/harmonia/'; // Also in component-container.js
 const siteUrl = 'https://codbex.com/harmonia/';
 
+const agentNotesHeading = new RegExp(`^## ${AGENT_NOTES}$`, 'm');
+const agentNotesNotice = '::: info Not published\nThis section ships in the agent skill only. The built site leaves it out.\n:::';
+
 // https://vitepress.dev/reference/site-config
-export default defineConfig({
+const config = defineConfig({
   title: 'Harmonia',
   description: 'UI Component Library',
   base: basePath,
@@ -254,5 +262,21 @@ export default defineConfig({
         },
       },
     ],
+  },
+});
+
+// Content for coding agents ships in the skill and is left out of the built
+// site. The dev server keeps it, so its examples can be previewed. VitePress
+// calls this with the command it runs, `build` or `serve`.
+export default ({ command }) => ({
+  ...config,
+  srcExclude: command === 'build' ? GUIDES.filter((guide) => guide.skillOnly).map((guide) => `${guide.slug}.md`) : [],
+  markdown: {
+    config(md) {
+      // Done in the renderer and not in a Vite transform, because the local search renders each page's file with this renderer too.
+      md.core.ruler.before('normalize', 'agent-notes', (state) => {
+        state.src = command === 'build' ? stripAgentNotes(state.src) : state.src.replace(agentNotesHeading, `$&\n\n${agentNotesNotice}`);
+      });
+    },
   },
 });

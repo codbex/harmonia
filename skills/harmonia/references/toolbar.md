@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use toolbars to organize controls that operate on the current content or view, such as formatting actions, filters, or navigation shortcuts. Ensure actions are clearly labeled, logically grouped, and do not overwhelm the interface. Toolbars can also serve as footers when contextual actions are needed at the bottom of a view.
 
+## Agent Notes
+
+A toolbar without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The Agent Guidelines reference shows both.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

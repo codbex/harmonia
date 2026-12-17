@@ -293,3 +293,7 @@ It can be used both inline and in a component object.
 ```
 
 </LiveExample>
+
+## Agent Notes
+
+An expansion panel without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The [Agent Guidelines](/agent-guidelines) reference shows the rule with a toolbar.

@@ -16,6 +16,10 @@ When the tabs outgrow their list, the list scrolls in place with no visible scro
 
 By default a tab bar is docked. It runs along the edge of the content it sits on, such as the top of a card, a panel or the page, draws a line along that edge and marks the selected tab with an underline.
 
+## Agent Notes
+
+A tab bar without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The Agent Guidelines reference shows the rule with a toolbar.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

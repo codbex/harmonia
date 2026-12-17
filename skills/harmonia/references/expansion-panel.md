@@ -12,6 +12,10 @@ Suitable for embedded interactive content such as iframes and side panel/utility
 
 A title that comes from data is given as the header's expression, such as `x-h-exp-panel-trigger="panel.title"`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the button the header holds included, so on the `x-h-exp-panel-trigger` element itself they throw an error.
 
+## Agent Notes
+
+An expansion panel without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The Agent Guidelines reference shows the rule with a toolbar.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

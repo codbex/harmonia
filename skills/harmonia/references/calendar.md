@@ -16,6 +16,34 @@ The calendar follows the clock. The current-time line moves every minute, and wh
 
 Loading new events through a new configuration, a resize and the change of day at midnight keep the user's place. The time grid stays scrolled where it was and focus stays where it was. An event keeps focus through a reload only if it has an `id`. When the focused element is no longer shown, focus moves to its day's "+N more" button, to the day, or into the time grid.
 
+## Agent Notes
+
+### Place the calendar flush with its box
+
+The calendar has no border around it, so in a box with padding it looks detached from the layout. Let it reach the edges of its box or of the components beside it, and give the padding to the elements around it. In a card, use `x-h-card-content.flush` so it reaches the sides of the card. A border around the calendar, or on some of its sides, is a rare last resort.
+
+Wrong, a calendar in a padded box:
+
+```html
+<main class="vbox gap-1 p-2">
+  <div class="hbox justify-end">
+    <button x-h-button data-variant="outline">New event</button>
+  </div>
+  <div x-h-calendar="{}" style="height: 35rem"></div>
+</main>
+```
+
+Correct, the padding moved to the row above the calendar:
+
+```html
+<main class="vbox gap-1">
+  <div class="hbox justify-end px-2 pt-2">
+    <button x-h-button data-variant="outline">New event</button>
+  </div>
+  <div x-h-calendar="{}" style="height: 35rem"></div>
+</main>
+```
+
 ## Directive
 
 - `x-h-calendar`

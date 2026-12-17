@@ -8,6 +8,15 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use buttons to represent clear, intentional actions. Select the appropriate semantic variant to match the action’s intent, and use outline, transparent, or link variants for lower-emphasis actions. The primary button should be used for the main or suggested action. For example, the "Create" button on a "New File" dialog should be the primary one. Avoid overloading interfaces with too many primary buttons.
 
+## Agent Notes
+
+### Keep button labels to one or two words
+
+The card, list or dialog around a button already says what it acts on, so a longer label repeats it and clutters the page.
+
+- Wrong: `Add a new vegetable`, `Remove all vegetables`
+- Correct: `Add`, `Remove all`
+
 ## Directive
 
 - `x-h-button`

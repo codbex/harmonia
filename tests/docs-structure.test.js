@@ -136,6 +136,12 @@ describe('documentation page structure', () => {
       expect(installation, 'Installation must directly follow Usage').toBe(h2Index(headings, 'Usage') + 1);
     });
 
+    it('places Agent Notes last', () => {
+      if (!h2.includes('Agent Notes')) return;
+      expect(h2.at(-1), 'Agent Notes must be the last section of the page').toBe('Agent Notes');
+      expect(h2.filter((text) => text === 'Agent Notes').length, 'a page has one Agent Notes section').toBe(1);
+    });
+
     it('keeps Usage to when to use the component, without markup or code', () => {
       const usage = parsed.usage || '';
       expect(usage, 'move code out of "## Usage"').not.toContain('```');

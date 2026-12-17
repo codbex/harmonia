@@ -71,6 +71,7 @@ Either way, point your agent at `skills/harmonia/SKILL.md` to start.
 - **`references/<name>.md`** - one focused reference per component, chart, layout, utility and plugin. Each lists the directive set, its attributes, whether it binds with `x-model`, its `data-slot` values, and working examples to adapt.
 - **Guides** - installation, dark mode, theme customization, testing and extending the utility classes, as references of their own.
 - **`references/utility-classes.md`** - the curated list of utility classes Harmonia actually ships, so an agent does not assume a Tailwind class that is not bundled. It links one reference per class family that explains what the classes do.
+- **Rules** - the mistakes coding agents tend to make, each written as the rule to follow instead. `SKILL.md` lists them all, the references of the components they concern explain them, and `references/agent-guidelines.md` holds the ones that are not tied to one component.
 - **`llms.txt`** - a compact index of the whole skill.
 
 ## How it works

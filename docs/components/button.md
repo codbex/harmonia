@@ -251,3 +251,12 @@ You can include a spinner directly inside the button. The spinner will adjust it
 ```
 
 </LiveExample>
+
+## Agent Notes
+
+### Keep button labels to one or two words
+
+The card, list or dialog around a button already says what it acts on, so a longer label repeats it and clutters the page.
+
+- Wrong: `Add a new vegetable`, `Remove all vegetables`
+- Correct: `Add`, `Remove all`

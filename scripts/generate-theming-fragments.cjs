@@ -31,6 +31,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { stripAgentNotes } = require('./generate-agent-docs.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const DOCS_DIR = path.join(ROOT, 'docs');
@@ -90,7 +91,8 @@ function discoverFragments() {
 
 // Extracts every LiveExample block's html fence with the wrapper attributes.
 // An example carrying data-exclude="generator" (or "all", which also excludes
-// it from the agent-docs skill) is left out of the fragment.
+// it from the agent-docs skill) is left out of the fragment, and so is every
+// example of the page's "## Agent Notes" section.
 function extractExamples(mdText, rel) {
   const examples = [];
   const blockRe = /<LiveExample\b([^>]*)>([\s\S]*?)<\/LiveExample>/g;
@@ -118,7 +120,9 @@ function buildFragment(name, sources) {
   for (const src of sources) {
     const abs = path.join(DOCS_DIR, src);
     if (!fs.existsSync(abs)) throw new Error(`generate-theming-fragments: ${name}: source doc ${src} does not exist`);
-    const examples = extractExamples(fs.readFileSync(abs, 'utf8'), src);
+    // A page's "## Agent Notes" section shows agents what not to write, so its
+    // examples stay out of the preview.
+    const examples = extractExamples(stripAgentNotes(fs.readFileSync(abs, 'utf8')), src);
     if (!examples.length) throw new Error(`generate-theming-fragments: ${name}: ${src} has no usable LiveExample`);
     for (const ex of examples) {
       const cls = ex.dataClass ? ` class="${ex.dataClass}"` : '';
