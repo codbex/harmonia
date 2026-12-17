@@ -100,8 +100,9 @@ export default function (Alpine) {
       '[&>[role=checkbox]]:items-center',
       '[&[data-sticky]]:sticky',
       '[&[data-sticky]]:z-1',
-      '[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-50',
-      '[&[data-sticky]:has([role=combobox][aria-expanded=true])]:z-50',
+      '[&:has([aria-haspopup][aria-expanded=true])]:z-50',
+      '[&:has([role=combobox][aria-expanded=true])]:z-50',
+      '[&:has([data-slot=tooltip][data-state=open])]:z-50',
       '[&[data-sticky]]:bg-(--table-surface,var(--background))',
       '[&[data-sticky=start]]:start-0',
       '[&[data-sticky=end]]:end-0'
@@ -162,10 +163,9 @@ export default function (Alpine) {
       '[&[data-activable=true]:active]:text-table-active-foreground!',
       '[&[data-sticky]]:sticky',
       '[&[data-sticky]]:z-1',
-      // Lifted to the popup's own level only while a popup is open from it, so the menu layers like one from a plain cell.
-      // An expanded row toggle would otherwise keep the cell above the sticky header.
       '[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-50',
       '[&[data-sticky]:has([role=combobox][aria-expanded=true])]:z-50',
+      '[&[data-sticky]:has([data-slot=tooltip][data-state=open])]:z-50',
       '[&[data-sticky]]:bg-(--table-surface,var(--background))',
       '[&[data-sticky=start]]:start-0',
       '[&[data-sticky=end]]:end-0'

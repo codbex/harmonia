@@ -220,6 +220,86 @@ test('a pinned column works inside a dialog', async ({ page }) => {
   expect(hits).toEqual({ centres: [true, true, true], ends: [true, true, true], overlapsFooter: true, aboveFooter: true });
 });
 
+// Whether a shown panel is painted from corner to corner, so nothing is drawn over it and nothing clips it.
+const paintedWhole = (panel) =>
+  panel.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const xs = [box.left + 4, box.left + box.width / 2, box.right - 4];
+    const ys = [box.top + 4, box.top + box.height / 2, box.bottom - 4];
+    return xs.every((x) => ys.every((y) => el.contains(document.elementFromPoint(x, y))));
+  });
+
+// The table is centred first. `elementFromPoint` sees only the viewport, and a tooltip opens upwards only with room above its trigger.
+async function hoverTooltip(page, container, id) {
+  await page.locator(container).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.locator(`#${id}-trigger`).hover();
+  const tooltip = page.locator(`#${id}`);
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  return tooltip;
+}
+
+test('a tooltip in a pinned cell of the first row is drawn above the sticky header', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const tooltip = await hoverTooltip(page, '#pinned-tooltips', 'pinned-tooltip');
+  const overHeader = await tooltip.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const header = document.querySelector('#pinned-tooltips thead').getBoundingClientRect();
+    return box.top < header.bottom && box.bottom > header.top;
+  });
+  expect(overHeader).toBe(true);
+  expect(await paintedWhole(tooltip)).toBe(true);
+});
+
+test('a tooltip in a pinned cell that clips its content is not cut off by the cell', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const tooltip = await hoverTooltip(page, '#pinned-tooltips', 'clipped-tooltip');
+  expect(await paintedWhole(tooltip)).toBe(true);
+});
+
+test('a pinned cell is back under the sticky header once its tooltip is hidden', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const tooltip = await hoverTooltip(page, '#pinned-tooltips', 'pinned-tooltip');
+  const cell = page.locator('#pinned-tooltips tbody td[data-sticky]').first();
+  await expect(cell).toHaveCSS('z-index', '50');
+
+  await page.locator('#pinned-tooltips thead th').nth(1).hover();
+  await expect(tooltip).toBeHidden();
+  const scroller = page.locator('#pinned-tooltips');
+  await scroller.evaluate((el) => (el.scrollTop = 20));
+  await expect.poll(() => pinnedHeaderHit(scroller)).toEqual({ headerHit: true, bodyCellZ: '1' });
+});
+
+test('the tooltip of a focused value follows it while the table scrolls', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const scroller = page.locator('#pinned-tooltips');
+  await scroller.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.locator('#plain-tooltip-trigger').focus();
+  const tooltip = page.locator('#plain-tooltip');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  // The distance from the tooltip to its trigger.
+  const gap = () => tooltip.evaluate((el) => document.getElementById('plain-tooltip-trigger').getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+  const before = await gap();
+
+  expect(await scroller.evaluate((el) => (el.scrollTop += 20))).toBeGreaterThanOrEqual(20);
+  await expect.poll(gap).toBeCloseTo(before, 0);
+});
+
+test('a tooltip in a sticky row header is drawn above the sticky header', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const tooltip = await hoverTooltip(page, '#row-header-popups', 'row-header-tooltip');
+  expect(await paintedWhole(tooltip)).toBe(true);
+});
+
+test('a menu opened from a sticky row header is above the row headers below', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  await page.locator('#row-header-popups').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.locator('#row-header-menu-trigger').click();
+  const menu = page.locator('#row-header-menu');
+  await menu.waitFor({ state: 'visible' });
+  await expect(menu).toHaveCSS('opacity', '1');
+  expect(await paintedWhole(menu)).toBe(true);
+});
+
 test('the row header column stays at the start edge of a right-to-left table during horizontal scroll', async ({ page }) => {
   await gotoFixture(page, 'table');
   const scroller = page.locator('#scroller-rtl');

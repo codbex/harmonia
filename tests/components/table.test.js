@@ -225,14 +225,18 @@ describe('h-table-head', () => {
     expect(el.classList.contains('[&[data-sticky=end]]:end-0')).toBe(true);
   });
 
-  it('lifts a pinned header cell holding an open popup, not one holding any expanded control', () => {
+  // Without `[data-sticky]`, so the sticky row header of a scroll container is lifted as well.
+  it('lifts a header cell holding an open popup or a shown tooltip, not one holding any expanded control', () => {
     const el = document.createElement('th');
     parentEl.appendChild(el);
     mountDirective(tablePlugin, 'h-table-head', el);
-    expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-50')).toBe(true);
-    expect(el.classList.contains('[&[data-sticky]:has([role=combobox][aria-expanded=true])]:z-50')).toBe(true);
+    expect(el.classList.contains('[&:has([aria-haspopup][aria-expanded=true])]:z-50')).toBe(true);
+    expect(el.classList.contains('[&:has([role=combobox][aria-expanded=true])]:z-50')).toBe(true);
+    expect(el.classList.contains('[&:has([data-slot=tooltip][data-state=open])]:z-50')).toBe(true);
+    expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-50')).toBe(false);
     expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-3')).toBe(false);
     expect(el.classList.contains('[&[data-sticky]:has([aria-expanded=true])]:z-3')).toBe(false);
+    expect(el.classList.contains('[&:has([aria-expanded=true])]:z-50')).toBe(false);
   });
 
   it('gives its padding and height to a header button directly inside it', () => {
@@ -350,12 +354,13 @@ describe('h-table-cell', () => {
     expect(el.classList.contains('[&[data-sticky=end]]:end-0')).toBe(true);
   });
 
-  it('lifts a pinned cell holding an open popup, not one holding any expanded control', () => {
+  it('lifts a pinned cell holding an open popup or a shown tooltip, not one holding any expanded control', () => {
     const el = document.createElement('td');
     parentEl.appendChild(el);
     mountDirective(tablePlugin, 'h-table-cell', el);
     expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-50')).toBe(true);
     expect(el.classList.contains('[&[data-sticky]:has([role=combobox][aria-expanded=true])]:z-50')).toBe(true);
+    expect(el.classList.contains('[&[data-sticky]:has([data-slot=tooltip][data-state=open])]:z-50')).toBe(true);
     expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-3')).toBe(false);
     expect(el.classList.contains('[&[data-sticky]:has([aria-expanded=true])]:z-3')).toBe(false);
   });

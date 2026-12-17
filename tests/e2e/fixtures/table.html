@@ -228,6 +228,94 @@
       </table>
     </div>
 
+    <!-- The tooltip of a first-row value opens over the sticky header. The pinned cell of the second row clips its own content. -->
+    <div id="pinned-tooltips" x-h-table-container.scroll data-border="true" style="max-width: 32rem; max-height: 12rem">
+      <table x-h-table data-borders="rows">
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col" data-sticky="start">File</th>
+            <th x-h-table-head scope="col" style="min-width: 12rem">Owner</th>
+            <th x-h-table-head scope="col" style="min-width: 12rem">Note</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell data-sticky="start">
+              <span id="pinned-tooltip-trigger" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Minutes of the harbour committee, autumn session.pdf</span>
+              <div id="pinned-tooltip" x-h-tooltip>Minutes of the harbour committee, autumn session.pdf</div>
+            </td>
+            <td x-h-table-cell>Harbour office</td>
+            <td x-h-table-cell>Signed</td>
+          </tr>
+          <tr x-h-table-row>
+            <td x-h-table-cell data-sticky="start" class="max-w-3xs truncate">
+              <span id="clipped-tooltip-trigger" x-h-tooltip-trigger tabindex="0">Mooring fees for the visiting boats of the summer.csv</span>
+              <div id="clipped-tooltip" x-h-tooltip>Mooring fees for the visiting boats of the summer.csv</div>
+            </td>
+            <td x-h-table-cell>Harbour office</td>
+            <td x-h-table-cell>Draft</td>
+          </tr>
+          <tr x-h-table-row>
+            <td x-h-table-cell data-sticky="start">Tide tables.pdf</td>
+            <td x-h-table-cell>Pilot station</td>
+            <td x-h-table-cell>
+              <span id="plain-tooltip-trigger" x-h-tooltip-trigger tabindex="0">Checked</span>
+              <div id="plain-tooltip" x-h-tooltip>Checked against the gauge readings</div>
+            </td>
+          </tr>
+          <template x-for="i in [4, 5, 6, 7, 8, 9]">
+            <tr x-h-table-row>
+              <td x-h-table-cell data-sticky="start" x-text="'Berth plan ' + i + '.pdf'"></td>
+              <td x-h-table-cell>Pilot station</td>
+              <td x-h-table-cell>Filed</td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- The row headers of a scroll container are sticky without `data-sticky`. -->
+    <div id="row-header-popups" x-h-table-container.scroll data-border="true" style="max-width: 32rem; max-height: 12rem">
+      <table x-h-table data-borders="rows">
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col">File</th>
+            <th x-h-table-head scope="col" style="min-width: 12rem">Owner</th>
+            <th x-h-table-head scope="col" style="min-width: 12rem">Note</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="row">
+              <span id="row-header-tooltip-trigger" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Minutes of the harbour committee, autumn session.pdf</span>
+              <div id="row-header-tooltip" x-h-tooltip>Minutes of the harbour committee, autumn session.pdf</div>
+            </th>
+            <td x-h-table-cell>Harbour office</td>
+            <td x-h-table-cell>Signed</td>
+          </tr>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="row">
+              <button id="row-header-menu-trigger" x-h-button data-size="sm" x-h-menu-trigger.dropdown>Mooring fees</button>
+              <ul id="row-header-menu" x-h-menu>
+                <li x-h-menu-item>Preview</li>
+                <li x-h-menu-item>Edit</li>
+                <li x-h-menu-item>Delete</li>
+              </ul>
+            </th>
+            <td x-h-table-cell>Harbour office</td>
+            <td x-h-table-cell>Draft</td>
+          </tr>
+          <template x-for="i in [3, 4, 5, 6, 7, 8, 9]">
+            <tr x-h-table-row>
+              <th x-h-table-head scope="row" x-text="'Berth plan ' + i + '.pdf'"></th>
+              <td x-h-table-cell>Pilot station</td>
+              <td x-h-table-cell>Filed</td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+
     <div id="pinned-borders" x-h-table-container data-border="true" style="max-width: 24rem">
       <table x-h-table data-borders="both">
         <thead x-h-table-header>

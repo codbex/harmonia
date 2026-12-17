@@ -198,6 +198,17 @@
         </div>
       </div>
 
+      <!-- A popover scales in, and holds a fixed tooltip in its own box until that transition ends. -->
+      <div>
+        <button id="popover-open" x-h-button x-h-popover-trigger>Share</button>
+        <div x-h-popover class="p-3">
+          <div>
+            <button id="in-popover" x-h-button x-h-tooltip-trigger>Copy link</button>
+            <div x-h-tooltip>Copies the link to this report</div>
+          </div>
+        </div>
+      </div>
+
       <button id="after" x-h-button>After</button>
     </div>
   </body>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'tooltip');
@@ -192,4 +192,63 @@ test('the arrow is hidden when it cannot point at its trigger', async ({ page })
   // The arrow is hidden or shown once the tooltip is placed, before it fades in.
   await expect(tooltipOf(page, 'scrolled-out')).toHaveCSS('opacity', '1');
   expect((await arrowBox(page, 'scrolled-out')).hidden).toBe(true);
+});
+
+// Every browser reports a ResizeObserver loop as an error event on the window,
+// which not every one also raises as a page error.
+const recordLoopErrors = (page) =>
+  page.evaluate(() => {
+    window.loopErrors = [];
+    window.addEventListener('error', (event) => window.loopErrors.push(event.message));
+  });
+
+// Where the tooltip sits against its trigger: the distance between the two, and whether it is over the trigger's centre.
+const placement = (page, id) =>
+  tooltipOf(page, id).evaluate((tip) => {
+    const box = tip.getBoundingClientRect();
+    const trigger = tip.previousElementSibling.getBoundingClientRect();
+    const centre = trigger.left + trigger.width / 2;
+    return { gap: Math.round(trigger.top - box.bottom), over: box.left <= centre && centre <= box.right };
+  });
+
+test('the tooltip of a focused trigger follows it while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await recordLoopErrors(page);
+  await page.locator('#own-limit').focus();
+  await expect(tooltipOf(page, 'own-limit')).toHaveCSS('opacity', '1');
+  const before = await placement(page, 'own-limit');
+  expect(before).toEqual({ gap: 10, over: true });
+
+  // Downwards while the page has that much left, so the trigger moves up and keeps the room above it.
+  const scrolled = await page.evaluate(() => {
+    const from = scrollY;
+    scrollBy(0, from + innerHeight + 40 <= document.documentElement.scrollHeight ? 40 : -40);
+    return Math.abs(scrollY - from);
+  });
+  expect(scrolled).toBe(40);
+  await expect.poll(() => placement(page, 'own-limit')).toEqual(before);
+  expect(await page.evaluate(() => window.loopErrors)).toEqual([]);
+});
+
+test('a tooltip shown while its popover opens sits at its trigger once the popover has opened', async ({ page }) => {
+  await recordLoopErrors(page);
+  // The popover's transition is held a millisecond before its end. Its box still holds the tooltip there,
+  // and its last step moves the trigger by too little to count as a layout shift.
+  await page.evaluate(async () => {
+    document.getElementById('popover-open').click();
+    const popover = document.querySelector('#popover-open + [data-slot=popover]');
+    while (!popover.getAnimations().length) await new Promise(requestAnimationFrame);
+    for (const opening of popover.getAnimations()) {
+      opening.pause();
+      opening.currentTime = opening.effect.getComputedTiming().endTime - 1;
+    }
+    document.getElementById('in-popover').focus();
+  });
+  const tooltip = tooltipOf(page, 'in-popover');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await animationsDone(tooltip);
+
+  await page.locator('#popover-open + [data-slot=popover]').evaluate((popover) => popover.getAnimations().forEach((opening) => opening.finish()));
+  await expect.poll(() => placement(page, 'in-popover')).toEqual({ gap: 10, over: true });
+  expect(await page.evaluate(() => window.loopErrors)).toEqual([]);
 });

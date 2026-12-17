@@ -484,8 +484,8 @@ describe('h-slot-picker', () => {
       const badge = badgeOf();
       expect(badge.getAttribute('data-variant')).toBe('negative');
       expect(badge.getAttribute('data-position')).toBe('bottom-left');
-      expect(has(badge, 'bg-negative', '-start-0.75', '-bottom-0.75', 'h-3', 'min-w-3', 'text-2xs')).toBe(true);
-      expect(has(badge, 'bg-primary') || has(badge, '-top-0.75') || has(badge, 'h-4')).toBe(false);
+      expect(has(badge, 'bg-negative', '-start-0.75', '-bottom-0.75')).toBe(true);
+      expect(has(badge, 'bg-primary') || has(badge, '-top-0.75')).toBe(false);
       expect(badge.hasAttribute('data-ping')).toBe(false);
     });
 

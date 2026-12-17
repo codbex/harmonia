@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
+  // Places once at the start, as the real one does, and returns what stops it.
+  autoUpdate: vi.fn((reference, floating, update) => {
+    update();
+    return vi.fn();
+  }),
   computePosition: vi.fn().mockResolvedValue({
     x: 10,
     y: 20,
@@ -14,7 +19,7 @@ vi.mock('@floating-ui/dom', () => ({
   arrow: vi.fn(),
 }));
 
-import { arrow, computePosition, size } from '@floating-ui/dom';
+import { arrow, autoUpdate, computePosition, size } from '@floating-ui/dom';
 import tooltipPlugin from '../../src/components/tooltip.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -358,7 +363,8 @@ describe('h-tooltip', () => {
   it('applies base classes', () => {
     const { tooltipEl } = createTooltipSetup();
     mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
-    expect(tooltipEl.classList.contains('absolute')).toBe(true);
+    expect(tooltipEl.classList.contains('fixed')).toBe(true);
+    expect(tooltipEl.classList.contains('absolute')).toBe(false);
     expect(tooltipEl.classList.contains('bg-foreground')).toBe(true);
     expect(tooltipEl.classList.contains('text-background')).toBe(true);
     expect(tooltipEl.classList.contains('z-50')).toBe(true);
@@ -442,8 +448,8 @@ describe('h-tooltip show and hide', () => {
     container.appendChild(trigger);
     container.appendChild(tooltipEl);
     document.body.appendChild(container);
-    mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
-    return { trigger, tooltipEl };
+    const { ctx } = mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
+    return { trigger, tooltipEl, ctx };
   }
 
   afterEach(() => {
@@ -525,6 +531,95 @@ describe('h-tooltip show and hide', () => {
     expect(hiddenWhenMeasured).toBe(false);
     await flush();
     expect(arrowEl.hidden).toBe(false);
+  });
+
+  it('is placed with the fixed strategy', () => {
+    computePosition.mockClear();
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+    trigger._h_tooltip.shown = true;
+    const [reference, floating, options] = computePosition.mock.calls.at(-1);
+    expect(reference).toBe(trigger);
+    expect(floating).toBe(tooltipEl);
+    expect(options.strategy).toBe('fixed');
+  });
+
+  it('is open from the moment it shows until it is hidden, the fade included', () => {
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+    expect(tooltipEl.getAttribute('data-state')).toBe('closed');
+    trigger._h_tooltip.shown = true;
+    expect(tooltipEl.getAttribute('data-state')).toBe('open');
+    trigger._h_tooltip.shown = false;
+    expect(tooltipEl.classList.contains('hidden')).toBe(false);
+    expect(tooltipEl.getAttribute('data-state')).toBe('open');
+    tooltipEl.dispatchEvent(new Event('transitionend'));
+    expect(tooltipEl.classList.contains('hidden')).toBe(true);
+    expect(tooltipEl.getAttribute('data-state')).toBe('closed');
+  });
+
+  it('is closed at once where motion is reduced', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+    trigger._h_tooltip.shown = true;
+    expect(tooltipEl.getAttribute('data-state')).toBe('open');
+    trigger._h_tooltip.shown = false;
+    expect(tooltipEl.classList.contains('hidden')).toBe(true);
+    expect(tooltipEl.getAttribute('data-state')).toBe('closed');
+  });
+
+  it('follows its trigger while it shows, and stops when it hides', () => {
+    autoUpdate.mockClear();
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+    expect(autoUpdate).not.toHaveBeenCalled();
+    trigger._h_tooltip.shown = true;
+    expect(autoUpdate).toHaveBeenCalledTimes(1);
+    const [reference, floating, , options] = autoUpdate.mock.calls[0];
+    expect(reference).toBe(trigger);
+    expect(floating).toBe(tooltipEl);
+    // A placement inside a ResizeObserver would write the width limit there.
+    expect(options).toEqual({ elementResize: false });
+    const stop = autoUpdate.mock.results[0].value;
+    expect(stop).not.toHaveBeenCalled();
+    trigger._h_tooltip.shown = false;
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops following its trigger when it is removed while it shows', () => {
+    autoUpdate.mockClear();
+    const { trigger, ctx } = mountReactiveTooltip();
+    trigger._h_tooltip.shown = true;
+    const stop = autoUpdate.mock.results[0].value;
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  // An ancestor that is still scaling in holds a fixed tooltip in its own box.
+  function mountInSettlingAncestor() {
+    const mounted = mountReactiveTooltip();
+    let finish;
+    const finished = new Promise((resolve) => (finish = resolve));
+    mounted.tooltipEl.parentElement.getAnimations = () => [{ finished }];
+    computePosition.mockClear();
+    const settle = async () => {
+      finish();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    return { ...mounted, settle };
+  }
+
+  it('is placed again once an ancestor has finished its transition', async () => {
+    const { trigger, settle } = mountInSettlingAncestor();
+    trigger._h_tooltip.shown = true;
+    expect(computePosition).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(computePosition).toHaveBeenCalledTimes(2);
+  });
+
+  it('is not placed again when it was hidden before the ancestor finished', async () => {
+    const { trigger, settle } = mountInSettlingAncestor();
+    trigger._h_tooltip.shown = true;
+    trigger._h_tooltip.shown = false;
+    await settle();
+    expect(computePosition).toHaveBeenCalledTimes(1);
   });
 
   it('stops intercepting pointer events the moment the hide starts', () => {

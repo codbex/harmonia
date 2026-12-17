@@ -1,4 +1,4 @@
-import { arrow, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { arrow, autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
 import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
@@ -134,7 +134,7 @@ export default function (Alpine) {
       el.classList.add('max-w-xs');
     }
     el.classList.add(
-      'absolute',
+      'fixed',
       'bg-foreground',
       'text-background',
       'z-50',
@@ -154,6 +154,9 @@ export default function (Alpine) {
     );
     el.setAttribute('data-slot', 'tooltip');
     el.setAttribute('role', 'tooltip');
+    // `open` from the moment it shows until it is hidden, the fade included.
+    // A pinned table cell stays above the sticky header for as long.
+    el.setAttribute('data-state', 'closed');
     cleanup(followId(el, tooltip._h_tooltip.controls, (id) => (tooltip._h_tooltip.controls = id)));
 
     const arrowEl = document.createElement('span');
@@ -168,6 +171,7 @@ export default function (Alpine) {
       const arrowPadding = Math.max(0, parseFloat(getComputedStyle(el).borderBottomLeftRadius) || 0) + (arrowEl.offsetWidth * (Math.SQRT2 - 1)) / 2;
       computePosition(tooltip, el, {
         placement: 'top',
+        strategy: 'fixed',
         middleware: [
           offset(10),
           flip(),
@@ -210,6 +214,7 @@ export default function (Alpine) {
     const closer = transitionClose(el, () => {
       if (!tooltip._h_tooltip.shown) {
         el.classList.add('hidden');
+        el.setAttribute('data-state', 'closed');
         Object.assign(el.style, {
           left: '0px',
           top: '0px',
@@ -221,14 +226,26 @@ export default function (Alpine) {
       }
     });
 
+    let stopFollowing;
+
     effect(() => {
       if (tooltip._h_tooltip.shown) {
         closer.cancel();
         el.classList.remove('hidden', 'pointer-events-none');
-        updatePosition();
+        el.setAttribute('data-state', 'open');
+        // A fixed tooltip does not move with a scroll, so it is placed again while its trigger moves.
+        // Not when its own size changes. Each placement writes the width limit, which raises a loop error inside a ResizeObserver.
+        stopFollowing = autoUpdate(tooltip, el, updatePosition, { elementResize: false });
+        // While an ancestor is still scaling in, as a popover is when it opens, its box holds this fixed tooltip, so the position taken now is off once that transition ends.
+        // The position is taken again when it ends.
+        const settling = [];
+        for (let node = el.parentElement; node; node = node.parentElement) settling.push(...node.getAnimations());
+        if (settling.length) Promise.allSettled(settling.map((animation) => animation.finished)).then(() => tooltip._h_tooltip.shown && updatePosition());
       } else {
+        stopFollowing?.();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', 'scale-95', 'opacity-0');
+          el.setAttribute('data-state', 'closed');
           Object.assign(el.style, {
             left: '0px',
             top: '0px',
@@ -247,6 +264,7 @@ export default function (Alpine) {
     });
 
     cleanup(() => {
+      stopFollowing?.();
       closer.dispose();
     });
   });
