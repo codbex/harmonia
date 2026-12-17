@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use sidebars for main application navigation or other persistent content that benefits from being constantly accessible. Buttons must be clearly labeled and grouped logically.
 
+## Behavior
+
+When the sidebar is collapsed, an `x-h-sidebar-header-item`, an `x-h-sidebar-menu-button` and an `x-h-sidebar-menu-nav` show only their leading icon or avatar and hide everything else. That leading element is an `<svg>` or an `x-h-avatar` written as the direct first child of the item or button. An icon wrapped in another element, written after the label or given as an `<img>` is hidden with the label, which leaves the collapsed item or button empty. To lead with an image, place it in an `x-h-avatar` as an `x-h-avatar-image`.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

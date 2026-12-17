@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { rejectContentDirectives } from '../common/content';
 import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
@@ -58,6 +59,9 @@ export default function (Alpine) {
     if (!accordionItem || !accordion) {
       throw new Error(`${original} must have an accordion and accordion item parent elements`);
     }
+
+    // A text bound on the header would replace the button. The title written inside is read once, so a bound title is the expression.
+    rejectContentDirectives(Alpine, el, original, 'give the title as its expression');
 
     el.classList.add('flex', 'text-sm', 'h-12', 'min-h-12', '[[data-size=md]_&]:h-10', '[[data-size=md]_&]:min-h-10', '[[data-size=sm]_&]:h-8', '[[data-size=sm]_&]:min-h-8');
     el.setAttribute('tabIndex', '-1');

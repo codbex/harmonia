@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use accordions to group related content that doesn’t need to be visible all at once, such as FAQs, settings panels, or detailed lists. Section headers must be clear and descriptive. Avoid nesting too many accordions, as excessive collapsible layers can reduce usability and overwhelm users.
 
+## Behavior
+
+A title that comes from data is given as the header's expression, such as `x-h-accordion-trigger="entry.question"`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the button the header holds included, so on the `x-h-accordion-trigger` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

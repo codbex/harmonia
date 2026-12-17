@@ -6,6 +6,10 @@ The Expansion Panel is a container component that manages multiple collapsible p
 
 Suitable for embedded interactive content such as iframes and side panel/utility views.
 
+## Behavior
+
+A title that comes from data is given as the header's expression, such as `x-h-exp-panel-trigger="panel.title"`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the button the header holds included, so on the `x-h-exp-panel-trigger` element itself they throw an error.
+
 ## Accessibility
 
 Each content is a region named after its header, so screen reader users can jump to an open panel. A `role` written on the content replaces it.
@@ -39,9 +43,9 @@ x-h-exp-panel-content
 
 #### x-h-exp-panel-trigger
 
-| Attribute | Type   | Required | Description                                                                        |
-| --------- | ------ | -------- | ---------------------------------------------------------------------------------- |
-| `self`    | string | true     | Sets the title of the item. Expects a string literal or a reference to a variable. |
+| Attribute | Type   | Required | Description                                                                                                                                                                                                       |
+| --------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | string | false    | Sets the title of the item. Expects a string literal or a reference to a variable. Replaces the text written inside the header, which is the title when the expression is missing or gives `null` or `undefined`. |
 
 ### Data Slots
 
@@ -102,6 +106,27 @@ x-h-exp-panel-content
         </div>
       </div>
     </div>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+### Title written in the markup
+
+A page rendered on the server can write each title inside its header. The second panel's expression gives `null`, so its header shows the written title.
+
+<LiveExample data-class="p-0" data-style="height:16rem">
+
+```html
+<div x-data="{ warrantyTitle: null }" x-h-exp-panel>
+  <div x-h-exp-panel-item>
+    <h3 x-h-exp-panel-trigger>Shipping</h3>
+    <div x-h-exp-panel-content class="p-4">Orders leave the warehouse within two working days.</div>
+  </div>
+  <div x-h-exp-panel-item>
+    <h3 x-h-exp-panel-trigger="warrantyTitle">Warranty</h3>
+    <div x-h-exp-panel-content class="p-4">Every product carries a two-year warranty.</div>
   </div>
 </div>
 ```

@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isAssignable } from '../common/assignable';
+import { rejectContentDirectives } from '../common/content';
 import { followId } from '../common/follow-id';
 import { ChevronDown, createSvg } from '../common/icons';
 import uuidv4 from '../utils/uuid';
@@ -96,6 +97,9 @@ export default function (Alpine) {
       throw new Error(`${original} must have an exp-panel-item parent element`);
     }
 
+    // A text bound on the header would replace the button. The title written inside is read once, so a bound title is the expression.
+    rejectContentDirectives(Alpine, el, original, 'give the title as its expression');
+
     el.classList.add(
       'bg-object-header',
       'border-b',
@@ -121,7 +125,11 @@ export default function (Alpine) {
     el.setAttribute('tabIndex', '-1');
     el.setAttribute('data-slot', 'exp-panel-header');
 
-    const getLabel = evaluateLater(expression);
+    // The text written inside the header is the title when the expression is missing or gives null or undefined.
+    const fallback = el.textContent.replace(/\s+/g, ' ').trim();
+    el.replaceChildren();
+
+    const getLabel = expression ? evaluateLater(expression) : (receive) => receive();
 
     const chevronDown = createSvg({
       icon: ChevronDown,
@@ -157,7 +165,7 @@ export default function (Alpine) {
 
     effect(() => {
       getLabel((label) => {
-        button.innerText = label;
+        button.innerText = label ?? fallback;
         button.appendChild(chevronDown);
       });
     });

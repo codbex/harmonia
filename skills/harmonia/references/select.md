@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature.
 
+## Behavior
+
+A label that comes from data is given as the option's expression, such as `x-h-select-option="option.label"`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the option's label and check mark included, so on the `x-h-select-option` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:
@@ -48,12 +52,12 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-select-option
 
-| Attribute        | Type    | Required | Description                                                                                                                |
-| ---------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `self`           | string  | false    | Sets the label of the option. Either a string literal or a variable.                                                       |
-| data-value       | string  | false    | Sets the value of the option.                                                                                              |
-| data-description | string  | false    | Sets a secondary line of text shown under the label in a muted color. Included in the search only when the search opts in. |
-| aria-disabled    | boolean | false    | Marks the option unavailable while keeping it focusable and announced.                                                     |
+| Attribute        | Type    | Required | Description                                                                                                                                                                                                         |
+| ---------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`           | string  | false    | Sets the label of the option. Expects a string literal or a reference to a variable. Replaces the text written inside the option, which is the label when the expression is missing or gives `null` or `undefined`. |
+| data-value       | string  | false    | Sets the value of the option.                                                                                                                                                                                       |
+| data-description | string  | false    | Sets a secondary line of text shown under the label in a muted color. Included in the search only when the search opts in.                                                                                          |
+| aria-disabled    | boolean | false    | Marks the option unavailable while keeping it focusable and announced.                                                                                                                                              |
 
 To show a leading icon or image, place an `<svg>` or `<img>` element directly inside the option. It is always positioned first, before the label. Set the appropriate accessibility attributes on it yourself (an empty `alt` for a decorative image, or an `aria-label` for a meaningful one).
 
@@ -152,6 +156,25 @@ Inside an `x-h-field`, an `x-h-label` names the select automatically. Point its 
         <div x-h-select-option="'Apple'" data-value="apple"></div>
         <div x-h-select-option="'Banana'" data-value="banana"></div>
         <div x-h-select-option="'Grapes'" data-value="grapes"></div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+### Labels written in the markup
+
+A page rendered on the server can write each label inside its option. The second option's expression gives `null`, so it shows the written label.
+
+```html
+<div x-data="{ pearLabel: null }">
+  <div x-h-select>
+    <input x-h-select-input placeholder="Select" aria-label="Fruit" />
+    <div x-h-select-content>
+      <div x-h-select-list>
+        <div x-h-select-option data-value="apple">Apple</div>
+        <div x-h-select-option="pearLabel" data-value="pear">Pear</div>
+        <div x-h-select-option data-value="plum">Plum</div>
       </div>
     </div>
   </div>

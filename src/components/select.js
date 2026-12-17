@@ -1,5 +1,6 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
+import { rejectContentDirectives } from '../common/content';
 import { isDisabled } from '../common/disabled';
 import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
@@ -861,6 +862,9 @@ export default function (Alpine) {
       throw new Error(`${original} must be inside an h-select element`);
     }
 
+    // A text bound on the option would replace its label and check mark. The label written inside is read once, so a bound label is the expression.
+    rejectContentDirectives(Alpine, el, original, 'give the label as its expression');
+
     el.classList.add(
       'focus:bg-primary',
       'focus:text-primary-foreground',
@@ -894,6 +898,15 @@ export default function (Alpine) {
     const id = `hso${uuidv4()}`;
     el.setAttribute('role', 'option');
     el.setAttribute('aria-labelledby', id);
+
+    // The text written inside the option, its leading icon or image left out, is the label when the expression is missing or gives null or undefined.
+    const written = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && node.localName !== 'svg' && node.localName !== 'img'));
+    const fallback = written
+      .map((node) => node.textContent)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+    written.forEach((node) => node.remove());
 
     const indicatorEl = document.createElement('span');
     const textCol = document.createElement('span');
@@ -939,7 +952,7 @@ export default function (Alpine) {
       return el.getAttribute('data-value');
     }
 
-    const getLabel = evaluateLater(expression);
+    const getLabel = expression ? evaluateLater(expression) : (receive) => receive();
 
     // data-value is always a string, so a model holding a number is matched by its string form, like a native select.
     const matches = (item) => String(item) === getValue();
@@ -956,7 +969,7 @@ export default function (Alpine) {
 
     effect(() => {
       getLabel((label) => {
-        labelEl.innerText = label;
+        labelEl.innerText = label ?? fallback;
         scheduleLabelRefresh(select);
       });
     });

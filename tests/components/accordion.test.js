@@ -171,6 +171,14 @@ describe('h-accordion-trigger', () => {
     expect(() => mountDirective(accordionPlugin, 'h-accordion-trigger', orphanHeader, { original: 'h-accordion-trigger', expression: '' })).toThrow();
   });
 
+  // Each of these replaces the content of its element, and the button with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the header itself', (attribute) => {
+    triggerEl.setAttribute(attribute, 'title');
+    expect(() => mountDirective(accordionPlugin, 'h-accordion-trigger', triggerEl, { original: 'x-h-accordion-trigger', expression: '' })).toThrow(
+      `x-h-accordion-trigger cannot be used on an element with ${attribute}, give the title as its expression`
+    );
+  });
+
   it('takes the text written inside the header as the title when there is no expression', () => {
     triggerEl.textContent = '\n  Shipping\n  and returns\n';
     const evaluateLater = vi.fn();

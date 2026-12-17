@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Suitable for embedded interactive content such as iframes and side panel/utility views.
 
+## Behavior
+
+A title that comes from data is given as the header's expression, such as `x-h-exp-panel-trigger="panel.title"`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the button the header holds included, so on the `x-h-exp-panel-trigger` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:
@@ -37,9 +41,9 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-exp-panel-trigger
 
-| Attribute | Type   | Required | Description                                                                        |
-| --------- | ------ | -------- | ---------------------------------------------------------------------------------- |
-| `self`    | string | true     | Sets the title of the item. Expects a string literal or a reference to a variable. |
+| Attribute | Type   | Required | Description                                                                                                                                                                                                       |
+| --------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | string | false    | Sets the title of the item. Expects a string literal or a reference to a variable. Replaces the text written inside the header, which is the title when the expression is missing or gives `null` or `undefined`. |
 
 ### Data Slots
 
@@ -102,6 +106,23 @@ Each content is a region named after its header, so screen reader users can jump
         </div>
       </div>
     </div>
+  </div>
+</div>
+```
+
+### Title written in the markup
+
+A page rendered on the server can write each title inside its header. The second panel's expression gives `null`, so its header shows the written title.
+
+```html
+<div x-data="{ warrantyTitle: null }" x-h-exp-panel>
+  <div x-h-exp-panel-item>
+    <h3 x-h-exp-panel-trigger>Shipping</h3>
+    <div x-h-exp-panel-content class="p-4">Orders leave the warehouse within two working days.</div>
+  </div>
+  <div x-h-exp-panel-item>
+    <h3 x-h-exp-panel-trigger="warrantyTitle">Warranty</h3>
+    <div x-h-exp-panel-content class="p-4">Every product carries a two-year warranty.</div>
   </div>
 </div>
 ```

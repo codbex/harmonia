@@ -215,6 +215,49 @@ describe('h-exp-panel-trigger', () => {
     document.body.appendChild(orphan);
     expect(() => mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', orphan, { original: 'h-exp-panel-trigger', expression: '' })).toThrow();
   });
+
+  // Each of these replaces the content of its element, and the button with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the header itself', (attribute) => {
+    triggerEl.setAttribute(attribute, 'title');
+    expect(() => mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'x-h-exp-panel-trigger', expression: '' })).toThrow(
+      `x-h-exp-panel-trigger cannot be used on an element with ${attribute}, give the title as its expression`
+    );
+  });
+
+  it('takes the text written inside the header as the title when there is no expression', () => {
+    triggerEl.textContent = '\n  Shipping\n  and returns\n';
+    const evaluateLater = vi.fn();
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' }, { evaluateLater });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.textContent).toBe('Shipping and returns');
+    expect(triggerEl.childNodes.length).toBe(1);
+    expect(triggerEl.firstChild).toBe(btn);
+    expect(evaluateLater).not.toHaveBeenCalled();
+  });
+
+  it.each([null, undefined])('takes the text written inside the header as the title when the expression gives %s', (value) => {
+    triggerEl.textContent = 'Shipping';
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb(value) });
+    expect(triggerEl.querySelector('button').textContent).toBe('Shipping');
+    expect(triggerEl.childNodes.length).toBe(1);
+  });
+
+  it('replaces the text written inside the header with the title of the expression', () => {
+    triggerEl.textContent = 'Shipping';
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb('Returns') });
+    expect(triggerEl.querySelector('button').textContent).toBe('Returns');
+    expect(triggerEl.textContent).toBe('Returns');
+  });
+
+  it('shows the text written inside the header again when the expression turns null', () => {
+    triggerEl.textContent = 'Shipping';
+    const state = createMockAlpine().reactive({ title: 'Returns' });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: 'title' }, { evaluateLater: () => (cb) => cb(state.title) });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.textContent).toBe('Returns');
+    state.title = null;
+    expect(btn.textContent).toBe('Shipping');
+  });
 });
 
 describe('h-exp-panel-content', () => {

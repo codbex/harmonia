@@ -1166,7 +1166,7 @@ describe('h-select-label', () => {
 describe('h-select-option', () => {
   // Mount a real h-select on a host so the option gets a genuine reactive
   // _h_select ancestor state (findAncestorState walks parentElement).
-  function mountOption(bindings = {}, { description, children = [], value } = {}) {
+  function mountOption(bindings = {}, { description, children = [], value, evaluateLater } = {}) {
     const host = document.createElement('div');
     document.body.appendChild(host);
     mountDirective(selectPlugin, 'h-select', host, { modifiers: [] });
@@ -1180,9 +1180,11 @@ describe('h-select-option', () => {
     host.appendChild(option);
 
     const label = bindings.expression ? bindings.expression.replace(/^'|'$/g, '') : '';
-    const ctx = mountDirective(selectPlugin, 'h-select-option', option, { original: 'x-h-select-option', expression: bindings.expression ?? '', ...bindings }, { evaluateLater: () => (cb) => cb(label) });
+    const ctx = mountDirective(selectPlugin, 'h-select-option', option, { original: 'x-h-select-option', expression: bindings.expression ?? '', ...bindings }, { evaluateLater: evaluateLater ?? (() => (cb) => cb(label)) });
     return { host, option, state: host._h_select, ctx: ctx.ctx };
   }
+
+  const labelOf = (option) => option.querySelector(`#${option.getAttribute('aria-labelledby')}`);
 
   it('lays out the checkmark in flow on the right (order-last + ml-auto, no absolute)', () => {
     const { option } = mountOption({ expression: "'Apple'" });
@@ -1220,6 +1222,62 @@ describe('h-select-option', () => {
     expect(labelEl.innerText).toBe('Apple');
     // The description must not leak into the label element.
     expect(labelEl.innerText).not.toContain('red fruit');
+  });
+
+  it('takes the text written inside the option as the label when there is no expression', () => {
+    const evaluateLater = vi.fn();
+    const { option } = mountOption({}, { children: [document.createTextNode('\n  Granny\n  Smith\n')], evaluateLater });
+    expect(labelOf(option).textContent).toBe('Granny Smith');
+    expect(evaluateLater).not.toHaveBeenCalled();
+    // The written text is not shown a second time beside the label.
+    expect([...option.childNodes].some((node) => node.nodeType === Node.TEXT_NODE)).toBe(false);
+  });
+
+  it.each([null, undefined])('takes the text written inside the option as the label when the expression gives %s', (value) => {
+    const { option } = mountOption({ expression: 'label' }, { children: [document.createTextNode('Apple')], evaluateLater: () => (cb) => cb(value) });
+    expect(labelOf(option).textContent).toBe('Apple');
+  });
+
+  it('replaces the text written inside the option with the label of the expression', () => {
+    const { option } = mountOption({ expression: 'label' }, { children: [document.createTextNode('Apple')], evaluateLater: () => (cb) => cb('Pear') });
+    expect(labelOf(option).textContent).toBe('Pear');
+    expect(option.textContent).not.toContain('Apple');
+  });
+
+  it('shows the text written inside the option again when the expression turns null', () => {
+    const state = createMockAlpine().reactive({ label: 'Pear' });
+    const { option } = mountOption({ expression: 'label' }, { children: [document.createTextNode('Apple')], evaluateLater: () => (cb) => cb(state.label) });
+    expect(labelOf(option).textContent).toBe('Pear');
+    state.label = null;
+    expect(labelOf(option).textContent).toBe('Apple');
+  });
+
+  it('keeps a leading svg or img out of the written label and in the option', () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = 'Star';
+    svg.appendChild(title);
+    const img = document.createElement('img');
+    img.setAttribute('alt', 'Flag');
+    const span = document.createElement('span');
+    span.textContent = 'Smith';
+    const { option } = mountOption({}, { children: [svg, document.createTextNode('Granny '), span, img, document.createComment('note')], evaluateLater: vi.fn() });
+    expect(labelOf(option).textContent).toBe('Granny Smith');
+    expect(svg.parentNode).toBe(option);
+    expect(img.parentNode).toBe(option);
+    // An element with text is taken into the label, so it is not shown twice.
+    expect(span.isConnected).toBe(false);
+  });
+
+  // Each of these replaces the content of its element, and the label and check mark with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the option itself', (attribute) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    mountDirective(selectPlugin, 'h-select', host, { modifiers: [] });
+    const option = document.createElement('div');
+    option.setAttribute(attribute, 'label');
+    host.appendChild(option);
+    expect(() => mountDirective(selectPlugin, 'h-select-option', option, { original: 'x-h-select-option', expression: '' })).toThrow(`x-h-select-option cannot be used on an element with ${attribute}, give the label as its expression`);
   });
 
   it('renders a muted description and wires aria-describedby when data-description is set', () => {

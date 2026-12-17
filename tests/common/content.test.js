@@ -19,6 +19,12 @@ describe('rejectContentDirectives', () => {
     );
   });
 
+  it('ends with the advice it is given in place of the element inside', () => {
+    expect(() => rejectContentDirectives(createMockAlpine(), host('x-text'), 'x-h-select-option', 'give the label as its expression')).toThrow(
+      /^x-h-select-option cannot be used on an element with x-text, give the label as its expression$/
+    );
+  });
+
   it('follows the prefix Alpine is set to', () => {
     const Alpine = { prefixed: (name) => `data-x-${name}` };
     expect(() => rejectContentDirectives(Alpine, host('data-x-text'), 'data-x-h-tooltip')).toThrow('data-x-h-tooltip cannot be used on an element with data-x-text');

@@ -6,6 +6,10 @@ A vertical navigation panel used to present top-level application links or secti
 
 Use sidebars for main application navigation or other persistent content that benefits from being constantly accessible. Buttons must be clearly labeled and grouped logically.
 
+## Behavior
+
+When the sidebar is collapsed, an `x-h-sidebar-header-item`, an `x-h-sidebar-menu-button` and an `x-h-sidebar-menu-nav` show only their leading icon or avatar and hide everything else. That leading element is an `<svg>` or an `x-h-avatar` written as the direct first child of the item or button. An icon wrapped in another element, written after the label or given as an `<img>` is hidden with the label, which leaves the collapsed item or button empty. To lead with an image, place it in an `x-h-avatar` as an `x-h-avatar-image`.
+
 ## Accessibility
 
 An `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only colored. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
