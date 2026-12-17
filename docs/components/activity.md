@@ -196,7 +196,7 @@ The first item starts open because it is set to `true`. The second is bound to t
       <div x-h-activity-content>Handmade dining table, six seats.</div>
     </div>
   </div>
-  <button x-h-button data-variant="outline" @click="open = !open" x-text="open ? 'Hide the translation' : 'Show the translation'"></button>
+  <button x-h-button data-variant="outline" @click="open = !open" x-text="open ? 'Hide translation' : 'Show translation'"></button>
 </div>
 ```
 

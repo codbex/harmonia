@@ -429,6 +429,15 @@ describe('h-table-group', () => {
     expect(el.classList.contains('[&[data-collapsed=true]>tr:not([data-slot=table-group-row])]:hidden')).toBe(true);
   });
 
+  it('drops the group row line while the last group is collapsed', () => {
+    // The member rows are hidden then, so the group row is the last row of the
+    // table and its line would sit against the container border.
+    const el = document.createElement('tbody');
+    mountGroup(el);
+    expect(el.classList.contains('[&:last-of-type[data-collapsed=true]>tr[data-slot=table-group-row]>td[data-slot|=table]]:border-b-0')).toBe(true);
+    expect(el.classList.contains('[&:last-of-type[data-collapsed=true]>tr[data-slot=table-group-row]>th[data-slot|=table]]:border-b-0')).toBe(true);
+  });
+
   it('starts expanded and leaves data-slot to h-table-body', () => {
     const el = document.createElement('tbody');
     mountGroup(el);

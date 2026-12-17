@@ -240,7 +240,12 @@ export default function (Alpine) {
     if (el.tagName !== 'TBODY') {
       throw new Error(`${original} must be a tbody element`);
     }
-    el.classList.add('[&[data-collapsed=true]>tr:not([data-slot=table-group-row])]:hidden');
+    // A collapsed last group ends the table at its group row, so that row drops its line, as the last row of an expanded table does.
+    el.classList.add(
+      '[&[data-collapsed=true]>tr:not([data-slot=table-group-row])]:hidden',
+      '[&:last-of-type[data-collapsed=true]>tr[data-slot=table-group-row]>td[data-slot|=table]]:border-b-0',
+      '[&:last-of-type[data-collapsed=true]>tr[data-slot=table-group-row]>th[data-slot|=table]]:border-b-0'
+    );
     if (!el.hasAttribute('id')) el.setAttribute('id', `tgc${uuidv4()}`);
     el._h_table_group = {
       controlId: undefined,

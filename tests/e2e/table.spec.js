@@ -48,6 +48,20 @@ test('collapsing a group really hides its member rows', async ({ page }) => {
   await expect(page.locator('#member-2')).toBeVisible();
 });
 
+test('a collapsed last group draws no line along the bottom border of its container', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const groupCell = page.locator('#group [data-slot=table-group-row] td');
+  await expect(groupCell).toHaveCSS('border-bottom-width', '1px');
+  await expect(page.locator('#member-2 td').first()).toHaveCSS('border-bottom-width', '0px');
+
+  await page.locator('#group-button').click();
+  await expect(page.locator('#group')).toHaveAttribute('data-collapsed', 'true');
+  await expect(groupCell).toHaveCSS('border-bottom-width', '0px');
+
+  await page.locator('#group-button').click();
+  await expect(groupCell).toHaveCSS('border-bottom-width', '1px');
+});
+
 test('hovering a data-hoverable row changes its rendered background', async ({ page }) => {
   await gotoFixture(page, 'table');
   const row = page.locator('#row-2');

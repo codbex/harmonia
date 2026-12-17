@@ -204,7 +204,7 @@ Text bound with `x-text` on the `code` element is shown as plain text, without l
   <div x-h-code-block-header>
     <span x-h-code-block-title>Terminal</span>
     <div x-h-code-block-actions>
-      <button x-h-button data-variant="transparent" data-size="sm" @click="lines.push('$ npm test', 'Tests  41 passed (41)')" :disabled="lines.length > 2">Run the tests</button>
+      <button x-h-button data-variant="transparent" data-size="sm" @click="lines.push('$ npm test', 'Tests  41 passed (41)')" :disabled="lines.length > 2">Run tests</button>
     </div>
   </div>
   <pre x-h-code-block-content data-line-numbers="true"><code>

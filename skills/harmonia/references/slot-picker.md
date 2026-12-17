@@ -752,7 +752,7 @@ Handle `range-change` to load the slots for the days in view. The event reports 
 
 ### Read and set the day from the page
 
-The picker writes the day it was last moved to back to `date`, so the line under the picker reads it straight from the configuration. "Back to today" is a button of the page, outside the picker. It assigns the opening day again, which moves the range back. `date-change` reports the day whenever it changes, including a day picked inside the week already shown, and here it clears the selected slot.
+The picker writes the day it was last moved to back to `date`, so the line under the picker reads it straight from the configuration. "Today" is a button of the page, outside the picker. It assigns the opening day again, which moves the range back. `date-change` reports the day whenever it changes, including a day picked inside the week already shown, and here it clears the selected slot.
 
 ```html
 <div
@@ -785,7 +785,7 @@ The picker writes the day it was last moved to back to `date`, so the line under
   </div>
   <div class="flex items-center justify-between gap-2 border-t p-3 text-sm text-muted-foreground">
     <p>Day shown: <span x-text="config.date" class="font-medium text-foreground"></span></p>
-    <button x-h-button data-variant="outline" @click="config.date = today">Back to today</button>
+    <button x-h-button data-variant="outline" @click="config.date = today">Today</button>
   </div>
 </div>
 ```

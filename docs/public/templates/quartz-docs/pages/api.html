@@ -23,7 +23,7 @@ const client = quartz({ ttl: 30000, retry: 2 })`"
 const stop = entry.subscribe((state) => render(state))
 stop() // unsubscribe`"
   ></p>
-  <div x-h-table-container>
+  <div x-h-table-container data-border="true">
     <table x-h-table>
       <caption x-h-table-caption>
         Arguments of client.query()
@@ -65,7 +65,7 @@ client.clear() // drop everything, spinners included`"
   ></p>
 
   <h2 id="options" x-h-text.h2>Options</h2>
-  <div x-h-table-container>
+  <div x-h-table-container data-border="true">
     <table x-h-table>
       <caption x-h-table-caption>
         Client options and their defaults

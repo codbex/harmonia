@@ -231,7 +231,7 @@ Slides can come from an `x-for` over a list that changes. The dots and each slid
     <div x-h-carousel-indicators></div>
   </div>
   <div class="flex flex-wrap gap-2">
-    <button x-h-button data-variant="outline" :disabled="photos.length < 2" @click="photos.splice(current, 1)">Remove this photo</button>
+    <button x-h-button data-variant="outline" :disabled="photos.length < 2" @click="photos.splice(current, 1)">Remove</button>
     <button x-h-button data-variant="outline" :disabled="photos.length === gallery.length" @click="photos = [...gallery]">Restore all</button>
   </div>
 </div>

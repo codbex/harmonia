@@ -52,7 +52,7 @@ A command palette where a button opens the backdrop and the scrim closes it. The
     get matches() { return this.commands.filter((c) => c.toLowerCase().includes(this.query.toLowerCase())) }
   }"
 >
-  <button x-h-button @click="open = true">Open command palette</button>
+  <button x-h-button @click="open = true">Commands</button>
 
   <div x-h-backdrop :data-open="open" @click.self="open = false" class="vbox items-center gap-4 p-4 sm:p-12">
     <input class="max-w-xl" x-h-input x-h-backdrop-item x-ref="query" type="text" placeholder="Type a command..." aria-label="Type a command" :aria-expanded="open" x-model="query" @keydown.enter.prevent="if (matches.length) open = false" />

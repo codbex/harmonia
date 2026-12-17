@@ -119,7 +119,7 @@ These directives make up one component. Arrange them as the Examples show:
   </form>
   <div x-h-card-footer class="flex-col gap-2">
     <button x-h-button data-variant="primary" type="submit" class="w-full">Login</button>
-    <button x-h-button class="w-full">Login with Harmonia</button>
+    <button x-h-button class="w-full">Single sign-on</button>
   </div>
 </div>
 ```

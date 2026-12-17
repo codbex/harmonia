@@ -139,7 +139,7 @@ The dropdown variant places the panel against its text field and keeps it there 
 
 ```html
 <div x-data="{ open: false, query: '', assignee: '', contacts: ['Anna Petrova', 'Boris Ivanov', 'Boyana Georgieva', 'Bozhidar Kolev', 'Branimir Stoev', 'Diana Nikolova'] }">
-  <button x-h-button @click="open = true">Assign the order</button>
+  <button x-h-button @click="open = true">Assign</button>
   <div x-h-dialog-overlay :data-open="open">
     <div x-h-dialog>
       <div x-h-dialog-header class="border-b">

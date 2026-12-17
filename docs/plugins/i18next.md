@@ -566,7 +566,7 @@ A store has no `$t`, so its getter calls the `t` of the plugin. Shown with `x-te
     <button x-h-button :data-variant="$i18n.language === 'bg' ? 'primary' : 'outline'" @click="$i18n.changeLanguage('bg')">Български</button>
   </div>
   <span x-text="$store.basket.summary"></span>
-  <button x-h-button data-size="sm" @click="$store.basket.count++">Add an item</button>
+  <button x-h-button data-size="sm" @click="$store.basket.count++">Add item</button>
 </div>
 <script>
   Alpine.store('basket', {

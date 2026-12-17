@@ -359,7 +359,7 @@ The notification item has four inner components but they have no strict structur
   <div x-h-progress="40"></div>
   <div x-h-notification-actions data-orientation="horizontal">
     <button x-h-button class="flex-1" data-variant="outline">Cancel upload</button>
-    <button x-h-button class="flex-1" data-variant="primary">Show all uploads</button>
+    <button x-h-button class="flex-1" data-variant="primary">Show all</button>
   </div>
 </li>
 ```
@@ -684,8 +684,8 @@ Browsers only allow audio after the user has interacted with the page. These exa
 
 ```html
 <div class="hbox gap-4">
-  <button x-h-button @click="$notifications.add({ template: 'basic', sound: true, data: { title: 'Ding!' } })">Notify with chime</button>
-  <button x-h-button data-variant="outline" @click="$notifications.add({ template: 'basic', sound: '/harmonia/audio/chime.wav', data: { title: 'Custom sound' } })">Notify with custom sound</button>
+  <button x-h-button @click="$notifications.add({ template: 'basic', sound: true, data: { title: 'Ding!' } })">Default sound</button>
+  <button x-h-button data-variant="outline" @click="$notifications.add({ template: 'basic', sound: '/harmonia/audio/chime.wav', data: { title: 'Custom sound' } })">Custom sound</button>
 </div>
 ```
 
@@ -703,9 +703,9 @@ The `$notifications.native` object shows notifications through the operating sys
 
 ```html
 <div class="hbox gap-4">
-  <button x-h-button @click="$notifications.native.requestPermission()">Enable native notifications</button>
+  <button x-h-button @click="$notifications.native.requestPermission()">Allow notifications</button>
   <button x-h-button data-variant="outline" @click="$notifications.native.show('Harmonia', { body: 'A native notification.', icon: '/harmonia/logo/harmonia-square.jpg', image: '/harmonia/photos/ignartonosbg-mountain.jpg' })">
-    Show native notification
+    Show notification
   </button>
 </div>
 ```

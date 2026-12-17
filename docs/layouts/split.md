@@ -156,7 +156,7 @@ This is useful for split-window layouts. The gutter is visually thin but provide
 ```html
 <div x-data="{ variant: 'handle' }" class="vbox size-full">
   <div x-h-toolbar>
-    <button x-h-button data-variant="primary" @click="variant = variant === 'handle' ? 'border' : 'handle'" x-text="variant === 'handle' ? 'Use the border gutter' : 'Use the handle gutter'"></button>
+    <button x-h-button data-variant="primary" @click="variant = variant === 'handle' ? 'border' : 'handle'" x-text="variant === 'handle' ? 'Use border' : 'Use handle'"></button>
   </div>
   <div x-h-split data-orientation="horizontal" :data-variant="variant">
     <div x-h-split-panel data-min="80">
@@ -201,7 +201,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 
 ```html
 <div class="size-full" x-h-split data-orientation="horizontal" data-variant="handle">
-  <div class="border" x-h-split-panel data-gutterless="true" data-size="200">
+  <div class="border-y border-l" x-h-split-panel data-gutterless="true" data-size="200">
     <div class="flex size-full items-center justify-center overflow-hidden">Fixed 200px</div>
   </div>
   <div class="border" x-h-split-panel>
@@ -248,7 +248,7 @@ Sizes are set as pixels or as a percentage of the split. A panel without `data-s
 ```html
 <div x-data="{ locked: true }" class="vbox size-full">
   <div x-h-toolbar>
-    <button x-h-button data-variant="primary" @click="locked = !locked" x-text="locked ? 'Unlock the layout' : 'Lock the layout'"></button>
+    <button x-h-button data-variant="primary" @click="locked = !locked" x-text="locked ? 'Unlock' : 'Lock'"></button>
   </div>
   <div x-h-split data-orientation="horizontal" data-variant="handle" :data-locked="locked">
     <div x-h-split-panel data-locked="true">
