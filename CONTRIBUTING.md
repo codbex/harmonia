@@ -144,6 +144,8 @@ An event that a directive dispatches while rendering must be sent from a `queueM
 
 Build elements with `createElement` and set text with `textContent`. Never use `innerHTML` or template strings containing markup, and never accept HTML from a consumer.
 
+When a directive adds an element of its own (an arrow, a check mark, a chevron, etc.) to an element that also holds the consumer's text, it first calls `rejectContentDirectives(Alpine, el, original)` from [src/common/content.js](src/common/content.js). `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace the whole content of their element, so on such an element they would remove what the directive added. The helper throws an error that says to bind the text on an element inside. State the rule in the doc page, add the page to `REFUSES_CONTENT_DIRECTIVES` in [tests/docs-structure.test.js](tests/docs-structure.test.js), and assert the error in the component's unit test. Never put a removed element back with an observer.
+
 Icons are the SVG files in `icons/`. The build turns them into `src/common/icon-data.js`, which is generated and must not be edited by hand. Use `createSvg({ icon: 'chevron-down', classes, attrs })` from [src/common/icons.js](src/common/icons.js) instead of writing SVG markup inline. Other shared helpers live in `src/common/` (calendar maths, class lists, input sizing) and `src/utils/` (`uuid`, theming, breakpoint listeners, focus handling).
 
 ### Styling

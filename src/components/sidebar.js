@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { rejectContentDirectives } from '../common/content';
 import { followId } from '../common/follow-id';
 import { disabledControlClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
@@ -200,6 +201,8 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-group-label');
 
     if (group._h_sidebar_group.collapsable) {
+      // A text bound on the label itself would replace the collapse arrow. A plain label has none.
+      rejectContentDirectives(Alpine, el, original);
       el.classList.add('text-sidebar-foreground', 'text-sm', 'hover:bg-sidebar-secondary', 'hover:text-sidebar-secondary-foreground', 'active:bg-sidebar-secondary', 'active:text-sidebar-secondary-foreground');
 
       // Only a collapsable group turns its label into a control. The plain label
@@ -502,6 +505,8 @@ export default function (Alpine) {
       setSize(el.getAttribute('data-size') || 'default');
 
       if (menuItem && menuItem._h_sidebar_menu_item.collapsable) {
+        // A text bound on the button itself would replace the collapse arrow. The button of an item that does not collapse has none.
+        rejectContentDirectives(Alpine, el, original);
         if (el.hasAttribute('id')) {
           menuItem._h_sidebar_menu_item.controlId = el.getAttribute('id');
         } else {

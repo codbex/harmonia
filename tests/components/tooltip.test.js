@@ -735,6 +735,22 @@ describe('h-tooltip', () => {
     expect(() => mountDirective(tooltipPlugin, 'h-tooltip', el, { original: 'x-h-tooltip' })).toThrow();
   });
 
+  // Each of these replaces the content of its element, and the arrow with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the tooltip itself', (attribute) => {
+    const { tooltipEl } = createTooltipSetup();
+    tooltipEl.setAttribute(attribute, 'name');
+    expect(() => mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' })).toThrow(`x-h-tooltip cannot be used on an element with ${attribute}`);
+  });
+
+  it('keeps its arrow beside a text bound on an element inside', () => {
+    const { tooltipEl } = createTooltipSetup();
+    const text = document.createElement('span');
+    text.setAttribute('x-text', 'name');
+    tooltipEl.appendChild(text);
+    mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });
+    expect(tooltipEl.lastElementChild.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('calls cleanup', () => {
     const { tooltipEl } = createTooltipSetup();
     const { ctx } = mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' });

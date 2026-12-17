@@ -812,6 +812,13 @@ describe('h-menu-checkbox-item', () => {
     expect(() => mountDirective(menuPlugin, 'h-menu-checkbox-item', el, { original: 'x-h-menu-checkbox-item' })).toThrow();
   });
 
+  // Each of these replaces the content of its element, and the check mark with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the item itself', (attribute) => {
+    const { item } = createCheckboxItemSetup();
+    item.setAttribute(attribute, 'label');
+    expect(() => mountDirective(menuPlugin, 'h-menu-checkbox-item', item, { original: 'x-h-menu-checkbox-item' })).toThrow(`x-h-menu-checkbox-item cannot be used on an element with ${attribute}`);
+  });
+
   // Alpine's .lazy listener would write the change event's undefined target
   // value over the bound state, so the event modifiers are rejected at init.
   it('rejects x-model event modifiers with a console error', () => {
@@ -856,6 +863,18 @@ describe('h-menu-radio-item', () => {
         expression: '"option1"',
       })
     ).toThrow();
+  });
+
+  // A radio item adds no element of its own, so a text bound on it replaces nothing.
+  it('accepts x-text on the item itself', () => {
+    const { item } = createRadioItemSetup();
+    item.setAttribute('x-text', 'label');
+    expect(() =>
+      mountDirective(menuPlugin, 'h-menu-radio-item', item, {
+        original: 'x-h-menu-radio-item',
+        expression: '"option1"',
+      })
+    ).not.toThrow();
   });
 
   // Alpine's .lazy listener would write the change event's undefined target

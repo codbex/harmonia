@@ -377,7 +377,21 @@ describe('h-sidebar-group-label', () => {
     expect(() => mountDirective(sidebarPlugin, 'h-sidebar-group-label', el, { original: 'x-h-sidebar-group-label' })).toThrow();
   });
 
+  // A plain label adds no element of its own, so a text bound on it replaces nothing.
+  it('accepts x-text on the label of a group that does not collapse', () => {
+    const el = document.createElement('div');
+    el.setAttribute('x-text', 'label');
+    expect(() => mountLabel(el)).not.toThrow();
+  });
+
   describe('when the group is collapsible', () => {
+    // Each of these replaces the content of its element, and the collapse arrow with it.
+    it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the label itself', (attribute) => {
+      const el = document.createElement('div');
+      el.setAttribute(attribute, 'label');
+      expect(() => mountLabel(el, true)).toThrow(`x-h-sidebar-group-label cannot be used on an element with ${attribute}`);
+    });
+
     it('adds the collapse arrow, which the author does not supply', () => {
       const el = document.createElement('div');
       el.textContent = 'Application';
@@ -735,6 +749,13 @@ describe('h-sidebar-menu-button', () => {
     expect(el.getAttribute('data-slot')).toBe('sidebar-menu-sub-button');
   });
 
+  // The button of an item that does not collapse adds no element of its own, so a text bound on it replaces nothing.
+  it('accepts x-text on the button of an item that does not collapse', () => {
+    const el = document.createElement('button');
+    el.setAttribute('x-text', 'label');
+    expect(() => mountDirective(sidebarPlugin, 'h-sidebar-menu-button', el, { original: 'x-h-sidebar-menu-button', modifiers: [] })).not.toThrow();
+  });
+
   const mountSubButton = (size) => {
     const item = document.createElement('li');
     item._h_sidebar_menu_item = { isSub: true, collapsable: false, controlId: undefined, state: reactive({ collapsed: false }) };
@@ -871,7 +892,7 @@ describe('h-sidebar-menu-button', () => {
   });
 
   describe('when the menu item is collapsible', () => {
-    function mountButton(collapsed = false) {
+    function mountButton(collapsed = false, attribute) {
       const item = document.createElement('li');
       item._h_sidebar_menu_item = {
         isSub: false,
@@ -880,10 +901,16 @@ describe('h-sidebar-menu-button', () => {
         state: reactive({ collapsed, controls: 'sgc-test' }),
       };
       const el = document.createElement('button');
+      if (attribute) el.setAttribute(attribute, 'label');
       item.appendChild(el);
       mountDirective(sidebarPlugin, 'h-sidebar-menu-button', el, { original: 'x-h-sidebar-menu-button', modifiers: [] });
       return { el, item };
     }
+
+    // Each of these replaces the content of its element, and the collapse arrow with it.
+    it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the button itself', (attribute) => {
+      expect(() => mountButton(false, attribute)).toThrow(`x-h-sidebar-menu-button cannot be used on an element with ${attribute}`);
+    });
 
     it('adds the collapse arrow and reports the starting state', () => {
       const { el } = mountButton();

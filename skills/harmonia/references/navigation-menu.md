@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use a navigation menu for the main navigation of a site or an application, with dropdowns for groups of pages. For the commands of an application, use a Menubar, and for persistent side navigation, a Sidebar.
 
+## Behavior
+
+A text that comes from data is bound on an element inside an `x-h-nav-trigger`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the trigger's chevron included, so on the `x-h-nav-trigger` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

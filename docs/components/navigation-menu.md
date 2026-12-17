@@ -6,6 +6,10 @@ A horizontal navigation bar where items are either direct links or triggers that
 
 Use a navigation menu for the main navigation of a site or an application, with dropdowns for groups of pages. For the commands of an application, use a [Menubar](/components/menubar), and for persistent side navigation, a [Sidebar](/components/sidebar).
 
+## Behavior
+
+A text that comes from data is bound on an element inside an `x-h-nav-trigger`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the trigger's chevron included, so on the `x-h-nav-trigger` element itself they throw an error.
+
 ## Keyboard Handling
 
 Top-level items follow standard Tab navigation. Once a dropdown is open, the full Menu keyboard handling applies:

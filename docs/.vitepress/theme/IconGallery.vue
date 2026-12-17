@@ -21,7 +21,7 @@ onMounted(() => {
         <svg x-h-icon data-icon="${name}" class="size-8" role="img" aria-label="${label}"></svg>
         <span>${name}</span>
       </button>
-      <div x-h-tooltip x-text="tooltipLabel"></div>
+      <div x-h-tooltip><span x-text="tooltipLabel"></span></div>
     </div>`
     )
     .join('');

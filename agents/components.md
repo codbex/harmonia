@@ -12,6 +12,10 @@ Read this before adding a component, directive, part or opt-in plugin, dispatchi
 - **Registering parts.** `unregister` clears a part only while it is still the registered one, since an `x-if` swap can mount the new part first. A part that is also used on its own (a label outside a field, a sidebar outside a sheet) registers only when it finds the parent. A part the page may move after it was initialized follows its own place with a `MutationObserver` and registers again, since Alpine does not initialize a moved element a second time (a sidebar moved into a sheet, `sidebar.js`).
 - **Consumer-composed over built-in chrome.** When a component renders controls a consumer might want to rearrange, expose behaviour-only child directives and let the consumer compose existing components (`x-h-button`, `x-h-toolbar`, `x-h-icon`). No auto-rendered fallback. Build an optional internal element only when the control that needs it registers.
 
+## Created elements
+
+- **An element added beside the user's text needs a guard.** When a directive/component adds a elements of its own (arrows, chevrons, buttons, etc.) to a host that also holds the user's text, it first calls `rejectContentDirectives(Alpine, el, original)` from `src/common/content.js`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace the whole content of their element, so on that host they would remove the added element. The helper throws an error that says to bind the text on an element inside. State the rule in the doc page, add the page to `REFUSES_CONTENT_DIRECTIVES` in `tests/docs-structure.test.js`, and assert the error in the component's unit test. Never put a removed element back with an observer.
+
 ## Events
 
 - **Render-driven events dispatch in a microtask.** Wrap every event a render dispatches in `queueMicrotask` and dedupe against the last value sent (see `announceRange` in `src/components/slot-picker.js`). Dispatched synchronously, it misses an `@event` written after the directive on the same element, and a handler's write to the configuration is silently dropped, which only an e2e test with real Alpine reproduces.

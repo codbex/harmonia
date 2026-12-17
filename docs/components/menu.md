@@ -6,6 +6,10 @@ A structured list of options, optionally including headers, used to create navig
 
 Use menus to present a set of related actions or navigation links. Menu items should be clearly labeled and grouped logically.
 
+## Behavior
+
+A text that comes from data is bound on an element inside an `x-h-menu-checkbox-item`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the item's check mark included, so on the `x-h-menu-checkbox-item` element itself they throw an error.
+
 ## Keyboard Handling
 
 The user can use the following keyboard shortcuts in order to navigate through the menu:

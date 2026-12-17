@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { rejectContentDirectives } from '../common/content';
 import { disabledControlClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { ChevronDown, createSvg } from './../common/icons';
@@ -100,6 +101,8 @@ export default function (Alpine) {
     if (!navItem) {
       throw new Error(`${original} must be inside a ${Alpine.prefixed('h-nav-item')} element`);
     }
+    // A text bound on the trigger itself would replace the chevron.
+    rejectContentDirectives(Alpine, el, original);
 
     if (!el.hasAttribute('id')) {
       el.setAttribute('id', `nnt${uuidv4()}`);

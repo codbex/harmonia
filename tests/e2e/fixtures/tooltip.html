@@ -214,7 +214,7 @@
       <div id="stops" x-data="{ name: 'Budget.xlsx', badge: false, stop: null }" class="flex flex-col gap-2">
         <div id="stop-box" style="width: 12rem">
           <span id="stop-text" x-h-tooltip-trigger.truncated class="block truncate" x-text="name"></span>
-          <div x-h-tooltip x-text="name"></div>
+          <div x-h-tooltip><span x-text="name"></span></div>
         </div>
         <div>
           <div id="stop-row" x-h-tooltip-trigger.truncated class="flex items-center gap-2" style="width: 14rem">

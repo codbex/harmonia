@@ -257,6 +257,13 @@ describe('h-nav-trigger', () => {
     expect(() => mountDirective(navigationMenuPlugin, 'h-nav-trigger', button, { original: 'x-h-nav-trigger' })).toThrow();
   });
 
+  // Each of these replaces the content of its element, and the chevron with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the trigger itself', (attribute) => {
+    const { button } = createNavTriggerSetup();
+    button.setAttribute(attribute, 'label');
+    expect(() => mountDirective(navigationMenuPlugin, 'h-nav-trigger', button, { original: 'x-h-nav-trigger' })).toThrow(`x-h-nav-trigger cannot be used on an element with ${attribute}`);
+  });
+
   it('sets _h_menu_trigger with isDropdown true and navItem true', () => {
     const { button } = createNavTriggerSetup();
     mountDirective(navigationMenuPlugin, 'h-nav-trigger', button, { original: 'x-h-nav-trigger' });

@@ -80,6 +80,23 @@ A `max-w-` class on the tooltip replaces the default limit of 20rem. The tooltip
 
 </LiveExample>
 
+### Bound text
+
+A text that comes from data is bound on an element inside the tooltip, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the tooltip's arrow included, so on the `x-h-tooltip` element itself they throw an error.
+
+<LiveExample data-class="flex items-center">
+
+```html
+<div x-data="{ reading: 'Last reading at 09:40' }">
+  <button x-h-button x-h-tooltip-trigger>Harbor station</button>
+  <div x-h-tooltip>
+    <span x-text="reading"></span>
+  </div>
+</div>
+```
+
+</LiveExample>
+
 ### Truncated text
 
 With the `truncated` modifier, the tooltip shows only while the trigger's text is cut off, so of the values in a table column only the shortened ones get a tooltip. The full text is written in the tooltip. A trigger that is not a control is a tab stop while its text is cut off and leaves the tab order while it fits, so `Tab` reaches the tooltips without stopping at every value. A trigger with a `tabindex` of its own keeps it, whether its text is cut off or not.

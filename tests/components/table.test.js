@@ -542,6 +542,13 @@ describe('h-table-group-button', () => {
     expect(() => mountDirective(tablePlugin, 'h-table-group-button', el, { original: 'x-h-table-group-button' })).toThrow();
   });
 
+  // Each of these replaces the content of its element, and the collapse arrow with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the button itself', (attribute) => {
+    const el = document.createElement('button');
+    el.setAttribute(attribute, 'label');
+    expect(() => mountGroupButton(el)).toThrow(`x-h-table-group-button cannot be used on an element with ${attribute}`);
+  });
+
   it('leads with the collapse arrow, which the author does not supply', () => {
     const el = document.createElement('button');
     el.textContent = 'Fruits';

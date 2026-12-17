@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use menus to present a set of related actions or navigation links. Menu items should be clearly labeled and grouped logically.
 
+## Behavior
+
+A text that comes from data is bound on an element inside an `x-h-menu-checkbox-item`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the item's check mark included, so on the `x-h-menu-checkbox-item` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

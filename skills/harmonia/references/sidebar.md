@@ -90,9 +90,9 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-sidebar-group
 
-| Modifier  | Type    | Required | Description                                                                                                                                                                                                                                                               |
-| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| collapsed | boolean | false    | Enables collapse/expand for the group content, and adds a collapse arrow to the group label. Because the arrow lives inside the label, give the label its text as a child (a `<span>` for example) rather than with `x-text`, which would replace it. Default is `false`. |
+| Modifier  | Type    | Required | Description                                                                                                                                                                                                                                                                                                                                        |
+| --------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| collapsed | boolean | false    | Enables collapse/expand for the group content, and adds a collapse arrow to the group label. Because the arrow lives inside the label, give the label its text as a child (a `<span>` for example). `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` on the label itself would replace the arrow, and throw an error. Default is `false`. |
 
 #### x-h-sidebar-group-actions
 
@@ -102,9 +102,9 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-sidebar-menu-item
 
-| Modifier  | Type    | Required | Description                                                                                                                                                                                                                                                                                 |
-| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| collapsed | boolean | false    | Enables collapse/expand for the item's `x-h-sidebar-menu-sub`, and adds a collapse arrow to its menu button. Because the arrow lives inside the button, give the button its text as a child (a `<span>` for example) rather than with `x-text`, which would replace it. Default is `false`. |
+| Modifier  | Type    | Required | Description                                                                                                                                                                                                                                                                                                                                                           |
+| --------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| collapsed | boolean | false    | Enables collapse/expand for the item's `x-h-sidebar-menu-sub`, and adds a collapse arrow to its menu button. Because the arrow lives inside the button, give the button its text as a child (a `<span>` for example). `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` on the button itself would replace the arrow, and throw an error. Default is `false`. |
 
 #### x-h-sidebar-menu-action
 

@@ -184,6 +184,31 @@ test('a bound tabindex is kept, and the trigger keeps its own tab stop while the
   await expect(cut).toHaveAttribute('tabindex', '0');
 });
 
+// The tooltip of stop-text binds its text on a `<span>` inside it, which leaves the arrow the tooltip adds in place.
+test('a tooltip with its text bound on an element inside keeps its arrow when the text changes', async ({ page }) => {
+  const trigger = page.locator('#stop-text');
+  const tooltip = tooltipOf(page, 'stop-text');
+  const arrow = tooltip.locator(':scope > span[aria-hidden="true"]');
+  for (const name of ['Quarterly revenue report for the northern region, second half.pdf', 'Minutes of the yearly meeting of all the regional offices.pdf']) {
+    await setStops(page, { name });
+    await expect(trigger).toHaveText(name);
+    await hoverShows(page, 'stop-text');
+    await expect(tooltip).toHaveText(name);
+    await expect(arrow).toHaveCount(1);
+    await expect(arrow).toBeVisible();
+    // The arrow points at the trigger.
+    const over = await arrow.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const target = el.parentElement.previousElementSibling.getBoundingClientRect();
+      const centre = box.left + box.width / 2;
+      return target.left <= centre && centre <= target.right;
+    });
+    expect(over).toBe(true);
+    await page.locator('#after').hover();
+    await expect(tooltip).toBeHidden();
+  }
+});
+
 test('a truncated trigger is not described by its tooltip', async ({ page }) => {
   await expect(page.locator('#name-long')).not.toHaveAttribute('aria-describedby');
   await expect(page.locator('#button-narrow')).not.toHaveAttribute('aria-describedby');

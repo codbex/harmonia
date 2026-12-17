@@ -1,4 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { rejectContentDirectives } from '../common/content';
 import { isDisabled } from '../common/disabled';
 import { activeElement } from '../common/focus-trap';
 import { rejectModelEventModifiers } from '../common/model';
@@ -797,6 +798,8 @@ export default function (Alpine) {
     if (el.tagName !== 'LI' && el.tagName !== 'DIV') {
       throw new Error(`${original} must be a li or div element`);
     }
+    // A text bound on the item itself would replace the check mark.
+    rejectContentDirectives(Alpine, el, original);
     el.classList.add(
       'focus:bg-secondary-hover',
       'hover:bg-secondary-hover',

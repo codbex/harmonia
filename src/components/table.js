@@ -1,4 +1,5 @@
 import { findAncestorState } from '../common/ancestor';
+import { rejectContentDirectives } from '../common/content';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
 
@@ -274,6 +275,8 @@ export default function (Alpine) {
     if (!group) {
       throw new Error(`${original} must be placed inside a table group`);
     }
+    // A text bound on the button itself would replace the collapse arrow.
+    rejectContentDirectives(Alpine, el, original);
     el.classList.add(
       'px-2',
       'size-full',

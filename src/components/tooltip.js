@@ -1,5 +1,6 @@
 import { arrow, autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
+import { rejectContentDirectives } from '../common/content';
 import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
@@ -187,6 +188,8 @@ export default function (Alpine) {
     if (!tooltip) {
       throw new Error(`${original} must be placed after a tooltip trigger element`);
     }
+    // A text bound on the tooltip itself would replace the arrow.
+    rejectContentDirectives(Alpine, el, original);
     // Without 'whitespace-normal', a tooltip inside a nowrap table cell would stay on one line.
     if (!classListStartsWith(el.classList, 'whitespace-')) {
       el.classList.add('whitespace-normal');
