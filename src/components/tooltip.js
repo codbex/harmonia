@@ -1,5 +1,6 @@
 import { arrow, autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
+import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
@@ -111,6 +112,67 @@ export default function (Alpine) {
       el.removeEventListener('blur', handler);
       el.removeEventListener('keydown', onKeyDown);
     });
+
+    // A truncated trigger that is not a control is a tab stop only while its text is cut off.
+    // The keyboard then reaches its tooltip, and a value that fits adds no stop.
+    // A control is a tab stop already and needs none of this.
+    // A trigger that starts with a `tabindex` is followed too, since that one can be bound and go later.
+    if (truncated && (el.hasAttribute('tabindex') || el.tabIndex < 0)) {
+      // Whether the `tabindex` on the trigger is the one written here. One the user wrote is kept as it is.
+      let own = false;
+      let removed = false;
+      // The `document.fonts.ready` that is waited for, so each load of fonts is followed once.
+      let fonts;
+
+      function syncTabStop(event) {
+        // A font that arrives changes how wide the text is, not the box around it, so no observer reports it.
+        // The text is measured again once the fonts that are loading now have arrived.
+        const ready = document.fonts?.status === 'loading' && document.fonts.ready;
+        if (ready && ready !== fonts) {
+          fonts = ready;
+          ready.then(() => {
+            if (!removed) watch();
+          });
+        }
+        if (!own && (el.hasAttribute('tabindex') || el.tabIndex >= 0)) return;
+        const cut = isTruncated();
+        // The stop is not taken away while the trigger has focus.
+        // Without a `tabindex` it could not hold focus, and the browser would drop it to the page.
+        // A blur event says that focus has left, whatever the active element reads during it.
+        if (cut === own || (!cut && event?.type !== 'blur' && activeElement() === el)) return;
+        if (cut) el.setAttribute('tabindex', '0');
+        else el.removeAttribute('tabindex');
+        own = cut;
+        // That write is not one of the user's.
+        content.takeRecords();
+      }
+
+      // The trigger or any element inside it can be the one that cuts the text, so the boxes of all of them are watched.
+      const boxes = new ResizeObserver(() => syncTabStop());
+      // Observing again makes the observer report at the next rendering.
+      // Every change that is not one of a box goes through here, so the text is measured once, when the layout is current.
+      function watch() {
+        boxes.disconnect();
+        for (const node of [el, ...el.querySelectorAll('*')]) boxes.observe(node);
+      }
+      // What no box shows is a text that changes in a box that keeps its size, and a `tabindex` the user binds, which can come, change and go.
+      const content = new MutationObserver((records) => {
+        if (records.some((record) => record.type === 'attributes' && record.target === el)) own = false;
+        watch();
+      });
+      content.observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['tabindex'] });
+      watch();
+      el.addEventListener('blur', syncTabStop);
+
+      cleanup(() => {
+        removed = true;
+        boxes.disconnect();
+        content.disconnect();
+        el.removeEventListener('blur', syncTabStop);
+        // Alpine can initialize the trigger again, and would then take a stop left here for the user's.
+        if (own) el.removeAttribute('tabindex');
+      });
+    }
   });
 
   Alpine.directive('h-tooltip', (el, { original }, { effect, cleanup }) => {

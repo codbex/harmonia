@@ -82,7 +82,7 @@ A `max-w-` class on the tooltip replaces the default limit of 20rem. The tooltip
 
 ### Truncated text
 
-With the `truncated` modifier, the tooltip shows only while the trigger's text is cut off, so of the values in a table column only the shortened ones get a tooltip. The full text is written in the tooltip. Give a trigger that is not a control `tabindex="0"`, so keyboard users can reach the tooltip too.
+With the `truncated` modifier, the tooltip shows only while the trigger's text is cut off, so of the values in a table column only the shortened ones get a tooltip. The full text is written in the tooltip. A trigger that is not a control is a tab stop while its text is cut off and leaves the tab order while it fits, so `Tab` reaches the tooltips without stopping at every value. A trigger with a `tabindex` of its own keeps it, whether its text is cut off or not.
 
 <LiveExample>
 
@@ -98,21 +98,21 @@ With the `truncated` modifier, the tooltip shows only while the trigger's text i
     <tbody x-h-table-body>
       <tr x-h-table-row>
         <td x-h-table-cell>
-          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Field survey of the coastal wetlands, spring season.pdf</span>
+          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">Field survey of the coastal wetlands, spring season.pdf</span>
           <div x-h-tooltip>Field survey of the coastal wetlands, spring season.pdf</div>
         </td>
         <td x-h-table-cell>4.2 MB</td>
       </tr>
       <tr x-h-table-row>
         <td x-h-table-cell>
-          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Station map.png</span>
+          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">Station map.png</span>
           <div x-h-tooltip>Station map.png</div>
         </td>
         <td x-h-table-cell>860 KB</td>
       </tr>
       <tr x-h-table-row>
         <td x-h-table-cell>
-          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Bird counts.csv</span>
+          <span x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">Bird counts.csv</span>
           <div x-h-tooltip>Bird counts.csv</div>
         </td>
         <td x-h-table-cell>38 KB</td>

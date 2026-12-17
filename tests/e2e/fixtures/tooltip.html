@@ -24,15 +24,15 @@
             <tbody x-h-table-body>
               <tr x-h-table-row>
                 <td x-h-table-cell>
-                  <span id="name-long" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Quarterly revenue report for the northern region, second half.pdf</span>
+                  <span id="name-long" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">Quarterly revenue report for the northern region, second half.pdf</span>
                   <div x-h-tooltip>Quarterly revenue report for the northern region, second half.pdf</div>
                 </td>
                 <td x-h-table-cell>
-                  <span id="owner-widest" x-h-tooltip-trigger.truncated class="block truncate" tabindex="0">Maria Kowalczyk-Lindqvist</span>
+                  <span id="owner-widest" x-h-tooltip-trigger.truncated class="block truncate">Maria Kowalczyk-Lindqvist</span>
                   <div x-h-tooltip>Maria Kowalczyk-Lindqvist</div>
                 </td>
                 <td x-h-table-cell>
-                  <span id="note-long" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">
+                  <span id="note-long" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">
                     Figures for the northern region were revised after the second audit, so the totals on pages four to nine differ from the draft shared in October. The appendix lists every changed line with its old and new value, and the
                     summary on page two now includes the late invoices from the Lisbon and Porto offices that were booked in the following month.
                   </span>
@@ -44,15 +44,15 @@
               </tr>
               <tr x-h-table-row>
                 <td x-h-table-cell>
-                  <span id="name-short" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Budget.xlsx</span>
+                  <span id="name-short" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">Budget.xlsx</span>
                   <div x-h-tooltip>Budget.xlsx</div>
                 </td>
                 <td x-h-table-cell>
-                  <span id="owner-short" x-h-tooltip-trigger.truncated class="block truncate" tabindex="0">Ana Lee</span>
+                  <span id="owner-short" x-h-tooltip-trigger.truncated class="block truncate">Ana Lee</span>
                   <div x-h-tooltip>Ana Lee</div>
                 </td>
                 <td x-h-table-cell>
-                  <span id="note-short" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate" tabindex="0">Draft</span>
+                  <span id="note-short" x-h-tooltip-trigger.truncated class="block max-w-3xs truncate">Draft</span>
                   <div x-h-tooltip>Draft</div>
                 </td>
               </tr>
@@ -61,6 +61,7 @@
         </div>
       </div>
 
+      <!-- The one truncated trigger here with a tabindex of its own, which it keeps although its text fits. -->
       <div>
         <span id="padded-fit" x-h-tooltip-trigger.truncated class="inline-block truncate" style="padding: 0.375rem 0.625rem; border: 1px solid" tabindex="0">Fits its padded box</span>
         <div x-h-tooltip>Fits its padded box</div>
@@ -83,7 +84,7 @@
       </div>
 
       <div>
-        <span id="subpixel" x-h-tooltip-trigger.truncated class="block truncate" tabindex="0">Mixed width text with iii and WWW</span>
+        <span id="subpixel" x-h-tooltip-trigger.truncated class="block truncate">Mixed width text with iii and WWW</span>
         <div x-h-tooltip>Mixed width text with iii and WWW</div>
       </div>
 
@@ -106,36 +107,36 @@
 
       <!-- Padding that is not a whole number of pixels, which the browser rounds for layout. -->
       <div>
-        <span id="padded-uneven" x-h-tooltip-trigger.truncated class="inline-block truncate" style="padding: 0.2rem 0.45rem 0.2rem 0.55rem; border: 1px solid" tabindex="0">Fits its unevenly padded box</span>
+        <span id="padded-uneven" x-h-tooltip-trigger.truncated class="inline-block truncate" style="padding: 0.2rem 0.45rem 0.2rem 0.55rem; border: 1px solid">Fits its unevenly padded box</span>
         <div x-h-tooltip>Fits its unevenly padded box</div>
       </div>
 
       <!-- Text clamped to two lines: one that needs more lines, and one that fills exactly two. -->
       <div>
-        <p id="clamp-long" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" tabindex="0">The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</p>
+        <p id="clamp-long" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs">The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</p>
         <div x-h-tooltip>The archive keeps every revision of the report for seven years, including the drafts that were never sent to the board.</div>
       </div>
 
       <div>
-        <p id="clamp-short" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" tabindex="0">Revised after the audit<br />Totals differ from the draft</p>
+        <p id="clamp-short" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs">Revised after the audit<br />Totals differ from the draft</p>
         <div x-h-tooltip>Revised after the audit. Totals differ from the draft.</div>
       </div>
 
       <!-- A clamp to one line wraps its text, so the cut text is not wider than the box. -->
       <div>
-        <p id="clamp-one" x-h-tooltip-trigger.truncated class="line-clamp-1 max-w-3xs" tabindex="0">Quarterly revenue report for the northern region, second half</p>
+        <p id="clamp-one" x-h-tooltip-trigger.truncated class="line-clamp-1 max-w-3xs">Quarterly revenue report for the northern region, second half</p>
         <div x-h-tooltip>Quarterly revenue report for the northern region, second half</div>
       </div>
 
       <!-- With a line height of 1 the letters of the second line reach below the box, although both lines fit. -->
       <div>
-        <p id="clamp-tight" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" style="line-height: 1" tabindex="0">Billing and pricing<br />Shipping by region</p>
+        <p id="clamp-tight" x-h-tooltip-trigger.truncated class="line-clamp-2 max-w-3xs" style="line-height: 1">Billing and pricing<br />Shipping by region</p>
         <div x-h-tooltip>Billing and pricing. Shipping by region.</div>
       </div>
 
       <!-- The clamped title is cut inside the trigger, and the icon after it keeps its place. -->
       <div style="width: 12rem">
-        <div id="row-clamp" x-h-tooltip-trigger.truncated class="flex items-center gap-2" tabindex="0">
+        <div id="row-clamp" x-h-tooltip-trigger.truncated class="flex items-center gap-2">
           <span class="line-clamp-2">Minutes of the yearly meeting of all the regional offices and their partners</span>
           <svg aria-hidden="true" viewBox="0 0 16 16" style="flex: none; width: 1rem; height: 1rem"><circle cx="8" cy="8" r="6" /></svg>
         </div>
@@ -144,7 +145,7 @@
 
       <!-- The box is exactly as wide as the text it shows. The hidden text after it is not wrapped and reaches past the box. -->
       <div>
-        <span id="sr-inside" x-h-tooltip-trigger.truncated class="relative inline-block max-w-3xs truncate" tabindex="0">Open settings<span class="sr-only">in a new window, where the changes are saved as you type</span></span>
+        <span id="sr-inside" x-h-tooltip-trigger.truncated class="relative inline-block max-w-3xs truncate">Open settings<span class="sr-only">in a new window, where the changes are saved as you type</span></span>
         <div x-h-tooltip>Open settings</div>
       </div>
 
@@ -206,6 +207,29 @@
             <button id="in-popover" x-h-button x-h-tooltip-trigger>Copy link</button>
             <div x-h-tooltip>Copies the link to this report</div>
           </div>
+        </div>
+      </div>
+
+      <!-- What changes whether a text is cut without a resize of its trigger: a text bound in a box of the same size, and a label squeezed by what shows beside it. The last two bind their tabindex. -->
+      <div id="stops" x-data="{ name: 'Budget.xlsx', badge: false, stop: null }" class="flex flex-col gap-2">
+        <div id="stop-box" style="width: 12rem">
+          <span id="stop-text" x-h-tooltip-trigger.truncated class="block truncate" x-text="name"></span>
+          <div x-h-tooltip x-text="name"></div>
+        </div>
+        <div>
+          <div id="stop-row" x-h-tooltip-trigger.truncated class="flex items-center gap-2" style="width: 14rem">
+            <span class="truncate">Minutes of the meeting</span>
+            <span x-show="badge" style="flex: none; width: 8rem">Draft</span>
+          </div>
+          <div x-h-tooltip>Minutes of the meeting</div>
+        </div>
+        <div>
+          <span id="stop-bound" :tabindex="stop" x-h-tooltip-trigger.truncated class="block truncate" style="width: 6rem">Quarterly revenue report</span>
+          <div x-h-tooltip>Quarterly revenue report</div>
+        </div>
+        <div>
+          <span id="stop-bound-fit" :tabindex="stop" x-h-tooltip-trigger.truncated class="block truncate" style="width: 16rem">Budget</span>
+          <div x-h-tooltip>Budget</div>
         </div>
       </div>
 

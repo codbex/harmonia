@@ -83,16 +83,105 @@ test('text cut by less than a pixel shows its tooltip', async ({ page }) => {
   await hoverShows(page, 'subpixel');
 });
 
-test('focus shows the tooltip of a truncated value only', async ({ page }) => {
+// A trigger measures its text at the rendering that follows a change, so two frames later it has.
+const measured = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+// Sets the data the triggers of the `stops` block are bound to.
+const setStops = (page, values) => page.evaluate((changed) => Object.assign(window.Alpine.$data(document.getElementById('stops')), changed), values);
+
+// No trigger of the table has a `tabindex` in the page. owner-widest fits exactly, between two values that are cut.
+test('Tab stops at the truncated values only and shows their tooltips', async ({ page }) => {
+  await expect(page.locator('#name-long')).toHaveAttribute('tabindex', '0');
   await page.keyboard.press('Tab');
   await expect(page.locator('#name-long')).toBeFocused();
   await expect(tooltipOf(page, 'name-long')).toBeVisible();
   await page.keyboard.press('Tab');
+  await expect(page.locator('#note-long')).toBeFocused();
+  await expect(tooltipOf(page, 'note-long')).toBeVisible();
+  await expect(tooltipOf(page, 'name-long')).toBeHidden();
+  for (const id of ['owner-widest', 'name-short', 'owner-short', 'note-short']) {
+    await expect(page.locator(`#${id}`)).not.toHaveAttribute('tabindex');
+  }
+});
+
+test('a value that fits keeps the tabindex the page wrote and shows no tooltip on focus', async ({ page }) => {
+  const trigger = page.locator('#padded-fit');
+  await trigger.focus();
   // The trigger answers its `focus` event, and a tooltip it shows is no longer hidden after
   // the microtasks that follow the event, so before the focus can be read.
-  await expect(page.locator('#owner-widest')).toBeFocused();
-  await expect(tooltipOf(page, 'name-long')).toBeHidden();
-  await expect(tooltipOf(page, 'owner-widest')).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(tooltipOf(page, 'padded-fit')).toBeHidden();
+  await measured(page);
+  await expect(trigger).toHaveAttribute('tabindex', '0');
+});
+
+test('a value becomes a tab stop when its text is cut and stops being one when it fits again', async ({ page }) => {
+  const trigger = page.locator('#stop-text');
+  await measured(page);
+  await expect(trigger).not.toHaveAttribute('tabindex');
+
+  // The text changes in a box that keeps its size.
+  await setStops(page, { name: 'Quarterly revenue report for the northern region, second half.pdf' });
+  await expect(trigger).toHaveAttribute('tabindex', '0');
+  await setStops(page, { name: 'Budget.xlsx' });
+  await expect(trigger).not.toHaveAttribute('tabindex');
+
+  // The box changes around a text that stays.
+  const box = page.locator('#stop-box');
+  await box.evaluate((el) => (el.style.width = '3rem'));
+  await expect(trigger).toHaveAttribute('tabindex', '0');
+  await box.evaluate((el) => (el.style.width = '12rem'));
+  await expect(trigger).not.toHaveAttribute('tabindex');
+});
+
+// Without its tab stop the trigger could not hold focus, and the browser would drop it to the page.
+test('a focused value keeps focus when its text fits again, and is no tab stop once focus has left', async ({ page }) => {
+  const trigger = page.locator('#stop-text');
+  await setStops(page, { name: 'Quarterly revenue report for the northern region, second half.pdf' });
+  await expect(trigger).toHaveAttribute('tabindex', '0');
+  await trigger.focus();
+  await expect(trigger).toBeFocused();
+
+  await setStops(page, { name: 'Budget.xlsx' });
+  await expect(trigger).toHaveText('Budget.xlsx');
+  await measured(page);
+  await expect(trigger).toBeFocused();
+
+  // stop-row fits, so the next stop is the cut stop-bound.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#stop-bound')).toBeFocused();
+  await expect(trigger).not.toHaveAttribute('tabindex');
+});
+
+// The trigger keeps its size. The badge that shows beside the label takes the room the label had.
+test('a label squeezed inside its trigger makes the trigger a tab stop', async ({ page }) => {
+  const trigger = page.locator('#stop-row');
+  await measured(page);
+  await expect(trigger).not.toHaveAttribute('tabindex');
+  await setStops(page, { badge: true });
+  await expect(trigger).toHaveAttribute('tabindex', '0');
+  await setStops(page, { badge: false });
+  await expect(trigger).not.toHaveAttribute('tabindex');
+});
+
+test('a bound tabindex is kept, and the trigger keeps its own tab stop while the page sets none', async ({ page }) => {
+  const cut = page.locator('#stop-bound');
+  const fits = page.locator('#stop-bound-fit');
+  await expect(cut).toHaveAttribute('tabindex', '0');
+  await expect(fits).not.toHaveAttribute('tabindex');
+
+  for (const stop of [-1, 0]) {
+    await setStops(page, { stop });
+    await expect(cut).toHaveAttribute('tabindex', String(stop));
+    await expect(fits).toHaveAttribute('tabindex', String(stop));
+    await measured(page);
+    await expect(cut).toHaveAttribute('tabindex', String(stop));
+    await expect(fits).toHaveAttribute('tabindex', String(stop));
+  }
+
+  await setStops(page, { stop: null });
+  await expect(fits).not.toHaveAttribute('tabindex');
+  await expect(cut).toHaveAttribute('tabindex', '0');
 });
 
 test('a truncated trigger is not described by its tooltip', async ({ page }) => {

@@ -359,8 +359,9 @@ test('a second right-click in the region moves the open point menu instead of cl
   await page.mouse.click(region.x + 40, region.y + 30, { button: 'right' });
   const menu = page.locator('#point-menu');
   await expect(menu).toBeVisible();
-  // Its outside right-click listener is attached in the nextTick that focuses it.
   await expect(menu).toBeFocused();
+  // The open menu answers a click elsewhere a nextTick after it has taken focus.
+  await nextTick(page);
   // Far to the right, clear of the open menu.
   const x = region.x + region.width - 240;
   const y = region.y + 60;
@@ -388,6 +389,8 @@ test('a point menu closes on Escape and on an outside click', async ({ page }) =
   await page.mouse.click(region.x + 40, region.y + 30, { button: 'right' });
   await expect(menu).toBeVisible();
   await expect(menu).toBeFocused();
+  // The open menu answers a click elsewhere a nextTick after it has taken focus.
+  await nextTick(page);
   await page.mouse.click(region.x + region.width - 40, region.y + region.height - 10);
   await expect(menu).toBeHidden();
 });

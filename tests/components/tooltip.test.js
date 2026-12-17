@@ -21,7 +21,7 @@ vi.mock('@floating-ui/dom', () => ({
 
 import { arrow, autoUpdate, computePosition, size } from '@floating-ui/dom';
 import tooltipPlugin from '../../src/components/tooltip.js';
-import { createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, createMockAlpine, mountDirective } from '../test-utils.js';
 
 describe('h-tooltip-trigger', () => {
   it('initializes _h_tooltip reactive state', () => {
@@ -92,8 +92,29 @@ describe('h-tooltip-trigger.truncated', () => {
   const rects = new Map();
   // The line clamp of each element, since happy-dom computes no `-webkit-line-clamp`.
   const clamps = new WeakMap();
+  // The resize observers the triggers created. happy-dom's own never reports, so each keeps what it watches for `render`.
+  let observers;
 
   beforeEach(() => {
+    observers = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          this.callback = callback;
+          this.targets = new Set();
+          this.observations = 0;
+          observers.push(this);
+        }
+        observe(node) {
+          this.targets.add(node);
+          this.observations++;
+        }
+        disconnect() {
+          this.targets.clear();
+        }
+      }
+    );
     vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function () {
       return [...rects].filter(([node]) => this.intersectsNode(node)).flatMap(([, list]) => list);
     });
@@ -106,10 +127,23 @@ describe('h-tooltip-trigger.truncated', () => {
   });
 
   afterEach(() => {
+    cleanupMounted();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    delete document.fonts;
     rects.clear();
     document.body.replaceChildren();
   });
+
+  // What a browser does at the rendering after a box was observed or has changed: the observer that watches `el` reports.
+  function render(el) {
+    for (const observer of observers) {
+      if (observer.targets.has(el)) observer.callback();
+    }
+  }
+
+  // Mutation observers report after the task that made the change.
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const rect = (left, top, width, height = 20) => ({ left, top, width, height, right: left + width, bottom: top + height });
 
@@ -341,6 +375,279 @@ describe('h-tooltip-trigger.truncated', () => {
       'x-h-tooltip-trigger.truncated cannot be used on an input, textarea or select element'
     );
     expect(() => mountDirective(tooltipPlugin, 'h-tooltip-trigger', document.createElement(tag), { original: 'x-h-tooltip-trigger' })).not.toThrow();
+  });
+
+  describe('tab stop', () => {
+    // Lays the text of a trigger out again, `content` wide.
+    const resizeText = (el, content) => rects.set(el.firstChild, [rect(0, 0, content)]);
+
+    it('makes a trigger whose text is cut off a tab stop, and leaves one whose text fits out of the tab order', () => {
+      const cut = mountTrigger({ width: 100, content: 200 });
+      const fits = mountTrigger({ width: 100, content: 80 });
+      // Nothing is measured before the first rendering.
+      expect(cut.hasAttribute('tabindex')).toBe(false);
+      render(cut);
+      render(fits);
+      expect(cut.getAttribute('tabindex')).toBe('0');
+      expect(fits.hasAttribute('tabindex')).toBe(false);
+    });
+
+    // The wait lets the mutation observer report. The stop written by the trigger must not count as one the user wrote.
+    it('takes the stop away once the text fits, and gives it back once it is cut off again', async () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
+      await flush();
+      resizeText(el, 80);
+      render(el);
+      expect(el.hasAttribute('tabindex')).toBe(false);
+      await flush();
+      resizeText(el, 200);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    // Without a tabindex the trigger could no longer hold focus, and the browser would drop it to the page.
+    it('keeps the stop while the trigger has focus, and takes it away when focus leaves', () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
+      el.focus();
+      resizeText(el, 80);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+      expect(document.activeElement).toBe(el);
+      el.blur();
+      expect(el.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('keeps the stop of a trigger that has focus inside a shadow root', () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      const el = host.attachShadow({ mode: 'open' }).appendChild(box(document.createElement('span'), { width: 100, content: 200 }));
+      mountDirective(tooltipPlugin, 'h-tooltip-trigger', el, { modifiers: ['truncated'] });
+      render(el);
+      el.focus();
+      expect(document.activeElement).toBe(host);
+      resizeText(el, 80);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    // Browsers report the page as the active element during a blur event. The stop does not depend on that reading.
+    it('takes the stop away on blur, also where the trigger still reads as the active element during the event', () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
+      el.focus();
+      resizeText(el, 80);
+      el.dispatchEvent(new Event('blur'));
+      expect(document.activeElement).toBe(el);
+      expect(el.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('keeps the stop on blur while the text is still cut off', () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
+      el.focus();
+      el.blur();
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    it.each(['0', '-1'])('keeps a tabindex of %s the user wrote, whether the text is cut off or fits', (value) => {
+      for (const content of [200, 80]) {
+        const el = box(document.createElement('span'), { width: 100, content });
+        el.setAttribute('tabindex', value);
+        mount(el);
+        render(el);
+        expect(el.getAttribute('tabindex')).toBe(value);
+      }
+    });
+
+    it('keeps a tabindex the user sets later, and takes over again once it is removed', async () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+
+      el.setAttribute('tabindex', '-1');
+      await flush();
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('-1');
+      resizeText(el, 80);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('-1');
+
+      el.removeAttribute('tabindex');
+      await flush();
+      render(el);
+      expect(el.hasAttribute('tabindex')).toBe(false);
+      resizeText(el, 200);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('takes over once a tabindex the trigger started with is removed', async () => {
+      const el = box(document.createElement('span'), { width: 100, content: 200 });
+      el.setAttribute('tabindex', '-1');
+      mount(el);
+      render(el);
+      el.removeAttribute('tabindex');
+      await flush();
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    // The user writes the value the trigger had written itself, so only the write tells them apart.
+    it('keeps a tabindex of 0 the user writes over the stop of the trigger', async () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
+      el.setAttribute('tabindex', '0');
+      await flush();
+      resizeText(el, 80);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('measures again after a tabindex of the user came or went', async () => {
+      const el = mountTrigger({ width: 100, content: 200 });
+      el.setAttribute('tabindex', '-1');
+      await flush();
+      const [observer] = observers;
+      const before = observer.observations;
+      el.removeAttribute('tabindex');
+      await flush();
+      expect(observer.observations).toBeGreaterThan(before);
+    });
+
+    it('sets no stop on a control and does not watch it', () => {
+      const button = mountButton({ width: 168, content: 240 });
+      const link = box(document.createElement('a'), { width: 100, content: 200 });
+      link.setAttribute('href', '#');
+      mount(link);
+      expect(observers).toEqual([]);
+      expect(hoverShows(button)).toBe(true);
+      expect(button.hasAttribute('tabindex')).toBe(false);
+      expect(link.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('sets no stop without the modifier and watches nothing', () => {
+      const el = mountTrigger({ width: 100, content: 200 }, []);
+      expect(observers).toEqual([]);
+      expect(el.hasAttribute('tabindex')).toBe(false);
+    });
+
+    // The trigger does not cut its text and keeps its size. The label inside it does, once it is given less room.
+    it('watches the elements inside the trigger, and follows a label that is cut off there', () => {
+      const el = box(document.createElement('div'), { width: 200, overflow: 'visible' });
+      const label = el.appendChild(box(document.createElement('span'), { width: 180, content: 150 }));
+      mount(el);
+      expect([...observers[0].targets]).toEqual([el, label]);
+      render(label);
+      expect(el.hasAttribute('tabindex')).toBe(false);
+      box(label, { width: 100 });
+      render(label);
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('measures again after the text changed, and watches an element that was added', async () => {
+      const el = mountTrigger({ width: 100, content: 80 });
+      const [observer] = observers;
+      render(el);
+      const before = observer.observations;
+      el.firstChild.data = 'longer';
+      await flush();
+      expect(observer.observations).toBeGreaterThan(before);
+      resizeText(el, 200);
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+
+      const added = el.appendChild(document.createElement('span'));
+      await flush();
+      expect(observer.targets.has(added)).toBe(true);
+      added.remove();
+      await flush();
+      expect([...observer.targets]).toEqual([el]);
+    });
+
+    // A font that arrives changes the width of the text and not the box, so no observer reports it.
+    describe('while fonts load', () => {
+      let arrive;
+      let ready;
+
+      beforeEach(() => {
+        ready = new Promise((resolve) => (arrive = resolve));
+        vi.spyOn(ready, 'then');
+        Object.defineProperty(document, 'fonts', { configurable: true, value: { status: 'loading', ready } });
+      });
+
+      it('measures again once the fonts have arrived', async () => {
+        const el = mountTrigger({ width: 100, content: 80 });
+        const [observer] = observers;
+        render(el);
+        expect(el.hasAttribute('tabindex')).toBe(false);
+        const before = observer.observations;
+        resizeText(el, 200);
+        arrive();
+        await flush();
+        expect(observer.observations).toBeGreaterThan(before);
+        render(el);
+        expect(el.getAttribute('tabindex')).toBe('0');
+      });
+
+      it('waits for a load of fonts once, however often the trigger is measured', () => {
+        const el = mountTrigger({ width: 100, content: 80 });
+        render(el);
+        render(el);
+        expect(ready.then).toHaveBeenCalledTimes(1);
+      });
+
+      it('waits for the fonts on a trigger that keeps a tabindex of the user too', () => {
+        const el = box(document.createElement('span'), { width: 100, content: 80 });
+        el.setAttribute('tabindex', '0');
+        mount(el);
+        render(el);
+        expect(ready.then).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not wait while no font is loading', () => {
+        document.fonts.status = 'loaded';
+        render(mountTrigger({ width: 100, content: 80 }));
+        expect(ready.then).not.toHaveBeenCalled();
+      });
+
+      it('does not watch again when the fonts arrive after the trigger was removed', async () => {
+        const el = mountTrigger({ width: 100, content: 80 });
+        const [observer] = observers;
+        render(el);
+        cleanupMounted();
+        arrive();
+        await flush();
+        expect(observer.targets.size).toBe(0);
+      });
+    });
+
+    it('stops watching and takes its stop back when the trigger is removed', async () => {
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      const el = mountTrigger({ width: 100, content: 200 });
+      const [observer] = observers;
+      render(el);
+      expect(el.getAttribute('tabindex')).toBe('0');
+      const removeEventListener = vi.spyOn(el, 'removeEventListener');
+      cleanupMounted();
+      expect(el.hasAttribute('tabindex')).toBe(false);
+      expect(observer.targets.size).toBe(0);
+      expect(disconnect).toHaveBeenCalledTimes(1);
+      expect(removeEventListener.mock.calls.filter(([type]) => type === 'blur')).toHaveLength(2);
+
+      el.firstChild.data = 'changed';
+      await flush();
+      expect(observer.targets.size).toBe(0);
+    });
+
+    it('leaves a tabindex of the user in place when the trigger is removed', () => {
+      const el = box(document.createElement('span'), { width: 100, content: 200 });
+      el.setAttribute('tabindex', '0');
+      mount(el);
+      render(el);
+      cleanupMounted();
+      expect(el.getAttribute('tabindex')).toBe('0');
+    });
   });
 });
 
