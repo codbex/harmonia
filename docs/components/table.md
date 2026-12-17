@@ -800,7 +800,7 @@ An input inside a table cell always uses its `table` modifier. The modifier drop
 
 ### Grouped rows
 
-Stack `x-h-table-group` on a `x-h-table-body` to turn that body into a collapsible group. Its first row is the group title. Give it `x-h-table-group-row`, a single `td` cell spanning all columns, and a `x-h-table-group-button` with the title as children (a `<span>` for example). `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` on the button itself would replace the collapse arrow, and throw an error. Set `x-h-table-group="true"` to start a group collapsed.
+Stack `x-h-table-group` on a `x-h-table-body` to turn that body into a collapsible group. Its first row is the group title. Give it `x-h-table-group-row`, a single `td` cell spanning all columns, and a `x-h-table-group-button` with the title as children (a `<span>` for example). `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` on the button itself would replace the collapse arrow, and throw an error. Set `x-h-table-group="true"` to start a group collapsed.
 
 <LiveExample>
 

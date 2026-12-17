@@ -296,16 +296,26 @@ for (const id of ['edge-left', 'edge-right']) {
 test('the arrow is hidden when it cannot point at its trigger', async ({ page }) => {
   await hoverShows(page, 'edge-small');
   expect((await arrowBox(page, 'edge-small')).hidden).toBe(true);
+});
 
-  // A pointer cannot reach a trigger scrolled out of view, so the event is dispatched.
-  await page.locator('#scroller').evaluate((scroller) => {
-    scroller.scrollLeft = scroller.scrollWidth;
-  });
-  await page.locator('#scrolled-out').dispatchEvent('pointerenter');
-  await expect(tooltipOf(page, 'scrolled-out')).toBeVisible();
-  // The arrow is hidden or shown once the tooltip is placed, before it fades in.
-  await expect(tooltipOf(page, 'scrolled-out')).toHaveCSS('opacity', '1');
-  expect((await arrowBox(page, 'scrolled-out')).hidden).toBe(true);
+// A fixed tooltip follows its trigger, also out of the part of a scroll area that shows, where it would point at nothing.
+test('a tooltip is hidden while its trigger is scrolled out of view, and shows again when it is back', async ({ page }) => {
+  const tooltip = tooltipOf(page, 'scrolled-out');
+  await page.locator('#scrolled-out').focus();
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveCSS('visibility', 'visible');
+  await animationsDone(tooltip);
+  const before = await placement(page, 'scrolled-out');
+
+  const scroller = page.locator('#scroller');
+  await scroller.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await expect(tooltip).toHaveCSS('visibility', 'hidden');
+  // Its trigger keeps focus, so it is still the shown tooltip.
+  await expect(tooltip).toHaveAttribute('data-state', 'open');
+
+  await scroller.evaluate((el) => (el.scrollLeft = 0));
+  await expect(tooltip).toHaveCSS('visibility', 'visible');
+  await expect.poll(() => placement(page, 'scrolled-out')).toEqual(before);
 });
 
 // Every browser reports a ResizeObserver loop as an error event on the window,
@@ -365,4 +375,82 @@ test('a tooltip shown while its popover opens sits at its trigger once the popov
   await page.locator('#popover-open + [data-slot=popover]').evaluate((popover) => popover.getAnimations().forEach((opening) => opening.finish()));
   await expect.poll(() => placement(page, 'in-popover')).toEqual({ gap: 10, over: true });
   expect(await page.evaluate(() => window.loopErrors)).toEqual([]);
+});
+
+// Where the tooltip sits against its trigger and its arrow against both, in whole pixels: the distance between tooltip and trigger,
+// how far the centre of the tooltip and that of the arrow are from the trigger's, and how far the arrow's centre is from the tooltip's lower edge.
+const seat = (page, id) =>
+  tooltipOf(page, id).evaluate((tip) => {
+    const box = tip.getBoundingClientRect();
+    const trigger = tip.previousElementSibling.getBoundingClientRect();
+    const arrow = tip.lastElementChild.getBoundingClientRect();
+    const centre = (rect) => rect.left + rect.width / 2;
+    return {
+      gap: Math.round(trigger.top - box.bottom),
+      off: Math.round(Math.abs(centre(box) - centre(trigger))),
+      arrowOff: Math.round(Math.abs(centre(arrow) - centre(trigger))),
+      arrowFromEdge: Math.round(Math.abs(arrow.top + arrow.height / 2 - box.bottom)),
+    };
+  });
+
+// Above its trigger and centered on it, with the arrow in the middle of its lower edge.
+const seated = { gap: 10, off: 0, arrowOff: 0, arrowFromEdge: 0 };
+
+// Sets whether the tooltips of the `changing` block show their long text.
+const setShared = (page, shared) => page.evaluate((value) => (window.Alpine.$data(document.getElementById('changing')).shared = value), shared);
+
+// A tooltip keeps the place it took when it showed, so a longer text grew down over the trigger and a shorter one left a gap above it.
+test('a tooltip shown by focus is placed again when its text grows and when it shrinks', async ({ page }) => {
+  await recordLoopErrors(page);
+  const tooltip = tooltipOf(page, 'change-text');
+  await page.locator('#change-text').focus();
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await animationsDone(tooltip);
+  expect(await seat(page, 'change-text')).toEqual(seated);
+  const oneLine = (await tooltip.boundingBox()).height;
+
+  await setShared(page, true);
+  await expect(tooltip).toContainText('thirty days');
+  await expect.poll(() => seat(page, 'change-text')).toEqual(seated);
+  expect((await tooltip.boundingBox()).height).toBeGreaterThan(oneLine);
+
+  await setShared(page, false);
+  await expect(tooltip).not.toContainText('thirty days');
+  await expect.poll(() => seat(page, 'change-text')).toEqual(seated);
+  expect((await tooltip.boundingBox()).height).toBe(oneLine);
+  expect(await page.evaluate(() => window.loopErrors)).toEqual([]);
+});
+
+// The longer text used to grow over the pointer, which took it from the trigger, so the tooltip hid and showed again.
+test('a tooltip that grows under the pointer stays shown at its trigger', async ({ page }) => {
+  const tooltip = tooltipOf(page, 'change-text');
+  await hoverShows(page, 'change-text');
+  await animationsDone(tooltip);
+  await page.locator('#change-text').evaluate((el) => {
+    window.left = 0;
+    el.addEventListener('pointerleave', () => window.left++);
+  });
+  // A click where the pointer is, since a click on the locator would move it first.
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(tooltip).toContainText('thirty days');
+  // The pointer is taken at the rendering that follows the change, so two frames later it would have been.
+  await measured(page);
+  expect(await page.evaluate(() => window.left)).toBe(0);
+  await expect(tooltip).toHaveAttribute('data-state', 'open');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect.poll(() => seat(page, 'change-text')).toEqual(seated);
+});
+
+// Neither text changes here. `x-show` writes the `style` of the two elements that hold them.
+test('a tooltip is placed again when the text it shows is swapped for another with x-show', async ({ page }) => {
+  const tooltip = tooltipOf(page, 'change-shown');
+  await page.locator('#change-shown').focus();
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await animationsDone(tooltip);
+  expect(await seat(page, 'change-shown')).toEqual(seated);
+
+  await setShared(page, true);
+  await expect(tooltip.getByText('thirty days')).toBeVisible();
+  await expect.poll(() => seat(page, 'change-shown')).toEqual(seated);
 });

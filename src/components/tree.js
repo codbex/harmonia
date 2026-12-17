@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isAssignable } from '../common/assignable';
+import { rejectContentDirectives } from '../common/content';
 import { isDisabledOrInside } from '../common/disabled';
 import { ChevronRight, createSvg } from './../common/icons';
 
@@ -322,6 +323,8 @@ export default function (Alpine) {
   Alpine.directive('h-tree-row', (el, { original }, { effect }) => {
     const treeItem = findAncestorState(Alpine, el, '_h_tree_item');
     if (!treeItem) throw new Error(`${original} must be inside a ${Alpine.prefixed('h-tree-item')} element`);
+    // A text bound on the row itself would replace the chevron, which a leaf has too.
+    rejectContentDirectives(Alpine, el, original);
 
     el.classList.add(
       'relative',

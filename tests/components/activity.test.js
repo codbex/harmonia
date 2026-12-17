@@ -277,6 +277,12 @@ describe('h-activity-trigger', () => {
     expect(() => mountDirective(activityPlugin, 'h-activity-trigger', loose, { original: 'x-h-activity-trigger' })).toThrow('x-h-activity-trigger must be inside an x-h-activity-item element');
   });
 
+  // Each of these replaces the content of its element, and the chevron with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the trigger itself', (attribute) => {
+    el.setAttribute(attribute, 'title');
+    expect(() => mountDirective(activityPlugin, 'h-activity-trigger', el, { original: 'x-h-activity-trigger' })).toThrow(`x-h-activity-trigger cannot be used on an element with ${attribute}`);
+  });
+
   it('is always a plain button, even over a type the user wrote', () => {
     mountDirective(activityPlugin, 'h-activity-trigger', el);
     expect(el.getAttribute('type')).toBe('button');

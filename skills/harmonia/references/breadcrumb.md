@@ -12,6 +12,8 @@ Use breadcrumbs on pages that are deeply nested within a site hierarchy. Avoid t
 
 Without a variant, the edge that hides more items fades out, in the color of the surface behind the breadcrumb. On a container with a background of its own, set `--fade-color` to that background, as the custom surface example on the Fade page shows.
 
+A text that comes from data is bound on an element inside an `x-h-breadcrumb-item`, such as its `x-h-breadcrumb-link` or `x-h-breadcrumb-page`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the item's separator included, so on the `x-h-breadcrumb-item` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

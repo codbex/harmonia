@@ -326,6 +326,13 @@ describe('h-breadcrumb-item', () => {
     expect(el.getAttribute('data-slot')).toBe('breadcrumb-item');
   });
 
+  // Each of these replaces the content of its element, and the separator with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the item itself', (attribute) => {
+    const el = document.createElement('li');
+    el.setAttribute(attribute, 'page');
+    expect(() => mountDirective(breadcrumbPlugin, 'h-breadcrumb-item', el, { original: 'x-h-breadcrumb-item' })).toThrow(`x-h-breadcrumb-item cannot be used on an element with ${attribute}`);
+  });
+
   it('prepends a separator svg with aria-hidden and role presentation', () => {
     const el = document.createElement('li');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb-item', el);

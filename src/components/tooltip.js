@@ -1,4 +1,4 @@
-import { arrow, autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { arrow, autoUpdate, computePosition, flip, hide, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
 import { rejectContentDirectives } from '../common/content';
 import { activeElement } from '../common/focus-trap';
@@ -151,7 +151,7 @@ export default function (Alpine) {
       // The trigger or any element inside it can be the one that cuts the text, so the boxes of all of them are watched.
       const boxes = new ResizeObserver(() => syncTabStop());
       // Observing again makes the observer report at the next rendering.
-      // Every change that is not one of a box goes through here, so the text is measured once, when the layout is current.
+      // Every change other than a resize goes through here, so the text is measured once, when the layout is current.
       function watch() {
         boxes.disconnect();
         for (const node of [el, ...el.querySelectorAll('*')]) boxes.observe(node);
@@ -256,11 +256,15 @@ export default function (Alpine) {
             },
           }),
           arrow({ element: arrowEl, padding: arrowPadding }),
+          hide(),
         ],
       }).then(({ x, y, middlewareData, placement }) => {
         Object.assign(el.style, {
           left: `${x}px`,
           top: `${y}px`,
+          // The tooltip follows its trigger, also out of the part of a scroll area that shows.
+          // It would point at nothing there, so it is not drawn until the trigger is back.
+          visibility: middlewareData.hide.referenceHidden ? 'hidden' : '',
         });
         el.classList.remove('scale-95', 'opacity-0');
         if (middlewareData.arrow) {
@@ -293,21 +297,36 @@ export default function (Alpine) {
 
     let stopFollowing;
 
+    // What the tooltip shows can change while it shows (its text, the elements in it, and their attributes, as `x-show` writes them).
+    // The attributes of the tooltip and of its arrow are left out, since each placement writes them.
+    const content = new MutationObserver((records) => {
+      if (records.some((record) => record.type !== 'attributes' || (record.target !== el && record.target !== arrowEl))) updatePosition();
+    });
+
     effect(() => {
       if (tooltip._h_tooltip.shown) {
         closer.cancel();
         el.classList.remove('hidden', 'pointer-events-none');
         el.setAttribute('data-state', 'open');
         // A fixed tooltip does not move with a scroll, so it is placed again while its trigger moves.
-        // Not when its own size changes. Each placement writes the width limit, which raises a loop error inside a ResizeObserver.
+        // Its own box is not watched. Each placement writes the width limit, which raises a loop error inside a ResizeObserver.
         stopFollowing = autoUpdate(tooltip, el, updatePosition, { elementResize: false });
+        // A change of its content is followed instead, and the tooltip is placed again before it is laid out.
+        // A ResizeObserver reports after that, when a tooltip grown over the pointer has already taken it from the trigger.
+        content.observe(el, { childList: true, characterData: true, attributes: true, subtree: true });
         // While an ancestor is still scaling in, as a popover is when it opens, its box holds this fixed tooltip, so the position taken now is off once that transition ends.
         // The position is taken again when it ends.
+        // An animation that has ended moves nothing any more, and one that never ends has no end to wait for.
         const settling = [];
-        for (let node = el.parentElement; node; node = node.parentElement) settling.push(...node.getAnimations());
-        if (settling.length) Promise.allSettled(settling.map((animation) => animation.finished)).then(() => tooltip._h_tooltip.shown && updatePosition());
+        for (let node = el.parentElement; node; node = node.parentElement) {
+          for (const animation of node.getAnimations()) {
+            if (animation.playState !== 'finished' && Number.isFinite(animation.effect?.getComputedTiming().endTime)) settling.push(animation.finished);
+          }
+        }
+        if (settling.length) Promise.allSettled(settling).then(() => tooltip._h_tooltip.shown && updatePosition());
       } else {
         stopFollowing?.();
+        content.disconnect();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           el.classList.add('hidden', 'scale-95', 'opacity-0');
           el.setAttribute('data-state', 'closed');
@@ -330,6 +349,7 @@ export default function (Alpine) {
 
     cleanup(() => {
       stopFollowing?.();
+      content.disconnect();
       closer.dispose();
     });
   });

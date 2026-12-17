@@ -258,7 +258,7 @@ describe('h-nav-trigger', () => {
   });
 
   // Each of these replaces the content of its element, and the chevron with it.
-  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the trigger itself', (attribute) => {
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the trigger itself', (attribute) => {
     const { button } = createNavTriggerSetup();
     button.setAttribute(attribute, 'label');
     expect(() => mountDirective(navigationMenuPlugin, 'h-nav-trigger', button, { original: 'x-h-nav-trigger' })).toThrow(`x-h-nav-trigger cannot be used on an element with ${attribute}`);

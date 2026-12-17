@@ -813,7 +813,7 @@ describe('h-menu-checkbox-item', () => {
   });
 
   // Each of these replaces the content of its element, and the check mark with it.
-  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the item itself', (attribute) => {
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the item itself', (attribute) => {
     const { item } = createCheckboxItemSetup();
     item.setAttribute(attribute, 'label');
     expect(() => mountDirective(menuPlugin, 'h-menu-checkbox-item', item, { original: 'x-h-menu-checkbox-item' })).toThrow(`x-h-menu-checkbox-item cannot be used on an element with ${attribute}`);
@@ -915,6 +915,17 @@ describe('h-menu-sub', () => {
   it('sets data-slot="menu-sub"', () => {
     const { sub } = createSubSetup();
     expect(sub.getAttribute('data-slot')).toBe('menu-sub');
+  });
+
+  // Each of these replaces the content of its element, and with it the chevron and the submenu written inside.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the item itself', (attribute) => {
+    const menu = document.createElement('ul');
+    menu.setAttribute('role', 'menu');
+    const sub = document.createElement('li');
+    sub.setAttribute(attribute, 'label');
+    menu.appendChild(sub);
+    document.body.appendChild(menu);
+    expect(() => mountDirective(menuPlugin, 'h-menu-sub', sub, { original: 'x-h-menu-sub' })).toThrow(`x-h-menu-sub cannot be used on an element with ${attribute}`);
   });
 
   // A disabled subitem is announced as a submenu that cannot be opened, so it

@@ -9,7 +9,7 @@ describe('rejectContentDirectives', () => {
     return el;
   };
 
-  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the element', (attribute) => {
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the element', (attribute) => {
     expect(() => rejectContentDirectives(createMockAlpine(), host(attribute), 'x-h-tooltip')).toThrow(`x-h-tooltip cannot be used on an element with ${attribute}, place ${attribute} on an element inside it`);
   });
 

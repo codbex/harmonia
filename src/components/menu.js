@@ -633,6 +633,8 @@ export default function (Alpine) {
   });
 
   Alpine.directive('h-menu-sub', (el, { original }, { cleanup, Alpine }) => {
+    // A text bound on the item itself would replace the chevron, and the submenu written inside it.
+    rejectContentDirectives(Alpine, el, original);
     el.classList.add(
       'focus:bg-secondary-hover',
       'hover:bg-secondary-hover',

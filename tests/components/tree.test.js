@@ -429,6 +429,15 @@ describe('h-tree-row', () => {
     expect(() => mountDirective(treePlugin, 'h-tree-row', el, { original: 'x-h-tree-row' })).toThrow();
   });
 
+  // Each of these replaces the content of its element, and the chevron with it.
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the row itself', (attribute) => {
+    const { item } = createItem();
+    const el = document.createElement('div');
+    el.setAttribute(attribute, 'label');
+    item.appendChild(el);
+    expect(() => mountDirective(treePlugin, 'h-tree-row', el, { original: 'x-h-tree-row' })).toThrow(`x-h-tree-row cannot be used on an element with ${attribute}`);
+  });
+
   it('puts the chevron first so everything after it lines up', () => {
     const { row } = createItem();
     expect(row.firstElementChild.tagName.toLowerCase()).toBe('svg');

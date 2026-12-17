@@ -12,6 +12,8 @@ Use when you need to show the tool calls of an AI agent, the jobs of a pipeline,
 
 A title that does not fit is cut to one line with an ellipsis. The description is never cut. A line written as a link or a button shows the pointer cursor and a focus ring, and its title is underlined while the pointer is over it.
 
+A text that comes from data is bound on an element inside an `x-h-activity-trigger`, such as its `x-h-activity-title`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the trigger's chevron included, so on the `x-h-activity-trigger` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

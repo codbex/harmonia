@@ -8,6 +8,10 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 Use tree components for file systems, category hierarchies, or any dataset with nested relationships. Avoid overly deep or complex trees that could overwhelm users or reduce usability.
 
+## Behavior
+
+A text that comes from data is bound on an element inside an `x-h-tree-row`, such as its `x-h-tree-label`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the row's chevron included, so on the `x-h-tree-row` element itself they throw an error.
+
 ## Directives
 
 These directives make up one component. Arrange them as the Examples show:

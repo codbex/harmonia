@@ -14,7 +14,7 @@ Read this before adding a component, directive, part or opt-in plugin, dispatchi
 
 ## Created elements
 
-- **An element added beside the user's text needs a guard.** When a directive/component adds a elements of its own (arrows, chevrons, buttons, etc.) to a host that also holds the user's text, it first calls `rejectContentDirectives(Alpine, el, original)` from `src/common/content.js`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace the whole content of their element, so on that host they would remove the added element. The helper throws an error that says to bind the text on an element inside. State the rule in the doc page, add the page to `REFUSES_CONTENT_DIRECTIVES` in `tests/docs-structure.test.js`, and assert the error in the component's unit test. Never put a removed element back with an observer.
+- **An element added beside the user's text needs a guard.** When a directive adds an element of its own (an arrow, a check mark, a chevron, etc.) to a host that also holds the user's text, it first calls `rejectContentDirectives(Alpine, el, original)` from `src/common/content.js`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace the whole content of their element, so on that host they would remove the added element. The helper throws an error that says to bind the text on an element inside. State the rule in the doc page, add the page to `REFUSES_CONTENT_DIRECTIVES` in `tests/docs-structure.test.js`, and assert the error in the component's unit test. Never put a removed element back with an observer.
 
 ## Events
 

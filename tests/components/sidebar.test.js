@@ -386,7 +386,7 @@ describe('h-sidebar-group-label', () => {
 
   describe('when the group is collapsible', () => {
     // Each of these replaces the content of its element, and the collapse arrow with it.
-    it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the label itself', (attribute) => {
+    it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the label itself', (attribute) => {
       const el = document.createElement('div');
       el.setAttribute(attribute, 'label');
       expect(() => mountLabel(el, true)).toThrow(`x-h-sidebar-group-label cannot be used on an element with ${attribute}`);
@@ -908,7 +908,7 @@ describe('h-sidebar-menu-button', () => {
     }
 
     // Each of these replaces the content of its element, and the collapse arrow with it.
-    it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the button itself', (attribute) => {
+    it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the button itself', (attribute) => {
       expect(() => mountButton(false, attribute)).toThrow(`x-h-sidebar-menu-button cannot be used on an element with ${attribute}`);
     });
 

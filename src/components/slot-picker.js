@@ -377,7 +377,7 @@ export default function (Alpine) {
     // A day column is as wide as its header, and its slot list never sizes it (see `contain-inline-size` in render).
     // So each day gets hidden rows that hold its slot times as written, and the column is wide enough for every one of them.
     // A row is padded like the slots that show its times - the padding of the slot list, of the slot and, for a tile, of its group.
-    // Its border stands for the borders on the way.
+    // Its border is as wide as the borders between the edge of the column and the time.
     const SIZER_INSET = {
       slot: ['px-4', 'border-x'],
       'slot-icons': ['px-7', 'border-x'],
@@ -639,7 +639,7 @@ export default function (Alpine) {
 
       iconGroup('top');
 
-      // No text leaves the room the slot has for it.
+      // No text runs out of its slot.
       // The day's column is wide enough for the time, which is cut short only where a column cannot grow, in the responsive layout.
       // A description or a note is cut short wherever it is wider than its slot, also when it is a single word.
       if (visibleTime) {

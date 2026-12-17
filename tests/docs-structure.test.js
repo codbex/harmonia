@@ -79,17 +79,20 @@ function apiSubsections(headings) {
 // The pages of the directives that add an element of their own beside the user's text,
 // and so refuse a directive on their element that would replace it (`rejectContentDirectives`).
 const REFUSES_CONTENT_DIRECTIVES = {
-  'components/menu.md': ['x-h-menu-checkbox-item'],
+  'components/activity.md': ['x-h-activity-trigger'],
+  'components/breadcrumb.md': ['x-h-breadcrumb-item'],
+  'components/menu.md': ['x-h-menu-checkbox-item', 'x-h-menu-sub'],
   'components/navigation-menu.md': ['x-h-nav-trigger'],
   'components/sidebar.md': ['x-h-sidebar-group', 'x-h-sidebar-menu-item'],
   'components/table.md': ['x-h-table-group-button'],
   'components/tooltip.md': ['x-h-tooltip'],
+  'components/tree.md': ['x-h-tree-row'],
 };
 
 describe('pages of directives that refuse a bound text on their own element', () => {
   it.each(Object.entries(REFUSES_CONTENT_DIRECTIVES))('%s names the refused directives and the error', (id, directives) => {
     const { text } = docs.find((doc) => doc.id === id);
-    const rules = text.split('\n').filter((line) => line.includes('`x-text`, `x-html`, `x-h-translate` and `x-h-date-format`') && line.includes('throw an error'));
+    const rules = text.split('\n').filter((line) => line.includes('`x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include`') && line.includes('throw an error'));
     // One statement for each directive the page documents with this rule.
     expect(rules.length, 'state which directives throw an error on this element').toBe(directives.length);
   });

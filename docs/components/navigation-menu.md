@@ -8,7 +8,7 @@ Use a navigation menu for the main navigation of a site or an application, with 
 
 ## Behavior
 
-A text that comes from data is bound on an element inside an `x-h-nav-trigger`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the trigger's chevron included, so on the `x-h-nav-trigger` element itself they throw an error.
+A text that comes from data is bound on an element inside an `x-h-nav-trigger`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the trigger's chevron included, so on the `x-h-nav-trigger` element itself they throw an error.
 
 ## Keyboard Handling
 

@@ -1,3 +1,4 @@
+import { rejectContentDirectives } from './../common/content';
 import { watchEdgeFade } from './../common/edge-fade';
 import { ChevronRight, createSvg } from './../common/icons';
 
@@ -102,7 +103,9 @@ export default function (Alpine) {
     }
   });
 
-  Alpine.directive('h-breadcrumb-item', (el) => {
+  Alpine.directive('h-breadcrumb-item', (el, { original }) => {
+    // A text bound on the item itself would replace the separator.
+    rejectContentDirectives(Alpine, el, original);
     el.classList.add('group', 'inline-flex', 'items-center', 'gap-1.5');
     el.setAttribute('data-slot', 'breadcrumb-item');
 

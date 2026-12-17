@@ -10,9 +10,10 @@ vi.mock('@floating-ui/dom', () => ({
     x: 10,
     y: 20,
     placement: 'top',
-    middlewareData: { arrow: { x: 5, y: undefined } },
+    middlewareData: { arrow: { x: 5, y: undefined }, hide: { referenceHidden: false } },
   }),
   flip: vi.fn(),
+  hide: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
   size: vi.fn(),
@@ -736,7 +737,7 @@ describe('h-tooltip', () => {
   });
 
   // Each of these replaces the content of its element, and the arrow with it.
-  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the tooltip itself', (attribute) => {
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the tooltip itself', (attribute) => {
     const { tooltipEl } = createTooltipSetup();
     tooltipEl.setAttribute(attribute, 'name');
     expect(() => mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' })).toThrow(`x-h-tooltip cannot be used on an element with ${attribute}`);
@@ -834,7 +835,7 @@ describe('h-tooltip show and hide', () => {
 
   it('hides the arrow while it cannot point at the trigger', async () => {
     const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-    const positioned = (centerOffset) => ({ x: 0, y: 0, placement: 'top', middlewareData: { arrow: { x: 0, centerOffset } } });
+    const positioned = (centerOffset) => ({ x: 0, y: 0, placement: 'top', middlewareData: { arrow: { x: 0, centerOffset }, hide: { referenceHidden: false } } });
     const { trigger, tooltipEl } = mountReactiveTooltip();
     trigger.getBoundingClientRect = () => ({ width: 20 });
     const arrowEl = tooltipEl.querySelector('span');
@@ -854,6 +855,25 @@ describe('h-tooltip show and hide', () => {
     expect(hiddenWhenMeasured).toBe(false);
     await flush();
     expect(arrowEl.hidden).toBe(false);
+  });
+
+  // A fixed tooltip follows its trigger out of the part of a scroll area that shows, where it would point at nothing.
+  it('is not drawn while its trigger is scrolled out of view, and is drawn again when it is back', async () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const positioned = (referenceHidden) => ({ x: 0, y: 0, placement: 'top', middlewareData: { arrow: { x: 0 }, hide: { referenceHidden } } });
+    const { trigger, tooltipEl } = mountReactiveTooltip();
+
+    computePosition.mockResolvedValueOnce(positioned(true));
+    trigger._h_tooltip.shown = true;
+    await flush();
+    expect(tooltipEl.style.visibility).toBe('hidden');
+    expect(tooltipEl.getAttribute('data-state')).toBe('open');
+
+    // The scroll that brings the trigger back places the tooltip again.
+    computePosition.mockResolvedValueOnce(positioned(false));
+    autoUpdate.mock.calls.at(-1)[2]();
+    await flush();
+    expect(tooltipEl.style.visibility).toBe('');
   });
 
   it('is placed with the fixed strategy', () => {
@@ -916,11 +936,12 @@ describe('h-tooltip show and hide', () => {
   });
 
   // An ancestor that is still scaling in holds a fixed tooltip in its own box.
-  function mountInSettlingAncestor() {
+  // `playState` and `endTime` are those of its animation, by default one that runs and ends.
+  function mountInSettlingAncestor({ playState = 'running', endTime = 150 } = {}) {
     const mounted = mountReactiveTooltip();
     let finish;
     const finished = new Promise((resolve) => (finish = resolve));
-    mounted.tooltipEl.parentElement.getAnimations = () => [{ finished }];
+    mounted.tooltipEl.parentElement.getAnimations = () => [{ finished, playState, effect: { getComputedTiming: () => ({ endTime }) } }];
     computePosition.mockClear();
     const settle = async () => {
       finish();
@@ -943,6 +964,118 @@ describe('h-tooltip show and hide', () => {
     trigger._h_tooltip.shown = false;
     await settle();
     expect(computePosition).toHaveBeenCalledTimes(1);
+  });
+
+  // A paused transition still holds the tooltip in the ancestor's box, and ends once it runs again.
+  it('waits for an ancestor whose transition is paused', async () => {
+    const { trigger, settle } = mountInSettlingAncestor({ playState: 'paused' });
+    trigger._h_tooltip.shown = true;
+    await settle();
+    expect(computePosition).toHaveBeenCalledTimes(2);
+  });
+
+  // An animation that keeps its last frame stays listed after it has ended, and moves nothing any more.
+  it('does not wait for an animation of an ancestor that has ended', async () => {
+    const { trigger, settle } = mountInSettlingAncestor({ playState: 'finished' });
+    trigger._h_tooltip.shown = true;
+    await settle();
+    expect(computePosition).toHaveBeenCalledTimes(1);
+  });
+
+  // Its end never comes, so every show would leave a wait behind.
+  it('does not wait for an animation of an ancestor that never ends', async () => {
+    const { trigger, settle } = mountInSettlingAncestor({ endTime: Infinity });
+    trigger._h_tooltip.shown = true;
+    await settle();
+    expect(computePosition).toHaveBeenCalledTimes(1);
+  });
+
+  describe('while its content changes', () => {
+    // Mutation observers report after the task that made the change.
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    // A tooltip that shows a text on an element inside it, after its first placement.
+    async function mountShown() {
+      const mounted = mountReactiveTooltip();
+      const text = document.createElement('span');
+      text.textContent = 'Copies the link';
+      mounted.tooltipEl.prepend(text);
+      mounted.trigger._h_tooltip.shown = true;
+      await flush();
+      computePosition.mockClear();
+      return { ...mounted, text, arrowEl: mounted.tooltipEl.lastElementChild };
+    }
+
+    it('is placed again when the text of an element inside changes', async () => {
+      const { text } = await mountShown();
+      text.firstChild.data = 'The link was copied';
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(1);
+      // `x-text` replaces the text node.
+      text.textContent = 'Copies the link';
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(2);
+    });
+
+    it('is placed again when an element is added to it or removed from it', async () => {
+      const { tooltipEl, arrowEl } = await mountShown();
+      const added = tooltipEl.insertBefore(document.createElement('span'), arrowEl);
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(1);
+      added.remove();
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(2);
+    });
+
+    // What `x-show` and a bound class write.
+    it('is placed again when an attribute of an element inside changes', async () => {
+      const { text } = await mountShown();
+      text.style.display = 'none';
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(1);
+      text.classList.add('font-medium');
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(2);
+    });
+
+    // A placement writes the position on the tooltip and on its arrow, which would place it again without end.
+    it('is not placed again by what a placement writes on the tooltip and its arrow', async () => {
+      computePosition.mockClear();
+      const { trigger, tooltipEl } = mountReactiveTooltip();
+      trigger._h_tooltip.shown = true;
+      await flush();
+      await flush();
+      expect(tooltipEl.style.left).toBe('10px');
+      expect(tooltipEl.lastElementChild.style.left).toBe('5px');
+      expect(computePosition).toHaveBeenCalledTimes(1);
+      tooltipEl.style.maxWidth = '300px';
+      tooltipEl.lastElementChild.hidden = true;
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not placed while it is hidden, and is placed again once it shows', async () => {
+      const { trigger, text } = await mountShown();
+      trigger._h_tooltip.shown = false;
+      text.textContent = 'The link was copied';
+      await flush();
+      expect(computePosition).not.toHaveBeenCalled();
+
+      trigger._h_tooltip.shown = true;
+      await flush();
+      computePosition.mockClear();
+      text.textContent = 'Copies the link';
+      await flush();
+      expect(computePosition).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops following its content when it is removed while it shows', async () => {
+      const { ctx, text } = await mountShown();
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      text.textContent = 'The link was copied';
+      await flush();
+      expect(computePosition).not.toHaveBeenCalled();
+    });
   });
 
   it('stops intercepting pointer events the moment the hide starts', () => {

@@ -284,6 +284,22 @@ test('the tooltip of a focused value follows it while the table scrolls', async 
   await expect.poll(gap).toBeCloseTo(before, 0);
 });
 
+// The value is in the third row, so the end of the scroll takes it out past the top of the table.
+test('the tooltip of a focused value is hidden while the value is scrolled out of the table', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const scroller = page.locator('#pinned-tooltips');
+  await scroller.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.locator('#plain-tooltip-trigger').focus();
+  const tooltip = page.locator('#plain-tooltip');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveCSS('visibility', 'visible');
+
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(tooltip).toHaveCSS('visibility', 'hidden');
+  await scroller.evaluate((el) => (el.scrollTop = 0));
+  await expect(tooltip).toHaveCSS('visibility', 'visible');
+});
+
 test('a tooltip in a sticky row header is drawn above the sticky header', async ({ page }) => {
   await gotoFixture(page, 'table');
   const tooltip = await hoverTooltip(page, '#row-header-popups', 'row-header-tooltip');

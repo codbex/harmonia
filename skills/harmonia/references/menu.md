@@ -10,7 +10,9 @@ Use menus to present a set of related actions or navigation links. Menu items sh
 
 ## Behavior
 
-A text that comes from data is bound on an element inside an `x-h-menu-checkbox-item`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the item's check mark included, so on the `x-h-menu-checkbox-item` element itself they throw an error.
+A text that comes from data is bound on an element inside an `x-h-menu-checkbox-item`, such as a `<span>`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the item's check mark included, so on the `x-h-menu-checkbox-item` element itself they throw an error.
+
+The text of an `x-h-menu-sub` is bound on an element inside it as well. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the item's chevron and its submenu included, so on the `x-h-menu-sub` element itself they throw an error.
 
 ## Directives
 

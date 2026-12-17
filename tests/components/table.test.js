@@ -543,7 +543,7 @@ describe('h-table-group-button', () => {
   });
 
   // Each of these replaces the content of its element, and the collapse arrow with it.
-  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format'])('throws for %s on the button itself', (attribute) => {
+  it.each(['x-text', 'x-html', 'x-h-translate', 'x-h-date-format', 'x-h-include'])('throws for %s on the button itself', (attribute) => {
     const el = document.createElement('button');
     el.setAttribute(attribute, 'label');
     expect(() => mountGroupButton(el)).toThrow(`x-h-table-group-button cannot be used on an element with ${attribute}`);

@@ -233,6 +233,25 @@
         </div>
       </div>
 
+      <!-- Tooltips whose content changes while they show, on a click on their trigger. The first binds its text, the second swaps two texts with x-show. Centered, so a tooltip of any width has room on both sides. -->
+      <div
+        id="changing"
+        x-data="{ shared: false, before: 'Shares the report with your team', after: 'The report was shared. Everyone in your team can open it for thirty days, read every page and leave notes beside the figures.' }"
+        class="flex justify-center gap-4"
+      >
+        <div>
+          <button id="change-text" x-h-button x-h-tooltip-trigger @click="shared = true">Share report</button>
+          <div x-h-tooltip><span x-text="shared ? after : before"></span></div>
+        </div>
+        <div>
+          <button id="change-shown" x-h-button x-h-tooltip-trigger @click="shared = true">Share report</button>
+          <div x-h-tooltip>
+            <span x-show="!shared" x-text="before"></span>
+            <span x-show="shared" x-text="after"></span>
+          </div>
+        </div>
+      </div>
+
       <button id="after" x-h-button>After</button>
     </div>
   </body>

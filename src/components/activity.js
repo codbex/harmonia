@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { isAssignable } from '../common/assignable';
+import { rejectContentDirectives } from '../common/content';
 import { followId } from '../common/follow-id';
 import { ChevronRight, createSvg } from '../common/icons';
 import { transitionClose } from '../common/transition-close';
@@ -100,6 +101,8 @@ export default function (Alpine) {
     if (!item) {
       throw new Error(`${original} must be inside an ${Alpine.prefixed('h-activity-item')} element`);
     }
+    // A text bound on the trigger itself would replace the chevron.
+    rejectContentDirectives(Alpine, el, original);
 
     // An add-on for a line that is a button. The look and the `data-slot` are the line's.
     el.setAttribute('type', 'button');

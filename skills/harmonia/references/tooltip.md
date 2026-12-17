@@ -10,7 +10,7 @@ Use tooltips to clarify controls, explain icons, or provide contextual hints. Ke
 
 ## Behavior
 
-The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. It follows its trigger while the page or a container scrolls, and shows whole from a table cell or a scrolling table that clips its content. Its text wraps at 20rem, or sooner on a narrow screen, and a word longer than a line is broken. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
+The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. It follows its trigger while the page or a container scrolls, and is not cut off by a table cell or a scrolling table that clips its content. While its trigger is scrolled out of view, the tooltip is hidden. When its content changes while it shows, the tooltip repositions itself. Its text wraps at 20rem, or sooner on a narrow screen, and a word longer than a line is broken. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
 
 ## Directives
 
@@ -72,7 +72,7 @@ A `max-w-` class on the tooltip replaces the default limit of 20rem. The tooltip
 
 ### Bound text
 
-A text that comes from data is bound on an element inside the tooltip, such as a `<span>`. `x-text`, `x-html`, `x-h-translate` and `x-h-date-format` replace everything inside their element, the tooltip's arrow included, so on the `x-h-tooltip` element itself they throw an error.
+A text that comes from data is bound on an element inside the tooltip, such as a `<span>`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the tooltip's arrow included, so on the `x-h-tooltip` element itself they throw an error.
 
 ```html
 <div x-data="{ reading: 'Last reading at 09:40' }">
