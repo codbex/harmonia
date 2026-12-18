@@ -478,6 +478,16 @@ describe('x-h-date-format directive', () => {
     }
     warn.mockRestore();
   });
+
+  it('names itself as the page wrote it when data-options is not JSON', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = document.createElement('span');
+    el.setAttribute('data-locale', 'en-US');
+    el.setAttribute('data-options', '{ month: long }');
+    mountDirective(dateFormatPlugin, 'h-date-format', el, { expression: 'value', original: 'data-x-h-date-format' }, withValue('2026-06-19'), { prefix: 'data-x-' });
+    expect(error).toHaveBeenCalledWith('data-x-h-date-format: data-options must be a valid JSON object');
+    error.mockRestore();
+  });
 });
 
 describe('reporting a value that is not a date', () => {

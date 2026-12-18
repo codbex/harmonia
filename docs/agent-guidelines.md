@@ -121,7 +121,7 @@ Correct, padding between the two borders:
 
 ## Give a table in a padded box a border all around it or around its header
 
-A table header has a background of its own, so in a box with padding a table without a closed border looks detached from the layout. Set `data-border="true"` on `x-h-table-container` or `data-bordered="true"` on `x-h-table-header`. Row borders and a top and bottom header border stop short of the edges of the box, so they do not close the table. The same holds for any element that is not floating and has a background other than the page's.
+A table header has a background of its own, so in a box with padding a table without a closed border looks detached from the layout. Set `data-border="true"` on `x-h-table-container` or `data-bordered="true"` on `x-h-table-header`. Row borders and a top and bottom header border stop short of the edges of the box, so they do not close the table. The same holds for any element that has a background of its own and is not floating. In a box with padding it needs a border all around it.
 
 - Wrong: no border at all, only `data-borders="rows"` on the table, or only `data-bordered="horizontal"` on the header
 

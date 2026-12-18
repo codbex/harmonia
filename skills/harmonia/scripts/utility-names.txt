@@ -1,0 +1,1344 @@
+# The names of every Tailwind CSS and Harmonia utility, read by check-markup.cjs.
+# A class shaped like one of them is reported when ../references/utility-classes.txt does not list it.
+# A name ending in -* takes a value: a number, a fraction, a value in brackets or parentheses,
+# or a value of the set numbered after it, such as red-500 for bg-*, also with another number (red-450).
+# A * after the name stands for any value. A line starting with = is a set: its number, then its values.
+=1 normal tight tighter wide wider widest
+=2 normal
+=3 amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=4 bounce none ping progress-loading pulse spin
+=5 auto square video
+=6 auto fr max min
+=7 2xl 3xl lg md none sm xl xs
+=8 10xl 2xl 2xs 3xl 3xs 4xl 5xl 6xl 7xl 8xl 9xl lg md sm xl xs
+=9 amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed conic current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 radial red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=10 to-b to-bl to-br to-l to-r to-t to-tl to-tr
+=11 amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 b background be black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border bs card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 e emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner l lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 r red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 s secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 t table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white x y yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=12 auto
+=13 full
+=14 10xl 2xl 2xs 3xl 3xs 4xl 5xl 6xl 7xl 8xl 9xl auto lg md sm xl xs
+=15 amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white x y yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=16 2xl amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lg lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 md mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 sm split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white xl xs yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=17 in in-out initial linear out
+=18 black bold extrabold extralight light medium mono normal sans semibold serif thin
+=19 none subgrid
+=20 ring
+=21 2xs amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 none object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 sm split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white xs yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=22 loose none normal relaxed snug tight
+=23 none
+=24 decimal disc none
+=25 10xl 2xl 2xs 3xl 3xs 4xl 5xl 6xl 7xl 8xl 9xl lg md prose sm xl xs
+=26 bottom bottom-left bottom-right center left right top top-left top-right
+=27 first last
+=28 distant dramatic midrange near none normal
+=29 2xl 3xl 4xl control full lg md none sm xl xs
+=30 2xl 2xs amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border button card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit inner input input-inner lg lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 md mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 none object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 sm split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white xl xs yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=31 2xl 2xs 3xl 4xl 5xl 6xl 7xl 8xl 9xl amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background base black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lg lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 sm split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white xl xs yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=32 2xs amber-100 amber-200 amber-300 amber-400 amber-50 amber-500 amber-600 amber-700 amber-800 amber-900 amber-950 background black blue-100 blue-200 blue-300 blue-400 blue-50 blue-500 blue-600 blue-700 blue-800 blue-900 blue-950 border card card-foreground chart-1 chart-10 chart-11 chart-12 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 chart-9 code-block code-block-added code-block-foreground code-block-highlight code-block-line-number code-block-removed current cyan-100 cyan-200 cyan-300 cyan-400 cyan-50 cyan-500 cyan-600 cyan-700 cyan-800 cyan-900 cyan-950 emerald-100 emerald-200 emerald-300 emerald-400 emerald-50 emerald-500 emerald-600 emerald-700 emerald-800 emerald-900 emerald-950 foreground fuchsia-100 fuchsia-200 fuchsia-300 fuchsia-400 fuchsia-50 fuchsia-500 fuchsia-600 fuchsia-700 fuchsia-800 fuchsia-900 fuchsia-950 gray-100 gray-200 gray-300 gray-400 gray-50 gray-500 gray-600 gray-700 gray-800 gray-900 gray-950 green-100 green-200 green-300 green-400 green-50 green-500 green-600 green-700 green-800 green-900 green-950 indigo-100 indigo-200 indigo-300 indigo-400 indigo-50 indigo-500 indigo-600 indigo-700 indigo-800 indigo-900 indigo-950 information information-active information-foreground information-hover inherit input input-inner lg lime-100 lime-200 lime-300 lime-400 lime-50 lime-500 lime-600 lime-700 lime-800 lime-900 lime-950 mauve-100 mauve-200 mauve-300 mauve-400 mauve-50 mauve-500 mauve-600 mauve-700 mauve-800 mauve-900 mauve-950 md mist-100 mist-200 mist-300 mist-400 mist-50 mist-500 mist-600 mist-700 mist-800 mist-900 mist-950 muted muted-foreground negative negative-active negative-foreground negative-hover neutral-100 neutral-200 neutral-300 neutral-400 neutral-50 neutral-500 neutral-600 neutral-700 neutral-800 neutral-900 neutral-950 none object-header object-header-foreground olive-100 olive-200 olive-300 olive-400 olive-50 olive-500 olive-600 olive-700 olive-800 olive-900 olive-950 orange-100 orange-200 orange-300 orange-400 orange-50 orange-500 orange-600 orange-700 orange-800 orange-900 orange-950 pink-100 pink-200 pink-300 pink-400 pink-50 pink-500 pink-600 pink-700 pink-800 pink-900 pink-950 popover popover-foreground positive positive-active positive-foreground positive-hover primary primary-active primary-foreground primary-hover purple-100 purple-200 purple-300 purple-400 purple-50 purple-500 purple-600 purple-700 purple-800 purple-900 purple-950 red-100 red-200 red-300 red-400 red-50 red-500 red-600 red-700 red-800 red-900 red-950 ring rose-100 rose-200 rose-300 rose-400 rose-50 rose-500 rose-600 rose-700 rose-800 rose-900 rose-950 secondary secondary-active secondary-foreground secondary-hover sidebar sidebar-border sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-ring sidebar-secondary sidebar-secondary-foreground sky-100 sky-200 sky-300 sky-400 sky-50 sky-500 sky-600 sky-700 sky-800 sky-900 sky-950 slate-100 slate-200 slate-300 slate-400 slate-50 slate-500 slate-600 slate-700 slate-800 slate-900 slate-950 sm split-handle stone-100 stone-200 stone-300 stone-400 stone-50 stone-500 stone-600 stone-700 stone-800 stone-900 stone-950 table-active table-active-foreground table-header table-header-foreground table-hover table-hover-foreground taupe-100 taupe-200 taupe-300 taupe-400 taupe-50 taupe-500 taupe-600 taupe-700 taupe-800 taupe-900 taupe-950 teal-100 teal-200 teal-300 teal-400 teal-50 teal-500 teal-600 teal-700 teal-800 teal-900 teal-950 transparent violet-100 violet-200 violet-300 violet-400 violet-50 violet-500 violet-600 violet-700 violet-800 violet-900 violet-950 warning warning-active warning-foreground warning-hover white xs yellow-100 yellow-200 yellow-300 yellow-400 yellow-50 yellow-500 yellow-600 yellow-700 yellow-800 yellow-900 yellow-950 zinc-100 zinc-200 zinc-300 zinc-400 zinc-50 zinc-500 zinc-600 zinc-700 zinc-800 zinc-900 zinc-950
+=33 all colors none opacity shadow transform
+-backdrop-hue-rotate-*
+-bg-conic
+-bg-conic-*
+-bg-linear-*
+-bottom-*
+-bottom-full
+-bottom-px
+-col-*
+-col-end-*
+-col-start-*
+-end-*
+-end-full
+-end-px
+-hue-rotate-*
+-indent-*
+-indent-px
+-inset-*
+-inset-be-*
+-inset-be-full
+-inset-be-px
+-inset-bs-*
+-inset-bs-full
+-inset-bs-px
+-inset-e-*
+-inset-e-full
+-inset-e-px
+-inset-full
+-inset-px
+-inset-s-*
+-inset-s-full
+-inset-s-px
+-inset-x-*
+-inset-x-full
+-inset-x-px
+-inset-y-*
+-inset-y-full
+-inset-y-px
+-left-*
+-left-full
+-left-px
+-m-*
+-m-px
+-mask-conic-*
+-mask-linear-*
+-mb-*
+-mb-px
+-mbe-*
+-mbe-px
+-mbs-*
+-mbs-px
+-me-*
+-me-px
+-ml-*
+-ml-px
+-mr-*
+-mr-px
+-ms-*
+-ms-px
+-mt-*
+-mt-px
+-mx-*
+-mx-px
+-my-*
+-my-px
+-order-*
+-outline-offset-*
+-right-*
+-right-full
+-right-px
+-rotate-*
+-rotate-x-*
+-rotate-y-*
+-rotate-z-*
+-row-*
+-row-end-*
+-row-start-*
+-scale-*
+-scale-x-*
+-scale-y-*
+-scale-z-*
+-scroll-m-*
+-scroll-m-px
+-scroll-mb-*
+-scroll-mb-px
+-scroll-mbe-*
+-scroll-mbe-px
+-scroll-mbs-*
+-scroll-mbs-px
+-scroll-me-*
+-scroll-me-px
+-scroll-ml-*
+-scroll-ml-px
+-scroll-mr-*
+-scroll-mr-px
+-scroll-ms-*
+-scroll-ms-px
+-scroll-mt-*
+-scroll-mt-px
+-scroll-mx-*
+-scroll-mx-px
+-scroll-my-*
+-scroll-my-px
+-skew-*
+-skew-x-*
+-skew-y-*
+-space-x-*
+-space-x-px
+-space-y-*
+-space-y-px
+-start-*
+-start-full
+-start-px
+-top-*
+-top-full
+-top-px
+-tracking-* 1
+-translate-*
+-translate-full
+-translate-px
+-translate-x-*
+-translate-x-full
+-translate-x-px
+-translate-y-*
+-translate-y-full
+-translate-y-px
+-translate-z-*
+-translate-z-px
+-underline-offset-*
+-z-*
+@container
+@container-* 2
+absolute
+accent-* 3
+accent-auto
+align-*
+align-baseline
+align-bottom
+align-middle
+align-sub
+align-super
+align-text-bottom
+align-text-top
+align-top
+animate-* 4
+antialiased
+appearance-auto
+appearance-none
+aspect-* 5
+auto-cols-* 6
+auto-rows-* 6
+backdrop-blur
+backdrop-blur-* 7
+backdrop-brightness-*
+backdrop-contrast-*
+backdrop-filter
+backdrop-filter-*
+backdrop-grayscale
+backdrop-grayscale-*
+backdrop-hue-rotate-*
+backdrop-invert
+backdrop-invert-*
+backdrop-opacity-*
+backdrop-saturate-*
+backdrop-sepia
+backdrop-sepia-*
+backface-hidden
+backface-visible
+basis-* 8
+basis-auto
+basis-full
+basis-px
+bg-* 9
+bg-auto
+bg-blend-color
+bg-blend-color-burn
+bg-blend-color-dodge
+bg-blend-darken
+bg-blend-difference
+bg-blend-exclusion
+bg-blend-hard-light
+bg-blend-hue
+bg-blend-lighten
+bg-blend-luminosity
+bg-blend-multiply
+bg-blend-normal
+bg-blend-overlay
+bg-blend-saturation
+bg-blend-screen
+bg-blend-soft-light
+bg-bottom
+bg-bottom-left
+bg-bottom-right
+bg-center
+bg-clip-border
+bg-clip-content
+bg-clip-padding
+bg-clip-text
+bg-conic
+bg-conic-*
+bg-contain
+bg-cover
+bg-fixed
+bg-gradient-to-b
+bg-gradient-to-bl
+bg-gradient-to-br
+bg-gradient-to-l
+bg-gradient-to-r
+bg-gradient-to-t
+bg-gradient-to-tl
+bg-gradient-to-tr
+bg-left
+bg-left-bottom
+bg-left-top
+bg-linear-* 10
+bg-local
+bg-no-repeat
+bg-none
+bg-origin-border
+bg-origin-content
+bg-origin-padding
+bg-position-*
+bg-radial
+bg-radial-*
+bg-repeat
+bg-repeat-round
+bg-repeat-space
+bg-repeat-x
+bg-repeat-y
+bg-right
+bg-right-bottom
+bg-right-top
+bg-scroll
+bg-size-*
+bg-top
+bg-top-left
+bg-top-right
+block
+block-*
+block-auto
+block-dvh
+block-fit
+block-full
+block-lh
+block-lvh
+block-max
+block-min
+block-px
+block-screen
+block-svh
+blur
+blur-* 7
+border
+border-* 11
+border-b
+border-b-* 3
+border-be
+border-be-* 3
+border-bs
+border-bs-* 3
+border-collapse
+border-dashed
+border-dotted
+border-double
+border-e
+border-e-* 3
+border-hidden
+border-l
+border-l-* 3
+border-none
+border-r
+border-r-* 3
+border-s
+border-s-* 3
+border-separate
+border-solid
+border-spacing-*
+border-spacing-px
+border-spacing-x-*
+border-spacing-x-px
+border-spacing-y-*
+border-spacing-y-px
+border-t
+border-t-* 3
+border-x
+border-x-* 3
+border-y
+border-y-* 3
+bottom-*
+bottom-auto
+bottom-full
+bottom-px
+box-border
+box-content
+box-decoration-clone
+box-decoration-slice
+break-after-all
+break-after-auto
+break-after-avoid
+break-after-avoid-page
+break-after-column
+break-after-left
+break-after-page
+break-after-right
+break-all
+break-before-all
+break-before-auto
+break-before-avoid
+break-before-avoid-page
+break-before-column
+break-before-left
+break-before-page
+break-before-right
+break-inside-auto
+break-inside-avoid
+break-inside-avoid-column
+break-inside-avoid-page
+break-keep
+break-normal
+break-words
+brightness-*
+capitalize
+caption-bottom
+caption-top
+caret-* 3
+clear-both
+clear-end
+clear-left
+clear-none
+clear-right
+clear-start
+col-* 12
+col-end-* 12
+col-span-* 13
+col-start-* 12
+collapse
+columns-* 14
+contain-*
+contain-content
+contain-inline-size
+contain-layout
+contain-none
+contain-paint
+contain-size
+contain-strict
+contain-style
+container
+content-*
+content-around
+content-baseline
+content-between
+content-center
+content-center-safe
+content-end
+content-end-safe
+content-evenly
+content-none
+content-normal
+content-start
+content-stretch
+contents
+contrast-*
+cursor-*
+cursor-alias
+cursor-all-scroll
+cursor-auto
+cursor-cell
+cursor-col-resize
+cursor-context-menu
+cursor-copy
+cursor-crosshair
+cursor-default
+cursor-e-resize
+cursor-ew-resize
+cursor-grab
+cursor-grabbing
+cursor-help
+cursor-move
+cursor-n-resize
+cursor-ne-resize
+cursor-nesw-resize
+cursor-no-drop
+cursor-none
+cursor-not-allowed
+cursor-ns-resize
+cursor-nw-resize
+cursor-nwse-resize
+cursor-pointer
+cursor-progress
+cursor-row-resize
+cursor-s-resize
+cursor-se-resize
+cursor-sw-resize
+cursor-text
+cursor-vertical-text
+cursor-w-resize
+cursor-wait
+cursor-zoom-in
+cursor-zoom-out
+decoration-* 3
+decoration-auto
+decoration-clone
+decoration-dashed
+decoration-dotted
+decoration-double
+decoration-from-font
+decoration-slice
+decoration-solid
+decoration-wavy
+delay-*
+diagonal-fractions
+divide-* 15
+divide-dashed
+divide-dotted
+divide-double
+divide-none
+divide-solid
+divide-x
+divide-x-*
+divide-x-reverse
+divide-y
+divide-y-*
+divide-y-reverse
+drop-shadow
+drop-shadow-* 16
+drop-shadow-none
+duration-*
+duration-initial
+ease-* 17
+end-*
+end-auto
+end-full
+end-px
+fade-b-*
+fade-b-2
+fade-b-4
+fade-b-8
+fade-l-*
+fade-l-2
+fade-l-4
+fade-l-8
+fade-r-*
+fade-r-2
+fade-r-4
+fade-r-8
+fade-t-*
+fade-t-2
+fade-t-4
+fade-t-8
+fade-x-*
+fade-x-2
+fade-x-4
+fade-x-8
+fade-y-*
+fade-y-2
+fade-y-4
+fade-y-8
+field-sizing-content
+field-sizing-fixed
+fill-* 3
+fill-none
+filter
+filter-*
+fixed
+flex
+flex-*
+flex-auto
+flex-col
+flex-col-reverse
+flex-grow
+flex-grow-*
+flex-initial
+flex-none
+flex-nowrap
+flex-row
+flex-row-reverse
+flex-shrink
+flex-shrink-*
+flex-wrap
+flex-wrap-reverse
+float-end
+float-left
+float-none
+float-right
+float-start
+flow-root
+focus-outline
+focus-ring
+font-* 18
+font-features-*
+font-stretch-*
+font-stretch-condensed
+font-stretch-expanded
+font-stretch-extra-condensed
+font-stretch-extra-expanded
+font-stretch-normal
+font-stretch-semi-condensed
+font-stretch-semi-expanded
+font-stretch-ultra-condensed
+font-stretch-ultra-expanded
+forced-color-adjust-auto
+forced-color-adjust-none
+from-* 3
+gap-*
+gap-px
+gap-x-*
+gap-x-px
+gap-y-*
+gap-y-px
+grayscale
+grayscale-*
+grid
+grid-cols-* 19
+grid-flow-col
+grid-flow-col-dense
+grid-flow-dense
+grid-flow-row
+grid-flow-row-dense
+grid-rows-* 19
+grow
+grow-*
+h-*
+h-auto
+h-dvh
+h-dvw
+h-fit
+h-full
+h-lh
+h-lvh
+h-lvw
+h-max
+h-min
+h-px
+h-screen
+h-svh
+h-svw
+hbox
+hidden
+hue-rotate-*
+hyphens-auto
+hyphens-manual
+hyphens-none
+indent-*
+indent-px
+inline
+inline-* 8
+inline-auto
+inline-block
+inline-dvw
+inline-fit
+inline-flex
+inline-full
+inline-grid
+inline-lvw
+inline-max
+inline-min
+inline-px
+inline-screen
+inline-svw
+inline-table
+inset-* 20
+inset-auto
+inset-be-*
+inset-be-auto
+inset-be-full
+inset-be-px
+inset-bs-*
+inset-bs-auto
+inset-bs-full
+inset-bs-px
+inset-e-*
+inset-e-auto
+inset-e-full
+inset-e-px
+inset-full
+inset-px
+inset-ring
+inset-ring-* 3
+inset-s-*
+inset-s-auto
+inset-s-full
+inset-s-px
+inset-shadow-* 21
+inset-shadow-initial
+inset-x-*
+inset-x-auto
+inset-x-full
+inset-x-px
+inset-y-*
+inset-y-auto
+inset-y-full
+inset-y-px
+invert
+invert-*
+invisible
+isolate
+isolation-auto
+italic
+items-baseline
+items-baseline-last
+items-center
+items-center-safe
+items-end
+items-end-safe
+items-start
+items-stretch
+justify-around
+justify-baseline
+justify-between
+justify-center
+justify-center-safe
+justify-end
+justify-end-safe
+justify-evenly
+justify-items-center
+justify-items-center-safe
+justify-items-end
+justify-items-end-safe
+justify-items-normal
+justify-items-start
+justify-items-stretch
+justify-normal
+justify-self-auto
+justify-self-center
+justify-self-center-safe
+justify-self-end
+justify-self-end-safe
+justify-self-start
+justify-self-stretch
+justify-start
+justify-stretch
+leading-* 22
+leading-px
+leading-tight
+left-*
+left-auto
+left-full
+left-px
+line-clamp-* 23
+line-through
+lining-nums
+list-* 24
+list-image-* 23
+list-inside
+list-item
+list-outside
+lowercase
+m-*
+m-auto
+m-px
+mask-*
+mask-add
+mask-alpha
+mask-auto
+mask-b-from-* 3
+mask-b-to-* 3
+mask-bottom
+mask-bottom-left
+mask-bottom-right
+mask-center
+mask-circle
+mask-clip-border
+mask-clip-content
+mask-clip-fill
+mask-clip-padding
+mask-clip-stroke
+mask-clip-view
+mask-conic-*
+mask-conic-from-* 3
+mask-conic-to-* 3
+mask-contain
+mask-cover
+mask-ellipse
+mask-exclude
+mask-intersect
+mask-l-from-* 3
+mask-l-to-* 3
+mask-left
+mask-linear-*
+mask-linear-from-* 3
+mask-linear-to-* 3
+mask-luminance
+mask-match
+mask-no-clip
+mask-no-repeat
+mask-none
+mask-origin-border
+mask-origin-content
+mask-origin-fill
+mask-origin-padding
+mask-origin-stroke
+mask-origin-view
+mask-position-*
+mask-r-from-* 3
+mask-r-to-* 3
+mask-radial-*
+mask-radial-at-*
+mask-radial-at-bottom
+mask-radial-at-bottom-left
+mask-radial-at-bottom-right
+mask-radial-at-center
+mask-radial-at-left
+mask-radial-at-right
+mask-radial-at-top
+mask-radial-at-top-left
+mask-radial-at-top-right
+mask-radial-closest-corner
+mask-radial-closest-side
+mask-radial-farthest-corner
+mask-radial-farthest-side
+mask-radial-from-* 3
+mask-radial-to-* 3
+mask-repeat
+mask-repeat-round
+mask-repeat-space
+mask-repeat-x
+mask-repeat-y
+mask-right
+mask-size-*
+mask-subtract
+mask-t-from-* 3
+mask-t-to-* 3
+mask-top
+mask-top-left
+mask-top-right
+mask-type-alpha
+mask-type-luminance
+mask-x-from-* 3
+mask-x-to-* 3
+mask-y-from-* 3
+mask-y-to-* 3
+max-block-*
+max-block-dvh
+max-block-fit
+max-block-full
+max-block-lh
+max-block-lvh
+max-block-max
+max-block-min
+max-block-none
+max-block-px
+max-block-screen
+max-block-svh
+max-h-*
+max-h-dvh
+max-h-dvw
+max-h-fit
+max-h-full
+max-h-lh
+max-h-lvh
+max-h-lvw
+max-h-max
+max-h-min
+max-h-none
+max-h-px
+max-h-screen
+max-h-svh
+max-h-svw
+max-inline-* 8
+max-inline-dvw
+max-inline-fit
+max-inline-full
+max-inline-lvw
+max-inline-max
+max-inline-min
+max-inline-none
+max-inline-px
+max-inline-screen
+max-inline-svw
+max-w-* 25
+max-w-dvh
+max-w-dvw
+max-w-fit
+max-w-full
+max-w-lvh
+max-w-lvw
+max-w-max
+max-w-min
+max-w-none
+max-w-px
+max-w-screen
+max-w-screen-*
+max-w-svh
+max-w-svw
+mb-*
+mb-auto
+mb-px
+mbe-*
+mbe-auto
+mbe-px
+mbs-*
+mbs-auto
+mbs-px
+me-*
+me-auto
+me-px
+min-block-*
+min-block-auto
+min-block-dvh
+min-block-fit
+min-block-full
+min-block-lh
+min-block-lvh
+min-block-max
+min-block-min
+min-block-px
+min-block-screen
+min-block-svh
+min-h-*
+min-h-auto
+min-h-dvh
+min-h-dvw
+min-h-fit
+min-h-full
+min-h-lh
+min-h-lvh
+min-h-lvw
+min-h-max
+min-h-min
+min-h-px
+min-h-screen
+min-h-svh
+min-h-svw
+min-inline-* 8
+min-inline-auto
+min-inline-dvw
+min-inline-fit
+min-inline-full
+min-inline-lvw
+min-inline-max
+min-inline-min
+min-inline-px
+min-inline-screen
+min-inline-svw
+min-size-4
+min-w-* 8
+min-w-auto
+min-w-dvh
+min-w-dvw
+min-w-fit
+min-w-full
+min-w-lvh
+min-w-lvw
+min-w-max
+min-w-min
+min-w-px
+min-w-screen
+min-w-svh
+min-w-svw
+mix-blend-color
+mix-blend-color-burn
+mix-blend-color-dodge
+mix-blend-darken
+mix-blend-difference
+mix-blend-exclusion
+mix-blend-hard-light
+mix-blend-hue
+mix-blend-lighten
+mix-blend-luminosity
+mix-blend-multiply
+mix-blend-normal
+mix-blend-overlay
+mix-blend-plus-darker
+mix-blend-plus-lighter
+mix-blend-saturation
+mix-blend-screen
+mix-blend-soft-light
+ml-*
+ml-auto
+ml-px
+mr-*
+mr-auto
+mr-px
+ms-*
+ms-auto
+ms-px
+mt-*
+mt-auto
+mt-px
+mx-*
+mx-auto
+mx-px
+my-*
+my-auto
+my-px
+no-underline
+normal-case
+normal-nums
+not-italic
+not-sr-only
+object-* 26
+object-contain
+object-cover
+object-fill
+object-left-bottom
+object-left-top
+object-none
+object-right-bottom
+object-right-top
+object-scale-down
+oldstyle-nums
+opacity-*
+opacity-disabled
+order-* 27
+order-none
+ordinal
+origin-* 26
+outline
+outline-* 3
+outline-dashed
+outline-dotted
+outline-double
+outline-hidden
+outline-none
+outline-offset-*
+outline-solid
+overflow-auto
+overflow-clip
+overflow-ellipsis
+overflow-hidden
+overflow-scroll
+overflow-visible
+overflow-x-auto
+overflow-x-clip
+overflow-x-hidden
+overflow-x-scroll
+overflow-x-visible
+overflow-y-auto
+overflow-y-clip
+overflow-y-hidden
+overflow-y-scroll
+overflow-y-visible
+overline
+overscroll-auto
+overscroll-contain
+overscroll-none
+overscroll-x-auto
+overscroll-x-contain
+overscroll-x-none
+overscroll-y-auto
+overscroll-y-contain
+overscroll-y-none
+p-*
+p-px
+pb-*
+pb-px
+pbe-*
+pbe-px
+pbs-*
+pbs-px
+pe-*
+pe-px
+perspective-* 28
+perspective-origin-* 26
+pl-*
+pl-px
+place-content-around
+place-content-baseline
+place-content-between
+place-content-center
+place-content-center-safe
+place-content-end
+place-content-end-safe
+place-content-evenly
+place-content-start
+place-content-stretch
+place-items-baseline
+place-items-center
+place-items-center-safe
+place-items-end
+place-items-end-safe
+place-items-start
+place-items-stretch
+place-self-auto
+place-self-center
+place-self-center-safe
+place-self-end
+place-self-end-safe
+place-self-start
+place-self-stretch
+placeholder-* 3
+pointer-events-auto
+pointer-events-none
+position-center
+pr-*
+pr-px
+proportional-nums
+ps-*
+ps-px
+pt-*
+pt-px
+px-*
+px-px
+py-*
+py-px
+relative
+resize
+resize-none
+resize-x
+resize-y
+right-*
+right-auto
+right-full
+right-px
+ring
+ring-* 3
+ring-inset
+ring-offset-* 3
+rotate-*
+rotate-none
+rotate-x-*
+rotate-y-*
+rotate-z-*
+rounded
+rounded-* 29
+rounded-b
+rounded-b-* 29
+rounded-bl
+rounded-bl-* 29
+rounded-br
+rounded-br-* 29
+rounded-e
+rounded-e-* 29
+rounded-ee
+rounded-ee-* 29
+rounded-es
+rounded-es-* 29
+rounded-l
+rounded-l-* 29
+rounded-r
+rounded-r-* 29
+rounded-s
+rounded-s-* 29
+rounded-se
+rounded-se-* 29
+rounded-ss
+rounded-ss-* 29
+rounded-t
+rounded-t-* 29
+rounded-tl
+rounded-tl-* 29
+rounded-tr
+rounded-tr-* 29
+row-* 12
+row-end-* 12
+row-span-* 13
+row-start-* 12
+saturate-*
+scale-*
+scale-3d
+scale-none
+scale-x-*
+scale-y-*
+scale-z-*
+scheme-dark
+scheme-light
+scheme-light-dark
+scheme-normal
+scheme-only-dark
+scheme-only-light
+scroll-auto
+scroll-m-*
+scroll-m-px
+scroll-mb-*
+scroll-mb-px
+scroll-mbe-*
+scroll-mbe-px
+scroll-mbs-*
+scroll-mbs-px
+scroll-me-*
+scroll-me-px
+scroll-ml-*
+scroll-ml-px
+scroll-mr-*
+scroll-mr-px
+scroll-ms-*
+scroll-ms-px
+scroll-mt-*
+scroll-mt-px
+scroll-mx-*
+scroll-mx-px
+scroll-my-*
+scroll-my-px
+scroll-p-*
+scroll-p-px
+scroll-pb-*
+scroll-pb-px
+scroll-pbe-*
+scroll-pbe-px
+scroll-pbs-*
+scroll-pbs-px
+scroll-pe-*
+scroll-pe-px
+scroll-pl-*
+scroll-pl-px
+scroll-pr-*
+scroll-pr-px
+scroll-ps-*
+scroll-ps-px
+scroll-pt-*
+scroll-pt-px
+scroll-px-*
+scroll-px-px
+scroll-py-*
+scroll-py-px
+scroll-smooth
+scrollbar-auto
+scrollbar-gutter-auto
+scrollbar-gutter-both
+scrollbar-gutter-stable
+scrollbar-none
+scrollbar-thin
+scrollbar-thumb-* 3
+scrollbar-track-* 3
+select-all
+select-auto
+select-none
+select-text
+self-auto
+self-baseline
+self-baseline-last
+self-center
+self-center-safe
+self-end
+self-end-safe
+self-start
+self-stretch
+sepia
+sepia-*
+shadow
+shadow-* 30
+shadow-initial
+shrink
+shrink-*
+size-*
+size-auto
+size-dvh
+size-dvw
+size-fit
+size-full
+size-lvh
+size-lvw
+size-max
+size-min
+size-px
+size-svh
+size-svw
+skew-*
+skew-x-*
+skew-y-*
+slashed-zero
+snap-align-none
+snap-always
+snap-both
+snap-center
+snap-end
+snap-mandatory
+snap-none
+snap-normal
+snap-proximity
+snap-start
+snap-x
+snap-y
+space-x-*
+space-x-px
+space-x-reverse
+space-y-*
+space-y-px
+space-y-reverse
+sr-only
+stacked-fractions
+start-*
+start-auto
+start-full
+start-px
+static
+sticky
+stroke-* 3
+stroke-none
+subpixel-antialiased
+svg-defaults
+tab-*
+table
+table-auto
+table-caption
+table-cell
+table-column
+table-column-group
+table-fixed
+table-footer-group
+table-header-group
+table-row
+table-row-group
+tabular-nums
+text-* 31
+text-balance
+text-center
+text-clip
+text-ellipsis
+text-end
+text-justify
+text-left
+text-nowrap
+text-pretty
+text-right
+text-shadow-* 32
+text-shadow-initial
+text-start
+text-wrap
+tile-* *
+tile-auto-* *
+tile-auto-lg
+tile-auto-md
+tile-auto-sm
+tile-auto-xl
+tile-double-* *
+tile-double-lg
+tile-double-md
+tile-double-sm
+tile-double-xl
+tile-lg
+tile-md
+tile-sm
+tile-xl
+to-* 3
+top-*
+top-auto
+top-full
+top-px
+touch-auto
+touch-manipulation
+touch-none
+touch-pan-down
+touch-pan-left
+touch-pan-right
+touch-pan-up
+touch-pan-x
+touch-pan-y
+touch-pinch-zoom
+tracking-* 1
+transform
+transform-*
+transform-3d
+transform-border
+transform-content
+transform-cpu
+transform-fill
+transform-flat
+transform-gpu
+transform-none
+transform-stroke
+transform-view
+transition
+transition-* 33
+transition-discrete
+transition-normal
+translate-*
+translate-3d
+translate-full
+translate-none
+translate-px
+translate-x-*
+translate-x-full
+translate-x-px
+translate-y-*
+translate-y-full
+translate-y-px
+translate-z-*
+translate-z-px
+truncate
+underline
+underline-offset-* 12
+uppercase
+vbox
+via-* 3
+via-none
+visible
+w-* 8
+w-auto
+w-dvh
+w-dvw
+w-fit
+w-full
+w-lvh
+w-lvw
+w-max
+w-min
+w-px
+w-screen
+w-svh
+w-svw
+whitespace-break-spaces
+whitespace-normal
+whitespace-nowrap
+whitespace-pre
+whitespace-pre-line
+whitespace-pre-wrap
+will-change-*
+will-change-auto
+will-change-contents
+will-change-scroll
+will-change-transform
+wrap-anywhere
+wrap-break-word
+wrap-normal
+z-* 12
+zoom-*

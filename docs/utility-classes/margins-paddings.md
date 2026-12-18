@@ -1,5 +1,7 @@
 # Margins & Paddings
 
+Adds a margin or a padding to one or more sides of an element.
+
 ## Class names
 
 The margin class names start with `m` and have a range of 0 to 12.
@@ -25,9 +27,7 @@ The padding class names start with `p` and have a range of 0 to 12. A few half s
 | p-`0-12`  | Add a padding on all sides. `p-0` means no padding. | Yes         |
 | p-1.5     | Add a padding of 1.5 on all sides.                  | No          |
 | pl-`0-12` | Add a padding on the left side.                     | Yes         |
-| pl-auto   | Automatic padding on the left.                      | Yes         |
 | pr-`0-12` | Add a padding on the right side.                    | Yes         |
-| pr-auto   | Automatic padding on the right.                     | Yes         |
 | pt-`0-12` | Adds a top padding.                                 | Yes         |
 | pb-`0-12` | Add a bottom padding.                               | Yes         |
 | px-`0-12` | Add a padding on the left and right sides.          | Yes         |
@@ -186,7 +186,7 @@ Responsive left and right margin based on the screen size.
 ```html
 <div class="flex bg-primary">
   <div class="bg-secondary px-2 text-secondary">Left content</div>
-  <div class="mr-auto bg-secondary text-secondary-foreground">ml-auto</div>
+  <div class="mr-auto bg-secondary text-secondary-foreground">mr-auto</div>
   <div class="bg-secondary px-2 text-secondary">Right content</div>
 </div>
 ```

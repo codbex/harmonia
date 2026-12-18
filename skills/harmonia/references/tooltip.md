@@ -4,9 +4,26 @@ A small pop-up that provides additional information or context about an interfac
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 24)
+- Behavior (line 28)
+- Directives (line 32)
+- API (line 39)
+  - Modifiers (line 41)
+  - Data Slots (line 49)
+- Keyboard Handling (line 55)
+- Accessibility (line 61)
+- Examples (line 65)
+  - Default (line 67)
+  - Width (line 81)
+  - Bound text (line 90)
+  - Truncated text (line 103)
+- Notes (line 145)
+
 ## Usage
 
-Use tooltips to clarify controls, explain icons, or provide contextual hints. Keep the content concise and relevant, and avoid placing critical information exclusively in tooltips, as they may be inaccessible on touch devices or overlooked by users.
+Use tooltips to clarify controls, explain icons, or provide contextual hints. Keep the content concise and relevant, and avoid placing critical information exclusively in tooltips, as they may be inaccessible on touch devices or overlooked by users. For content the user interacts with, such as links or buttons, use a Popover.
 
 ## Behavior
 

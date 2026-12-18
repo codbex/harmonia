@@ -24,7 +24,7 @@ export default [
     },
   },
   {
-    files: ['scripts/**/*.cjs'],
+    files: ['scripts/**/*.cjs', 'evals/**/*.cjs'],
     ...js.configs.recommended,
     languageOptions: {
       ecmaVersion: 'latest',

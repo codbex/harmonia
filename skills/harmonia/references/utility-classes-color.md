@@ -2,6 +2,26 @@
 
 CSS utility classes to apply colors to border, elements, svgs and text.
 
+## Contents
+
+- Class names (line 25)
+  - Background colors (line 27)
+  - Text colors (line 51)
+  - SVG/Icon fill colors (line 73)
+  - SVG/Icon stroke colors (line 106)
+  - Border colors (line 123)
+  - Standard colors (line 148)
+- Examples (line 182)
+  - Standard colors (line 184)
+  - Dark theme text (line 211)
+  - Primary (line 228)
+  - Negative (line 238)
+  - Positive (line 248)
+  - Warning (line 258)
+  - Information (line 268)
+  - Muted (line 278)
+  - Sidebar (line 287)
+
 ## Class names
 
 ### Background colors
@@ -24,6 +44,7 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 | bg-information   | Set information color as background color.                 |
 | bg-information/5 | Set information color as background color with 5% opacity. |
 | bg-sidebar       | Set sidebar color as background color.                     |
+| bg-input-inner   | Set input background color as background color.            |
 
 `bg-muted` is also available with the `hover:` variant (`hover:bg-muted`) for interactive surfaces such as list rows and menu items.
 
@@ -104,6 +125,7 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 | Class                         | Description                                           |
 | ----------------------------- | ----------------------------------------------------- |
 | border-border                 | Set the theme's default border color as border color. |
+| border-input                  | Set input border color as border color.               |
 | border-current                | Set the border color to the current text color.       |
 | border-background             | Set background color as border color.                 |
 | border-foreground             | Set foreground color as border color.                 |

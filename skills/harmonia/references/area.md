@@ -4,6 +4,22 @@
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 23)
+- Behavior (line 27)
+- Directive (line 31)
+- API (line 35)
+  - Attributes (line 37)
+  - Events (line 43)
+  - Configuration (line 47)
+  - Data Slots (line 69)
+- Accessibility (line 86)
+- Examples (line 90)
+  - Basic (line 92)
+  - Multiple series (line 98)
+- Notes (line 115)
+
 ## Usage
 
 Use an area chart to show a trend across an ordered sequence while emphasizing the magnitude beneath it. For the trend alone without the fill use a Line Chart, and to compare discrete categories use a Bar Chart.

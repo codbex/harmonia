@@ -4,9 +4,28 @@ A structured list of options, optionally including headers, used to create navig
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 26)
+- Behavior (line 30)
+- Directives (line 36)
+- API (line 50)
+  - Attributes (line 52)
+  - Modifiers (line 97)
+  - Model (line 112)
+  - Data Slots (line 116)
+- Keyboard Handling (line 129)
+- Accessibility (line 143)
+- Examples (line 149)
+  - Dropdown (line 151)
+  - Disabled items (line 176)
+  - Contextmenu (line 201)
+  - Open at a point (line 246)
+- Notes (line 264)
+
 ## Usage
 
-Use menus to present a set of related actions or navigation links. Menu items should be clearly labeled and grouped logically.
+Use menus to present a set of related actions or navigation links. Menu items should be clearly labeled and grouped logically. For the commands of an application under several menus in a bar, use a Menubar, and for the main navigation of a site, a Navigation Menu.
 
 ## Behavior
 

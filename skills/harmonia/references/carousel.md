@@ -4,6 +4,27 @@ A slideshow that cycles through a set of slides one at a time, with previous/nex
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 28)
+- Directives (line 32)
+- API (line 42)
+  - Attributes (line 44)
+  - Modifiers (line 64)
+  - Model (line 73)
+  - Events (line 77)
+  - Data Slots (line 83)
+- Keyboard Handling (line 93)
+- Accessibility (line 104)
+- Examples (line 108)
+  - Basic (line 110)
+  - Autoplay (line 133)
+  - Without looping (line 154)
+  - Text slides (line 174)
+  - Changing slides (line 197)
+  - Bound slide (line 237)
+- Notes (line 275)
+
 ## Usage
 
 Use a carousel to present a small, ordered set of equally important items in a limited space, such as featured images or promotional highlights. Keep the number of slides low and give each slide meaningful content, since only one is visible at a time. Avoid autoplay for essential content, since it can move on before a user has finished reading.

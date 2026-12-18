@@ -4,7 +4,7 @@ Displays a short label for the status, category or count of an item, with an opt
 
 ## Usage
 
-Use a badge to make a status, a category or a count stand out at a glance. Use a badge indicator to flag something new on a button or an avatar, such as unread notifications. Keep the meaning clear through text or an icon, not color alone.
+Use a badge to make a status, a category or a count stand out at a glance. Use a badge indicator to flag something new on a button or an avatar, such as unread notifications. Keep the meaning clear through text or an icon, not color alone. For input or a selection the user can remove, use a [Chip](/components/chip).
 
 ## Accessibility
 

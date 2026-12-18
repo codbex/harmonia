@@ -4,9 +4,29 @@ A modal container that appears in response to a user action, temporarily interru
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 27)
+- Behavior (line 31)
+- Agent Notes (line 43)
+  - Give a dialog one way to dismiss it (line 45)
+- Directives (line 53)
+- API (line 66)
+  - Attributes (line 68)
+  - Modifiers (line 76)
+  - Data Slots (line 84)
+- Accessibility (line 97)
+- Examples (line 107)
+  - Basic dialog (line 109)
+  - Separated header and footer (line 140)
+  - Wide dialog (line 175)
+  - Fullscreen dialog (line 232)
+  - Full-bleed body (line 316)
+- Notes (line 341)
+
 ## Usage
 
-Use dialogs to capture critical decisions, confirmations, or inputs that demand immediate attention. Avoid overusing dialogs for non-essential interactions, as frequent interruptions can disrupt the user experience.
+Use dialogs to capture critical decisions, confirmations, or inputs that demand immediate attention. Avoid overusing dialogs for non-essential interactions, as frequent interruptions can disrupt the user experience. For extra content in a panel at one side of the screen, use a Sheet, and for help or options next to an element, a Popover.
 
 ## Behavior
 

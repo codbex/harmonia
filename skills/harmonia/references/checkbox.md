@@ -4,6 +4,23 @@ Allows users to select or deselect an option, representing a binary choice (true
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 24)
+- Directive (line 28)
+- API (line 32)
+  - Modifiers (line 34)
+  - Validation timing (line 42)
+  - Data Slots (line 46)
+- Examples (line 52)
+  - Unchecked (line 54)
+  - Checked (line 65)
+  - Indeterminate (line 76)
+  - Invalid (line 87)
+  - Disabled (line 98)
+  - Selectable tile (line 109)
+- Notes (line 127)
+
 ## Usage
 
 Use checkboxes for independent options where multiple selections are allowed. For mutually exclusive choices, use a Radio button.

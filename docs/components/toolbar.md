@@ -306,4 +306,4 @@ The `clear` variant paints the toolbar with the page background color. Useful wh
 
 ## Agent Notes
 
-A toolbar without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The [Agent Guidelines](/agent-guidelines) reference shows both.
+A toolbar without `data-floating="true"` is docked and drawn to span its box from edge to edge. Place it in a box without padding, or set `data-floating="true"` on it in a box with padding. The [Agent Guidelines](/agent-guidelines) reference shows both forms.

@@ -4,6 +4,26 @@ A flexible container that organizes content into distinct sections, typically in
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 27)
+- Behavior (line 31)
+- Directives (line 39)
+- API (line 51)
+  - Attributes (line 53)
+  - Modifiers (line 61)
+  - Data Slots (line 69)
+- Examples (line 81)
+  - Action Card (line 83)
+  - Login Form (line 114)
+  - Action Menu (line 147)
+  - Separated Header (line 174)
+  - Separated Footer (line 201)
+  - Separated Header and Footer (line 231)
+  - Flush Content (line 269)
+  - Interactive List (line 315)
+- Notes (line 337)
+
 ## Usage
 
 Use cards to group related information or actions in a visually distinct container, such as product details or summaries. Avoid overloading cards with excessive information.

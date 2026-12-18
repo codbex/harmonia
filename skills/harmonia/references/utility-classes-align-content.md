@@ -2,6 +2,18 @@
 
 Aligns rows inside grids or wrapping flex layouts.
 
+## Contents
+
+- Class names (line 17)
+- Examples (line 29)
+  - Start (line 31)
+  - Center (line 44)
+  - End (line 57)
+  - Between (line 70)
+  - Around (line 83)
+  - Evenly (line 96)
+  - Stretch (line 109)
+
 ## Class names
 
 | Class           | Description                     |

@@ -2,6 +2,12 @@
 
 Rules for building pages with Harmonia that are not tied to one component, each with its reason and the wrong and the correct form. A rule about a single component is in that component's own reference.
 
+## Contents
+
+- Place docked toolbars, tab bars and expansion panels flush with their box (line 11)
+- Never let two borders touch (line 48)
+- Give a table in a padded box a border all around it or around its header (line 108)
+
 ## Place docked toolbars, tab bars and expansion panels flush with their box
 
 A toolbar, a tab bar and an expansion panel are docked by default, drawn to span their box from edge to edge. In a box with padding they look cut off. Leave the padding off the box and pad the content beside them, or set `data-floating="true"` on them, which gives them a border and rounded corners of their own.
@@ -101,7 +107,7 @@ Correct, padding between the two borders:
 
 ## Give a table in a padded box a border all around it or around its header
 
-A table header has a background of its own, so in a box with padding a table without a closed border looks detached from the layout. Set `data-border="true"` on `x-h-table-container` or `data-bordered="true"` on `x-h-table-header`. Row borders and a top and bottom header border stop short of the edges of the box, so they do not close the table. The same holds for any element that is not floating and has a background other than the page's.
+A table header has a background of its own, so in a box with padding a table without a closed border looks detached from the layout. Set `data-border="true"` on `x-h-table-container` or `data-bordered="true"` on `x-h-table-header`. Row borders and a top and bottom header border stop short of the edges of the box, so they do not close the table. The same holds for any element that has a background of its own and is not floating. In a box with padding it needs a border all around it.
 
 - Wrong: no border at all, only `data-borders="rows"` on the table, or only `data-bordered="horizontal"` on the header
 

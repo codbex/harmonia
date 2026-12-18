@@ -1,5 +1,27 @@
 # Grid Layout
 
+Lays out items in a grid of up to 12 columns, with the columns and rows each item spans and the alignment of the items.
+
+## Contents
+
+- Class names (line 25)
+  - Justify grid items (line 39)
+  - Align and justify grid items (line 48)
+- Examples (line 57)
+  - Grid (line 59)
+  - Responsive grid (line 78)
+  - Justify items start (line 97)
+  - Justify items center (line 110)
+  - Justify items end (line 123)
+  - Justify items stretch (line 136)
+  - Column span (line 149)
+  - Column start and end (line 161)
+  - Row span (line 174)
+  - Place items start (line 186)
+  - Place items center (line 199)
+  - Place items end (line 212)
+  - Place items stretch (line 225)
+
 ## Class names
 
 | Class            | Description                                       |

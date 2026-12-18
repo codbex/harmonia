@@ -4,6 +4,37 @@ Allows users to enter a date either by typing it directly or by selecting it fro
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 38)
+- Behavior (line 42)
+- Directives (line 52)
+- API (line 60)
+  - Attributes (line 62)
+  - Modifiers (line 83)
+  - Model (line 89)
+  - Events (line 99)
+  - Configuration (line 107)
+  - Display format (line 124)
+  - Range selection (line 138)
+  - Validation timing (line 156)
+  - Data Slots (line 160)
+- Keyboard Handling (line 169)
+- Accessibility (line 194)
+- Examples (line 198)
+  - Listening for changes (line 217)
+  - With locale (line 227)
+  - With a year-first locale (line 239)
+  - With translated labels (line 260)
+  - With custom display format (line 291)
+  - With min and max dates (line 310)
+  - Date of birth (line 322)
+  - Small size (line 347)
+  - Invalid (line 357)
+  - Disabled (line 369)
+  - Read-only (line 381)
+- Notes (line 395)
+
 ## Usage
 
 Use the Date Picker when users need to input a specific date while providing both manual entry and visual selection options. For scenarios requiring only simple date selection, an Inline Calendar alone may suffice.

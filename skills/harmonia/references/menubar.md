@@ -4,6 +4,24 @@ A horizontal bar of always-visible command menus, like the "File Edit View" menu
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Behavior (line 29)
+- Directives (line 33)
+- API (line 41)
+  - Attributes (line 43)
+  - Data Slots (line 59)
+- Keyboard Handling (line 67)
+- Accessibility (line 90)
+- Examples (line 96)
+  - Basic (line 98)
+  - Outline (line 139)
+  - Sizes (line 180)
+  - With submenus and checkbox items (line 235)
+  - Disabled items (line 271)
+- Notes (line 301)
+
 ## Usage
 
 Use a menubar for the commands of an application grouped under several top-level menus, as in a desktop editor. For site or app navigation with dropdowns, use a Navigation Menu, and for a single set of actions, a Menu.

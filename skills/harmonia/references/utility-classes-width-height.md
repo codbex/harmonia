@@ -1,5 +1,21 @@
 # Width & Height
 
+Sets the width and the height of an element, and their minimum and maximum.
+
+## Contents
+
+- Class names (line 19)
+- Width examples (line 157)
+  - Screen (line 159)
+  - Full (line 171)
+  - Fractions (line 177)
+  - Sizes (line 206)
+- Height examples (line 216)
+  - Full (line 218)
+  - Screen (line 224)
+  - Half (line 233)
+- Size examples (line 239)
+
 ## Class names
 
 The width class names start with `w`.

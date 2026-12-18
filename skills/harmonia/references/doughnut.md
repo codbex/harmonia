@@ -4,6 +4,22 @@
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 23)
+- Behavior (line 27)
+- Directive (line 31)
+- API (line 35)
+  - Attributes (line 37)
+  - Events (line 43)
+  - Configuration (line 47)
+  - Data Slots (line 67)
+- Accessibility (line 81)
+- Examples (line 85)
+  - Basic (line 87)
+  - Thinner ring (line 104)
+- Notes (line 124)
+
 ## Usage
 
 A doughnut reads the same as a Pie Chart. Use it when you prefer the lighter ring style or want to leave the center open. To compare discrete categories use a Bar Chart, and for trends over an ordered sequence use a Line Chart.

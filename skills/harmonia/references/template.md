@@ -4,6 +4,17 @@ The template directive makes it easy to insert and initialize an Alpine.js snipp
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 18)
+- Behavior (line 22)
+- Directive (line 27)
+- API (line 31)
+  - Arguments (line 33)
+- Examples (line 40)
+  - Tree with recursive rendering (line 42)
+- Notes (line 142)
+
 ## Usage
 
 Use the template directive to reuse HTML snippets and generate repeated or nested content efficiently. The template should be clearly structured and maintainable. Avoid overcomplicating recursive structures, as deeply nested templates can impact performance and readability.

@@ -4,6 +4,32 @@ Lets users choose files to upload. It can look like a text field with a Browse b
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 33)
+- Behavior (line 37)
+- Directives (line 43)
+- API (line 52)
+  - Attributes (line 54)
+  - Modifiers (line 73)
+  - Model (line 81)
+  - Events (line 85)
+  - Data Slots (line 91)
+- Accessibility (line 100)
+- Examples (line 108)
+  - Single file (line 110)
+  - Multiple files with a custom placeholder (line 124)
+  - Reacting to selection (line 140)
+  - Drop zone (line 156)
+  - Adding files (line 181)
+  - File list (line 202)
+  - Upload progress (line 243)
+  - Size and file limits (line 299)
+  - Attach button (line 362)
+  - Invalid (line 384)
+  - Disabled (line 400)
+- Notes (line 418)
+
 ## Usage
 
 Use the File Upload when a form asks the user for files, such as a document or an avatar image. Choose the drop zone when uploading is the main task of a page or a step, such as handing in several documents, and the single button where space is tight, as in a chat composer or a toolbar. List the chosen files when the user should review them, remove some or follow their upload.

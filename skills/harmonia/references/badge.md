@@ -4,9 +4,24 @@ Displays a short label for the status, category or count of an item, with an opt
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 22)
+- Directives (line 26)
+- API (line 33)
+  - Attributes (line 35)
+  - CSS Variables (line 54)
+  - Data Slots (line 60)
+- Accessibility (line 67)
+- Examples (line 71)
+  - Badge (line 73)
+  - Small Badge (line 86)
+  - Badge Indicator (line 96)
+- Notes (line 196)
+
 ## Usage
 
-Use a badge to make a status, a category or a count stand out at a glance. Use a badge indicator to flag something new on a button or an avatar, such as unread notifications. Keep the meaning clear through text or an icon, not color alone.
+Use a badge to make a status, a category or a count stand out at a glance. Use a badge indicator to flag something new on a button or an avatar, such as unread notifications. Keep the meaning clear through text or an icon, not color alone. For input or a selection the user can remove, use a Chip.
 
 ## Directives
 

@@ -4,6 +4,32 @@ The split component provides a flexible layout for dividing content into resizab
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 33)
+- Behavior (line 37)
+- Directives (line 44)
+- API (line 51)
+  - Attributes (line 53)
+  - Data Slots (line 77)
+- Keyboard Handling (line 85)
+- Accessibility (line 97)
+- Examples (line 101)
+  - Horizontal split (2 panels) (line 103)
+  - Vertical split (2 panels) (line 116)
+  - Border-style gutter (line 129)
+  - Switch the gutter style dynamically (line 144)
+  - Panel sizes and constraints (line 162)
+  - Fixed panel without a gutter (line 180)
+  - Collapse a panel (line 198)
+  - Lock the layout (line 218)
+  - Remember the layout (line 241)
+  - Nested splits (line 256)
+  - Hide panels based on screen size (line 276)
+  - Dynamically add/remove panels (line 312)
+  - Dynamically create layout (line 357)
+- Notes (line 415)
+
 ## Usage
 
 Use Split when you need a side-by-side layout for content, such as editors, dashboards, or comparison panels. Avoid using Split for layouts where resizable content is unnecessary, as it will only add complexity.

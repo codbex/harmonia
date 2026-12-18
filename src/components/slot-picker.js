@@ -1537,7 +1537,7 @@ export default function (Alpine) {
       stopNavForwarding = forwardCalendarNavAria(el, calPopover);
 
       let syncingCalendar = false;
-      calWidget = createCalendarWidget('x-h-slot-picker', calPopover, {
+      calWidget = createCalendarWidget(original, calPopover, {
         Alpine,
         onSelectionChanged: () => {
           if (syncingCalendar) return;

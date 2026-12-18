@@ -4,6 +4,26 @@ Lets users view and set a star rating. Supports half-star precision, keyboard in
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 27)
+- Directive (line 31)
+- API (line 35)
+  - Attributes (line 37)
+  - Model (line 50)
+  - Events (line 54)
+  - Data Slots (line 60)
+- Keyboard Handling (line 66)
+- Accessibility (line 79)
+- Examples (line 89)
+  - Default (half-star) (line 91)
+  - Whole stars (line 100)
+  - Custom color (line 108)
+  - Display only (line 116)
+  - Translated (line 124)
+  - Larger, ten stars (line 134)
+- Notes (line 144)
+
 ## Usage
 
 Use a Rating to capture or display a subjective score, such as a product review or a satisfaction level. Keep the scale small and consistent (five stars is the familiar default) and label what is being rated. For choosing one option from a set that is not a score, use Radio instead.

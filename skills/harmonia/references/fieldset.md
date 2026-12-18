@@ -4,6 +4,32 @@ A container that groups related form elements, including labels, controls, and h
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 33)
+- Behavior (line 37)
+- Directives (line 45)
+- API (line 59)
+  - Attributes (line 61)
+  - Modifiers (line 85)
+  - Validation timing (line 93)
+  - Data Slots (line 112)
+- Accessibility (line 126)
+- Examples (line 134)
+  - Invalid field with error message (line 260)
+  - Field with description and error message (line 278)
+  - Error about several fields (line 297)
+  - Responsive field (line 332)
+  - Horizontal field (line 349)
+  - Horizontal field with description and error message (line 366)
+  - Disabled field with enabled input (line 385)
+  - Disabled field with disabled input (line 402)
+  - Checkbox and radio groups (line 419)
+  - Checkbox with a description (line 476)
+  - Switch with a description (line 498)
+  - Selectable tile (line 530)
+- Notes (line 548)
+
 ## Usage
 
 Use fieldsets to logically group related inputs, such as multiple options within a survey or sections of a settings form. Each fieldset should include a descriptive legend or label to maintain accessibility and provide context for users navigating the form. For a choice where the whole box is the control, use a selectable Tile instead of a field.

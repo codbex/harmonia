@@ -1,6 +1,7 @@
 import { findAncestorState } from '../common/ancestor';
 import { createCalendarWidget, forwardCalendarNavAria, parseDateValue, toDateString } from '../common/calendar';
 import { readInputText, sendFormValue } from '../common/form-value';
+import { findModelAttribute } from '../common/model';
 import { eventInsidePicker, followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { dayPeriods, formatTimeDisplay, getSelectedTime, getSystemTime, isTime, pad2, parseTimeDisplay, partsToValue24 } from '../common/time';
@@ -151,7 +152,7 @@ export default function (Alpine) {
   Alpine.directive('h-datetime-picker-popup', (el, { original, expression }, { effect, evaluateLater, cleanup, Alpine }) => {
     const picker = findAncestorState(Alpine, el, '_h_datetimepicker');
     if (!picker) {
-      console.warn(`${original}: must be used inside an x-h-datetime-picker element`);
+      console.warn(`${original}: must be used inside an ${Alpine.prefixed('h-datetime-picker')} element`);
       return;
     }
 
@@ -185,7 +186,7 @@ export default function (Alpine) {
     // prev/next month/year buttons can be localized. Without this they fall back to English.
     cleanup(forwardCalendarNavAria(el, calendarEl));
 
-    const widget = createCalendarWidget('x-h-datetime-picker-popup', calendarEl, {
+    const widget = createCalendarWidget(original, calendarEl, {
       Alpine,
       onSelectionChanged: () => combineAndWrite(),
       onEscape: () => {
@@ -637,7 +638,7 @@ export default function (Alpine) {
     }
 
     if (model) {
-      const evaluateModel = evaluateLater(el.getAttribute('x-model'));
+      const evaluateModel = evaluateLater(findModelAttribute(Alpine, el)?.value);
       effect(() => {
         evaluateModel((value) => applyModel(value));
       });

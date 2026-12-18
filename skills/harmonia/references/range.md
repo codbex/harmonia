@@ -4,6 +4,31 @@ Lets users select a numeric value, or a range between two values, by dragging a 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Behavior (line 36)
+- Directive (line 40)
+- API (line 44)
+  - Attributes (line 46)
+  - Modifiers (line 60)
+  - Model (line 67)
+  - Events (line 71)
+  - Validation timing (line 78)
+  - Data Slots (line 82)
+- Keyboard Handling (line 92)
+- Accessibility (line 104)
+- Examples (line 114)
+  - Default (line 116)
+  - Dual handles (line 127)
+  - Vertical (line 140)
+  - Tooltips (line 151)
+  - Steps and bounds (line 164)
+  - Invalid (line 181)
+  - Disabled (line 197)
+  - In a field (line 207)
+- Notes (line 223)
+
 ## Usage
 
 Use range sliders for selecting numeric values within a defined range, such as volume, price, or time intervals. Avoid using sliders for exact numeric input as precision can be difficult with dragging alone. For precise values, pair the slider with a visible readout or an Input.

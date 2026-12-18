@@ -3,6 +3,7 @@ import { readInputText, sendFormValue } from '../common/form-value';
 import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
+import { findModelAttribute } from '../common/model';
 import { createMonthGrid, monthGridStep } from '../common/month-grid';
 import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
@@ -87,7 +88,7 @@ export default function (Alpine) {
   Alpine.directive('h-month-picker-trigger', (el, { original }, { effect, cleanup, Alpine }) => {
     const picker = findAncestorState(Alpine, el, '_h_monthpicker');
     if (!picker) {
-      throw new Error(`${original} must be inside an x-h-month-picker element`);
+      throw new Error(`${original} must be inside an ${Alpine.prefixed('h-month-picker')} element`);
     }
     setupTrigger(el, {
       pickerState: picker._h_monthpicker,
@@ -102,7 +103,7 @@ export default function (Alpine) {
   Alpine.directive('h-month-picker-popup', (el, { original, expression }, { effect, evaluateLater, cleanup, Alpine }) => {
     const picker = findAncestorState(Alpine, el, '_h_monthpicker');
     if (!picker) {
-      console.warn(`${original}: must be used inside an x-h-month-picker element`);
+      console.warn(`${original}: must be used inside an ${Alpine.prefixed('h-month-picker')} element`);
       return;
     }
 
@@ -366,7 +367,7 @@ export default function (Alpine) {
 
     const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
     if (bound) {
-      const evaluateModel = evaluateLater(el.getAttribute('x-model'));
+      const evaluateModel = evaluateLater(findModelAttribute(Alpine, el)?.value);
       effect(() => {
         evaluateModel((value) => applyModel(value));
       });

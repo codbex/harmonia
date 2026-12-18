@@ -24,6 +24,7 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 | bg-information   | Set information color as background color.                 |
 | bg-information/5 | Set information color as background color with 5% opacity. |
 | bg-sidebar       | Set sidebar color as background color.                     |
+| bg-input-inner   | Set input background color as background color.            |
 
 `bg-muted` is also available with the `hover:` variant (`hover:bg-muted`) for interactive surfaces such as list rows and menu items.
 
@@ -104,6 +105,7 @@ CSS utility classes to apply colors to border, elements, svgs and text.
 | Class                         | Description                                           |
 | ----------------------------- | ----------------------------------------------------- |
 | border-border                 | Set the theme's default border color as border color. |
+| border-input                  | Set input border color as border color.               |
 | border-current                | Set the border color to the current text color.       |
 | border-background             | Set background color as border color.                 |
 | border-foreground             | Set foreground color as border color.                 |

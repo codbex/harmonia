@@ -2020,6 +2020,14 @@ describe('h-calendar-inline', () => {
     error.mockRestore();
   });
 
+  it('reports a model value that is not a date under the name the page wrote', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    Object.defineProperty(el, '_x_model', { value: { get: () => 'not a date', set: () => {} }, configurable: true });
+    mountDirective(calendarPlugin, 'h-calendar-inline', el, { original: 'data-x-h-calendar-inline', expression: '' }, {}, { prefix: 'data-x-' });
+    expect(error).toHaveBeenCalledWith('data-x-h-calendar-inline: input value is not a valid date - not a date');
+    error.mockRestore();
+  });
+
   // The x-model attribute name carries any modifiers, so the model expression
   // has to be read through them rather than from a literal 'x-model' lookup.
   it('reads the model expression through x-model modifiers', () => {

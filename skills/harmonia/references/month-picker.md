@@ -4,6 +4,31 @@ Allows users to select a month and year, either by typing it directly or by choo
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Directives (line 36)
+- API (line 44)
+  - Attributes (line 46)
+  - Modifiers (line 63)
+  - Model (line 69)
+  - Events (line 79)
+  - Configuration (line 87)
+  - Validation timing (line 97)
+  - Data Slots (line 101)
+- Keyboard Handling (line 110)
+- Accessibility (line 122)
+- Examples (line 126)
+  - Listening for changes (line 145)
+  - With locale (line 155)
+  - With a year-first locale (line 165)
+  - With translated labels (line 177)
+  - Small size (line 189)
+  - Invalid (line 199)
+  - Disabled (line 211)
+  - Read-only (line 223)
+- Notes (line 237)
+
 ## Usage
 
 Use the Month Picker when a field represents a whole month (a reporting period, a billing month, a statement month) rather than a specific day. For a specific day use the Date Picker instead.

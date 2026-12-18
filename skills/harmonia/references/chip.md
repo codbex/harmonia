@@ -4,9 +4,35 @@ A compact element used to represent an applied filter, a selected item, or a cat
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 33)
+- Behavior (line 37)
+- Directives (line 41)
+- API (line 49)
+  - Attributes (line 51)
+  - Data Slots (line 72)
+- Keyboard Handling (line 80)
+- Accessibility (line 84)
+- Examples (line 92)
+  - Text-Only (line 94)
+  - Truncate Text (line 100)
+  - Icon & Text (line 110)
+  - Clickable (line 119)
+  - Icon, Text & Close Button (line 131)
+  - Clickable & Dismissible (line 143)
+  - Outline Variant (line 158)
+  - Primary Variant (line 168)
+  - Information Variant (line 178)
+  - Warning Variant (line 188)
+  - Positive Variant (line 198)
+  - Negative Variant (line 208)
+  - With Popover (line 218)
+- Notes (line 236)
+
 ## Usage
 
-Use chips to display user-generated input or active selections that can be reviewed and removed.
+Use chips to display user-generated input or active selections that can be reviewed and removed. For a status, a category or a count that cannot be removed, use a Badge.
 
 ## Behavior
 

@@ -2,6 +2,21 @@
 
 Breaking changes only, grouped by version (newest first). For the full history including features and fixes, see [CHANGELOG.md](https://github.com/codbex/harmonia/blob/main/CHANGELOG.md).
 
+## Contents
+
+- v3.1.0 (line 20)
+- v3.0.0 (line 26)
+- v2.13.0 (line 44)
+- v2.12.0 (line 48)
+- v2.10.0 (line 74)
+- v2.9.0 (line 78)
+- v2.8.0 (line 121)
+- v2.7.0 (line 125)
+- v2.6.0 (line 131)
+- v2.5.0 (line 141)
+- v2.4.0 (line 149)
+- v2.0.0 (line 153)
+
 ## v3.1.0
 
 - **Breaking: the `interactive` modifier on `x-h-list-item` is removed.** It set `role="button"` on the `li`, leaving the `ul` with no list items. To migrate, wrap the row's content in a `button` or `a` carrying `x-h-list-item-button`, move `@click` and any layout classes onto it, and replace `aria-selected` on the item with `aria-current` on the control. Options and plain lists are unaffected.

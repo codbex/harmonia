@@ -4,7 +4,7 @@ A compact element used to represent an applied filter, a selected item, or a cat
 
 ## Usage
 
-Use chips to display user-generated input or active selections that can be reviewed and removed.
+Use chips to display user-generated input or active selections that can be reviewed and removed. For a status, a category or a count that cannot be removed, use a [Badge](/components/badge).
 
 ## Behavior
 

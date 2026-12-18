@@ -4,6 +4,25 @@ Organizes related content into expandable and collapsible sections, allowing use
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 26)
+- Behavior (line 30)
+- Directives (line 34)
+- API (line 43)
+  - Attributes (line 45)
+  - Modifiers (line 65)
+  - Data Slots (line 79)
+- Accessibility (line 89)
+- Examples (line 93)
+  - Show only one section at a time (line 95)
+  - Dynamic items (line 116)
+  - Title written in the markup (line 140)
+  - Default section (line 157)
+  - Medium size (line 178)
+  - Small size (line 199)
+- Notes (line 222)
+
 ## Usage
 
 Use accordions to group related content that doesn’t need to be visible all at once, such as FAQs, settings panels, or detailed lists. Section headers must be clear and descriptive. Avoid nesting too many accordions, as excessive collapsible layers can reduce usability and overwhelm users.

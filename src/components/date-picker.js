@@ -98,7 +98,7 @@ export default function (Alpine) {
   Alpine.directive('h-date-picker-popup', (el, { original, expression }, { effect, evaluateLater, cleanup, Alpine }) => {
     const datepicker = findAncestorState(Alpine, el, '_h_datepicker');
     if (!datepicker) {
-      console.warn(`${original}: must be used inside an x-h-date-picker element`);
+      console.warn(`${original}: must be used inside an ${Alpine.prefixed('h-date-picker')} element`);
       return;
     }
 
@@ -113,7 +113,7 @@ export default function (Alpine) {
     // The validation message of a value that is not a date, or not a date range in range mode.
     const invalidMessage = () => el.getAttribute('data-invalid-label') || (widget.isRange() ? 'Input value is not a valid date range.' : 'Input value is not a valid date.');
 
-    const widget = createCalendarWidget('x-h-date-picker-popup', el, {
+    const widget = createCalendarWidget(original, el, {
       Alpine,
       onSelectionChanged: (triggerInput) => {
         input.value = widget.formatSelectedDate() ?? '';

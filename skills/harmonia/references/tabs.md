@@ -4,6 +4,49 @@ Organizes content into multiple sections, displaying only one section at a time 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 50)
+- Behavior (line 54)
+- Agent Notes (line 62)
+- Directives (line 66)
+- API (line 80)
+  - Attributes (line 82)
+  - Modifiers (line 140)
+  - Data Slots (line 148)
+- Keyboard Handling (line 162)
+- Accessibility (line 175)
+- Examples (line 189)
+  - Sizes (line 191)
+  - Disabled tabs (line 238)
+  - Scrollable tab content (line 267)
+  - Horizontal tabs (line 286)
+  - Overflowing tabs (line 315)
+  - Overflowing tabs with actions (line 338)
+  - Transparent tab bar (line 378)
+  - Clear tab bar (line 424)
+  - Horizontal tabs with icon and close button (line 462)
+  - Horizontal tabs with actions (line 503)
+  - Horizontal tabs with actions (end) (line 528)
+  - Horizontal float tabs (line 553)
+  - Floating transparent tab bar (line 584)
+  - Horizontal float tabs that fit to size (line 615)
+  - Horizontal float tabs with icon and close button (line 640)
+  - Horizontal float tabs with actions (line 687)
+  - Horizontal float tabs with actions (end) (line 712)
+  - Vertical tabs (line 737)
+  - Overflowing vertical tabs (line 766)
+  - Vertical tabs with icon and close button (line 789)
+  - Vertical tabs with actions (line 836)
+  - Vertical tabs with actions (end) (line 861)
+  - Vertical float tabs (line 886)
+  - Vertical float tabs with icon and close button (line 915)
+  - Vertical float tabs with actions (line 962)
+  - Vertical float tabs with actions (end) (line 987)
+  - Tabs with multiple actions (line 1012)
+  - Mixed closable tabs (line 1045)
+- Notes (line 1091)
+
 ## Usage
 
 Use tabs to group related content or functionality, allowing users to switch between sections without leaving the current view.
@@ -18,7 +61,7 @@ By default a tab bar is docked. It runs along the edge of the content it sits on
 
 ## Agent Notes
 
-A tab bar without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The Agent Guidelines reference shows the rule with a toolbar.
+A tab bar without `data-floating="true"` is docked and drawn to span its box from edge to edge. Place it in a box without padding, or set `data-floating="true"` on it in a box with padding. The Agent Guidelines reference shows both forms with a toolbar.
 
 ## Directives
 

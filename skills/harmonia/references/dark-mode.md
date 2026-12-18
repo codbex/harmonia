@@ -6,6 +6,16 @@ By default, the `auto` mode is enabled, which automatically aligns the applicati
 
 A color scheme change is also kept in sync across embedded same-origin iframes that use Harmonia, as well as across other browser tabs of the application, so the whole interface stays consistent.
 
+## Contents
+
+- Scoping a Color Scheme (line 19)
+- API Reference (line 23)
+- Examples (line 29)
+  - Light/Dark Select (line 31)
+  - Light/Dark Switch (line 56)
+  - Sync across frames (line 87)
+  - Nested light and dark areas (line 128)
+
 ## Scoping a Color Scheme
 
 The color scheme described above applies to the whole application. To force a scheme for just part of a page, add the `dark` or `light` class directly to any container element. Everything inside that container follows the applied scheme, no matter what the page or an ancestor element is set to, so a light area can sit inside a dark page (or a dark area inside a light page), and either can be nested inside the other.

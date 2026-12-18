@@ -4,7 +4,7 @@
 
 ## Usage
 
-Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For any other short text, use an [Input](/components/input).
+Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For short text that is not a verification code or a PIN, use an [Input](/components/input).
 
 ## Behavior
 

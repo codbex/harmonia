@@ -154,6 +154,18 @@ Alpine.start();
 
 :::
 
+## Change the directive prefix
+
+Harmonia's directives follow the prefix that `Alpine.prefix()` sets. With `Alpine.prefix('data-x-')`, a button is written `data-x-h-button`.
+
+Harmonia's stylesheet hides elements with `x-cloak` until Alpine has started, but only with the default prefix. With another prefix, add the matching rule to your own stylesheet:
+
+```css
+[data-x-cloak] {
+  display: none !important;
+}
+```
+
 ## Configure fonts
 
 By default, Harmonia uses the **Open Sans** font, but no fonts are included in the package itself. This gives you full flexibility to choose the fonts that match your brand.

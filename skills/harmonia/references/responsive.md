@@ -4,6 +4,20 @@ A behavior-only directive that adds or removes classes based on the element's **
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 21)
+- Behavior (line 25)
+- Directive (line 29)
+- API (line 33)
+  - Arguments (line 35)
+  - Modifiers (line 47)
+- Examples (line 53)
+  - Row vs column (line 55)
+  - Hiding content in tight spaces (line 79)
+  - Reacting with a callback (line 103)
+- Notes (line 126)
+
 ## Usage
 
 Use it to change an element by its own width rather than the width of the screen, for example a card that changes layout inside a narrow column. To react to the width of the screen, use the Breakpoint Listener.

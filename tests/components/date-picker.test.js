@@ -550,6 +550,24 @@ describe('h-date-picker-popup', () => {
     consoleSpy.mockRestore();
   });
 
+  it('names the date picker with the prefix the page set when not inside one', () => {
+    const orphan = document.createElement('div');
+    document.body.appendChild(orphan);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', orphan, { original: 'data-x-h-date-picker-popup', expression: '' }, {}, { prefix: 'data-x-' });
+    expect(warn).toHaveBeenCalledWith('data-x-h-date-picker-popup: must be used inside an data-x-h-date-picker element');
+    warn.mockRestore();
+  });
+
+  it('reports a model value that is not a date under the name the page wrote', () => {
+    const { calEl } = createPopupSetup();
+    Object.defineProperty(calEl, '_x_model', { value: { get: () => 'not a date', set: vi.fn() }, configurable: true });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'data-x-h-date-picker-popup', expression: '' }, {}, { prefix: 'data-x-' });
+    expect(error).toHaveBeenCalledWith('data-x-h-date-picker-popup: input value is not a valid date - not a date');
+    error.mockRestore();
+  });
+
   it('calls cleanup', () => {
     const { calEl } = createPopupSetup();
     const { ctx } = mountDirective(datepickerPlugin, 'h-date-picker-popup', calEl, { original: 'h-date-picker-popup', expression: '' });

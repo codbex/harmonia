@@ -163,8 +163,8 @@ describe('h-datetime-picker-trigger', () => {
 
 describe('h-datetime-picker-popup', () => {
   // `config` may be a function, and `scope` a mock reactive object holding the model in `dt`, so a test can change either after mounting.
-  // `form` is a form to put the picker in.
-  function createPopup({ config = {}, model, attrs = {}, scope, form } = {}) {
+  // `form` is a form to put the picker in. `prefix` stands for the one a page sets with `Alpine.prefix()`.
+  function createPopup({ config = {}, model, attrs = {}, scope, form, modelAttribute = 'x-model', prefix } = {}) {
     const wrapper = document.createElement('div');
     const input = document.createElement('input');
     wrapper.appendChild(input);
@@ -172,7 +172,7 @@ describe('h-datetime-picker-popup', () => {
     wrapper.addEventListener('change', (event) => changeEvents.push(event));
     wrapper._h_datetimepicker = { state: { expanded: false }, input, controls: 'c1' };
     const popupEl = document.createElement('div');
-    popupEl.setAttribute('x-model', 'dt');
+    popupEl.setAttribute(modelAttribute, 'dt');
     Object.entries(attrs).forEach(([k, v]) => popupEl.setAttribute(k, v));
     wrapper.appendChild(popupEl);
     (form ?? document.body).appendChild(wrapper);
@@ -192,7 +192,8 @@ describe('h-datetime-picker-popup', () => {
       'h-datetime-picker-popup',
       popupEl,
       { original: 'h-datetime-picker-popup', expression: 'config' },
-      { evaluateLater: (expr) => (cb) => cb(expr === 'dt' ? getValue() : typeof config === 'function' ? config() : config) }
+      { evaluateLater: (expr) => (cb) => cb(expr === 'dt' ? getValue() : typeof config === 'function' ? config() : config) },
+      { prefix }
     );
 
     const seg = (type) => popupEl.querySelector(`[role="spinbutton"][data-part="${type}"]`);
@@ -748,6 +749,24 @@ describe('h-datetime-picker-popup', () => {
     expect(consoleSpy).toHaveBeenCalled();
     expect(orphan.querySelector('table')).toBeNull();
     consoleSpy.mockRestore();
+  });
+
+  it('names the datetime picker with the prefix the page set when not inside one', () => {
+    const orphan = document.createElement('div');
+    document.body.appendChild(orphan);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mountDirective(datetimePlugin, 'h-datetime-picker-popup', orphan, { original: 'data-x-h-datetime-picker-popup', expression: '' }, {}, { prefix: 'data-x-' });
+    expect(warn).toHaveBeenCalledWith('data-x-h-datetime-picker-popup: must be used inside an data-x-h-datetime-picker element');
+    warn.mockRestore();
+  });
+
+  // A page can set another prefix with `Alpine.prefix()`, and `x-model` can carry a modifier.
+  it.each([
+    ['data-x-', 'data-x-model'],
+    ['x-', 'x-model.fill'],
+  ])('reads the model with the prefix %s from %s', (prefix, modelAttribute) => {
+    const { dayCell } = createPopup({ model: '2025-06-25T14:30', modelAttribute, prefix });
+    expect(dayCell(25).getAttribute('aria-selected')).toBe('true');
   });
 
   it('calls cleanup', () => {

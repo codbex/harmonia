@@ -51,11 +51,13 @@ function copyAttributes(from, to, skip) {
 // with the replaced node, so it is an authoring error (use <svg> instead).
 // `:data-lucide` / `x-bind:data-lucide` are exempt: they exist to feed the
 // icon name and have done their job before the replacement happens.
-function findIncompatibleDirective(el, original) {
+function findIncompatibleDirective(Alpine, el, original) {
+  const prefix = Alpine.prefixed('');
+  const bindName = Alpine.prefixed('bind:data-lucide');
   for (const attr of [...el.attributes]) {
     const name = attr.name;
-    if (name === original || name === ':data-lucide' || name === 'x-bind:data-lucide') continue;
-    if (name.startsWith('x-') || name.startsWith(':') || name.startsWith('@')) return name;
+    if (name === original || name === ':data-lucide' || name === bindName) continue;
+    if (name.startsWith(prefix) || name.startsWith(':') || name.startsWith('@')) return name;
   }
   return null;
 }
@@ -64,14 +66,14 @@ function findIncompatibleDirective(el, original) {
 // lucide.createElement when the global provides it; otherwise falls back to a
 // createIcons pass scoped to a temporary holder (inserted next to `el` and
 // removed again), so siblings are never touched. Returns null on failure.
-function buildSvg(el, name) {
+function buildSvg(el, name, original) {
   const lucide = window.lucide;
   const node = (lucide.icons && lucide.icons[pascal(name)]) || lucide[pascal(name)];
 
   // When the icon registry is available and the name is not in it, fail loudly
   // instead of silently leaving the placeholder.
   if (lucide.icons && !node) {
-    console.error(`x-h-lucide: unknown Lucide icon "${name}".`);
+    console.error(`${original}: unknown Lucide icon "${name}".`);
     return null;
   }
 
@@ -98,7 +100,7 @@ function buildSvg(el, name) {
     return svg && svg !== temp ? svg : null;
   }
 
-  console.error(`x-h-lucide: unable to render icon "${name}" - the Lucide global exposes neither createElement nor createIcons.`);
+  console.error(`${original}: unable to render icon "${name}" - the Lucide global exposes neither createElement nor createIcons.`);
   return null;
 }
 
@@ -131,7 +133,7 @@ function mergeIntoSvg(el, svg) {
 // (their `[&>svg]` / `[&_svg]` selectors target it).
 function replaceWithIcon(el, name, original) {
   if (!el.isConnected) return;
-  const svg = buildSvg(el, name);
+  const svg = buildSvg(el, name, original);
   if (!svg) return;
   copyAttributes(el, svg, original);
   el.replaceWith(svg);
@@ -140,7 +142,7 @@ function replaceWithIcon(el, name, original) {
 export default function (Alpine) {
   Alpine.directive('h-lucide', (el, { expression, original }, { evaluate, cleanup }) => {
     if (typeof window === 'undefined' || !window.lucide) {
-      console.error(`${original}: the global "lucide" library is not available. Load Lucide before using x-h-lucide.`);
+      console.error(`${original}: the global "lucide" library is not available. Load Lucide before using ${original}.`);
       return;
     }
 
@@ -162,7 +164,7 @@ export default function (Alpine) {
       const render = () => {
         const name = readName();
         if (!name || name === rendered) return;
-        const svg = buildSvg(el, name);
+        const svg = buildSvg(el, name, original);
         if (!svg) return;
         el.classList.remove(...lucideClasses);
         lucideClasses = mergeIntoSvg(el, svg);
@@ -183,10 +185,10 @@ export default function (Alpine) {
     // A non-svg placeholder is replaced by the rendered svg, which would
     // orphan any Alpine binding on it (an x-show, for example, would keep
     // toggling the detached placeholder while the visible icon stays frozen).
-    const incompatible = findIncompatibleDirective(el, original);
+    const incompatible = findIncompatibleDirective(Alpine, el, original);
     if (incompatible) {
       throw new Error(
-        `${original}: "${incompatible}" cannot be used on a <${el.tagName.toLowerCase()}> placeholder, because the element is replaced by the rendered svg and the binding would be lost. Use an <svg x-h-lucide> placeholder instead; it is rendered in place and keeps Alpine directives working.`
+        `${original}: "${incompatible}" cannot be used on a <${el.tagName.toLowerCase()}> placeholder, because the element is replaced by the rendered svg and the binding would be lost. Use an <svg ${original}> placeholder instead. It is rendered in place and keeps Alpine directives working.`
       );
     }
 

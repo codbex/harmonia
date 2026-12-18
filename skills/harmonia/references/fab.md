@@ -4,9 +4,33 @@ A floating action button presents the single most important action of a screen a
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 31)
+- Directive (line 35)
+- API (line 39)
+  - Attributes (line 41)
+  - Data Slots (line 52)
+- Accessibility (line 58)
+- Examples (line 66)
+  - Default (line 68)
+  - Round (line 76)
+  - Primary (line 84)
+  - Positive (line 92)
+  - Negative (line 100)
+  - Warning (line 108)
+  - Information (line 116)
+  - Outline (line 124)
+  - Extended (line 132)
+  - Sizes (line 147)
+  - Pinned to a corner (line 161)
+  - Inside a scrollable panel (line 181)
+  - Hides on scroll (line 198)
+- Notes (line 218)
+
 ## Usage
 
-Use one floating action button per screen, for the action people reach for most, like composing a message, creating a record or adding a new item. Because it is always visible and always in the same place, it earns that prominence only when the action behind it is genuinely primary. For anything less, use a regular Button.
+Use one floating action button per screen, for the action people reach for most, like composing a message, creating a record or adding a new item. Because it is always visible and always in the same place, it earns that prominence only when the action behind it is genuinely primary. For an action that is not the main one of the screen, use a regular Button.
 
 ## Directive
 

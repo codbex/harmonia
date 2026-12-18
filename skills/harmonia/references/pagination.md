@@ -4,6 +4,20 @@ Divides content into discrete pages, allowing users to navigate large datasets o
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 21)
+- Behavior (line 25)
+- Directives (line 29)
+- API (line 40)
+  - Attributes (line 42)
+  - Modifiers (line 62)
+  - Data Slots (line 71)
+- Accessibility (line 82)
+- Examples (line 86)
+  - Disabled link (line 119)
+- Notes (line 153)
+
 ## Usage
 
 Use pagination for tables, card grids, lists, or other content-heavy interfaces where displaying all items at once would overwhelm the user. Avoid excessive page counts without additional navigation aids, such as "jump to page" or filtering options.

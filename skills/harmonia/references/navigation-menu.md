@@ -4,6 +4,25 @@ A horizontal navigation bar where items are either direct links or triggers that
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 26)
+- Behavior (line 30)
+- Directives (line 34)
+- API (line 44)
+  - Attributes (line 46)
+  - Data Slots (line 62)
+- Keyboard Handling (line 72)
+- Accessibility (line 86)
+- Examples (line 90)
+  - Basic (line 92)
+  - Show Menu On Hover (line 129)
+  - Clear (line 166)
+  - Underline (line 191)
+  - Outline (line 216)
+  - With submenus and icons (line 241)
+- Notes (line 284)
+
 ## Usage
 
 Use a navigation menu for the main navigation of a site or an application, with dropdowns for groups of pages. For the commands of an application, use a Menubar, and for persistent side navigation, a Sidebar.

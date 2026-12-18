@@ -4,6 +4,25 @@ Represents a person, entity, or object using an image, icon, or text, such as a 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 26)
+- Directives (line 30)
+- API (line 38)
+  - Attributes (line 40)
+  - Data Slots (line 49)
+- Examples (line 57)
+  - Default (line 59)
+  - Fallback (line 68)
+  - Big avatar (line 79)
+  - Square avatar (line 88)
+  - Text-only (line 99)
+  - Icon-only (line 105)
+  - Variants (line 113)
+  - Colors (line 149)
+  - Interactive (line 168)
+- Notes (line 180)
+
 ## Usage
 
 Use avatars to visually identify users or related entities in lists, profiles, or collaborative features. Show a photo when one is available, and initials or an icon otherwise.

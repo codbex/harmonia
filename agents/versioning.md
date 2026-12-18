@@ -8,7 +8,7 @@ Every breaking change is recorded in `CHANGELOG.md` with the `- **Breaking: ...*
 
 Only documented usage is public API. Dropping styling or behaviour for a pattern no doc page, template or example ever showed is not a breaking change and needs no changelog bullet.
 
-`.claude-plugin/plugin.json` carries the package version. `npm run build` syncs it from `package.json` (`npm run plugin-version:sync`), and `tests/plugin-manifest.test.js` fails when it is stale.
+The plugin's entry in `.claude-plugin/marketplace.json` carries the package version. `npm run build` syncs it from `package.json` (`npm run plugin-version:sync`), and `tests/plugin-manifest.test.js` fails when it is stale.
 
 ## Deprecations
 

@@ -4,7 +4,7 @@ A single-selection list component with support for grouped options, functionally
 
 ## Usage
 
-Use listboxes when users need to select a single option from a clearly defined set of choices. Options should be grouped logically if applicable, and provide descriptive labels to support accessibility. For a non-interactive, display-only collection, use the [List](/components/list) component instead.
+Use listboxes when users need to select a single option from a clearly defined set of choices. Options should be grouped logically if applicable, and provide descriptive labels to support accessibility. For a non-interactive, display-only collection, use the [List](/components/list) component instead. For a choice made in a form field that opens a list, use a [Select](/components/select).
 
 ## Keyboard Handling
 

@@ -4,6 +4,34 @@ Lets users pick a date and a time together. The date is chosen from a calendar a
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 35)
+- Behavior (line 39)
+- Directives (line 45)
+- API (line 53)
+  - Attributes (line 55)
+  - Modifiers (line 82)
+  - Model (line 88)
+  - Events (line 103)
+  - Configuration (line 111)
+  - Validation timing (line 120)
+  - Data Slots (line 124)
+- Keyboard Handling (line 133)
+- Accessibility (line 163)
+- Examples (line 167)
+  - Listening for changes (line 177)
+  - 12-hour with seconds (line 187)
+  - With locale (line 197)
+  - With translated labels (line 209)
+  - With min and max dates (line 235)
+  - With custom date format (line 247)
+  - Small (line 259)
+  - Invalid (line 269)
+  - Disabled (line 281)
+  - Read-only (line 293)
+- Notes (line 307)
+
 ## Usage
 
 Use the Date Time Picker when a single value needs both a calendar date and a time of day (e.g. scheduling an appointment). For a date only, use the Date Picker. For a time only, use the Time Picker.

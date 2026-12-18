@@ -31,7 +31,8 @@ Expose the shipped skill in your project.
 For Claude on Linux/macOS:
 
 ```sh
-ln -s node_modules/@codbex/harmonia/skills/harmonia .claude/skills/harmonia
+mkdir -p .claude/skills
+ln -s ../../node_modules/@codbex/harmonia/skills/harmonia .claude/skills/harmonia
 ```
 
 For Claude on Windows:
@@ -43,7 +44,8 @@ cp -r node_modules/@codbex/harmonia/skills/harmonia .claude/skills/harmonia
 For Hermes on Linux/macOS:
 
 ```sh
-ln -s node_modules/@codbex/harmonia/skills/harmonia .hermes/skills/harmonia
+mkdir -p .hermes/skills
+ln -s ../../node_modules/@codbex/harmonia/skills/harmonia .hermes/skills/harmonia
 ```
 
 For Hermes on Windows:

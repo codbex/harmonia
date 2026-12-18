@@ -4,6 +4,40 @@ A vertical navigation panel used to present top-level application links or secti
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 41)
+- Behavior (line 45)
+- Directives (line 49)
+- API (line 73)
+  - Attributes (line 75)
+  - Modifiers (line 120)
+  - CSS Variables (line 159)
+  - Data Slots (line 165)
+- Accessibility (line 191)
+- Examples (line 203)
+  - Sidebar header and footer (line 205)
+  - Sidebar header item (line 233)
+  - Interactive sidebar header item (line 257)
+  - Product switch header (line 273)
+  - Borderless sidebar (line 332)
+  - Borderless inset sidebar (line 375)
+  - Floating sidebar (line 416)
+  - Elevated sidebar (line 451)
+  - Sidebar content (line 486)
+  - Scrolling content (line 521)
+  - Sidebar right side (line 546)
+  - Sidebar and main section width (line 584)
+  - Navigation drawer on narrow screens (line 623)
+  - Collapsed sidebar (line 707)
+  - With avatars and logos (line 764)
+  - Big Avatars with secondary text (line 828)
+  - Sidebar skeleton (line 898)
+  - Group actions (line 929)
+  - Menu action (line 972)
+  - Full example (line 1028)
+- Notes (line 1214)
+
 ## Usage
 
 Use sidebars for main application navigation or other persistent content that benefits from being constantly accessible. Buttons must be clearly labeled and grouped logically.

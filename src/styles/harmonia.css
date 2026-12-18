@@ -3,7 +3,7 @@
   --leading-tight: 1.2;
 }
 @source inline("{m,p}{x,y,t,b,l,r,}-{0..12}{!,}");
-@source inline("{m,p}{l,r}-auto{!,}");
+@source inline("m{l,r}-auto{!,}");
 @source inline("p-1.5");
 @source inline("py-0.5");
 @source inline("py-1.5");
@@ -129,6 +129,7 @@
 }
 @source inline("underline");
 @source inline("no-underline");
+@source inline("hover:underline");
 @source inline("line-through");
 @source inline("text-{left,right,center,justify,ellipsis,wrap,nowrap}");
 @source inline("text-{2xs,xs,sm,base,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,8xl,9xl}{!,}");
@@ -185,6 +186,7 @@
 @source inline("rounded-control");
 @source inline("{max-sm:,max-md:,max-lg:,max-xl:}rounded-none");
 @source inline("shadow-{xs,sm,md,lg,xl,none,none!}");
+@source inline("shadow-input");
 @source inline("{max-sm:,max-md:,max-lg:,max-xl:}shadow-none");
 @source inline("aspect-{square,video,3/2}");
 @source inline("absolute");
@@ -230,10 +232,14 @@
     @apply outline-[--spacing(0.75)];
   }
 }
+/* The outline color the Focus Indicator page pairs with focus-outline. */
+@source inline("outline-ring/50");
+@source inline("outline-hidden");
 
 @source inline(
   "bg-{card,background,primary,primary/5,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative/5,negative-foreground,positive,positive/5,positive-foreground,warning,warning/5,warning-foreground,information,information/5,information-foreground,sidebar}"
 );
+@source inline("bg-input-inner");
 @source inline("fill-{current,primary,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative-foreground,positive,positive-foreground,warning,warning-foreground,information,information-foreground}");
 /* prettier-ignore */
 @source inline("text-{background,foreground,primary,primary-foreground,secondary,secondary-foreground,muted,muted-foreground,negative,negative-foreground,positive,positive-foreground,warning,warning-foreground,information,information-foreground,sidebar-foreground}");
@@ -247,6 +253,7 @@
 @source inline("bg-{red-600,orange-700,yellow-300,green-700,blue-600,purple-600,pink-600,indigo-600,gray-600,teal-700}");
 @source inline("text-yellow-950");
 @source inline("border-current");
+@source inline("border-input");
 @source inline("text-{red,orange,yellow,green,blue,purple,pink,indigo,gray,teal}-700");
 @source inline("dark:text-{red,orange,yellow,green,blue,purple,pink,indigo,gray,teal}-400");
 /* SVG paint utilities for the charts (same palette) */

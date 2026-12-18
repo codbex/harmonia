@@ -1,5 +1,33 @@
 # Margins & Paddings
 
+Adds a margin or a padding to one or more sides of an element.
+
+## Contents
+
+- Class names (line 31)
+- Margin examples (line 72)
+  - All-Round Margin (line 74)
+  - Left Margin (line 94)
+  - Right Margin (line 102)
+  - Double-Sided Margin (line 110)
+  - Top Margin (line 118)
+  - Bottom Margin (line 126)
+  - Responsive Margin (line 134)
+  - Top & Bottom Margin (line 144)
+  - Left Auto Margin (line 152)
+  - Right Auto Margin (line 162)
+  - Top Auto Margin (line 172)
+- Padding examples (line 183)
+  - All-Round Padding (line 185)
+  - Left Padding (line 205)
+  - Right Padding (line 213)
+  - Double-Sided Padding (line 221)
+  - Responsive Margin (line 229)
+  - Top Padding (line 239)
+  - Bottom Padding (line 247)
+  - Top & Bottom Padding (line 255)
+  - Half-Step Padding (line 263)
+
 ## Class names
 
 The margin class names start with `m` and have a range of 0 to 12.
@@ -25,9 +53,7 @@ The padding class names start with `p` and have a range of 0 to 12. A few half s
 | p-`0-12`  | Add a padding on all sides. `p-0` means no padding. | Yes         |
 | p-1.5     | Add a padding of 1.5 on all sides.                  | No          |
 | pl-`0-12` | Add a padding on the left side.                     | Yes         |
-| pl-auto   | Automatic padding on the left.                      | Yes         |
 | pr-`0-12` | Add a padding on the right side.                    | Yes         |
-| pr-auto   | Automatic padding on the right.                     | Yes         |
 | pt-`0-12` | Adds a top padding.                                 | Yes         |
 | pb-`0-12` | Add a bottom padding.                               | Yes         |
 | px-`0-12` | Add a padding on the left and right sides.          | Yes         |
@@ -138,7 +164,7 @@ Responsive left and right margin based on the screen size.
 ```html
 <div class="flex bg-primary">
   <div class="bg-secondary px-2 text-secondary">Left content</div>
-  <div class="mr-auto bg-secondary text-secondary-foreground">ml-auto</div>
+  <div class="mr-auto bg-secondary text-secondary-foreground">mr-auto</div>
   <div class="bg-secondary px-2 text-secondary">Right content</div>
 </div>
 ```

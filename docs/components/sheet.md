@@ -4,7 +4,7 @@ The sheet component is a side panel that overlays the window content and is show
 
 ## Usage
 
-Use sheets to present supplementary information or interactive content without navigating away from the main interface. Avoid overloading sheets with too much content, as the available space is limited.
+Use sheets to present supplementary information or interactive content without navigating away from the main interface. Avoid overloading sheets with too much content, as the available space is limited. For a decision or a confirmation the user must give before going on, use a [Dialog](/components/dialog).
 
 ## Behavior
 

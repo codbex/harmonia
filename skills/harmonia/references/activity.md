@@ -4,6 +4,29 @@ A vertical list of the steps a process took. Each step is a line with an icon, a
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 30)
+- Behavior (line 34)
+- Directives (line 40)
+- API (line 53)
+  - Attributes (line 55)
+  - Data Slots (line 70)
+- Keyboard Handling (line 83)
+- Accessibility (line 87)
+- Examples (line 91)
+  - Lines (line 93)
+  - Status (line 114)
+  - Description (line 139)
+  - Collapsible (line 163)
+  - Open state (line 184)
+  - Link (line 210)
+  - Semantic list (line 229)
+  - Dialog (line 257)
+  - Nested steps (line 291)
+  - Step levels (line 333)
+- Notes (line 384)
+
 ## Usage
 
 Use when you need to show the tool calls of an AI agent, the jobs of a pipeline, the entries of an audit log, etc.

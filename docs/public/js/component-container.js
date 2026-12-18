@@ -27,7 +27,8 @@ class ComponentContainer extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = '/harmonia/lib/node_modules/@codbex/harmonia/dist/harmonia.css';
+    // The build query this script was loaded with (see `config.js`), so the stylesheet matches the `harmonia.js` of the same deploy.
+    style.href = `/harmonia/lib/node_modules/@codbex/harmonia/dist/harmonia.css${new URL(import.meta.url).search}`;
     // The `load` event is the reliable signal that `style.sheet.cssRules` is populated.
     // Rendering also waits on this promise, because directives that measure at init
     // (e.g. the tab list revealing its selected tab) would otherwise read the layout

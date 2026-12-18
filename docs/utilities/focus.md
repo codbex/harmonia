@@ -4,7 +4,7 @@ A behavior-only directive that programmatically sets focus on an element based o
 
 ## Usage
 
-Use the focus directive to move focus to an element when the page changes, such as to a field that was just shown. A [Dialog](/components/dialog), a [Sheet](/components/sheet) and a [Backdrop](/components/backdrop) move focus into themselves when they open, so they do not need it. Avoid shifting focus unnecessarily, as this can disrupt the user experience and accessibility.
+Use the focus directive to move focus to an element when the page changes, such as to a field that was just shown. A [Dialog](/components/dialog), a [Sheet](/components/sheet) and a [Backdrop](/components/backdrop) move focus into themselves when they open, so they do not need this directive. Avoid shifting focus unnecessarily, as this can disrupt the user experience and accessibility.
 
 ## API Reference
 

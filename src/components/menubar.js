@@ -89,7 +89,7 @@ export default function (Alpine) {
       throw new Error(`${original} must be a li element`);
     }
     if (el.parentElement?.getAttribute('data-slot') !== 'menubar') {
-      throw new Error(`${original} must be a direct child of a x-h-menubar element`);
+      throw new Error(`${original} must be a direct child of a ${Alpine.prefixed('h-menubar')} element`);
     }
     el.classList.add('relative');
     el.setAttribute('role', 'none');

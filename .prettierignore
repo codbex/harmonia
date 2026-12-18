@@ -14,3 +14,6 @@ skills/
 # Playwright output
 playwright-report
 test-results
+
+# Skill eval runs (evals/run.cjs)
+evals/results

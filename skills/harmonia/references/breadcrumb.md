@@ -4,6 +4,24 @@ Displays the current page's location within a navigational hierarchy, helping us
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Behavior (line 29)
+- Directives (line 35)
+- API (line 45)
+  - Attributes (line 47)
+  - Data Slots (line 56)
+- Examples (line 66)
+  - Links as buttons (line 87)
+  - Outline Variant (line 108)
+  - In a Toolbar (line 126)
+  - Sizes (line 197)
+  - Scroll Overflow (line 243)
+  - Popover Overflow With `nowrap` (line 329)
+  - Dynamic items with `x-for` (line 379)
+- Notes (line 410)
+
 ## Usage
 
 Use breadcrumbs on pages that are deeply nested within a site hierarchy. Avoid them on top-level pages where the context is already clear.

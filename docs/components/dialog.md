@@ -4,7 +4,7 @@ A modal container that appears in response to a user action, temporarily interru
 
 ## Usage
 
-Use dialogs to capture critical decisions, confirmations, or inputs that demand immediate attention. Avoid overusing dialogs for non-essential interactions, as frequent interruptions can disrupt the user experience.
+Use dialogs to capture critical decisions, confirmations, or inputs that demand immediate attention. Avoid overusing dialogs for non-essential interactions, as frequent interruptions can disrupt the user experience. For extra content in a panel at one side of the screen, use a [Sheet](/components/sheet), and for help or options next to an element, a [Popover](/components/popover).
 
 ## Behavior
 

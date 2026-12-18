@@ -4,6 +4,30 @@ A bordered surface for code, terminal output, logs and diffs. A header holds a t
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 31)
+- Behavior (line 35)
+- Directives (line 41)
+- API (line 54)
+  - Attributes (line 56)
+  - Data Slots (line 86)
+- Keyboard Handling (line 102)
+- Accessibility (line 106)
+- Examples (line 112)
+  - Basic (line 114)
+  - Title and copy (line 126)
+  - Floating actions (line 150)
+  - Line numbers (line 166)
+  - Diff (line 183)
+  - Changing lines (line 202)
+  - Wrap (line 222)
+  - Show more (line 239)
+  - Size (line 263)
+  - Negative (line 276)
+  - Highlighted markup (line 292)
+- Notes (line 309)
+
 ## Usage
 
 Use a code block for a snippet with a title or actions, for output that needs copying, for a diff or for a log. For a bare block of code with nothing around it, use the `code` modifier of the Text component, and for code inside a sentence, use the `code-inline` modifier.

@@ -47,7 +47,7 @@ function resolveBackground(el, background) {
 
 function chartSvgOf(el) {
   if (!el || typeof el.getAttribute !== 'function' || el.getAttribute('data-slot') !== 'chart') {
-    throw new Error('chart export expects a chart element (an element with a x-h-chart-* directive)');
+    throw new Error('chart export expects a chart element (an element with a chart directive)');
   }
   const svg = el.querySelector('[data-slot=chart-svg]');
   if (!svg) {

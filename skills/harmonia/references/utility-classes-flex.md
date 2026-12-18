@@ -1,5 +1,25 @@
 # Flex Layout
 
+Lays out items in a row or a column with flexbox, the Harmonia-only `hbox` and `vbox` included.
+
+## Contents
+
+- Class names (line 23)
+  - Horizontal & Vertical Boxes (line 25)
+  - Flex (line 32)
+- Examples (line 53)
+  - Horizontal box (line 55)
+  - Vertical box (line 65)
+  - Horizontal flex (line 75)
+  - Reverse horizontal flex (line 85)
+  - Vertical flex (line 95)
+  - Reverse vertical flex (line 105)
+  - Flex wrap (line 115)
+  - Flex 1 (line 146)
+  - Flex Auto (line 155)
+  - Flex none (line 164)
+  - Prevent shrinking (line 173)
+
 ## Class names
 
 ### Horizontal & Vertical Boxes

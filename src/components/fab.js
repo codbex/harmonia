@@ -118,7 +118,7 @@ export default function (Alpine) {
       if (!expression) return el.ownerDocument.defaultView;
       const target = evaluate(expression);
       if (!isFabScrollTarget(target)) {
-        console.error(`${original}: the expression must resolve to the scrolling element, for example x-h-fab="$refs.panel"`, el);
+        console.error(`${original}: the expression must resolve to the scrolling element, for example ${original}="$refs.panel"`, el);
         return null;
       }
       return target;

@@ -4,9 +4,34 @@
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Behavior (line 36)
+- Directives (line 42)
+- API (line 50)
+  - Attributes (line 52)
+  - Model (line 70)
+  - Events (line 74)
+  - Validation timing (line 84)
+  - Data Slots (line 88)
+- Keyboard Handling (line 98)
+- Accessibility (line 110)
+- Examples (line 120)
+  - Basic (line 122)
+  - Grouped (line 131)
+  - PIN (line 144)
+  - Alphanumeric (line 153)
+  - Small (line 164)
+  - Binding a value (line 175)
+  - Reacting to completion (line 189)
+  - Disabled (line 201)
+  - In a field (line 212)
+- Notes (line 229)
+
 ## Usage
 
-Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For any other short text, use an Input.
+Use it for a one-time password or a verification code of a fixed length, such as a code sent by email or text message, or a PIN. For short text that is not a verification code or a PIN, use an Input.
 
 ## Behavior
 

@@ -609,6 +609,14 @@ describe('h-fab hide on scroll', () => {
     error.mockRestore();
   });
 
+  it('names itself in that report as the page wrote it', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    el.setAttribute('data-hide-on-scroll', 'true');
+    mountDirective(fabPlugin, 'h-fab', el, { original: 'data-x-h-fab', expression: '$refs.nope' }, { evaluate: () => 'not-an-element' }, { prefix: 'data-x-' });
+    expect(error).toHaveBeenCalledWith('data-x-h-fab: the expression must resolve to the scrolling element, for example data-x-h-fab="$refs.panel"', el);
+    error.mockRestore();
+  });
+
   it('leaves the tab order and the accessibility tree while away', () => {
     mountWatching();
     scrollTo(scroller, 400);

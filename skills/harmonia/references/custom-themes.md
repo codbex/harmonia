@@ -4,6 +4,17 @@ Harmonia gives you complete control over the look and feel of your interface thr
 
 You can define these variables manually in your own CSS file or `<style>` block, or speed things up using Harmonia’s **Theme Generator** to design, preview, and export a theme in minutes.
 
+## Contents
+
+- CSS Theme Structure (line 18)
+  - Example (line 28)
+- CSS Variables (line 46)
+  - Colors (line 72)
+  - Fonts (line 166)
+  - Shadows (line 175)
+  - Radius & Spacing (line 187)
+  - Opacity (line 195)
+
 ## CSS Theme Structure
 
 Every Harmonia theme includes both **light** and **dark** variants.

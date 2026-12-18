@@ -4,6 +4,24 @@ A container that presents content, previews, or shortcuts in a compact, visually
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Directives (line 29)
+- API (line 43)
+  - Attributes (line 45)
+  - Data Slots (line 62)
+- Accessibility (line 76)
+- Examples (line 84)
+  - Variants (line 86)
+  - As link (line 134)
+  - With image or icon (line 150)
+  - Long description (line 193)
+  - In group (line 229)
+  - Sizes (line 263)
+  - Selectable (line 271)
+- Notes (line 366)
+
 ## Usage
 
 Use tiles to create visually engaging entry points to content, functionality, or related information. Ensure the purpose is clear, and avoid overloading tiles with too much information.

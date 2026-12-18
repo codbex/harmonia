@@ -4,6 +4,30 @@ Allows users to select a specific time, providing a controlled and consistent in
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 31)
+- Directives (line 35)
+- API (line 43)
+  - Attributes (line 45)
+  - Modifiers (line 65)
+  - Model (line 73)
+  - Events (line 85)
+  - Configuration (line 93)
+  - Validation timing (line 117)
+  - Data Slots (line 121)
+- Keyboard Handling (line 130)
+- Accessibility (line 145)
+- Examples (line 149)
+  - Listening for changes (line 165)
+  - With locale (line 174)
+  - With translated labels (line 195)
+  - Small size (line 206)
+  - Invalid (line 215)
+  - Disabled (line 226)
+  - Read-only (line 237)
+- Notes (line 250)
+
 ## Usage
 
 Use the Time Picker when users need to input or select a time value, such as setting alarms.

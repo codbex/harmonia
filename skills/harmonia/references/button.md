@@ -4,6 +4,35 @@ Buttons can trigger an action or navigate the user to another location. They com
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 36)
+- Agent Notes (line 40)
+  - Keep button labels to one or two words (line 42)
+- Directive (line 49)
+- API (line 53)
+  - Attributes (line 55)
+  - Modifiers (line 64)
+  - Data Slots (line 70)
+- Examples (line 76)
+  - Default (line 78)
+  - Primary (line 84)
+  - Positive (line 90)
+  - Negative (line 96)
+  - Warning (line 102)
+  - Information (line 108)
+  - Outline (line 114)
+  - Transparent (line 120)
+  - Link (line 126)
+  - Disabled (line 132)
+  - Disabled focusable (line 138)
+  - Toggle button (line 147)
+  - Button with icons (line 157)
+  - Button with spinner (line 176)
+  - Icon button (line 191)
+  - Button sizes (line 199)
+- Notes (line 227)
+
 ## Usage
 
 Use buttons to represent clear, intentional actions. Select the appropriate semantic variant to match the action’s intent, and use outline, transparent, or link variants for lower-emphasis actions. The primary button should be used for the main or suggested action. For example, the "Create" button on a "New File" dialog should be the primary one. Avoid overloading interfaces with too many primary buttons.

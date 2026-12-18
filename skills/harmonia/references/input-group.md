@@ -4,6 +4,27 @@ Combines an input or textarea field with related elements, such as buttons, icon
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 28)
+- Behavior (line 32)
+- Directives (line 36)
+- API (line 44)
+  - Attributes (line 46)
+  - Validation timing (line 64)
+  - Data Slots (line 68)
+- Examples (line 76)
+  - Search bar (line 78)
+  - Search bar with tags (line 90)
+  - Search bar with buttons and popover (line 108)
+  - Search bar with spinner (line 125)
+  - Password with visibility toggle (line 136)
+  - Invalid (line 149)
+  - Disabled (line 163)
+  - Read-only (line 177)
+  - Textarea with top and bottom toolbars (line 191)
+- Notes (line 230)
+
 ## Usage
 
 Use Input Groups when you want to attach supplementary actions or indicators to a form field, such as a submit button, a search icon, or a unit label. Make sure the grouping is intuitive and does not compromise accessibility or clarity of the main input.

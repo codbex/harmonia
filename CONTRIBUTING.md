@@ -148,6 +148,10 @@ When a directive adds an element of its own (an arrow, a check mark, a chevron, 
 
 Icons are the SVG files in `icons/`. The build turns them into `src/common/icon-data.js`, which is generated and must not be edited by hand. Use `createSvg({ icon: 'chevron-down', classes, attrs })` from [src/common/icons.js](src/common/icons.js) instead of writing SVG markup inline. Other shared helpers live in `src/common/` (calendar maths, class lists, input sizing) and `src/utils/` (`uuid`, theming, breakpoint listeners, focus handling).
 
+### Alpine's prefix
+
+A page can replace Alpine's `x-` prefix with `Alpine.prefix()`, so never write `x-` in a component. Name another directive with `Alpine.prefixed('h-tabs')` and the directive itself with its `original`. Find a bound model with `findModelAttribute` from [src/common/model.js](src/common/model.js), which also reads one written with modifiers. In the unit test, mount with the `prefix` option of `mountDirective` and assert the name the page wrote.
+
 ### Styling
 
 Styling is driven from JavaScript, not from hand-written CSS. Directives add Tailwind utility classes with `classList.add(...)` and set `data-slot` and `data-size` attributes, which lets children adapt to an ancestor's size through selectors like `[[data-size=sm]_&]:h-8`.
@@ -270,7 +274,7 @@ One-paragraph description
 ## Agent Notes         (optional, for coding agents, not published)
 ```
 
-`## Usage` is a short summary of when to use the component and optionally, when to use another one instead, if the component is similar or easily confused with another. It does not explain markup, attributes or code, and the structure test fails when it contains a code block, an `x-h-` directive or a `data-` attribute. `## Installation` exists only on opt-in plugin pages and holds the steps that load the plugin.
+`## Usage` is a short summary of when to use the component and optionally, when to use another one instead, if the component is similar or easily confused with another. Link the other component's page there. The skill's `SKILL.md` lists every Usage sentence that links another page under "Choosing between similar components", so write such a sentence to make sense on its own. `## Usage` does not explain markup, attributes or code, and the structure test fails when it contains a code block, an `x-h-` directive or a `data-` attribute. `## Installation` exists only on opt-in plugin pages and holds the steps that load the plugin.
 
 `## Behavior` describes how the component behaves in general, for example what it does on its own when its content overflows. A detail that only concerns one variant, attribute, option or pattern goes in the sentence that introduces the example showing it. If no example shows it yet, add one. Requirements for assistive technology go under `## Accessibility` and keys under `## Keyboard Handling`. Do not repeat what an API table or an example already says.
 
@@ -315,7 +319,7 @@ Write every runnable example as a `<LiveExample>` wrapping exactly one ` ```html
 
 The fence is the single source of truth. VitePress highlights it for display, and `LiveExample` reads the same text and runs it live, so the code shown and the demo running can never drift apart.
 
-Examples render inside a shadow DOM and are subject to the same Tailwind scanning rule as everything else, so they can only use classes that already exist in `src/`. For a one-off need such as a fixed height, use an inline `style` attribute.
+Examples render inside a shadow DOM and are subject to the same Tailwind scanning rule as everything else, so they can only use classes that already exist in `src/`. A class an example uses must also be in the safelist of `src/styles/harmonia.css`, since the skill tells agents that only those classes ship. For a one-off need such as a fixed height, use an inline `style` attribute.
 
 The example templates in `docs/public/templates/` are not the place to show off a new feature. Update them only to fix an error, to replace a deprecated value or to remove a workaround that a release made unnecessary, without changing how they look, and demonstrate the feature with one example on the documentation page where it fits best.
 
@@ -323,10 +327,22 @@ The example templates in `docs/public/templates/` are not the place to show off 
 
 Two sets of files are generated from the documentation and must never be hand-edited:
 
-- **`skills/`** is the agent-facing transcription of the docs, rebuilt by `npm run agent-docs:generate` (and by `npm run build`). It covers the component, chart, layout, utility and plugin pages, the main guides (installation, dark mode, theming, testing, extending utility classes), the utility class pages and the notes for coding agents. [tests/agent-docs.test.js](tests/agent-docs.test.js) fails when it is stale. To change agent-facing content, edit the source documentation and regenerate.
+- **`skills/`** is the agent-facing transcription of the docs, rebuilt by `npm run agent-docs:generate` (and by `npm run build`). It covers the component, chart, layout, utility and plugin pages, the main guides (installation, dark mode, theming, testing, extending utility classes), the utility class pages and the notes for coding agents. A reference longer than 100 lines opens with a contents list of its sections and examples, each with the line it starts on, so an agent that reads only part of it still sees every example. `references/utility-classes.txt` lists every class the safelist ships, one per line, and `references/directives.txt` every directive with its reference. The skill's check script reads both lists, and `scripts/utility-names.txt`, the names of every Tailwind and Harmonia utility with the values each takes, which the generator takes from the installed Tailwind CSS with Harmonia's theme so the script reports only classes shaped like a utility (`h-80`, never `text-brand`). Its source is `scripts/skill/check-markup.cjs`, which the generator copies to `skills/harmonia/scripts/`. [tests/agent-docs.test.js](tests/agent-docs.test.js) fails when `skills/` is stale, and when a directive the code registers is missing from every `Component attribute(s)` block. [tests/skill-check-markup.test.js](tests/skill-check-markup.test.js) fails when an example in a reference uses a class or a directive that is not in the lists. To change agent-facing content, edit the source documentation and regenerate.
+- **The check script reports only what is certainly a mistake.** A coding agent fixes every line the script prints, so a wrong line becomes a wrong edit.
+  - Where the script cannot know, it reports nothing, which leaves the agent with the class list alone. It checks no class in a project with a stylesheet that Tailwind compiles, and says so.
+  - What it cannot read and cannot stay silent about, a stylesheet from another server, it names, and the skill tells the agent to turn the class check off with `--no-classes`.
+  - A change never adds a report the script cannot be sure of, and each new report comes with a test for the nearest case that must stay unreported.
+  - The script reads another kind of input (a template language, a stylesheet dialect, an attribute) only for a measured need: a page under `evals/results` or a user's report in which the gap led to a wrong class.
+  - No check writes Alpine's prefix. It comes from `--prefix=`, since a project can change it with `Alpine.prefix()`, and the unit test runs each new check with another prefix.
 - **The theme generator fragments** in `docs/public/theming/` are rebuilt by `npm run theming:generate`. They are gitignored build artifacts, produced fresh during deployment. Any component documentation page with live examples is picked up automatically, except for the examples of its `## Agent Notes` section. If the example should not be included in the theme generator, add `data-exclude="generator"` to the `LiveExample` element.
 
-The build also writes the version from `package.json` into `.claude-plugin/plugin.json`, so that file never needs a manual bump.
+The Claude Code plugin is the `skills/harmonia/` folder alone. Its entry in `.claude-plugin/marketplace.json` names that folder as the plugin's source and serves as its manifest, so the plugin has no `plugin.json`, and everything in that folder ships in the plugin while nothing outside it does. The build also writes the version from `package.json` into that entry, so it never needs a manual bump.
+
+### Skill evals
+
+`evals/` measures how often a coding agent breaks the rules of the agent skill, the "Rules" list in `skills/harmonia/SKILL.md`. It runs five page-building requests with two versions of the skill, such as the last commit and your working tree, renders the pages the agents write, and counts the rule breaks of each version side by side. [evals/README.md](evals/README.md) explains how to run it and how to read the report.
+
+Run it by hand, and only when you decide a change calls for it, such as a new rule or a reworked workflow in the skill. Do not run it for every change. It is not part of `npm test` or of any workflow. A full run starts 30 agent sessions that each build a whole page, so it takes a while and uses a lot of tokens.
 
 ### Changelog
 

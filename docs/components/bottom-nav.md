@@ -4,7 +4,7 @@ A bar of top-level destinations along the bottom of the screen, each an icon ove
 
 ## Usage
 
-Use a bottom navigation for the three to five most important destinations of an application, and keep the set the same on every screen. Each destination is a place to go, not an action to perform. When there is a need for more destinations than there can fit comfortably, or with a nested hierarchy, reach for a [Sidebar](/components/sidebar) or a [Navigation Menu](/components/navigation-menu).
+Use a bottom navigation for the three to five most important destinations of an application, and keep the set the same on every screen. Each destination is a place to go, not an action to perform. For more destinations than fit comfortably, or for a nested hierarchy, use a [Sidebar](/components/sidebar) or a [Navigation Menu](/components/navigation-menu).
 
 ## Behavior
 

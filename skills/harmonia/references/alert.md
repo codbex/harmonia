@@ -4,6 +4,32 @@ Communicates important information to the user about a situation or task that re
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 33)
+- Behavior (line 37)
+- Directives (line 41)
+- API (line 50)
+  - Attributes (line 52)
+  - Modifiers (line 67)
+  - Data Slots (line 78)
+- Accessibility (line 87)
+- Examples (line 91)
+  - Alert with icon, title and actions (line 93)
+  - Alert with icon, title and description (line 109)
+  - Actions under the text (line 119)
+  - Actions under and next to the text (line 135)
+  - Description with bold text and a link (line 156)
+  - Information variant (line 168)
+  - Warning variant (line 178)
+  - Negative variant (line 188)
+  - Positive variant (line 198)
+  - Pronounced alert (line 208)
+  - Strip alert (line 227)
+  - Inline alert (line 246)
+  - Alert with a margin (line 268)
+- Notes (line 285)
+
 ## Usage
 
 Use alerts to surface timely or important information that impacts the user’s current context. Avoid overusing alerts for non-critical content, as this can reduce their effectiveness. An alert is part of the page layout and stays where it is placed. For a message that appears over the page, such as the result of an action, use Notifications instead.

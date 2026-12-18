@@ -82,13 +82,14 @@ function makeStore() {
   };
 }
 
-function setup({ expression = '', text = '', attrs = {}, value } = {}) {
+// `prefix` stands for the one a page sets with `Alpine.prefix()`.
+function setup({ expression = '', text = '', attrs = {}, value, prefix = 'x-' } = {}) {
   const el = document.createElement('span');
   if (text) el.textContent = text;
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   document.body.appendChild(el);
   const overrides = expression ? { evaluateLater: () => (cb) => cb(typeof value === 'function' ? value() : value) } : {};
-  const mounted = mountDirective(i18nextPlugin, 'h-translate', el, { expression, original: 'x-h-translate' }, overrides);
+  const mounted = mountDirective(i18nextPlugin, 'h-translate', el, { expression, original: `${prefix}h-translate` }, overrides, { prefix });
   return { el, ...mounted };
 }
 
@@ -132,6 +133,17 @@ describe('i18next plugin', () => {
       const { el } = setup({ text: 'Fallback text' });
       expect(el.textContent).toBe('Fallback text');
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('x-h-translate'));
+    });
+
+    it('names itself as the page wrote it in what it reports', () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      setup({ text: 'Fallback text', prefix: 'data-x-' });
+      delete window.i18next;
+      setup({ expression: "'greeting'", value: 'greeting', text: 'Hello', prefix: 'data-x-' });
+      expect(errorSpy.mock.calls.map(([message]) => message)).toEqual([
+        `data-x-h-translate: no translation key found. Pass the key as the expression, e.g. data-x-h-translate="'app.title'".`,
+        'data-x-h-translate: the global "i18next" library is not available. Load i18next before using data-x-h-translate.',
+      ]);
     });
 
     it('passes interpolation options through the [key, options] form', () => {

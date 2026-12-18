@@ -13,7 +13,8 @@ export default function (Alpine) {
     // closing AUTOMATICALLY (toggle on trigger click, dismiss on outside click);
     // and when a variable is bound it is kept in sync two-way, so setting it
     // shows/hides the popover and an automatic open/close writes back to it.
-    const hasClickHandler = [...el.attributes].some((a) => a.name === '@click' || a.name.startsWith('@click.') || a.name === 'x-on:click' || a.name.startsWith('x-on:click.'));
+    const onClick = Alpine.prefixed('on:click');
+    const hasClickHandler = [...el.attributes].some((a) => a.name === '@click' || a.name.startsWith('@click.') || a.name === onClick || a.name.startsWith(`${onClick}.`));
 
     el._h_popover = Alpine.reactive({
       id: undefined,

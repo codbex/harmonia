@@ -2,6 +2,15 @@
 
 CSS utility classes to style text. It is recommended that you first look at the `h-text` component and use that if possible.
 
+## Contents
+
+- Class names (line 14)
+- Examples (line 105)
+  - Text size (line 107)
+  - Line Height (line 126)
+  - Tabular numbers (line 186)
+  - Wrap anywhere (line 205)
+
 ## Class names
 
 Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:` (e.g. `md:text-lg`). Responsive variants do not support the `!` modifier.
@@ -85,6 +94,8 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | wrap-break-word     | Breaks long words onto the next line to prevent overflow (`overflow-wrap: break-word`).                                              |
 | wrap-anywhere       | Allows a break at any character to prevent overflow, also within intrinsic sizing (`overflow-wrap: anywhere`).                       |
 | select-none         | Prevents the text from being selected (`user-select: none`).                                                                         |
+
+`underline` is also available with the `hover:` variant (`hover:underline`), for a link that is underlined only while the pointer is over it.
 
 | Class            | Description                                                            | `!` support |
 | ---------------- | ---------------------------------------------------------------------- | ----------- |

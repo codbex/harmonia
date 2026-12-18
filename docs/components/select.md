@@ -4,7 +4,7 @@ Allows users to choose one or more items from a predefined list of options. This
 
 ## Usage
 
-Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature.
+Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature. For a single choice from a list that stays open on the page, use a [Listbox](/components/listbox).
 
 ## Behavior
 

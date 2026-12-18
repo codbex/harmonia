@@ -311,7 +311,7 @@ function resolve() {
 
 function missing(caller) {
   if (caller) {
-    console.error(`${caller}: the global "i18next" library is not available. Load i18next before using x-h-translate.`);
+    console.error(`${caller}: the global "i18next" library is not available. Load i18next before using ${caller}.`);
   } else if (plugin && !plugin.warned) {
     plugin.warned = true;
     console.error('Harmonia i18next plugin: the global "i18next" library is not available. Load i18next before using $t or $i18n.');
@@ -493,7 +493,7 @@ function i18nextPlugin(Alpine) {
     if (!resolve() && !libraryOptional) missing(original);
 
     if (!expression) {
-      console.error(`${original}: no translation key found. Pass the key as the expression, e.g. x-h-translate="'app.title'".`);
+      console.error(`${original}: no translation key found. Pass the key as the expression, e.g. ${original}="'app.title'".`);
       return;
     }
 

@@ -122,6 +122,18 @@ describe('h-popover-trigger', () => {
     expect(withModifier._h_popover.auto).toBe(false);
   });
 
+  // A page can set another prefix with `Alpine.prefix()`. An attribute without it is not a directive.
+  it.each([
+    ['data-x-on:click', false],
+    ['data-x-on:click.stop', false],
+    ['x-on:click', true],
+  ])('with the prefix data-x-, %s leaves the trigger automatic: %s', (attribute, auto) => {
+    const el = document.createElement('button');
+    el.setAttribute(attribute, 'open = !open');
+    mountDirective(popoverPlugin, 'h-popover-trigger', el, { modifiers: [], expression: 'open' }, {}, { prefix: 'data-x-' });
+    expect(el._h_popover.auto).toBe(auto);
+  });
+
   it('remains automatic when a click handler is present but no variable is bound', () => {
     const el = document.createElement('button');
     el.setAttribute('@click', 'doSomething()');

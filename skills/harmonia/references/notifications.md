@@ -4,6 +4,27 @@ The Notification component is used to present important system feedback, status 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 28)
+- Directives (line 39)
+- API (line 52)
+  - Magic properties (line 58)
+  - Attributes (line 181)
+  - Modifiers (line 203)
+  - Data Slots (line 211)
+- Examples (line 224)
+  - Notification Overlay (line 226)
+  - Notification Item (line 280)
+  - Notification Popover List (line 468)
+  - Add a notification (line 545)
+  - Add a notification from outside a component (line 576)
+  - Notification with progress (line 599)
+  - Notification Position (line 678)
+  - Notification Sound (line 700)
+  - Native Notification (line 721)
+- Notes (line 736)
+
 ## Usage
 
 Use Notifications to inform users about the result of an action, system state changes, or important contextual information.

@@ -4,7 +4,7 @@ A floating action button presents the single most important action of a screen a
 
 ## Usage
 
-Use one floating action button per screen, for the action people reach for most, like composing a message, creating a record or adding a new item. Because it is always visible and always in the same place, it earns that prominence only when the action behind it is genuinely primary. For anything less, use a regular [Button](/components/button).
+Use one floating action button per screen, for the action people reach for most, like composing a message, creating a record or adding a new item. Because it is always visible and always in the same place, it earns that prominence only when the action behind it is genuinely primary. For an action that is not the main one of the screen, use a regular [Button](/components/button).
 
 ## Accessibility
 

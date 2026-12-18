@@ -4,7 +4,7 @@ Displays supplementary information or content in a compact overlay without navig
 
 ## Usage
 
-Use popovers to show contextual help, tips, or additional options related to a specific element. Avoid using popovers as dropdowns and use the [Menu](/components/menu) component for selectable lists or navigation. The trigger should be clearly indicated.
+Use popovers to show contextual help, tips, or additional options related to a specific element. Avoid using popovers as dropdowns and use the [Menu](/components/menu) component for selectable lists or navigation. The trigger should be clearly indicated. For a short hint shown while an element is hovered or focused, use a [Tooltip](/components/tooltip).
 
 ## Behavior
 

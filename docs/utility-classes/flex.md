@@ -1,5 +1,7 @@
 # Flex Layout
 
+Lays out items in a row or a column with flexbox, the Harmonia-only `hbox` and `vbox` included.
+
 ## Class names
 
 ### Horizontal & Vertical Boxes

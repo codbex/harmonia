@@ -46,7 +46,8 @@ function effect(fn) {
   }
 }
 
-export function createMockAlpine() {
+// `prefix` stands for the one a page sets with `Alpine.prefix()`.
+export function createMockAlpine({ prefix = 'x-' } = {}) {
   const _directives = {};
   const _magics = {};
   return {
@@ -70,8 +71,8 @@ export function createMockAlpine() {
       }
       return null;
     },
-    prefixed(str) {
-      return `x-${str}`;
+    prefixed(str = '') {
+      return `${prefix}${str}`;
     },
     closestDataStack() {
       return [{}];
@@ -102,8 +103,8 @@ export function createMockContext(alpine, overrides = {}) {
 // The context of every directive mountDirective mounted and no test has cleaned up yet.
 const mountedContexts = [];
 
-export function mountDirective(plugin, directiveName, el, bindings = {}, contextOverrides = {}) {
-  const alpine = createMockAlpine();
+export function mountDirective(plugin, directiveName, el, bindings = {}, contextOverrides = {}, { prefix } = {}) {
+  const alpine = createMockAlpine({ prefix });
   plugin(alpine);
   const fn = alpine._directives[directiveName];
   if (!fn) throw new Error(`Directive '${directiveName}' not registered on mock alpine. Available: ${Object.keys(alpine._directives).join(', ')}`);

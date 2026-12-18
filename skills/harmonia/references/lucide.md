@@ -4,6 +4,24 @@ An optional plugin that keeps [Lucide](https://lucide.dev) icons in sync with th
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Installation (line 29)
+  - CDN (line 33)
+  - ESM (line 42)
+- Directive (line 52)
+- API (line 56)
+  - Arguments (line 58)
+  - Attributes (line 64)
+  - Data Slots (line 75)
+- Examples (line 81)
+  - Drop-in for existing markup (line 83)
+  - Name from the expression (line 93)
+  - Reactive icons (line 99)
+  - Inside dynamic content (line 114)
+- Notes (line 136)
+
 ## Usage
 
 Use it when a page shows Lucide icons, including in markup that Alpine adds or replaces at runtime. For the icons that come with Harmonia, use the Icon component.

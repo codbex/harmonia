@@ -4,6 +4,21 @@ Renders an SVG icon or image, loaded from a link or taken from a set of built-in
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 22)
+- Directive (line 26)
+- API (line 30)
+  - Attributes (line 32)
+  - Built-in icons (line 43)
+  - Data Slots (line 93)
+- Examples (line 99)
+  - SVG image (line 101)
+  - SVG icon (line 107)
+  - SVG icon with custom fill color (line 113)
+  - Harmonia Icons (line 122)
+- Notes (line 172)
+
 ## Usage
 
 Use it for small interface symbols or for a full SVG illustration. Pair an icon with a label or clear context rather than letting it carry meaning alone.

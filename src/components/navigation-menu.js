@@ -87,7 +87,7 @@ export default function (Alpine) {
       throw new Error(`${original} must be a li element`);
     }
     if (el.parentElement?.getAttribute('data-slot') !== 'nav-list') {
-      throw new Error(`${original} must be a direct child of a x-h-nav-list element`);
+      throw new Error(`${original} must be a direct child of a ${Alpine.prefixed('h-nav-list')} element`);
     }
     el.classList.add('relative', 'group/nav-item');
     el.setAttribute('data-slot', 'nav-item');

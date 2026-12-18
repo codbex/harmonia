@@ -4,13 +4,35 @@ A container that groups actions (like buttons, inputs, or popovers) relevant to 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 29)
+- Agent Notes (line 33)
+- Directives (line 37)
+- API (line 49)
+  - Attributes (line 51)
+  - Modifiers (line 62)
+  - Data Slots (line 70)
+- Examples (line 82)
+  - Default (line 84)
+  - Borderless (line 102)
+  - Floating (line 120)
+  - Transparent (line 138)
+  - Clear (line 156)
+  - Floating Transparent (line 186)
+  - Small (line 204)
+  - Medium (line 222)
+  - Footer (line 240)
+  - As page header (shellbar) (line 250)
+- Notes (line 297)
+
 ## Usage
 
 Use toolbars to organize controls that operate on the current content or view, such as formatting actions, filters, or navigation shortcuts. Ensure actions are clearly labeled, logically grouped, and do not overwhelm the interface. Toolbars can also serve as footers when contextual actions are needed at the bottom of a view.
 
 ## Agent Notes
 
-A toolbar without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The Agent Guidelines reference shows both.
+A toolbar without `data-floating="true"` is docked and drawn to span its box from edge to edge. Place it in a box without padding, or set `data-floating="true"` on it in a box with padding. The Agent Guidelines reference shows both forms.
 
 ## Directives
 

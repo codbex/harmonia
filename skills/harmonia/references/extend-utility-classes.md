@@ -10,6 +10,15 @@ You need [Tailwind CSS](https://tailwindcss.com/) v4 and its CLI in your project
 npm install -D tailwindcss @tailwindcss/cli
 ```
 
+## Contents
+
+- Usage (line 22)
+  - Listing classes explicitly (line 74)
+  - Scanning your project (line 86)
+- Theme variables (line 102)
+- Limitations (line 110)
+- Editor warnings (line 116)
+
 ## Usage
 
 Create a stylesheet - `extend.css` here, the name is up to you - that imports the Harmonia entry and declares the classes you want:

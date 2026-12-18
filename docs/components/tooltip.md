@@ -4,7 +4,7 @@ A small pop-up that provides additional information or context about an interfac
 
 ## Usage
 
-Use tooltips to clarify controls, explain icons, or provide contextual hints. Keep the content concise and relevant, and avoid placing critical information exclusively in tooltips, as they may be inaccessible on touch devices or overlooked by users.
+Use tooltips to clarify controls, explain icons, or provide contextual hints. Keep the content concise and relevant, and avoid placing critical information exclusively in tooltips, as they may be inaccessible on touch devices or overlooked by users. For content the user interacts with, such as links or buttons, use a [Popover](/components/popover).
 
 ## Behavior
 

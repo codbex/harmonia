@@ -4,9 +4,34 @@ A bar of top-level destinations along the bottom of the screen, each an icon ove
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Behavior (line 36)
+- Directives (line 40)
+- API (line 50)
+  - Attributes (line 52)
+  - Events (line 72)
+  - Styling (line 78)
+  - Data Slots (line 99)
+- Accessibility (line 109)
+- Examples (line 119)
+  - Basic (line 121)
+  - Floating (line 156)
+  - Floating and docked (line 191)
+  - Switching content (line 225)
+  - With a badge (line 259)
+  - Icon only (line 302)
+  - Links (line 331)
+  - Docked to the bottom (line 360)
+  - Hides on scroll (line 396)
+  - Alongside a floating action button (line 432)
+  - Driving the active state yourself (line 473)
+- Notes (line 504)
+
 ## Usage
 
-Use a bottom navigation for the three to five most important destinations of an application, and keep the set the same on every screen. Each destination is a place to go, not an action to perform. When there is a need for more destinations than there can fit comfortably, or with a nested hierarchy, reach for a Sidebar or a Navigation Menu.
+Use a bottom navigation for the three to five most important destinations of an application, and keep the set the same on every screen. Each destination is a place to go, not an action to perform. For more destinations than fit comfortably, or for a nested hierarchy, use a Sidebar or a Navigation Menu.
 
 ## Behavior
 

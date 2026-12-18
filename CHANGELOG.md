@@ -1,5 +1,119 @@
 # Changelog
 
+## v3.9.0
+
+A feature release for the i18next plugin, the Slot Picker and the agent skill, with fixes for several components.
+
+The i18next plugin can be loaded after the page has started, translates in Alpine stores and plain scripts, and shows default texts before i18next is ready. A page can refuse or follow a language switched in another tab, and can have dates, times and numbers follow the language. Slot Picker slots take icons above and below their text and a badge on a corner. Tooltips in tables are no longer hidden or cut off, and they follow their trigger while it scrolls. The title of an Expansion Panel and the label of a Select option can now be written inside them. Pages that replace Alpine's `x-` prefix now work with the Month Picker, the Week Picker, the Date Time Picker, the Popover and the Lucide plugin. The agent skill gains rules for coding agents and a script that checks the markup, and it now applies to pages that load Harmonia from a CDN or a WebJar.
+
+Thirteen parts, such as the Accordion header and the Select option, now throw an error when `x-text` or a similar directive replaces their content. This is not a breaking change, since mixing those directives resulted in a broken component anyway. There are no breaking changes.
+
+### Accordion
+
+- **Fixed: a header with `x-text` on its own element lost its button, and nothing reported it.** `x-text` sets the text content of its element, which replaces the button that opens and closes the item, so the item could no longer be reached with the keyboard. `x-h-accordion-trigger` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+
+### Activity
+
+- **Fixed: a trigger with `x-text` on its own element lost its chevron, and nothing reported it.** `x-text` sets the text content of its element, which replaces the chevron. `x-h-activity-trigger` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+
+### Agent Skill
+
+- **New: rules for coding agents.** `SKILL.md` lists the rules that agents often break, such as keeping a button label to one or two words and placing a docked toolbar flush with its box. The Button, Calendar, Dialog, Expansion Panel, Table, Tabs and Toolbar references carry notes of their own, and a new Agent Guidelines reference holds the rules that are not tied to one component.
+- **New: a contents list at the top of long references.** A reference longer than 100 lines opens with a list of its sections and examples, with the line each starts on, so an agent that reads only the start of the file still sees every example.
+- **New: a workflow and a check script.** `SKILL.md` lists the steps of a task, from finding the Harmonia version the project uses to checking the finished page. The skill ships `scripts/check-markup.cjs`, a dependency-free script that lists the classes Harmonia does not ship and the project does not define, and misspelled `x-h-*` directives, also with another Alpine prefix. It reports only what it is sure of. It skips the class check in a project that compiles its own classes with `harmonia-extend.css`, and it names a remote stylesheet it could not read. The workflow has the agent run it before it finishes.
+- **New: every class and every directive on a line of its own.** `references/utility-classes.txt` lists every class Harmonia ships, each `!` and breakpoint form spelled out, and `references/directives.txt` every directive with the reference that documents it.
+- **New: notes that tell similar components apart.** `SKILL.md` lists the sentences of the references that point to another component, such as a Popover in place of a Tooltip for content with links or buttons.
+- **Changed: the skill applies to any page that loads Harmonia.** Its description named only projects that depend on the npm package, so an agent could leave it unused on a page that loads Harmonia from a CDN or a WebJar, or for a request that does not name Harmonia.
+- **Changed: `SKILL.md` indexes the reference of each class family.** Only the utility-class reference linked them before.
+- **Fixed: the utility-class whitelist left out six classes the docs and their example applications use.** `hover:underline`, `outline-ring/50`, `outline-hidden`, `bg-input-inner`, `border-input` and `shadow-input` were in `harmonia.css` but not in the safelist, so the skill told agents they do not exist.
+- **Fixed: the Claude Code plugin installed the whole Harmonia repository, and its contributor notes loaded as six subagents.** The notes for people who work on Harmonia showed up in every session as the agents `accessibility`, `components`, `docs`, `e2e`, `styling` and `versioning` of the `harmonia` plugin. The plugin now holds only the skill.
+
+### Breadcrumb
+
+- **Fixed: an item with `x-text` on its own element lost its separator, and nothing reported it.** `x-text` sets the text content of its element, which replaces the separator. `x-h-breadcrumb-item` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element. The first item, which shows no separator, looked right written this way and throws now as well.
+
+### Custom Alpine prefix
+
+A page can replace Alpine's `x-` prefix with `Alpine.prefix()`, and some parts of Harmonia still assumed `x-`.
+
+- **Fixed: the Month Picker, the Week Picker and the Date Time Picker failed with another prefix or a modified `x-model`.** They read their model from an attribute named exactly `x-model`, so `data-x-model` or `x-model.fill` threw an error when the page started, and Alpine stopped setting up the rest of the page.
+- **Fixed: with another prefix, a Popover trigger's own click handler was not recognized.** The popover then still closed on a click outside it, as it does for a trigger without a handler.
+- **Fixed: with another prefix, the Lucide plugin lost the directives on an `<i>` placeholder.** It recognized them by `x-`, so a directive written with the page's prefix was dropped silently when the icon replaced the placeholder, and an attribute that started with `x-` threw an error.
+- **Fixed: error messages named directives with `x-`.** The messages of the Date Picker, the Date Time Picker, the Floating Action Button, the Inline Calendar, the Menubar, the Month Picker, the Navigation Menu, the Week Picker, `x-h-date-format` and the i18next and Lucide plugins now name them as the page wrote them, and the chart export's message no longer names a directive.
+
+### Expansion Panel
+
+- **New: the title can be written inside the header.** A page rendered on the server can then carry it in its markup.
+- **Fixed: a header with `x-text` on its own element lost its button, and nothing reported it.** `x-text` sets the text content of its element, which replaces the button that opens and closes the panel, so the panel could no longer be reached with the keyboard. `x-h-exp-panel-trigger` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+
+### i18next
+
+The new functions are on `Harmonia.plugins.i18next` and on the `I18next` export.
+
+- **New: `$t` takes a default text as its second argument.** The options after the default text now reach i18next. They were dropped before, so the translation's `{{name}}` placeholders stayed as written.
+- **New: `$t` shows its default text until i18next has initialized.** It returned the key before, also when a default text was given.
+- **New: i18next can be loaded after the page has started.** `attach` hands the library to the plugin. Every `x-h-translate` and `$t` rendered before it is translated once i18next has initialized.
+- **New: `setLibraryOptional`, for a page that may run without i18next.** The plugin then reports a missing i18next only for a translation that shows its key, once per key.
+- **New: `t` and `i18n`, for Alpine stores and plain scripts.** They do what the `$t` and `$i18n` magics do. Before, a store had to call `i18next.t` itself, and its text stayed in the old language after a switch.
+- **New: language guards, for a page that keeps control of its language.** `addLanguageGuard` and `removeLanguageGuard` let a page refuse a stored language or one switched in another tab or iframe. Before, it could neither refuse such a language nor learn of it.
+- **New: language listeners.** `addLanguageListener` and `removeLanguageListener` register a callback that runs after every change of the page's language.
+- **New: a warning for a language the page does not offer.** When a stored language, or one switched in another tab or iframe, is not among the page's `supportedLngs`, the plugin logs a warning once for that language, since i18next switches to its fallback language without reporting it.
+- **New: `setDocumentLanguage`, so dates, times and numbers follow the language.** The plugin then keeps `<html lang>` in step with the language of i18next. Before, a switch through `$i18n.changeLanguage` left `<html lang>` unchanged, and with it the dates, times and numbers of components without a `locale`.
+- **Fixed: the fallback of `x-h-translate` showed its `{{name}}` placeholders as written until `init()`.** Placeholders are now filled, formats applied and the plural form chosen, as in the default text of `$t`.
+- **Fixed: without i18next on the page, `x-h-translate` left its element as written, also after i18next had been loaded.** It now shows its fallback, or its key when it has none, and translates once i18next is attached.
+- **Fixed: with i18next 26.7 or later, every translation was empty until `init()`.** From that version on, i18next answers an empty text before `init()`, which replaced the fallback text of `x-h-translate` and the key `$t` returns. Both are shown again.
+- **Fixed: an effect that switched the language ran again on every later language change.** An `x-effect` calling `$i18n.changeLanguage` was run again when the language was switched elsewhere or resources were loaded, and switched the language back.
+
+### Menu
+
+- **Fixed: a checkbox item with `x-text` on its own element lost its check mark, and nothing reported it.** `x-text` sets the text content of its element, which replaces the check mark. `x-h-menu-checkbox-item` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+- **Fixed: a submenu item with `x-text` on its own element lost its chevron and its submenu, and nothing reported it.** `x-text` sets the text content of its element, which replaces both. `x-h-menu-sub` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+
+### Navigation Menu
+
+- **Fixed: a trigger with `x-text` on its own element lost its chevron, and nothing reported it.** `x-text` sets the text content of its element, which replaces the chevron. `x-h-nav-trigger` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+
+### Select
+
+- **New: the label can be written inside the option.** A page rendered on the server can then carry it in its markup.
+- **Fixed: an option with `x-text` on its own element was never shown as the value of its select, and nothing reported it.** `x-text` sets the text content of its element, which replaces the label the select shows, so the select kept its placeholder after the option was picked. `x-h-select-option` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+
+### Sidebar
+
+- **Fixed: the label of a collapsible group and the button of a collapsible menu item lost their collapse arrow with `x-text` on their own element, and nothing reported it.** The Sidebar page already asked for the text on an element inside. In an `x-h-sidebar-group.collapsed` or an `x-h-sidebar-menu-item.collapsed`, `x-h-sidebar-group-label`, `x-h-sidebar-menu-button` and `x-h-sidebar-menu-nav` now throw an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on their element.
+
+### Slot Picker
+
+- **New: icons above and below the text of a slot.** The `icons` of a slot or tile take `top` and `bottom` next to `left` and `right`, each a centered row.
+- **New: a badge on a slot.** The `badge` of a slot or tile puts a count or a dot on one of its corners, shown as a Badge indicator. Its `label`, or its text when it has none, is part of the slot's accessible name.
+- **Changed: the icons of one side are stacked in a column.** Two or more icons on the `left` or `right` of a slot or tile sat in a row in the top corner. They are now a column there, and the slot grows to hold it. The markers of a day header stay in a row.
+- **New: `data-slot="slot-picker-icons"` on the icons of a slot, a tile and a day header.** `data-position` names their placement.
+- **Fixed: the text of a slot ran under the icons in its corners.** A long description on the first line, as in a tile, was drawn under the icon. A slot or tile with `left` or `right` icons now keeps room for them on both sides, so its text is cut short sooner.
+- **Fixed: in a picker that scrolls sideways, a slot's time ran under its side icons, and a one-word description ran out of its slot.** A day column is now at least as wide as its slots' times need, with room for their side icons, where it was only as wide as its header. A description or note wider than its slot is cut short with an ellipsis, also a single word.
+- **Fixed: the alt text of a slot's icon was not read with the slot.** The `aria-label` of the slot replaced it. The alt texts now follow the time and the description in that label.
+- **Fixed: an unavailable slot read "Not available" before the icons in its corners.** A slot that is not clickable is read by its content, and its hidden "Not available" now comes last, as it does in the name of an unavailable slot that stays clickable.
+- **Fixed: the "Not available" label of a disabled day was out of view in a picker that scrolls.** It was centered in the full height of its column, which is as tall as the day with the most slots. It now stays centered in the visible part of the day grid.
+- **Fixed: the header of a slot with tiles showed its time and its description without a space between them.** The group was named the same way, as in "12:00Group". The two now stand apart, and a description too long for the header is cut short.
+
+### Table
+
+- **Fixed: a tooltip in a pinned cell or a sticky row header was drawn under the sticky header.** In an `x-h-table-container` with the `scroll` modifier, the tooltip of a value in the first row opened over the header, and only the tip of its arrow showed. The cell is now above the header while its tooltip shows, as it is while a menu is open from it.
+- **Fixed: a menu opened from a sticky row header was drawn under the row headers below it.** The row header of a container with the `scroll` modifier is now lifted while a popup is open from it, as a `data-sticky` cell is.
+- **Fixed: a group button with `x-text` on its own element lost its collapse arrow, and nothing reported it.** The Table page already asked for the title on an element inside. `x-h-table-group-button` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+- **Fixed: a collapsed last group drew a double line at the bottom of a table with row borders.** The last row of a table has no line of its own, so it does not sit against the border of its container. While the last group was collapsed, its group row was the last row shown, and it kept its line. It now drops it until the group is expanded again.
+
+### Tooltip
+
+- **Fixed: a tooltip with `x-text` on its own element lost its arrow, and nothing reported it.** `x-text` sets the text content of its element, which replaces the arrow. `x-h-tooltip` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element.
+- **Fixed: a tooltip in a pinned table cell that clips its content was cut off by the cell.** With `truncate` on a `data-sticky` cell, only the tip of the tooltip's arrow showed. The tooltip is now placed against the viewport, so it also reaches past a positioned container that clips its content, where it was kept inside or cut off before.
+- **Fixed: a tooltip did not follow its trigger when a scrolling table moved it.** With the trigger focused, the tooltip stayed where it had opened. It now moves with its trigger, and is hidden while the trigger is scrolled out of view.
+- **Fixed: with the `truncated` modifier, every value was a tab stop, also one that fits.** The Tooltip page asked for `tabindex="0"` on a trigger that is not a control, so each value of a table column was a tab stop. Such a trigger now needs no `tabindex` and is a tab stop only while its text is cut off. A `tabindex` the page set is kept.
+- **Fixed: a tooltip whose text changed while it showed stayed where it had opened.** A longer text grew down over the trigger, and under the pointer the tooltip then hid and showed again. A shorter text left the tooltip away from the trigger, with its arrow below its edge. The tooltip is now placed again when its text, the elements in it or their attributes change.
+
+### Tree
+
+- **Fixed: a row with `x-text` on its own element lost its chevron, and nothing reported it.** `x-text` sets the text content of its element, which replaces the chevron, so a row with children no longer showed whether it was expanded. `x-h-tree-row` now throws an error for `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` or `x-h-include` on its element. A row without children, whose chevron is invisible, only stood further left than its siblings written this way and throws now as well.
+
 ## v3.8.3
 
 A bugfix release for the Combobox, the Menu, the Select, the Sidebar and the Tile. A `dropdown` combobox no longer raises a ResizeObserver loop error when it opens, a menu now answers a key pressed right after it opens, the Select's search filters text that arrives without a key, such as a paste, and no longer slows down in a long list, a sidebar group label no longer touches the menu below it, and a `line-clamp-` class on a tile description now sets how many lines it shows, and its lines use the full width. There are no breaking changes.

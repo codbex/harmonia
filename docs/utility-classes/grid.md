@@ -1,5 +1,7 @@
 # Grid Layout
 
+Lays out items in a grid of up to 12 columns, with the columns and rows each item spans and the alignment of the items.
+
 ## Class names
 
 | Class            | Description                                       |

@@ -4,6 +4,27 @@
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 28)
+- Behavior (line 32)
+- Directive (line 36)
+- API (line 40)
+  - Attributes (line 42)
+  - Events (line 48)
+  - Configuration (line 52)
+  - Data Slots (line 76)
+- Accessibility (line 91)
+- Examples (line 95)
+  - Basic (line 97)
+  - Grouped (line 103)
+  - Stacked (line 118)
+  - Horizontal (line 134)
+  - Value labels (line 140)
+  - Custom colors (line 146)
+  - Handling events (line 163)
+- Notes (line 174)
+
 ## Usage
 
 Use a bar chart to compare discrete categories, with multiple series side by side (grouped) or as parts of a total (`stacked`). For trends over an ordered sequence use a Line Chart, and for parts of a whole use a Pie Chart.

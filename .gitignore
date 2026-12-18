@@ -37,3 +37,6 @@ docs/public/theming/sections.json
 # Playwright
 playwright-report
 test-results
+
+# Skill eval runs (evals/run.cjs)
+evals/results

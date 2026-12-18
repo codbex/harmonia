@@ -4,6 +4,29 @@ A chat message bubble with left and right alignment, semantic color variants, an
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 30)
+- Directives (line 34)
+- API (line 50)
+  - Attributes (line 52)
+  - CSS Variables (line 61)
+  - Data Slots (line 79)
+- Accessibility (line 99)
+- Examples (line 103)
+  - Basic conversation (line 105)
+  - Variants (line 126)
+  - Custom color (line 157)
+  - With avatar (line 165)
+  - Image attachment (line 179)
+  - Image gallery (line 189)
+  - Gallery with more indicator (line 203)
+  - Audio attachment (line 222)
+  - File attachment (line 231)
+  - Link preview (line 249)
+  - Reactions (line 267)
+- Notes (line 289)
+
 ## Usage
 
 Use a bubble for each message of a conversation, such as a chat between people or with an assistant. For a notice that is not part of a conversation, use an Alert.

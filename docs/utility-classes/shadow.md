@@ -16,6 +16,7 @@ Add a shadow to an element.
 | shadow-md          | Medium shadow.                             | No          |
 | shadow-lg          | Large shadow.                              | No          |
 | shadow-xl          | Extra large shadow.                        | No          |
+| shadow-input       | The shadow of inputs, set by the theme.    | No          |
 
 ## Examples
 

@@ -4,7 +4,7 @@ A structured list of options, optionally including headers, used to create navig
 
 ## Usage
 
-Use menus to present a set of related actions or navigation links. Menu items should be clearly labeled and grouped logically.
+Use menus to present a set of related actions or navigation links. Menu items should be clearly labeled and grouped logically. For the commands of an application under several menus in a bar, use a [Menubar](/components/menubar), and for the main navigation of a site, a [Navigation Menu](/components/navigation-menu).
 
 ## Behavior
 

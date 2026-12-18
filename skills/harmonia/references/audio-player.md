@@ -4,6 +4,24 @@ An accessible player for a single audio source with a play/pause button, a seek 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Behavior (line 29)
+- Directive (line 33)
+- API (line 37)
+  - Attributes (line 39)
+  - Data Slots (line 53)
+- Keyboard Handling (line 63)
+- Accessibility (line 74)
+- Examples (line 78)
+  - Basic (line 80)
+  - Variants (line 88)
+  - Source elements (line 104)
+  - Localized labels (line 116)
+  - Custom accessible name (line 124)
+- Notes (line 137)
+
 ## Usage
 
 Use the audio player when you need to offer audio playback (music, voice notes, podcast episodes, sound previews, etc). For a recording inside a chat message use the Bubble audio attachment instead, which renders the same controls in the message's colors.

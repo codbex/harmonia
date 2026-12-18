@@ -4,6 +4,31 @@ Allows users to select a whole ISO week, either by typing it directly or by choo
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Directives (line 36)
+- API (line 44)
+  - Attributes (line 46)
+  - Modifiers (line 65)
+  - Model (line 71)
+  - Events (line 81)
+  - Configuration (line 89)
+  - Validation timing (line 97)
+  - Data Slots (line 101)
+- Keyboard Handling (line 110)
+- Accessibility (line 121)
+- Examples (line 125)
+  - Listening for changes (line 135)
+  - With locale (line 145)
+  - With translated labels (line 155)
+  - Preselected value (line 175)
+  - Small size (line 185)
+  - Invalid (line 195)
+  - Disabled (line 207)
+  - Read-only (line 219)
+- Notes (line 233)
+
 ## Usage
 
 Use the Week Picker when a field represents a whole week (a timesheet week, a planning week, a weekly report) rather than a single day. For a specific day use the Date Picker instead.

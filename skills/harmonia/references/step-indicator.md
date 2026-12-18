@@ -4,6 +4,22 @@ Communicates progress through a sequence of steps, showing which steps are compl
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 23)
+- Directives (line 27)
+- API (line 42)
+  - Attributes (line 44)
+  - Data Slots (line 81)
+- Examples (line 97)
+  - Default (line 99)
+  - Collapsed (line 149)
+  - Markers only (line 216)
+  - Generated with x-for (line 248)
+  - Vertical (line 274)
+  - Disabled trigger (line 312)
+- Notes (line 343)
+
 ## Usage
 
 Use a step indicator when a task is split into a clear, ordered sequence of steps. In a narrow space, or with too many steps for a full row, use its collapsed layout.

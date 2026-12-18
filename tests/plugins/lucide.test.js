@@ -20,13 +20,14 @@ function mockLucide() {
   };
 }
 
-function setup(attrs = {}, { expression = '', evaluate, tag = 'i' } = {}) {
+// `prefix` stands for the one a page sets with `Alpine.prefix()`.
+function setup(attrs = {}, { expression = '', evaluate, tag = 'i', prefix = 'x-' } = {}) {
   const parent = document.createElement('div');
   document.body.appendChild(parent);
   const el = tag === 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', 'svg') : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   parent.appendChild(el);
-  const { ctx } = mountDirective(lucidePlugin, 'h-lucide', el, { expression, original: 'x-h-lucide' }, evaluate ? { evaluate } : {});
+  const { ctx } = mountDirective(lucidePlugin, 'h-lucide', el, { expression, original: `${prefix}h-lucide` }, evaluate ? { evaluate } : {}, { prefix });
   return { parent, el, ctx };
 }
 
@@ -242,6 +243,35 @@ describe('x-h-lucide directive', () => {
     it('allows x-bind:data-lucide on an <i>', () => {
       const { parent } = setup({ 'x-bind:data-lucide': 'icon', 'data-lucide': 'home' });
       expect(parent.querySelector('svg')).toBeTruthy();
+    });
+  });
+
+  describe('with the prefix data-x-', () => {
+    const prefix = 'data-x-';
+
+    it('throws for a prefixed directive on an <i> placeholder and points at the <svg> form', () => {
+      expect(() => setup({ 'data-lucide': 'home', 'data-x-show': 'open' }, { prefix })).toThrow('"data-x-show" cannot be used on a <i> placeholder');
+      expect(() => setup({ 'data-lucide': 'home', 'data-x-show': 'open' }, { prefix })).toThrow('<svg data-x-h-lucide>');
+    });
+
+    // An attribute without the prefix is not a directive.
+    it('allows data-x-bind:data-lucide and x-show on an <i>', () => {
+      const { parent } = setup({ 'data-x-bind:data-lucide': 'icon', 'x-show': 'open', 'data-lucide': 'home' }, { prefix });
+      expect(parent.querySelector('svg')).toBeTruthy();
+    });
+
+    it('names itself as the page wrote it in what it reports', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      setup({ 'data-lucide': 'definitely-not-an-icon' }, { prefix });
+      window.lucide = {};
+      setup({ 'data-lucide': 'home' }, { prefix });
+      delete window.lucide;
+      setup({ 'data-lucide': 'home' }, { prefix });
+      expect(error.mock.calls.map(([message]) => message)).toEqual([
+        'data-x-h-lucide: unknown Lucide icon "definitely-not-an-icon".',
+        'data-x-h-lucide: unable to render icon "home" - the Lucide global exposes neither createElement nor createIcons.',
+        'data-x-h-lucide: the global "lucide" library is not available. Load Lucide before using data-x-h-lucide.',
+      ]);
     });
   });
 });

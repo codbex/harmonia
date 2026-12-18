@@ -156,6 +156,13 @@ describe('h-menubar-item', () => {
     expect(() => mountDirective(menubarPlugin, 'h-menubar-item', li, { original: 'x-h-menubar-item' })).toThrow();
   });
 
+  it('names the menubar with the prefix the page set', () => {
+    const ul = document.createElement('ul');
+    const li = document.createElement('li');
+    ul.appendChild(li);
+    expect(() => mountDirective(menubarPlugin, 'h-menubar-item', li, { original: 'data-x-h-menubar-item' }, {}, { prefix: 'data-x-' })).toThrow('data-x-h-menubar-item must be a direct child of a data-x-h-menubar element');
+  });
+
   it('sets role="none", relative class and data-slot', () => {
     const ul = document.createElement('ul');
     ul.setAttribute('data-slot', 'menubar');

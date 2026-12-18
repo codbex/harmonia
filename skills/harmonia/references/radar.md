@@ -4,6 +4,22 @@
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 23)
+- Behavior (line 27)
+- Directive (line 31)
+- API (line 35)
+  - Attributes (line 37)
+  - Events (line 43)
+  - Configuration (line 47)
+  - Data Slots (line 69)
+- Accessibility (line 88)
+- Examples (line 92)
+  - Basic (line 94)
+  - Multiple series (line 107)
+- Notes (line 125)
+
 ## Usage
 
 Use a radar chart to compare several quantitative dimensions at once, for example skill profiles or feature scores. To show a trend across an ordered sequence use a Line Chart, and to compare discrete categories use a Bar Chart.

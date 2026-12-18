@@ -4,6 +4,19 @@ Provides a structured layout to display instructional content, messages, or stat
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 20)
+- Directives (line 24)
+- API (line 35)
+  - Modifiers (line 37)
+  - Data Slots (line 45)
+- Examples (line 56)
+  - With inline SVG icon (line 58)
+  - With image (line 82)
+  - With border (line 99)
+- Notes (line 118)
+
 ## Usage
 
 Use Info Pages to guide users, explain empty states, or report errors in a visually distinct and informative way. Include clear messaging and actionable steps when appropriate, and avoid overloading the page with unnecessary details.

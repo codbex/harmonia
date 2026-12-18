@@ -4,6 +4,25 @@ A container that displays a collection of related items in a structured format. 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 26)
+- Behavior (line 30)
+- Directives (line 34)
+- API (line 44)
+  - Attributes (line 46)
+  - Data Slots (line 55)
+- Keyboard Handling (line 65)
+- Accessibility (line 72)
+- Examples (line 78)
+  - Interactive with disabled items (line 88)
+  - With secondary text and icons (line 102)
+  - Interactive with a row action (line 122)
+  - As links (line 142)
+  - With header (line 160)
+  - With icons and buttons (line 171)
+- Notes (line 196)
+
 ## Usage
 
 Use lists to present multiple related items, such as options, tasks, or entries. Avoid using lists for grouping unrelated content.

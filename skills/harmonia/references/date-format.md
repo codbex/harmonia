@@ -4,6 +4,27 @@ A behavior-only directive that renders a date value as a locale-aware date strin
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 28)
+- Behavior (line 32)
+- Directive (line 36)
+- API (line 40)
+  - Arguments (line 42)
+  - Magic properties (line 54)
+  - Functions (line 72)
+- Examples (line 82)
+  - Format a bound date (line 84)
+  - Reformat existing content in place (line 93)
+  - Custom order and delimiter (line 101)
+  - Intl options (line 107)
+  - Full ISO date-time string (line 113)
+  - Format a range (line 121)
+  - Format inline with the magic (line 127)
+  - Parse input with the magic factory (line 138)
+  - In plain JS (line 152)
+- Notes (line 169)
+
 ## Usage
 
 Use the directive to show a date in the format of the page's language, or of a locale you choose, as an element's whole text content, and the `$dateFormat` magic for a formatted date inside an expression, such as `:title`. For a date the user enters, use a Date Picker.

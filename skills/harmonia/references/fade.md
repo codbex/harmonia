@@ -4,6 +4,21 @@ A directive that fades the edges of a scrolling area to show that there is more 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 22)
+- Behavior (line 26)
+- Directive (line 34)
+- API (line 38)
+  - Attributes (line 40)
+  - CSS Variables (line 48)
+- Accessibility (line 55)
+- Examples (line 59)
+  - Vertical (line 61)
+  - Horizontal (line 92)
+  - Custom surface and size (line 108)
+- Notes (line 124)
+
 ## Usage
 
 Use a fade on a scrolling area whose scrollbar is hidden or easy to miss, such as a dialog body, a side panel or a row of filters. Use it instead of a mask whenever the area holds a select, a menu, a picker or a popover, since a mask hides the part of them that reaches past the area's edge. A mask is the right choice for fading an element together with its own background, such as an image.

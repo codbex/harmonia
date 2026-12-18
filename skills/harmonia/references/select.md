@@ -4,9 +4,37 @@ Allows users to choose one or more items from a predefined list of options. This
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 35)
+- Behavior (line 39)
+- Directives (line 43)
+- API (line 58)
+  - Attributes (line 60)
+  - Modifiers (line 99)
+  - Model (line 107)
+  - Validation timing (line 113)
+  - Data Slots (line 117)
+- Keyboard Handling (line 135)
+- Accessibility (line 151)
+- Examples (line 171)
+  - With a label (line 173)
+  - Labels written in the markup (line 193)
+  - With model (line 212)
+  - With descriptions and icons (line 260)
+  - Clearable (line 286)
+  - Multiple (line 303)
+  - With a number model (line 353)
+  - No model (line 376)
+  - Invalid (line 393)
+  - Disabled (line 410)
+  - With groups (line 437)
+  - With a custom action (line 461)
+- Notes (line 504)
+
 ## Usage
 
-Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature.
+Use the Select component without a search option when there are a limited number of options, ideally 12 or fewer. For longer lists, enable the search feature. For a single choice from a list that stays open on the page, use a Listbox.
 
 ## Behavior
 

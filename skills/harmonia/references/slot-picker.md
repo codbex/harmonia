@@ -4,6 +4,44 @@ An inline calendar that shows a configurable number of consecutive days (1 to 7,
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 45)
+- Behavior (line 49)
+- Directives (line 67)
+- API (line 78)
+  - Attributes (line 80)
+  - Modifiers (line 96)
+  - Model (line 110)
+  - Events (line 121)
+  - Configuration (line 132)
+  - Data Slots (line 221)
+- Keyboard Handling (line 244)
+- Accessibility (line 253)
+- Examples (line 257)
+  - Basic (single select) with scroll (line 259)
+  - Multi-select with 30-minute slots (line 296)
+  - Explicit slots with availability and icons (line 329)
+  - Icon placements and a badge (line 383)
+  - Default schedule with per-day overrides (line 439)
+  - Disabled weekdays and date ranges (line 489)
+  - Start and end day bounds (line 538)
+  - Colored slots (line 584)
+  - Descriptions and notes (line 629)
+  - Week view (line 671)
+  - Responsive layout (line 706)
+  - Load slots for the visible range (line 742)
+  - Read and set the day from the page (line 791)
+  - Sub-slots (tiles) (line 831)
+  - Clickable slots without selection (line 890)
+  - Drag and drop (line 926)
+  - Context menu on slots (line 994)
+  - Drop a slot onto another slot (line 1064)
+  - Clickable day headers with markers (line 1126)
+  - Describing a day (line 1181)
+  - Week starting on Monday (line 1228)
+- Notes (line 1262)
+
 ## Usage
 
 Use the Slot Picker when users need to book or choose one or more time slots from an upcoming schedule, for example booking appointments, selecting meeting windows, or configuring availability. To view and navigate a schedule of events, use the Calendar.

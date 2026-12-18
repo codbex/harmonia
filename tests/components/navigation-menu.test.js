@@ -196,6 +196,13 @@ describe('h-nav-item', () => {
     expect(() => mountDirective(navigationMenuPlugin, 'h-nav-item', li, { original: 'x-h-nav-item' })).toThrow();
   });
 
+  it('names the list with the prefix the page set', () => {
+    const ul = document.createElement('ul');
+    const li = document.createElement('li');
+    ul.appendChild(li);
+    expect(() => mountDirective(navigationMenuPlugin, 'h-nav-item', li, { original: 'data-x-h-nav-item' }, {}, { prefix: 'data-x-' })).toThrow('data-x-h-nav-item must be a direct child of a data-x-h-nav-list element');
+  });
+
   it('adds relative class', () => {
     const { li } = createNavItemSetup();
     mountDirective(navigationMenuPlugin, 'h-nav-item', li, { original: 'x-h-nav-item' });

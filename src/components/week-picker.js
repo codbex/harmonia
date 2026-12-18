@@ -4,6 +4,7 @@ import { readInputText, sendFormValue } from '../common/form-value';
 import { ChevronLeft, ChevronRight, createSvg } from '../common/icons';
 import { sizeObserver } from '../common/input-size';
 import { createDateTimeFormatCache } from '../common/intl';
+import { findModelAttribute } from '../common/model';
 import { followPopupId, setupPopover, setupTrigger } from '../common/picker-popover';
 import { disabledControlClasses, pickerCellWrapperClasses, pickerFieldWrapperClasses, pickerWrapperClasses } from '../common/shared-classes';
 import { pad2 } from '../common/time';
@@ -102,7 +103,7 @@ export default function (Alpine) {
   Alpine.directive('h-week-picker-trigger', (el, { original }, { effect, cleanup, Alpine }) => {
     const picker = findAncestorState(Alpine, el, '_h_weekpicker');
     if (!picker) {
-      throw new Error(`${original} must be inside an x-h-week-picker element`);
+      throw new Error(`${original} must be inside an ${Alpine.prefixed('h-week-picker')} element`);
     }
     setupTrigger(el, {
       pickerState: picker._h_weekpicker,
@@ -117,7 +118,7 @@ export default function (Alpine) {
   Alpine.directive('h-week-picker-popup', (el, { original, expression }, { effect, evaluateLater, cleanup, Alpine }) => {
     const picker = findAncestorState(Alpine, el, '_h_weekpicker');
     if (!picker) {
-      console.warn(`${original}: must be used inside an x-h-week-picker element`);
+      console.warn(`${original}: must be used inside an ${Alpine.prefixed('h-week-picker')} element`);
       return;
     }
 
@@ -560,7 +561,7 @@ export default function (Alpine) {
 
     const bound = Object.prototype.hasOwnProperty.call(el, '_x_model');
     if (bound) {
-      const evaluateModel = evaluateLater(el.getAttribute('x-model'));
+      const evaluateModel = evaluateLater(findModelAttribute(Alpine, el)?.value);
       effect(() => {
         evaluateModel((value) => applyModel(value));
       });

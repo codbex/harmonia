@@ -8,6 +8,26 @@ You can include **Harmonia** in your project in two ways:
 > **Note:**
 > As a prerequsite, you must have Alpine.js already installed.
 
+## Contents
+
+- Install Harmonia (line 31)
+  - From CDN (line 33)
+  - From npm package (line 40)
+  - From WebJar (line 46)
+  - Eclipse Dirigible (line 82)
+- Include from a script tag (line 86)
+- Include as a module (line 98)
+  - Configure the importmap (line 100)
+  - Include base styles (line 124)
+  - Initialize component(s) (line 134)
+- Change the directive prefix (line 156)
+- Configure fonts (line 168)
+  - Eclipse Dirigible (line 172)
+  - Other/Custom (line 180)
+- Full example (line 681)
+- Full example (as a module) (line 729)
+- Full example (Eclipse Dirigible) (line 793)
+
 ## Install Harmonia
 
 ### From CDN
@@ -131,6 +151,18 @@ Alpine.plugin(Button);
 ...
 
 Alpine.start();
+```
+
+## Change the directive prefix
+
+Harmonia's directives follow the prefix that `Alpine.prefix()` sets. With `Alpine.prefix('data-x-')`, a button is written `data-x-h-button`.
+
+Harmonia's stylesheet hides elements with `x-cloak` until Alpine has started, but only with the default prefix. With another prefix, add the matching rule to your own stylesheet:
+
+```css
+[data-x-cloak] {
+  display: none !important;
+}
 ```
 
 ## Configure fonts

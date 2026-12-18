@@ -2,6 +2,14 @@
 
 Classes for animating elements. In addition to Alpine's [`x-transition`](https://alpinejs.dev/directives/transition), those can be used by custom components when extending Harmonia.
 
+## Contents
+
+- Class names (line 13)
+- Examples (line 58)
+  - Looping animations (line 60)
+  - Scale and Opacity (line 70)
+  - Translate (line 122)
+
 ## Class names
 
 | Class         | Description                                |

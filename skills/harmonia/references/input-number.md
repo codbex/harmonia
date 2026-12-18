@@ -4,6 +4,24 @@ Allows users to enter numeric values with built-in validation and step controls.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Behavior (line 29)
+- Directive (line 35)
+- API (line 39)
+  - Attributes (line 41)
+  - Modifiers (line 50)
+  - Model (line 56)
+  - Data Slots (line 60)
+- Examples (line 71)
+  - Number Input (line 73)
+  - With a model (line 83)
+  - Invalid (line 94)
+  - Disabled (line 104)
+  - Read-only (line 112)
+- Notes (line 124)
+
 ## Usage
 
 Use the number input when users need to enter a bounded numeric value, such as a quantity, age, or step-based setting. Always pair it with a label so the expected value is clear.

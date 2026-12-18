@@ -6,7 +6,7 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Usage
 
-Use the focus directive to move focus to an element when the page changes, such as to a field that was just shown. A Dialog, a Sheet and a Backdrop move focus into themselves when they open, so they do not need it. Avoid shifting focus unnecessarily, as this can disrupt the user experience and accessibility.
+Use the focus directive to move focus to an element when the page changes, such as to a field that was just shown. A Dialog, a Sheet and a Backdrop move focus into themselves when they open, so they do not need this directive. Avoid shifting focus unnecessarily, as this can disrupt the user experience and accessibility.
 
 ## Directive
 

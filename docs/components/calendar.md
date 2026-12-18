@@ -8,7 +8,7 @@ For a compact calendar that selects a single date or a date range, see [Inline C
 
 ## Usage
 
-Use the calendar when users need to view and navigate a schedule - appointments, team calendars, project timelines, and so on.
+Use the calendar when users need to view and navigate a schedule - appointments, team calendars, project timelines, and so on. To let users pick a date, use a [Date Picker](/components/date-picker) or an [Inline Calendar](/components/inline-calendar), and to book time slots, a [Slot Picker](/components/slot-picker).
 
 ## Behavior
 

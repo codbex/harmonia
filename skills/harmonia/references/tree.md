@@ -4,6 +4,31 @@ Displays hierarchical data in a structured, expandable format, allowing users to
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Behavior (line 36)
+- Directives (line 40)
+- API (line 52)
+  - Attributes (line 54)
+  - Modifiers (line 78)
+  - Events (line 92)
+  - Data Slots (line 98)
+- Keyboard Handling (line 111)
+- Accessibility (line 125)
+- Examples (line 135)
+  - File browser (line 137)
+  - Icons (line 192)
+  - Indicators (line 223)
+  - Actions (line 262)
+  - Actions with a menu (line 308)
+  - Selection (line 359)
+  - Multiple selection (line 391)
+  - Parent checkbox states (line 429)
+  - Building a tree from data (line 470)
+  - Everything together (line 534)
+- Notes (line 598)
+
 ## Usage
 
 Use tree components for file systems, category hierarchies, or any dataset with nested relationships. Avoid overly deep or complex trees that could overwhelm users or reduce usability.

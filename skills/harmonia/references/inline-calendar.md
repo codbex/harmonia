@@ -4,6 +4,26 @@ A compact calendar for selecting a single date or a date range within a monthly 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 27)
+- Behavior (line 31)
+- Directive (line 41)
+- API (line 45)
+  - Attributes (line 47)
+  - Model (line 58)
+  - Events (line 68)
+  - Configuration (line 74)
+  - Data Slots (line 97)
+- Keyboard Handling (line 103)
+- Accessibility (line 125)
+- Examples (line 129)
+  - Change event (line 131)
+  - Locale and first day config (line 139)
+  - With min and max dates (line 155)
+  - Range selection {#range-selection-inline} (line 165)
+- Notes (line 183)
+
 ## Usage
 
 Use the inline calendar when users need to choose specific dates, such as scheduling events, but do not need a date input or a fullscreen calendar. For filtering data by date, use a Date Picker. Make sure it is paired with clear labels and context to prevent confusion, especially when selecting critical dates.

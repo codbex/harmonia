@@ -4,6 +4,27 @@ The Expansion Panel is a container component that manages multiple collapsible p
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 28)
+- Behavior (line 32)
+- Agent Notes (line 36)
+- Directives (line 40)
+- API (line 49)
+  - Attributes (line 51)
+  - Data Slots (line 73)
+- Accessibility (line 83)
+- Examples (line 87)
+  - Default Panels (line 89)
+  - Title written in the markup (line 138)
+  - Transparent Panels (line 155)
+  - Floating Panels (line 170)
+  - Transparent Floating Panels (line 185)
+  - Medium Panels (line 200)
+  - Small Panels (line 215)
+  - Two-Way Binding And Watching For Changes (line 230)
+- Notes (line 290)
+
 ## Usage
 
 Suitable for embedded interactive content such as iframes and side panel/utility views.
@@ -14,7 +35,7 @@ A title that comes from data is given as the header's expression, such as `x-h-e
 
 ## Agent Notes
 
-An expansion panel without `data-floating="true"` is docked, so it sits flush with the box it is in. In a box with padding, make it floating. The Agent Guidelines reference shows the rule with a toolbar.
+An expansion panel without `data-floating="true"` is docked and drawn to span its box from edge to edge. Place it in a box without padding, or set `data-floating="true"` on it in a box with padding. The Agent Guidelines reference shows both forms with a toolbar.
 
 ## Directives
 

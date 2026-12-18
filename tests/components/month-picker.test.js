@@ -50,7 +50,7 @@ function createPopupSetup({ input: field } = {}) {
   return { wrapper, popup, input, getHandler: () => inputChangeHandler };
 }
 
-function withModel(popup, expression = 'form.month') {
+function withModel(popup, expression = 'form.month', attribute = 'x-model') {
   popup._x_model = {
     value: '',
     get() {
@@ -60,7 +60,7 @@ function withModel(popup, expression = 'form.month') {
       this.value = v;
     },
   };
-  popup.setAttribute('x-model', expression);
+  popup.setAttribute(attribute, expression);
 }
 
 describe('h-month-picker', () => {
@@ -167,6 +167,15 @@ describe('h-month-picker-trigger', () => {
     document.body.appendChild(orphan);
     expect(() => mountDirective(monthPickerPlugin, 'h-month-picker-trigger', orphan, { original: 'h-month-picker-trigger' })).toThrow(/x-h-month-picker/);
   });
+
+  it('names the month picker with the prefix the page set', () => {
+    const orphan = document.createElement('button');
+    orphan.setAttribute('aria-label', 'Choose month');
+    document.body.appendChild(orphan);
+    expect(() => mountDirective(monthPickerPlugin, 'h-month-picker-trigger', orphan, { original: 'data-x-h-month-picker-trigger' }, {}, { prefix: 'data-x-' })).toThrow(
+      'data-x-h-month-picker-trigger must be inside an data-x-h-month-picker element'
+    );
+  });
 });
 
 describe('h-month-picker-popup', () => {
@@ -226,6 +235,15 @@ describe('h-month-picker-popup', () => {
     expect(consoleSpy).toHaveBeenCalled();
     expect(orphan.querySelector('[role="grid"]')).toBeNull();
     consoleSpy.mockRestore();
+  });
+
+  it('names the month picker with the prefix the page set when not inside one', () => {
+    const orphan = document.createElement('div');
+    document.body.appendChild(orphan);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', orphan, { original: 'data-x-h-month-picker-popup' }, {}, { prefix: 'data-x-' });
+    expect(warn).toHaveBeenCalledWith('data-x-h-month-picker-popup: must be used inside an data-x-h-month-picker element');
+    warn.mockRestore();
   });
 
   it('renders a labelled table grid of four rows with three month gridcells each', () => {
@@ -404,6 +422,18 @@ describe('h-month-picker-popup', () => {
     expect(june.getAttribute('aria-selected')).toBe('true');
     expect(june.getAttribute('tabindex')).toBe('0');
     expect(input.value).not.toBe('');
+  });
+
+  // A page can set another prefix with `Alpine.prefix()`, and `x-model` can carry a modifier.
+  it.each([
+    ['data-x-', 'data-x-model'],
+    ['x-', 'x-model.fill'],
+  ])('reads the model with the prefix %s from %s', (prefix, attribute) => {
+    const { popup } = createPopupSetup();
+    withModel(popup, 'form.month', attribute);
+    const evaluateLater = (expression) => (cb) => cb(expression === 'form.month' ? '2025-06' : undefined);
+    mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: `${prefix}h-month-picker-popup` }, { evaluateLater }, { prefix });
+    expect(popup.querySelector('[data-month="5"]').getAttribute('aria-selected')).toBe('true');
   });
 
   // The month picked before is not shown as the selected one, as in the date picker.

@@ -4,6 +4,26 @@ Groups related buttons into a single container to present them as a unified set 
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 27)
+- Directives (line 33)
+- API (line 40)
+  - Attributes (line 42)
+  - Model (line 60)
+  - Events (line 66)
+  - Data Slots (line 72)
+- Keyboard Handling (line 78)
+- Accessibility (line 90)
+- Examples (line 98)
+  - Horizontal (line 100)
+  - Vertical (line 115)
+  - Borderless (line 136)
+  - Single choice (line 152)
+  - Single choice with icons (line 167)
+  - Single choice vertical (line 196)
+- Notes (line 212)
+
 ## Usage
 
 Use button groups to organize actions that share a common context or hierarchy. Choose a horizontal or vertical layout based on available space and the flow of the interface. Avoid grouping unrelated or loosely related actions.

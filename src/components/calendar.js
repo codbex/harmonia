@@ -18,7 +18,7 @@ export default function (Alpine) {
     el.setAttribute('tabindex', '-1');
     el.setAttribute('data-slot', 'calendar-inline');
 
-    const widget = createCalendarWidget('x-h-calendar-inline', el, {
+    const widget = createCalendarWidget(original, el, {
       Alpine,
       onSelectionChanged: () => el.setAttribute('data-invalid', 'false'),
       onEscape: () => {},

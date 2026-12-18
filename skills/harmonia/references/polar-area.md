@@ -4,6 +4,22 @@
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 23)
+- Behavior (line 27)
+- Directive (line 31)
+- API (line 35)
+  - Attributes (line 37)
+  - Events (line 43)
+  - Configuration (line 47)
+  - Data Slots (line 68)
+- Accessibility (line 84)
+- Examples (line 88)
+  - Basic (line 90)
+  - Without grid rings (line 108)
+- Notes (line 130)
+
 ## Usage
 
 Use a polar area chart to compare magnitudes across categories in a compact circular layout. To show parts of a whole use a Pie Chart, and to compare categories along an axis use a Bar Chart.

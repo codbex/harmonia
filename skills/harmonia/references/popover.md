@@ -4,9 +4,32 @@ Displays supplementary information or content in a compact overlay without navig
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 30)
+- Behavior (line 34)
+- Directives (line 38)
+- API (line 45)
+  - Attributes (line 47)
+  - Modifiers (line 63)
+  - Data Slots (line 77)
+- Keyboard Handling (line 84)
+- Accessibility (line 88)
+- Examples (line 94)
+  - Popover (line 96)
+  - Constrained width (line 103)
+  - Disable closing on inner click events (line 112)
+  - Popover with a toolbar (line 121)
+  - Popover with a date picker (line 150)
+  - Bind the open state (two-way) (line 174)
+  - Manually open and close the popover (line 188)
+  - Chevron (line 199)
+  - Alignment (line 211)
+- Notes (line 254)
+
 ## Usage
 
-Use popovers to show contextual help, tips, or additional options related to a specific element. Avoid using popovers as dropdowns and use the Menu component for selectable lists or navigation. The trigger should be clearly indicated.
+Use popovers to show contextual help, tips, or additional options related to a specific element. Avoid using popovers as dropdowns and use the Menu component for selectable lists or navigation. The trigger should be clearly indicated. For a short hint shown while an element is hovered or focused, use a Tooltip.
 
 ## Behavior
 

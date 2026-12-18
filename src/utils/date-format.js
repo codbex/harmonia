@@ -430,7 +430,7 @@ export default function (Alpine) {
         try {
           config.options = JSON.parse(options);
         } catch {
-          console.error('x-h-date-format: data-options must be a valid JSON object');
+          console.error(`${original}: data-options must be a valid JSON object`);
         }
       }
       return createDateFormatter(config);

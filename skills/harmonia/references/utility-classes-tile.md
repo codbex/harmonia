@@ -1,5 +1,7 @@
 # Tile
 
+Sizes a container as a tile of a fixed height, square, twice as wide or with an automatic width, for layouts such as dashboards.
+
 ## Class names
 
 The width class names start with `tile`. They can be used for creating tile-like elements for dashboards.

@@ -4,6 +4,24 @@ A list of options that belongs to a text field, filtered as the user types. Focu
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 25)
+- Behavior (line 29)
+- Directive (line 33)
+- API (line 37)
+  - Attributes (line 39)
+  - Data Slots (line 48)
+- Keyboard Handling (line 54)
+- Accessibility (line 63)
+- Examples (line 71)
+  - Grouped options (line 89)
+  - Popover variant (line 120)
+  - Dropdown variant (line 140)
+  - Inline variant (line 176)
+  - Remote results (line 198)
+- Notes (line 251)
+
 ## Usage
 
 Use a combobox when there are too many choices to browse and the user narrows them down by typing, as in a search field, an autocomplete or a command palette in a Backdrop. For a list of actions opened from a button, use Menu. For a fixed set of choices to read through, use Listbox, and for a form control that works like a native `<select>`, use Select.

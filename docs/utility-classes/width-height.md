@@ -1,5 +1,7 @@
 # Width & Height
 
+Sets the width and the height of an element, and their minimum and maximum.
+
 ## Class names
 
 The width class names start with `w`.

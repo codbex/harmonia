@@ -9,6 +9,10 @@ const { stripAgentNotes, AGENT_NOTES, GUIDES } = createRequire(import.meta.url)(
 const { version } = pkg;
 const basePath = '/harmonia/'; // Also in component-container.js
 const siteUrl = 'https://codbex.com/harmonia/';
+// Harmonia's files and the docs' own scripts keep their names from build to build, and the host caches them for minutes.
+// A query new to each build makes a page load the files deployed with it, never a copy cached from the previous deploy.
+// `component-container.js` passes its own query on to harmonia.css.
+const buildQuery = `?v=${Date.now().toString(36)}`;
 
 const agentNotesHeading = new RegExp(`^## ${AGENT_NOTES}$`, 'm');
 const agentNotesNotice = '::: info Not published\nThis section ships in the agent skill only. The built site leaves it out.\n:::';
@@ -208,20 +212,20 @@ const config = defineConfig({
     // the single source of truth for the docs; the runtime watcher in the theme keeps
     // the two in sync after toggles (and the shared key propagates to template iframes).
     ['script', {}, "try{var a=localStorage.getItem('vitepress-theme-appearance');if(a==='dark'||a==='light'||a==='auto')localStorage.setItem('codbex.harmonia.colorMode',a);}catch(e){}"],
-    ['script', { src: `${basePath}js/component-container.js`, type: 'module' }],
-    ['script', { src: `${basePath}js/svg-icon.js`, type: 'module' }],
+    ['script', { src: `${basePath}js/component-container.js${buildQuery}`, type: 'module' }],
+    ['script', { src: `${basePath}js/svg-icon.js${buildQuery}`, type: 'module' }],
     ['script', { src: `${basePath}lib/node_modules/lucide/dist/umd/lucide.min.js`, type: 'text/javascript' }],
     ['script', { src: `${basePath}lib/node_modules/i18next/dist/umd/i18next.min.js`, type: 'text/javascript' }],
-    ['script', { src: `${basePath}js/i18next-demo.js`, type: 'text/javascript' }],
+    ['script', { src: `${basePath}js/i18next-demo.js${buildQuery}`, type: 'text/javascript' }],
     // Harmonia must come BEFORE Alpine. In `vitepress dev` these tags are inserted at
     // runtime and execute in this order (`defer` has no effect on an inserted script),
     // so Alpine listed first would start and dispatch `alpine:init` before Harmonia
     // registers its plugins, and a live example initialized in that window would keep
     // its `x-h-*` attributes inert. The built site inlines the tags, where the deferred
     // Alpine runs after these synchronous scripts regardless of their position.
-    ['script', { src: `${basePath}lib/node_modules/@codbex/harmonia/dist/harmonia.js`, type: 'text/javascript' }],
-    ['script', { src: `${basePath}lib/node_modules/@codbex/harmonia/dist/harmonia-lucide.js`, type: 'text/javascript' }],
-    ['script', { src: `${basePath}lib/node_modules/@codbex/harmonia/dist/harmonia-i18next.js`, type: 'text/javascript' }],
+    ['script', { src: `${basePath}lib/node_modules/@codbex/harmonia/dist/harmonia.js${buildQuery}`, type: 'text/javascript' }],
+    ['script', { src: `${basePath}lib/node_modules/@codbex/harmonia/dist/harmonia-lucide.js${buildQuery}`, type: 'text/javascript' }],
+    ['script', { src: `${basePath}lib/node_modules/@codbex/harmonia/dist/harmonia-i18next.js${buildQuery}`, type: 'text/javascript' }],
     ['script', { src: `${basePath}lib/node_modules/alpinejs/dist/cdn.min.js`, defer: true, type: 'text/javascript' }],
     // harmonia.css is intentionally NOT loaded globally: its full ruleset clashes with
     // VitePress's theme. Each live example loads it inside its own shadow root instead

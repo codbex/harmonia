@@ -1,6 +1,6 @@
 # Harmonia
 
-> A UI component library for Alpine.js (@codbex/harmonia). Components are `x-h-*` directives added to plain HTML. Full usage per component is in the linked reference files; start from SKILL.md. Docs site: https://www.codbex.com/harmonia/
+> A UI component library for Alpine.js (@codbex/harmonia). Components are `x-h-*` directives added to plain HTML. Full usage per component is in the linked reference files. Start from SKILL.md. Docs site: https://www.codbex.com/harmonia/
 
 Documents version 3.9.0 (Alpine.js ^3.17.6).
 
@@ -120,6 +120,34 @@ Documents version 3.9.0 (Alpine.js ^3.17.6).
 ## Utility classes
 
 - [Utility classes](references/utility-classes.md): The complete allowlist of Tailwind utility classes available in harmonia.css (not the full Tailwind set).
+- [Align Content](references/utility-classes-align-content.md): Aligns rows inside grids or wrapping flex layouts.
+- [Align Items](references/utility-classes-align-items.md): Aligns items along the cross axis of a flex or grid container.
+- [Align Self](references/utility-classes-align-self.md): Overrides the container's `items-*` alignment for an individual flex or grid item.
+- [Animations](references/utility-classes-animations.md): Classes for animating elements.
+- [Backdrop Blur](references/utility-classes-backdrop-blur.md): Apply a backdrop-blur filter to an element.
+- [Background](references/utility-classes-background.md): CSS utility classes for controlling the size and repeat behavior of background images.
+- [Border](references/utility-classes-border.md): Classes for adding a border or border radius to an element.
+- [Color](references/utility-classes-color.md): CSS utility classes to apply colors to border, elements, svgs and text.
+- [Cursor](references/utility-classes-cursor.md): CSS utility classes to change the mouse cursor when hovering over an element.
+- [Display](references/utility-classes-display.md): Utilities for controlling the display box type of an element.
+- [Flex Layout](references/utility-classes-flex.md): Lays out items in a row or a column with flexbox, the Harmonia-only `hbox` and `vbox` included.
+- [Focus Indicator](references/utility-classes-focus-indicator.md): Utility classes for the standard Harmonia focus indicator.
+- [Gap](references/utility-classes-gap.md): Adds a gap to flex and grid layout items.
+- [Grid Layout](references/utility-classes-grid.md): Lays out items in a grid of up to 12 columns, with the columns and rows each item spans and the alignment of the items.
+- [Images](references/utility-classes-images.md): CSS utility classes for adjusting images.
+- [Justify Content](references/utility-classes-justify.md): Distributes space between and around items along the main axis of a flex container and the inline axis of a grid container.
+- [Margins & Paddings](references/utility-classes-margins-paddings.md): Adds a margin or a padding to one or more sides of an element.
+- [Masks](references/utility-classes-masks.md): Fade out the edges of an element with a mask, typically to hint that there is more content to scroll to.
+- [Opacity](references/utility-classes-opacity.md): Utilities for controlling the opacity of an element.
+- [Overflow](references/utility-classes-overflow.md): CSS utility classes set overflow behaviour.
+- [Place Content](references/utility-classes-place-content.md): Justifies and aligns content at the same time.
+- [Position](references/utility-classes-position.md): Element positioning.
+- [Rotate](references/utility-classes-rotate.md): CSS utility classes to rotate elements.
+- [Shadow](references/utility-classes-shadow.md): Add a shadow to an element.
+- [Text](references/utility-classes-text.md): CSS utility classes to style text.
+- [Tile](references/utility-classes-tile.md): Sizes a container as a tile of a fixed height, square, twice as wide or with an automatic width, for layouts such as dashboards.
+- [Width & Height](references/utility-classes-width-height.md): Sets the width and the height of an element, and their minimum and maximum.
+- [Z-Index](references/utility-classes-z-index.md): Utilities for controlling the stacking order of positioned elements.
 
 ## Migration
 

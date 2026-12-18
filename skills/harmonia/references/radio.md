@@ -4,6 +4,18 @@ A single-choice input that allows users to select one option from a set.
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 19)
+- Directive (line 23)
+- API (line 27)
+  - Data Slots (line 29)
+- Examples (line 35)
+  - Invalid (line 60)
+  - Disabled (line 73)
+  - Selectable tiles (line 92)
+- Notes (line 121)
+
 ## Usage
 
 Use radio buttons when users must choose only one option from a group. All options must be clearly labeled and grouped logically. Avoid using radio buttons for independent yes/no choices as checkboxes are more appropriate in that case.

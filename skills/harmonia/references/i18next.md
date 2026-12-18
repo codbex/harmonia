@@ -4,6 +4,37 @@ An optional plugin that binds the [i18next](https://www.i18next.com/) internatio
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 38)
+- Installation (line 42)
+  - CDN (line 46)
+  - ESM (line 57)
+  - Initializing i18next (line 71)
+  - Loading i18next later (line 95)
+- Behavior (line 144)
+- Directive (line 160)
+- API (line 164)
+  - Arguments (line 168)
+  - Attributes (line 174)
+  - Magic properties (line 182)
+  - Stores and scripts (line 237)
+  - Configuration (line 260)
+- Examples (line 365)
+  - Basic translation (line 421)
+  - Fallback text (line 432)
+  - Translating with $t (line 446)
+  - Default text (line 466)
+  - Interpolation and plurals (line 478)
+  - Language switcher (line 494)
+  - Translating component labels (line 509)
+  - Dates and times in the language of the page (line 527)
+  - Translating in a store (line 581)
+  - Reactive key (line 605)
+  - Cross frame synchronization (line 619)
+  - Keeping the language of the page (line 635)
+- Notes (line 678)
+
 ## Usage
 
 Use it when a page built with Alpine and Harmonia shows its text in more than one language and i18next manages the translations.

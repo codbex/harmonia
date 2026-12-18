@@ -51,7 +51,7 @@ function createPopupSetup({ input: field } = {}) {
   return { wrapper, popup, input, getHandler: () => inputChangeHandler };
 }
 
-function withModel(popup, expression = 'form.week') {
+function withModel(popup, expression = 'form.week', attribute = 'x-model') {
   popup._x_model = {
     value: '',
     get() {
@@ -61,7 +61,7 @@ function withModel(popup, expression = 'form.week') {
       this.value = v;
     },
   };
-  popup.setAttribute('x-model', expression);
+  popup.setAttribute(attribute, expression);
 }
 
 function bodyRows(popup) {
@@ -164,6 +164,15 @@ describe('h-week-picker-trigger', () => {
     document.body.appendChild(orphan);
     expect(() => mountDirective(weekPickerPlugin, 'h-week-picker-trigger', orphan, { original: 'h-week-picker-trigger' })).toThrow(/x-h-week-picker/);
   });
+
+  it('names the week picker with the prefix the page set', () => {
+    const orphan = document.createElement('button');
+    orphan.setAttribute('aria-label', 'Choose week');
+    document.body.appendChild(orphan);
+    expect(() => mountDirective(weekPickerPlugin, 'h-week-picker-trigger', orphan, { original: 'data-x-h-week-picker-trigger' }, {}, { prefix: 'data-x-' })).toThrow(
+      'data-x-h-week-picker-trigger must be inside an data-x-h-week-picker element'
+    );
+  });
 });
 
 describe('h-week-picker-popup', () => {
@@ -223,6 +232,15 @@ describe('h-week-picker-popup', () => {
     expect(consoleSpy).toHaveBeenCalled();
     expect(orphan.querySelector('[role="grid"]')).toBeNull();
     consoleSpy.mockRestore();
+  });
+
+  it('names the week picker with the prefix the page set when not inside one', () => {
+    const orphan = document.createElement('div');
+    document.body.appendChild(orphan);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', orphan, { original: 'data-x-h-week-picker-popup' }, {}, { prefix: 'data-x-' });
+    expect(warn).toHaveBeenCalledWith('data-x-h-week-picker-popup: must be used inside an data-x-h-week-picker element');
+    warn.mockRestore();
   });
 
   it('renders a labelled table grid: a header row of columnheaders plus six week rows', () => {
@@ -459,6 +477,19 @@ describe('h-week-picker-popup', () => {
     expect(selected.dataset.year).toBe('2025');
     expect(selected.dataset.week).toBe('1');
     expect(input.value).toBe('Week 1, 2025');
+  });
+
+  // A page can set another prefix with `Alpine.prefix()`, and `x-model` can carry a modifier.
+  it.each([
+    ['data-x-', 'data-x-model'],
+    ['x-', 'x-model.fill'],
+  ])('reads the model with the prefix %s from %s', (prefix, attribute) => {
+    const { popup } = createPopupSetup();
+    withModel(popup, 'form.week', attribute);
+    const evaluateLater = (expression) => (cb) => cb(expression === 'form.week' ? '2025-W01' : undefined);
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: `${prefix}h-week-picker-popup` }, { evaluateLater }, { prefix });
+    const selected = bodyRows(popup).find((row) => row.getAttribute('aria-selected') === 'true');
+    expect(selected?.dataset.week).toBe('1');
   });
 
   // The week picked before is not shown as the selected one, as in the date picker.

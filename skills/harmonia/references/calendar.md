@@ -4,9 +4,34 @@ A full multi-view event calendar with month, week, day, and year views. Events a
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 32)
+- Behavior (line 36)
+- Agent Notes (line 44)
+  - Place the calendar flush with its box (line 46)
+- Directive (line 72)
+- API (line 76)
+  - Attributes (line 78)
+  - Events (line 98)
+  - Configuration (line 106)
+  - Event object (line 127)
+  - Data Slots (line 143)
+- Keyboard Handling (line 152)
+- Accessibility (line 168)
+- Examples (line 172)
+  - Month view (line 174)
+  - Week view (line 202)
+  - All-day events (line 231)
+  - Day view (line 262)
+  - Year view (line 290)
+  - Read and set the view and date from the page (line 312)
+  - Drag and drop (line 340)
+- Notes (line 385)
+
 ## Usage
 
-Use the calendar when users need to view and navigate a schedule - appointments, team calendars, project timelines, and so on.
+Use the calendar when users need to view and navigate a schedule - appointments, team calendars, project timelines, and so on. To let users pick a date, use a Date Picker or an Inline Calendar, and to book time slots, a Slot Picker.
 
 ## Behavior
 

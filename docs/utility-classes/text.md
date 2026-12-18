@@ -86,6 +86,8 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | wrap-anywhere       | Allows a break at any character to prevent overflow, also within intrinsic sizing (`overflow-wrap: anywhere`).                       |
 | select-none         | Prevents the text from being selected (`user-select: none`).                                                                         |
 
+`underline` is also available with the `hover:` variant (`hover:underline`), for a link that is underlined only while the pointer is over it.
+
 | Class            | Description                                                            | `!` support |
 | ---------------- | ---------------------------------------------------------------------- | ----------- |
 | line-clamp-`1-6` | Truncates text to the given number of lines (1 to 6) with an ellipsis. | No          |

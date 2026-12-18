@@ -4,6 +4,36 @@ Organizes data into rows and columns, with each row representing a single item a
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 37)
+- Behavior (line 41)
+- Agent Notes (line 45)
+- Directives (line 49)
+- API (line 68)
+  - Attributes (line 70)
+  - Modifiers (line 121)
+  - CSS Variables (line 129)
+  - Data Slots (line 135)
+- Keyboard Handling (line 153)
+- Accessibility (line 160)
+- Examples (line 164)
+  - Table with scroll (line 166)
+  - Table with a pinned column (line 291)
+  - Sortable columns (line 342)
+  - Wrapping cell text (line 420)
+  - Table with caption (line 451)
+  - Table with row borders (line 491)
+  - Table with column borders (line 528)
+  - Table with no borders (line 565)
+  - Table with bordered header (line 602)
+  - Table with inner borders and no container (line 641)
+  - Table with cell button (line 676)
+  - Table with inputs (line 701)
+  - Grouped rows (line 785)
+  - Collapse all groups (line 832)
+- Notes (line 876)
+
 ## Usage
 
 Use tables to present datasets, lists, or records where a clear relationship between rows and columns is important. Headers must be descriptive and for large datasets, consider features like sorting or filtering. Do NOT use tables for layout purposes.
@@ -14,7 +44,7 @@ A cell or header cell keeps its text on one line. A long value widens its column
 
 ## Agent Notes
 
-A container with `data-border="true"` never sits against another border, such as the border of the box around it. A table in a box with padding takes `data-border="true"` on its container or `data-bordered="true"` on its header. The Agent Guidelines reference explains both rules.
+Do not set `data-border="true"` on a container that sits against another border, such as the border of the box around it. In a box with padding, set `data-border="true"` on the container or `data-bordered="true"` on the header. The Agent Guidelines reference explains both rules.
 
 ## Directives
 

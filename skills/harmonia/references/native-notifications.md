@@ -4,6 +4,19 @@ Utility functions for showing operating system notifications through the browser
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 20)
+- Behavior (line 24)
+- API (line 34)
+  - Functions (line 36)
+- Examples (line 48)
+  - In plain JS (line 50)
+  - In a module (line 76)
+  - With a service worker (line 102)
+  - In Alpine markup (line 124)
+- Notes (line 137)
+
 ## Usage
 
 Use these functions to notify the user outside the page, for example when a long-running task finishes while they are on another tab or in another application. For a message inside the page, use the Notifications component.

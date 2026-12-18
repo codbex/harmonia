@@ -4,9 +4,24 @@ The sheet component is a side panel that overlays the window content and is show
 
 Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-` prefix.
 
+## Contents
+
+- Usage (line 22)
+- Behavior (line 26)
+- Directives (line 32)
+- API (line 39)
+  - Attributes (line 41)
+  - Data Slots (line 55)
+- Accessibility (line 62)
+- Examples (line 72)
+  - Sheet with sidebar (line 74)
+  - Alignment (line 119)
+  - Wide sheet (line 141)
+- Notes (line 194)
+
 ## Usage
 
-Use sheets to present supplementary information or interactive content without navigating away from the main interface. Avoid overloading sheets with too much content, as the available space is limited.
+Use sheets to present supplementary information or interactive content without navigating away from the main interface. Avoid overloading sheets with too much content, as the available space is limited. For a decision or a confirmation the user must give before going on, use a Dialog.
 
 ## Behavior
 
