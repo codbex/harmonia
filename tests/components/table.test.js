@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import tablePlugin from '../../src/components/table.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -8,12 +8,18 @@ import { createMockAlpine, mountDirective } from '../test-utils.js';
 const { reactive } = createMockAlpine();
 
 describe('h-table-container', () => {
+  // The first cell of the top header row and a footer row header, pinned with the body row headers.
+  const ROW_HEADER_COLUMN = ['[:where(&:has(tbody_tr>th[data-slot|=table])_thead>tr:first-of-type>[data-slot|=table])]:first-rendered', '[:where(&:has(tbody_tr>th[data-slot|=table])_tfoot_tr>th[data-slot|=table])]'].flatMap((variant) =>
+    ['sticky', 'start-0', 'z-1', 'bg-table-header'].map((utility) => `${variant}:${utility}`)
+  );
+
   it('applies base classes (non-scroll)', () => {
     const el = document.createElement('div');
     mountDirective(tablePlugin, 'h-table-container', el, { modifiers: [] });
     expect(el.classList.contains('relative')).toBe(false);
     expect(el.classList.contains('w-full')).toBe(true);
     expect(el.classList.contains('overflow-x-auto')).toBe(true);
+    for (const name of ROW_HEADER_COLUMN) expect(el.classList.contains(name)).toBe(false);
     expect(el.getAttribute('data-slot')).toBe('table-container');
   });
 
@@ -25,6 +31,7 @@ describe('h-table-container', () => {
     expect(el.classList.contains('[&_tbody_tr_th[data-slot|=table]]:start-0')).toBe(true);
     expect(el.classList.contains('[&_tbody_tr_th[data-slot|=table]]:z-1')).toBe(true);
     expect(el.classList.contains('[&_tbody_tr_th[data-slot|=table]]:left-0')).toBe(false);
+    for (const name of ROW_HEADER_COLUMN) expect(el.classList.contains(name)).toBe(true);
   });
 
   it('draws the border from the live data-border attribute', () => {
@@ -363,6 +370,56 @@ describe('h-table-cell', () => {
     expect(el.classList.contains('[&[data-sticky]:has([data-slot=tooltip][data-state=open])]:z-50')).toBe(true);
     expect(el.classList.contains('[&[data-sticky]:has([aria-haspopup][aria-expanded=true])]:z-3')).toBe(false);
     expect(el.classList.contains('[&[data-sticky]:has([aria-expanded=true])]:z-3')).toBe(false);
+  });
+});
+
+describe('data-sticky-from', () => {
+  const SIZES = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
+
+  function mountContainer() {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mountDirective(tablePlugin, 'h-table-container', container);
+    return container;
+  }
+
+  function mountCell(parent, value, directive = 'h-table-cell', original = `x-${directive}`, options = {}) {
+    const cell = document.createElement(directive === 'h-table-cell' ? 'td' : 'th');
+    if (value !== null) cell.setAttribute('data-sticky-from', value);
+    parent.appendChild(cell);
+    mountDirective(tablePlugin, directive, cell, { original }, {}, options);
+    return cell;
+  }
+
+  it('measures the container only while it holds a data-sticky-from cell, and unpins each size below it', () => {
+    const container = mountContainer();
+    expect(container.classList.contains('[&:has([data-sticky-from])]:@container/table-container')).toBe(true);
+    for (const size of SIZES) {
+      expect(container.classList.contains(`[&_[data-sticky-from='${size}']]:@max-${size}/table-container:static!`)).toBe(true);
+    }
+  });
+
+  it('warns once for each unknown value, under the name the page wrote, and not for a size or an empty value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const container = mountContainer();
+    for (const value of ['tablet', 'tablet', ...SIZES, '', null]) mountCell(container, value);
+    mountCell(container, 'phone', 'h-table-head', 'data-x-h-table-head', { prefix: 'data-x-' });
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith("x-h-table-cell: 'data-sticky-from' must be xs, sm, md, lg, xl, 2xl or 3xl - tablet");
+    expect(warn).toHaveBeenCalledWith("data-x-h-table-head: 'data-sticky-from' must be xs, sm, md, lg, xl, 2xl or 3xl - phone");
+    warn.mockRestore();
+  });
+
+  // The warning is once per page, so no other test mounts a size outside a container.
+  it('warns once when a cell is not inside a table container, naming it with the prefix the page set', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    mountCell(parent, 'md', 'h-table-cell', 'data-x-h-table-cell', { prefix: 'data-x-' });
+    mountCell(parent, 'lg', 'h-table-head', 'data-x-h-table-head', { prefix: 'data-x-' });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("data-x-h-table-cell: 'data-sticky-from' must be used inside an data-x-h-table-container element");
+    warn.mockRestore();
   });
 });
 

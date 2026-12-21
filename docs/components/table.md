@@ -73,19 +73,21 @@ x-h-table-footer
 
 #### x-h-table-head
 
-| Attribute      | Type               | Required | Description                                                                                                 |
-| -------------- | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------- |
-| data-hoverable | boolean            | false    | Makes the header cell hoverable.                                                                            |
-| data-activable | boolean            | false    | Makes the header cell activable.                                                                            |
-| data-sticky    | `start`<br />`end` | false    | Pins the header cell to the start or end edge of the scrolling container. Mark the column's cells the same. |
+| Attribute        | Type                                                               | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| data-hoverable   | boolean                                                            | false    | Makes the header cell hoverable.                                                                                                                                                                                                                                                                                                                                                                                               |
+| data-activable   | boolean                                                            | false    | Makes the header cell activable.                                                                                                                                                                                                                                                                                                                                                                                               |
+| data-sticky      | `start`<br />`end`                                                 | false    | Pins the header cell to the start or end edge of the scrolling container. Mark the column's cells the same.                                                                                                                                                                                                                                                                                                                    |
+| data-sticky-from | `xs`<br />`sm`<br />`md`<br />`lg`<br />`xl`<br />`2xl`<br />`3xl` | false    | Unpins the header cell while the table container is narrower than this size, whether `data-sticky` or a scrolling container pins it, so the cell scrolls with the others. The sizes are `xs` (20rem), `sm` (24rem), `md` (28rem), `lg` (32rem), `xl` (36rem), `2xl` (42rem), `3xl` (48rem). These sizes are fixed. They do not follow the `--container-*` values, so you cannot override them. Needs an `x-h-table-container`. |
 
 #### x-h-table-cell
 
-| Attribute      | Type               | Required | Description                                                                                                                                                    |
-| -------------- | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| data-hoverable | boolean            | false    | Makes the cell hoverable.                                                                                                                                      |
-| data-activable | boolean            | false    | Makes the cell activable.                                                                                                                                      |
-| data-sticky    | `start`<br />`end` | false    | Pins the cell to the start or end edge of the scrolling container, above the cells that scroll under it. It takes its row's hover, active and selected colors. |
+| Attribute        | Type                                                               | Required | Description                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| data-hoverable   | boolean                                                            | false    | Makes the cell hoverable.                                                                                                                                                                           |
+| data-activable   | boolean                                                            | false    | Makes the cell activable.                                                                                                                                                                           |
+| data-sticky      | `start`<br />`end`                                                 | false    | Pins the cell to the start or end edge of the scrolling container, above the cells that scroll under it. It takes its row's hover, active and selected colors.                                      |
+| data-sticky-from | `xs`<br />`sm`<br />`md`<br />`lg`<br />`xl`<br />`2xl`<br />`3xl` | false    | Unpins a `data-sticky` cell while the table container is narrower than this size, so the cell scrolls with the others. The sizes are listed under `x-h-table-head`. Needs an `x-h-table-container`. |
 
 #### x-h-table-group
 
@@ -97,9 +99,9 @@ x-h-table-footer
 
 #### x-h-table-container
 
-| Modifier | Description                                                                                                                                                                              |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| scroll   | Adds scroll ability to the container. The header and footer stay in view while the body scrolls, and a row header (a `th` in the body) stays at the start edge while the columns scroll. |
+| Modifier | Description                                                                                                                                                                                                                                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| scroll   | Adds scroll ability to the container. The header and footer stay in view while the body scrolls, and a row header (a `th` in the body) stays at the start edge while the columns scroll, together with the first cell of the top header row and a row header in the footer. In a header of several rows, set `data-sticky="start"` on any other cell above the row headers. |
 
 ### CSS Variables
 
@@ -306,6 +308,54 @@ A `data-sticky="end"` column stays in view while the other columns scroll, which
       </tr>
     </tbody>
   </table>
+</div>
+```
+
+</LiveExample>
+
+### Pinned column only in a wide table
+
+Add `data-sticky-from` with a size to a pinned column to unpin it while the table container is narrower than that size, whatever the size of the screen, so a wide column does not cover a narrow table. Give the header cell and every cell of the column the same value. A table container with a `data-sticky-from` cell no longer grows to fit its table, so its width has to come from the layout around it. In normal page flow it fills its parent. In a flex row, give it `flex-1`, and in a column whose items do not stretch, give it `w-full`. Inside an element that is only as wide as its content, such as one with `w-fit`, it shrinks to nothing. Here the customer column is pinned from `lg` up. Drag the slider to narrow the table and see the column scroll with the others.
+
+<LiveExample>
+
+```html
+<div x-data="{ width: 36 }" class="vbox gap-4">
+  <div x-h-range x-model.number="width" data-min="20" data-max="40" data-label="Table width">
+    <input type="text" name="tableWidth" />
+  </div>
+  <div x-h-table-container data-border="true" :style="`width: ${width}rem; max-width: 100%`">
+    <table x-h-table data-borders="both">
+      <thead x-h-table-header>
+        <tr x-h-table-row>
+          <th x-h-table-head scope="col" data-sticky="start" data-sticky-from="lg">Customer</th>
+          <th x-h-table-head scope="col">Destination</th>
+          <th x-h-table-head scope="col">Carrier</th>
+          <th x-h-table-head scope="col" class="text-right">Pallets</th>
+        </tr>
+      </thead>
+      <tbody x-h-table-body>
+        <tr x-h-table-row>
+          <td x-h-table-cell data-sticky="start" data-sticky-from="lg">Danube Agricultural Machinery</td>
+          <td x-h-table-cell>Sofia Logistics Park, Block C</td>
+          <td x-h-table-cell>Thracian Haulage</td>
+          <td x-h-table-cell class="text-right">12</td>
+        </tr>
+        <tr x-h-table-row>
+          <td x-h-table-cell data-sticky="start" data-sticky-from="lg">Balkan Timber and Building Supply</td>
+          <td x-h-table-cell>Plovdiv Freight Terminal, Gate 4</td>
+          <td x-h-table-cell>Struma Express</td>
+          <td x-h-table-cell class="text-right">8</td>
+        </tr>
+        <tr x-h-table-row>
+          <td x-h-table-cell data-sticky="start" data-sticky-from="lg">Rhodope Dairy Cooperative</td>
+          <td x-h-table-cell>Varna Port, Warehouse 7</td>
+          <td x-h-table-cell>Black Sea Cargo</td>
+          <td x-h-table-cell class="text-right">21</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </div>
 ```
 

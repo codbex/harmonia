@@ -17,7 +17,35 @@ const COLUMN_BORDERS = [
   '[&_[data-sticky=end]]:border-s',
 ];
 
+// For each `data-sticky-from` size, the class that unpins the cell while its table container is narrower than that size.
+const STICKY_FROM = {
+  xs: "[&_[data-sticky-from='xs']]:@max-xs/table-container:static!",
+  sm: "[&_[data-sticky-from='sm']]:@max-sm/table-container:static!",
+  md: "[&_[data-sticky-from='md']]:@max-md/table-container:static!",
+  lg: "[&_[data-sticky-from='lg']]:@max-lg/table-container:static!",
+  xl: "[&_[data-sticky-from='xl']]:@max-xl/table-container:static!",
+  '2xl': "[&_[data-sticky-from='2xl']]:@max-2xl/table-container:static!",
+  '3xl': "[&_[data-sticky-from='3xl']]:@max-3xl/table-container:static!",
+};
+
+const reportedStickyFrom = new Set();
+let reportedNoContainer = false;
+
 export default function (Alpine) {
+  function checkStickyFrom(el, original) {
+    const value = el.getAttribute('data-sticky-from');
+    if (!value) return;
+    if (!Object.hasOwn(STICKY_FROM, value)) {
+      if (!reportedStickyFrom.has(value)) console.warn(`${original}: 'data-sticky-from' must be xs, sm, md, lg, xl, 2xl or 3xl - ${value}`);
+      reportedStickyFrom.add(value);
+      return;
+    }
+    if (!findAncestorState(Alpine, el, '_h_table_container') && !reportedNoContainer) {
+      reportedNoContainer = true;
+      console.warn(`${original}: 'data-sticky-from' must be used inside an ${Alpine.prefixed('h-table-container')} element`);
+    }
+  }
+
   Alpine.directive('h-table-container', (el, { modifiers }) => {
     if (modifiers.includes('scroll')) {
       el.classList.add(
@@ -30,14 +58,25 @@ export default function (Alpine) {
         '[&_tfoot[data-slot|=table]]:z-2',
         '[&_tbody_tr_th[data-slot|=table]]:sticky',
         '[&_tbody_tr_th[data-slot|=table]]:start-0',
-        '[&_tbody_tr_th[data-slot|=table]]:z-1'
+        '[&_tbody_tr_th[data-slot|=table]]:z-1',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_thead>tr:first-of-type>[data-slot|=table])]:first-rendered:sticky',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_thead>tr:first-of-type>[data-slot|=table])]:first-rendered:start-0',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_thead>tr:first-of-type>[data-slot|=table])]:first-rendered:z-1',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_thead>tr:first-of-type>[data-slot|=table])]:first-rendered:bg-table-header',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_tfoot_tr>th[data-slot|=table])]:sticky',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_tfoot_tr>th[data-slot|=table])]:start-0',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_tfoot_tr>th[data-slot|=table])]:z-1',
+        '[:where(&:has(tbody_tr>th[data-slot|=table])_tfoot_tr>th[data-slot|=table])]:bg-table-header'
       );
     } else {
       el.classList.add('w-full', 'overflow-x-auto');
     }
     el.setAttribute('data-slot', 'table-container');
 
-    el.classList.add('data-[border=true]:border', 'data-[border=true]:rounded-md');
+    el.classList.add('data-[border=true]:border', 'data-[border=true]:rounded-md', '[&:has([data-sticky-from])]:@container/table-container', ...Object.values(STICKY_FROM));
+
+    // A `data-sticky-from` cell looks for this and warns when it is outside any table container.
+    el._h_table_container = {};
   });
 
   Alpine.directive('h-table', (el, _, { cleanup }) => {
@@ -71,7 +110,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'table-header');
   });
 
-  Alpine.directive('h-table-head', (el) => {
+  Alpine.directive('h-table-head', (el, { original }) => {
     // The one-line default has no specificity, so a `whitespace-` class on
     // the cell wins whenever it is present, a bound one that arrives after
     // the cell was initialized included, and the default returns when that
@@ -109,6 +148,7 @@ export default function (Alpine) {
       '[&[data-sticky=end]]:end-0'
     );
     el.setAttribute('data-slot', 'table-head');
+    checkStickyFrom(el, original);
   });
 
   // Makes a header cell interactive, such as a sortable column. It is a
@@ -147,7 +187,7 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'table-head-button');
   });
 
-  Alpine.directive('h-table-cell', (el) => {
+  Alpine.directive('h-table-cell', (el, { original }) => {
     // See h-table-head for why the whitespace class is written this way.
     el.classList.add(
       '[:where(&)]:whitespace-nowrap',
@@ -172,6 +212,7 @@ export default function (Alpine) {
       '[&[data-sticky=end]]:end-0'
     );
     el.setAttribute('data-slot', 'table-cell');
+    checkStickyFrom(el, original);
   });
 
   Alpine.directive('h-table-cell-button', (el) => {

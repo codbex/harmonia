@@ -29,7 +29,7 @@ Copy this checklist and tick off each step as you go:
 - [ ] 6. Open the page in a browser, if one is at hand
 ```
 
-**1. Find the Harmonia version and the Alpine prefix the project uses.** This skill documents `@codbex/harmonia` 3.9.0 (Alpine.js ^3.17.6). The project's version is the `version` in `node_modules/@codbex/harmonia/package.json`, the version in the CDN URL that loads Harmonia, or the version of its WebJar dependency. If it differs and the project has `node_modules/@codbex/harmonia/skills/harmonia/`, read that copy of the skill instead, since it matches the project's version. Otherwise check [Migration](references/migration.md) for the breaking changes between the two versions.
+**1. Find the Harmonia version and the Alpine prefix the project uses.** This skill documents `@codbex/harmonia` 3.10.0 (Alpine.js ^3.17.6). The project's version is the `version` in `node_modules/@codbex/harmonia/package.json`, the version in the CDN URL that loads Harmonia, or the version of its WebJar dependency. If it differs and the project has `node_modules/@codbex/harmonia/skills/harmonia/`, read that copy of the skill instead, since it matches the project's version. Otherwise check [Migration](references/migration.md) for the breaking changes between the two versions.
 
 Alpine's prefix is `x-` unless the project changes it, so search the project's scripts for a call of `Alpine.prefix(`. With another prefix, such as `data-x-`, write every directive of the references with it (`data-x-h-button`, `data-x-data`, `data-x-bind:class`), and keep the `:` and `@` shorthands as they are.
 

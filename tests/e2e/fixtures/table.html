@@ -33,6 +33,12 @@
             </tr>
           </template>
         </tbody>
+        <tfoot x-h-table-footer>
+          <tr x-h-table-row>
+            <th id="scroller-total" x-h-table-head scope="row">Total</th>
+            <td x-h-table-cell colspan="5">20 rows</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
 
@@ -599,6 +605,64 @@
           <tr x-h-table-row>
             <td x-h-table-cell>Apples</td>
             <td x-h-table-cell>140</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="pinned-from" x-h-table-container data-border="true" style="width: 20rem">
+      <table x-h-table>
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col" data-sticky="start" data-sticky-from="md">Customer</th>
+            <th x-h-table-head scope="col">Destination</th>
+            <th x-h-table-head scope="col" class="text-right">Count</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <td x-h-table-cell data-sticky="start" data-sticky-from="md">Consolidated Agricultural Machinery Importers of Southeast Europe</td>
+            <td x-h-table-cell>Sofia Logistics Park, Warehouse Block C</td>
+            <td x-h-table-cell class="text-right">12</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="row-header-from" x-h-table-container.scroll data-border="true" style="width: 20rem">
+      <table x-h-table>
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="col" data-sticky-from="md">Customer</th>
+            <th x-h-table-head scope="col">Destination</th>
+            <th x-h-table-head scope="col" class="text-right">Count</th>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="row" data-sticky-from="md">Consolidated Agricultural Machinery Importers of Southeast Europe</th>
+            <td x-h-table-cell>Sofia Logistics Park, Warehouse Block C</td>
+            <td x-h-table-cell class="text-right">12</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="corner-for" x-h-table-container.scroll data-border="true" style="max-width: 20rem" x-data="{ columns: ['Name', 'Alpha', 'Beta', 'Gamma'] }">
+      <table x-h-table>
+        <thead x-h-table-header>
+          <tr x-h-table-row>
+            <template x-for="column in columns">
+              <th x-h-table-head scope="col" style="min-width: 10rem" x-text="column"></th>
+            </template>
+          </tr>
+        </thead>
+        <tbody x-h-table-body>
+          <tr x-h-table-row>
+            <th x-h-table-head scope="row">Row 1</th>
+            <td x-h-table-cell>Alpha 1</td>
+            <td x-h-table-cell>Beta 1</td>
+            <td x-h-table-cell>Gamma 1</td>
           </tr>
         </tbody>
       </table>

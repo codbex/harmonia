@@ -16,21 +16,26 @@ test('the header row is sticky while the body scrolls under it', async ({ page }
   expect(Math.abs(headAfter.y - container.y)).toBeLessThan(8);
 });
 
-test('the row header column is sticky during horizontal scroll', async ({ page }) => {
+test('the row header column is sticky during horizontal scroll, with the header cell above it and the footer row header', async ({ page }) => {
   await gotoFixture(page, 'table');
   const container = await page.locator('#scroller').boundingBox();
-  const rowHeader = page.locator('#row-1 th');
-  const cell = page.locator('#row-1 td').first();
-  const headerBefore = await rowHeader.boundingBox();
-  const cellBefore = await cell.boundingBox();
+  const pinnedCells = [page.locator('#row-1 th'), page.locator('#head th').first(), page.locator('#scroller-total')];
+  const scrolledCells = [page.locator('#row-1 td').first(), page.locator('#head th').nth(1)];
+  const pinnedBefore = await Promise.all(pinnedCells.map((cell) => cell.boundingBox()));
+  const scrolledBefore = await Promise.all(scrolledCells.map((cell) => cell.boundingBox()));
 
   await page.locator('#scroller').evaluate((el) => (el.scrollLeft = 200));
 
-  const headerAfter = await rowHeader.boundingBox();
-  const cellAfter = await cell.boundingBox();
-  expect(cellBefore.x - cellAfter.x).toBeGreaterThan(150);
-  expect(Math.abs(headerAfter.x - headerBefore.x)).toBeLessThan(2);
-  expect(Math.abs(headerAfter.x - container.x)).toBeLessThan(8);
+  for (const [i, cell] of pinnedCells.entries()) {
+    const after = await cell.boundingBox();
+    expect(Math.abs(after.x - pinnedBefore[i].x)).toBeLessThan(2);
+    expect(Math.abs(after.x - container.x)).toBeLessThan(8);
+    // Opaque, so the scrolled cells do not show through it.
+    expect(await background(cell)).not.toBe('rgba(0, 0, 0, 0)');
+  }
+  for (const [i, cell] of scrolledCells.entries()) {
+    expect(scrolledBefore[i].x - (await cell.boundingBox()).x).toBeGreaterThan(150);
+  }
 });
 
 test('collapsing a group really hides its member rows', async ({ page }) => {
@@ -76,6 +81,29 @@ test('hovering a data-hoverable row changes its rendered background', async ({ p
 
 // The rendered background of an element, and of the surface behind the table.
 const background = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+test('the first header cell of a scrolling table without row headers scrolls with its column', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const scroller = page.locator('#pinned');
+  const head = scroller.locator('thead th').first();
+  await expect(head).toHaveCSS('position', 'static');
+  const before = await head.boundingBox();
+  await scroller.evaluate((el) => (el.scrollLeft = 200));
+  expect(before.x - (await head.boundingBox()).x).toBeGreaterThan(150);
+});
+
+test('the first header cell stays with the row headers when the header cells come from a template', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const scroller = page.locator('#corner-for');
+  const corner = scroller.locator('thead th').first();
+  const next = scroller.locator('thead th').nth(1);
+  await expect(corner).toHaveCSS('position', 'sticky');
+  const cornerBefore = await corner.boundingBox();
+  const nextBefore = await next.boundingBox();
+  await scroller.evaluate((el) => (el.scrollLeft = 200));
+  expect(Math.abs((await corner.boundingBox()).x - cornerBefore.x)).toBeLessThan(2);
+  expect(nextBefore.x - (await next.boundingBox()).x).toBeGreaterThan(150);
+});
 
 test('a data-sticky=end cell stays at the end edge while the other cells scroll under it', async ({ page }) => {
   await gotoFixture(page, 'table');
@@ -196,6 +224,54 @@ test('a pinned end cell in a table with column borders draws a single line', asy
     });
   expect(widths).toEqual({ before: '0px', pinned: '1px' });
 });
+
+for (const [id, pinnedCell] of [
+  ['pinned-from', 'a data-sticky cell'],
+  ['row-header-from', 'the row header of a scrolling container'],
+]) {
+  test(`${pinnedCell} with data-sticky-from scrolls with the other cells in a container narrower than that size, whatever the screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoFixture(page, 'table');
+    const scroller = page.locator(`#${id}`);
+    const head = scroller.locator('thead th').first();
+    const pinned = scroller.locator('tbody tr > :first-child');
+    const cell = scroller.locator('tbody tr > :nth-child(2)');
+
+    // 20rem, below `md`.
+    await expect(pinned).toHaveCSS('position', 'static');
+    await expect(head).toHaveCSS('position', 'static');
+    const before = await pinned.boundingBox();
+    await scroller.evaluate((el) => (el.scrollLeft = 200));
+    expect(before.x - (await pinned.boundingBox()).x).toBeGreaterThan(150);
+
+    await scroller.evaluate((el) => (el.style.width = '30rem'));
+    await expect(pinned).toHaveCSS('position', 'sticky');
+    await expect(head).toHaveCSS('position', 'sticky');
+    await scroller.evaluate((el) => (el.scrollLeft = 0));
+    const container = await scroller.boundingBox();
+    const pinnedBefore = await pinned.boundingBox();
+    const cellBefore = await cell.boundingBox();
+    await scroller.evaluate((el) => (el.scrollLeft = 200));
+    const pinnedAfter = await pinned.boundingBox();
+    expect(cellBefore.x - (await cell.boundingBox()).x).toBeGreaterThan(150);
+    expect(Math.abs(pinnedAfter.x - pinnedBefore.x)).toBeLessThan(2);
+    expect(Math.abs(pinnedAfter.x - container.x)).toBeLessThan(8);
+
+    await scroller.evaluate((el) => (el.style.width = '20rem'));
+    await expect(pinned).toHaveCSS('position', 'static');
+    await expect(head).toHaveCSS('position', 'static');
+
+    // The size follows the root font size while the container keeps its size: 400px is below 28rem at 16px, above it at 12px.
+    await scroller.evaluate((el) => {
+      el.style.width = '400px';
+      el.style.height = '150px';
+    });
+    await expect(pinned).toHaveCSS('position', 'static');
+    await page.evaluate(() => (document.documentElement.style.fontSize = '12px'));
+    await expect(pinned).toHaveCSS('position', 'sticky');
+    await expect(head).toHaveCSS('position', 'sticky');
+  });
+}
 
 test('a pinned column works inside a dialog', async ({ page }) => {
   await gotoFixture(page, 'table');
