@@ -3,9 +3,10 @@
 // the local `dist/` and the Alpine.js in `node_modules`, with every other
 // request aborted, and is checked twice:
 //
-// - Rendered: docked toolbars, tab bars, expansion panels, tables and
-//   calendars inset from their box (rules 1, 3 and 5), borders that touch
-//   (rule 2) and visible button labels over two words (rule 4).
+// - Rendered: docked toolbars, tab bars, expansion panels, tables,
+//   calendars and slot pickers inset from their box (rules 1, 3, 5 and 7),
+//   a table alone in its box with a border of its own (rule 7), borders
+//   that touch (rule 2) and visible button labels over two words (rule 4).
 // - Markup: button labels and `x-text` literals over two words (rule 4), and
 //   dialogs with both `x-h-dialog-close` and a Cancel, Close or Dismiss button
 //   (rule 6). This pass also reaches into `x-if` and `x-for` templates and
@@ -38,8 +39,9 @@ const RULES = {
   2: 'No two borders touching',
   3: 'A table in a padded box closed by a border',
   4: 'Button labels of one or two words',
-  5: 'The calendar flush with its box',
+  5: 'The calendar and the slot picker flush with their box',
   6: 'One way to dismiss a dialog',
+  7: 'A table alone in its box flush with the box',
 };
 
 const words = (text) => text.split(/\s+/).filter(Boolean).length;
@@ -162,7 +164,7 @@ function renderedFindings() {
   };
   for (const [rule, sel] of [
     ['R1', '[x-h-toolbar],[x-h-tab-bar],[x-h-exp-panel]'],
-    ['R5', '[x-h-calendar]'],
+    ['R5', '[x-h-calendar],[x-h-slot-picker]'],
   ]) {
     for (const el of document.querySelectorAll(sel)) {
       if ((rule === 'R1' && el.getAttribute('data-floating') === 'true') || !vis(el)) continue;
@@ -171,14 +173,32 @@ function renderedFindings() {
       if (i.L > 0 || i.R > 0) out.push(`${rule} ${name(el)} inset ${i.L}/${i.R} in ${name(b)}`);
     }
   }
+  // Whether the element is the only content of its box: nothing else that
+  // shows, element or text, beside it or beside an ancestor below the box.
+  const alone = (el, b) => {
+    for (let a = el; a !== b && a.parentElement; a = a.parentElement) {
+      for (const s of a.parentElement.childNodes) {
+        if (s === a) continue;
+        if (s.nodeType === 3 ? s.textContent.trim() : s.nodeType === 1 && vis(s)) return false;
+      }
+    }
+    return true;
+  };
+  // A table that is alone in its box belongs to rule 7, and one that shares
+  // its box to rule 3, so one mistake is counted under one rule.
   for (const t of document.querySelectorAll('[x-h-table]')) {
     if (!vis(t)) continue;
     const c = t.closest('[x-h-table-container]');
     const h = t.querySelector('[x-h-table-header]');
-    if (c?.getAttribute('data-border') === 'true' || h?.getAttribute('data-bordered') === 'true') continue;
+    const bordered = c?.getAttribute('data-border') === 'true';
     const ref = c || t;
     const b = boxOf(ref);
     const i = inset(ref, b);
+    if (alone(ref, b)) {
+      if (i.L > 0 || i.R > 0 || bordered) out.push(`R7 ${name(ref)} alone in ${name(b)}, inset ${i.L}/${i.R}${bordered ? ', bordered' : ''}`);
+      continue;
+    }
+    if (bordered || h?.getAttribute('data-bordered') === 'true') continue;
     if (i.L > 0 || i.R > 0) out.push(`R3 ${name(ref)} inset ${i.L}/${i.R} in ${name(b)}`);
   }
   const lines = [];
@@ -436,7 +456,8 @@ const dialog = (close, footer) =>
 const CONTROL = [
   '<main class="vbox border p-2"><div x-h-toolbar><span x-h-toolbar-title>Orders</span></div><div>Content</div></main>',
   `<main class="vbox border"><div x-h-table-container data-border="true">${table('data-borders="rows"')}</div></main>`,
-  `<main class="border p-4"><div x-h-table-container>${table('')}</div></main>`,
+  `<main class="vbox gap-2 border p-4"><h2>Stock</h2><div x-h-table-container>${table('')}</div></main>`,
+  `<main class="border p-4"><div x-h-table-container data-border="true">${table('')}</div></main>`,
   '<main class="border p-4"><div x-h-calendar="{}" style="height: 20rem"></div></main>',
   '<div><button x-h-button>Add a new vegetable</button></div>',
   dialog(true, ['Cancel', 'Save']),
@@ -445,8 +466,9 @@ const CONTROL = [
 // The html examples that follow a "Wrong" or "Correct" line in the skill.
 function skillExamples() {
   const sources = [
-    ['agent-guidelines.md', { flush: 1, 'two borders': 2, table: 3 }],
-    ['calendar.md', { calendar: 5 }],
+    // `calendar` comes before `flush`, since its heading holds both and the first key found wins.
+    ['agent-guidelines.md', { calendar: 5, flush: 1, 'two borders': 2, table: 3 }],
+    ['table.md', { alone: 7 }],
   ];
   const out = [];
   for (const [file, ruleByHeading] of sources) {
@@ -468,8 +490,11 @@ function skillExamples() {
 
 async function selfTest() {
   const checks = [
-    { name: 'control page', html: wrap(CONTROL), expect: [1, 2, 3, 4, 5, 6], exact: true },
+    { name: 'control page', html: wrap(CONTROL), expect: [1, 2, 3, 4, 5, 6, 7], exact: true },
     ...skillExamples(),
+    { name: 'rule 3, Wrong: a table without a border beside a heading in a padded box', html: wrap(`<main class="vbox gap-2 border p-4"><h2>Stock</h2><div x-h-table-container>${table('')}</div></main>`), expect: [3], exact: true },
+    { name: 'table.md, rule 7, Wrong: a bordered table alone in a padded box', html: wrap(`<main class="border p-4"><div x-h-table-container data-border="true">${table('')}</div></main>`), expect: [7], exact: true },
+    { name: 'table.md, rule 7, Wrong: a table without a border alone in a padded box', html: wrap(`<main class="border p-4"><div x-h-table-container>${table('')}</div></main>`), expect: [7], exact: true },
     { name: 'rule 1, Correct: a toolbar beside a sidebar', html: wrap(sidebarPage('vbox flex-1')), expect: [] },
     { name: 'rule 1, Wrong: a toolbar in a padded box beside a sidebar', html: wrap(sidebarPage('vbox flex-1 border p-2')), expect: [1] },
     { name: 'button.md, rule 4, Wrong: Add a new vegetable', html: wrap('<button x-h-button>Add a new vegetable</button>'), expect: [4] },

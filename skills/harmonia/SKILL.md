@@ -104,11 +104,12 @@ Fonts are not bundled. Harmonia uses Open Sans by default and expects the page t
 Check every page you write against these rules before you finish (step 5 of the Workflow). Each one is explained, with examples, in the reference it links to.
 
 - Place docked toolbars, tab bars and expansion panels flush with their box ([details](references/agent-guidelines.md))
+- Place the calendar and the slot picker flush with their box ([details](references/agent-guidelines.md))
 - Never let two borders touch ([details](references/agent-guidelines.md))
 - Give a table in a padded box a border all around it or around its header ([details](references/agent-guidelines.md))
 - **Button:** Keep button labels to one or two words ([details](references/button.md))
-- **Calendar:** Place the calendar flush with its box ([details](references/calendar.md))
 - **Dialog:** Give a dialog one way to dismiss it ([details](references/dialog.md))
+- **Table:** Place a table that is alone in its box flush with the box ([details](references/table.md))
 
 ## Choosing between similar components
 

@@ -145,6 +145,29 @@ test('Escape in a popover inside a dialog leaves the dialog open', async ({ page
   await expect(page.locator('#share-overlay')).not.toHaveAttribute('data-open');
 });
 
+test("Escape inside a manual popover closes it through the page's handler and hands focus back to the trigger", async ({ page }) => {
+  await page.locator('#manual-trigger').click();
+  await page.locator('#manual-field').click();
+  await expect(page.locator('#manual-field')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#manual-trigger')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#manual-trigger')).toBeFocused();
+});
+
+test('Escape in a manual popover inside a dialog leaves the dialog open when the page stops it', async ({ page }) => {
+  await page.locator('#invite-open').click();
+  await page.locator('#invite-trigger').click();
+  await page.locator('#invite-field').click();
+  await expect(page.locator('#invite-field')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#invite-trigger')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#invite-overlay')).toHaveAttribute('data-open', 'true');
+  await expect(page.locator('#invite-trigger')).toBeFocused();
+  // With the popover closed, the page's handler lets the key through to the dialog. Alpine removes an attribute bound to false.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#invite-overlay')).not.toHaveAttribute('data-open');
+});
+
 // 3xs is 16rem. no-scroll lifts the height limit only.
 test('data-max-w limits the width of a no-scroll popover', async ({ page }) => {
   await page.locator('#narrow-trigger').click();

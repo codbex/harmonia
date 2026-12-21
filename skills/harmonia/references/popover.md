@@ -23,9 +23,9 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
   - Popover with a date picker (line 150)
   - Bind the open state (two-way) (line 174)
   - Manually open and close the popover (line 188)
-  - Chevron (line 199)
-  - Alignment (line 211)
-- Notes (line 254)
+  - Chevron (line 203)
+  - Alignment (line 215)
+- Notes (line 258)
 
 ## Usage
 
@@ -83,7 +83,7 @@ These directives make up one component. Arrange them as the Examples show:
 
 ## Keyboard Handling
 
-- `Esc` - Closes the popover and returns focus to its trigger, unless the popover is opened and closed manually.
+- `Esc` - Closes the popover and returns focus to its trigger. A manually opened and closed popover leaves the key to the page, which can close it as in Manually open and close the popover.
 
 ## Accessibility
 
@@ -187,10 +187,14 @@ Bind a variable to the trigger to read or control the open state while keeping t
 
 ### Manually open and close the popover
 
-Add your own `@click` handler on the trigger, alongside the bound variable, to take full manual control. The directive then leaves open/close entirely to you, so the automatic outside-click dismiss and `Esc` are disabled.
+Add your own `@click` handler on the trigger, alongside the bound variable, to take full manual control. The popover then opens and closes only through the variable, so neither an outside click nor `Esc` closes it on its own. To close it on `Esc`, set the variable to `false` in a `@keydown.escape` handler on the element that holds the trigger and the popover, as below. It catches the key on the trigger and anywhere inside the popover. Inside a dialog or a sheet that also closes on `Esc`, stop the key while the popover is open, so only the popover closes:
+
+```
+@keydown.escape="if (open) { open = false; $event.stopPropagation() }"
+```
 
 ```html
-<div x-data="{ open: false }">
+<div x-data="{ open: false }" @keydown.escape="open = false">
   <button x-h-button x-h-popover-trigger="open" @click="open = !open">Popover</button>
   <div class="w-3xs p-4" x-h-popover>Popover content</div>
 </div>

@@ -6,41 +6,42 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 45)
-- Behavior (line 49)
-- Directives (line 67)
-- API (line 78)
-  - Attributes (line 80)
-  - Modifiers (line 96)
-  - Model (line 110)
-  - Events (line 121)
-  - Configuration (line 132)
-  - Data Slots (line 221)
-- Keyboard Handling (line 244)
-- Accessibility (line 253)
-- Examples (line 257)
-  - Basic (single select) with scroll (line 259)
-  - Multi-select with 30-minute slots (line 296)
-  - Explicit slots with availability and icons (line 329)
-  - Icon placements and a badge (line 383)
-  - Default schedule with per-day overrides (line 439)
-  - Disabled weekdays and date ranges (line 489)
-  - Start and end day bounds (line 538)
-  - Colored slots (line 584)
-  - Descriptions and notes (line 629)
-  - Week view (line 671)
-  - Responsive layout (line 706)
-  - Load slots for the visible range (line 742)
-  - Read and set the day from the page (line 791)
-  - Sub-slots (tiles) (line 831)
-  - Clickable slots without selection (line 890)
-  - Drag and drop (line 926)
-  - Context menu on slots (line 994)
-  - Drop a slot onto another slot (line 1064)
-  - Clickable day headers with markers (line 1126)
-  - Describing a day (line 1181)
-  - Week starting on Monday (line 1228)
-- Notes (line 1262)
+- Usage (line 46)
+- Behavior (line 50)
+- Agent Notes (line 70)
+- Directives (line 74)
+- API (line 85)
+  - Attributes (line 87)
+  - Modifiers (line 103)
+  - Model (line 117)
+  - Events (line 128)
+  - Configuration (line 139)
+  - Data Slots (line 228)
+- Keyboard Handling (line 251)
+- Accessibility (line 260)
+- Examples (line 264)
+  - Basic (single select) with scroll (line 266)
+  - Multi-select with 30-minute slots (line 303)
+  - Explicit slots with availability and icons (line 336)
+  - Icon placements and a badge (line 390)
+  - Default schedule with per-day overrides (line 446)
+  - Disabled weekdays and date ranges (line 496)
+  - Start and end day bounds (line 545)
+  - Colored slots (line 591)
+  - Descriptions and notes (line 636)
+  - Week view (line 678)
+  - Responsive layout (line 713)
+  - Load slots for the visible range (line 749)
+  - Read and set the day from the page (line 798)
+  - Sub-slots (tiles) (line 838)
+  - Clickable slots without selection (line 897)
+  - Drag and drop (line 933)
+  - Context menu on slots (line 1001)
+  - Drop a slot onto another slot (line 1071)
+  - Clickable day headers with markers (line 1133)
+  - Describing a day (line 1188)
+  - Week starting on Monday (line 1235)
+- Notes (line 1269)
 
 ## Usage
 
@@ -49,6 +50,8 @@ Use the Slot Picker when users need to book or choose one or more time slots fro
 ## Behavior
 
 The day columns stay side by side at every width. In a narrow container they shrink to the width of their day header or of their widest slot time, whichever is wider, and the picker scrolls sideways when they still do not fit. A description or note wider than its slot is cut short with an ellipsis.
+
+Given a height, the picker scrolls its days inside it, keeps its day headers and its toolbar in view, and stretches its day columns to its bottom. Without a height, it is as tall as its slots.
 
 The picker keeps one day, the day it was last moved to, and the range of days it shows always holds that day. Without a `date` in the configuration, that day is today at first. Three things move the picker to a day, and the range then starts on that day:
 
@@ -63,6 +66,10 @@ The picker writes that day back to `date` on the configuration object, so the pa
 Replacing `slots` re-renders them in place and keeps the days in view. A slot the user is dragging stays in hand when `slots` is replaced, such as by a background refresh, as long as the new list still has a draggable slot on the same day at the same start time (for a tile, at the same position in its slot). `slot-drop` then names the objects of the new list. Otherwise the drag ends without a drop.
 
 A line under a day header marks today, whichever day the picker was moved to. A disabled day carries no line.
+
+## Agent Notes
+
+The slot picker has no border around it. Place it flush with its box, give the padding to the elements around it, and give it `flex-1 min-h-0` where it fills the rest of a column. The Agent Guidelines reference shows a wrong and a correct example.
 
 ## Directives
 
@@ -252,7 +259,7 @@ Drag and drop has no keyboard equivalent, so offer the same moves through `slot-
 
 ## Accessibility
 
-The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn around the picker, so either leave room on every side in a parent that clips its overflow or make sure the parent makes its overflow visible. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). The alt texts of a slot's icons follow in that label, then the `label` of its badge, or the badge's text when it has no `label`. Give a badge a `label` when its text alone does not say what it counts, and always when it is a dot. Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. When the day grid is rebuilt, as after `slots` is replaced, keyboard focus stays on the same slot, tile or day header. When that one is gone or is no longer a button, focus moves to the first button of the same day, or to the day grid. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The labels of the dialog's month and year navigation buttons can be replaced with the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
+The picker is a labeled `group` (default name "Time slot picker", overridable with an `aria-label` attribute). Each day is its own `group` labeled by its header, so the day and its description are announced for the slots inside it. Today's group carries `aria-current="date"`, the counterpart of the line under its header. The day grid is a `group` named by the visible range and a tab stop while it scrolls, so a week of taken slots can still be scrolled from the keyboard. Its focus ring is drawn along the inside edge of the picker. When selection is enabled (an `x-model` is bound), available slots are toggle buttons with a day + time `aria-label` and `aria-pressed` reflecting selection. Without an `x-model` they are plain action buttons with the same label and no `aria-pressed`. The label joins the start and end time as "09:00 to 10:00" (overridable with `data-time-range-label`), and a tile without a description is named "Option 1", "Option 2" and so on (overridable with `data-tile-label`). The alt texts of a slot's icons follow in that label, then the `label` of its badge, or the badge's text when it has no `label`. Give a badge a `label` when its text alone does not say what it counts, and always when it is a dot. Unavailable slots are marked `aria-disabled` with a hidden "Not available" note. An unavailable slot with `clickable: true` is a regular button instead, named with the same "Not available" suffix (overridable with `data-unavailable-label`), so it is announced as taken but stays operable. With `clickableHeaders`, each enabled day's header is a button named by the day, the date, its description and the alt texts of its markers, and the day's group takes that name too. A disabled day's header stays plain text. A selection, made on a slot or through the model, updates the cells in place rather than re-rendering, so keyboard focus stays where it is. When the day grid is rebuilt, as after `slots` is replaced, keyboard focus stays on the same slot, tile or day header. When that one is gone or is no longer a button, focus moves to the first button of the same day, or to the day grid. The `x-h-slot-picker-calendar` control opens a `dialog` containing a fully keyboard-navigable date grid, and the dialog takes its accessible name from that control. The labels of the dialog's month and year navigation buttons can be replaced with the `data-aria-*` attributes. The month and year in the grid's header are toggle buttons that open a month grid or a year list in place of the days, as described in the Inline Calendar behavior. While one is shown, `Tab` cycles between the header buttons and that grid, and `Esc` returns to the days. Picking a date moves the visible range and returns focus to the control, and `Esc` closes it. While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Because you supply the toolbar, give each control button an accessible name (an `aria-label` on an icon-only button, or visible text). Drag-and-drop moving is a pointer-only convenience, and every slot stays reachable through its button, `slot-click` and `slot-contextmenu`, which the `ContextMenu` key and `Shift+F10` fire as well.
 
 ## Examples
 

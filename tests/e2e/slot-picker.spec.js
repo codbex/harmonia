@@ -241,11 +241,19 @@ test('the day grid is a tab stop that scrolls with the keyboard while it overflo
   const grid = page.locator('#week [data-slot="slot-picker-day-grid"]');
   await expect(grid).toHaveAttribute('tabindex', '0');
   await expect(grid).toHaveAttribute('role', 'group');
+  const host = page.locator('#week');
   await weekCell(page, '2025-06-16T09:00').focus();
+  // An outline with no style reports the initial `medium` width, so the style says whether one is drawn.
+  await expect(host).toHaveCSS('outline-style', 'none', { pseudo: 'after' });
   await page.keyboard.press('Shift+Tab');
   await expect(grid).toBeFocused();
-  // The ring is drawn around the picker, above the grid's sticky day headers.
-  await expect(page.locator('#week')).toHaveCSS('outline-width', '3px');
+  // The ring is drawn inside the picker, above the grid's sticky day headers.
+  await expect(host).toHaveCSS('outline-style', 'solid', { pseudo: 'after' });
+  await expect(host).toHaveCSS('outline-width', '3px', { pseudo: 'after' });
+  await expect(host).toHaveCSS('outline-offset', '-3px', { pseudo: 'after' });
+  await expect(host).toHaveCSS('outline-style', 'none');
+  const [ringZ, headerZ] = await host.evaluate((el) => [getComputedStyle(el, '::after').zIndex, getComputedStyle(el.querySelector('[data-slot="slot-picker-header"]')).zIndex]);
+  expect(Number(ringZ)).toBeGreaterThan(Number(headerZ));
   const before = await grid.evaluate((el) => el.scrollLeft);
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => grid.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);

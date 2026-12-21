@@ -10,7 +10,7 @@
   </head>
   <body x-data class="bg-background p-4 text-foreground">
     <!-- Where focus goes when a popover closes with focus inside it. -->
-    <div x-data="{ renaming: false, filtering: false, sharing: false }" class="flex gap-4 pb-4">
+    <div x-data="{ renaming: false, filtering: false, sharing: false, inviting: false }" class="flex gap-4 pb-4">
       <div>
         <button id="note-trigger" x-h-button x-h-popover-trigger>Note</button>
         <div x-h-popover class="p-3"><p id="note-text">Saved two minutes ago.</p></div>
@@ -26,6 +26,11 @@
           <button id="filter-done" type="button" @click="filtering = false">Done</button>
         </div>
       </div>
+      <!-- A manual popover closes on Escape only through the page's own handler. -->
+      <div x-data="{ open: false }" @keydown.escape="open = false">
+        <button id="manual-trigger" x-h-button x-h-popover-trigger="open" @click="open = !open">Manual</button>
+        <div x-h-popover class="p-3"><input id="manual-field" aria-label="Title" /></div>
+      </div>
       <div x-h-dialog-overlay :data-open="renaming">
         <div x-h-dialog aria-label="Rename the file">
           <button id="rename-close" type="button" @click="renaming = false">Close</button>
@@ -38,6 +43,16 @@
           <button id="share-trigger" x-h-button x-h-popover-trigger>Access</button>
           <div x-h-popover data-innerclicks="true" class="p-3">
             <input id="share-field" aria-label="Email" />
+          </div>
+        </div>
+      </div>
+      <!-- The page stops Escape while its manual popover is open, so the key does not also close the dialog. -->
+      <button id="invite-open" type="button" @click="inviting = true">Invite</button>
+      <div id="invite-overlay" x-h-dialog-overlay :data-open="inviting" @keydown.escape="inviting = false">
+        <div x-h-dialog aria-label="Invite people">
+          <div x-data="{ open: false }" @keydown.escape="if (open) { open = false; $event.stopPropagation() }">
+            <button id="invite-trigger" x-h-button x-h-popover-trigger="open" @click="open = !open">Role</button>
+            <div x-h-popover class="p-3"><input id="invite-field" aria-label="Role" /></div>
           </div>
         </div>
       </div>

@@ -26,20 +26,21 @@ Results go to `evals/results/<stamp>/`, which git ignores. `report.md` counts th
 
 The grader renders each page in Chromium at 1440 by 900 pixels. Harmonia and Alpine.js come from `dist/` and `node_modules`, and every other request is blocked. It reports:
 
-| Rule | What counts as a violation                                                  |
-| ---- | --------------------------------------------------------------------------- |
-| 1    | A docked toolbar, tab bar or expansion panel inset from its box             |
-| 2    | Two borders that touch and read as one line                                 |
-| 3    | A table in a padded box without a border all around it or around its header |
-| 4    | A button label over two words, shown or in an `x-text` literal              |
-| 5    | A calendar inset from its box                                               |
-| 6    | A dialog with both `x-h-dialog-close` and a Cancel, Close or Dismiss button |
+| Rule | What counts as a violation                                                                               |
+| ---- | -------------------------------------------------------------------------------------------------------- |
+| 1    | A docked toolbar, tab bar or expansion panel inset from its box                                          |
+| 2    | Two borders that touch and read as one line                                                              |
+| 3    | A table that shares a padded box with other content, without a border all around it or around its header |
+| 4    | A button label over two words, shown or in an `x-text` literal                                           |
+| 5    | A calendar or a slot picker inset from its box                                                           |
+| 6    | A dialog with both `x-h-dialog-close` and a Cancel, Close or Dismiss button                              |
+| 7    | A table alone in its box that is inset from it or has `data-border="true"`                               |
 
-An inset is measured from the edge of the box, or from content beside the element in the same box, such as a sidebar next to the main area, since such content is not padding.
+An inset is measured from the edge of the box, or from content beside the element in the same box, such as a sidebar next to the main area, since such content is not padding. A table is alone in its box when nothing else shows in that box, neither an element nor text.
 
 Rules 4 and 6 are also checked in the markup, which reaches into templates and closed dialogs. Other content that shows only after a click, such as an open dialog or a second tab, is not measured. Runs that never loaded the skill, wrote no page or whose page never started are listed apart and left out of the counts. Check the screenshot of every run with a finding before trusting a count.
 
-`node evals/grade-rules.cjs --self-test` checks the grader. A page that breaks every rule must report all six, each "Wrong" example in the skill must report its rule, and each "Correct" example must report nothing. Grading and the self-test start no agents, so they use no tokens.
+`node evals/grade-rules.cjs --self-test` checks the grader. A page that breaks every rule must report all seven, each "Wrong" example in the skill must report its rule, and each "Correct" example must report nothing. Grading and the self-test start no agents, so they use no tokens.
 
 ## Cases
 

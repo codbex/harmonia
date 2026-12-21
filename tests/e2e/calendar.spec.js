@@ -101,11 +101,19 @@ test('the time grid is a tab stop that scrolls with the keyboard while it overfl
   await expect(grid).toHaveAttribute('tabindex', '0');
   await expect(grid).toHaveAttribute('role', 'group');
   await expect(grid).toHaveAccessibleName(await page.locator('#visible h2').innerText());
+  const host = page.locator('#visible');
   await page.locator('#visible').getByRole('button', { name: 'Week' }).focus();
+  // An outline with no style reports the initial `medium` width, so the style says whether one is drawn.
+  await expect(host).toHaveCSS('outline-style', 'none', { pseudo: 'after' });
   await page.keyboard.press('Tab');
   await expect(grid).toBeFocused();
-  // The ring is drawn around the calendar, above the grid's sticky header.
-  await expect(page.locator('#visible')).toHaveCSS('outline-width', '3px');
+  // The ring is drawn inside the calendar, above the grid's sticky header.
+  await expect(host).toHaveCSS('outline-style', 'solid', { pseudo: 'after' });
+  await expect(host).toHaveCSS('outline-width', '3px', { pseudo: 'after' });
+  await expect(host).toHaveCSS('outline-offset', '-3px', { pseudo: 'after' });
+  await expect(host).toHaveCSS('outline-style', 'none');
+  const [ringZ, headerZ] = await host.evaluate((el) => [getComputedStyle(el, '::after').zIndex, getComputedStyle(el.querySelector('[data-slot="calendar-time-grid"]').firstElementChild).zIndex]);
+  expect(Number(ringZ)).toBeGreaterThan(Number(headerZ));
   const before = await grid.evaluate((el) => el.scrollTop);
   await page.keyboard.press('ArrowDown');
   await expect.poll(() => grid.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);

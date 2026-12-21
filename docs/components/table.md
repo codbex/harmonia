@@ -947,4 +947,37 @@ Bind the same expression to every group to drive them together, for example from
 
 ## Agent Notes
 
-Do not set `data-border="true"` on a container that sits against another border, such as the border of the box around it. In a box with padding, set `data-border="true"` on the container or `data-bordered="true"` on the header. The [Agent Guidelines](/agent-guidelines) reference explains both rules.
+Do not set `data-border="true"` on a container that sits against another border, such as the border of the box around it. When the table shares a padded box with other content, set `data-border="true"` on the container or `data-bordered="true"` on the header. The [Agent Guidelines](/agent-guidelines) reference explains both rules.
+
+### Place a table that is alone in its box flush with the box
+
+When the table is the only content of a page, a layout pane or another box, the box already frames it, so padding around the table and a border on it only add an empty margin and a second frame. Leave both off, so the table reaches the edges of the box. In a card, put it in `x-h-card-content.flush` with the `overflow-hidden` class, so the card's rounded corners clip the table header. In a dialog, put it in `x-h-dialog-content.flush`. Give any other box with rounded corners `overflow-hidden` for the same reason.
+
+- Wrong: a padded box whose only content is an `x-h-table-container` with `data-border="true"`
+
+Correct, the table reaches the edges of its box:
+
+<LiveExample>
+
+```html
+<main class="border">
+  <div x-h-table-container>
+    <table x-h-table data-fixed="true">
+      <thead x-h-table-header>
+        <tr x-h-table-row>
+          <th x-h-table-head scope="col">Item</th>
+          <th x-h-table-head scope="col">Type</th>
+        </tr>
+      </thead>
+      <tbody x-h-table-body>
+        <tr x-h-table-row>
+          <td x-h-table-cell>Cucumber</td>
+          <td x-h-table-cell>Vegetable</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+```
+
+</LiveExample>

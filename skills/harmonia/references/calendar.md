@@ -6,28 +6,27 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 32)
-- Behavior (line 36)
-- Agent Notes (line 44)
-  - Place the calendar flush with its box (line 46)
-- Directive (line 72)
-- API (line 76)
-  - Attributes (line 78)
-  - Events (line 98)
-  - Configuration (line 106)
-  - Event object (line 127)
-  - Data Slots (line 143)
-- Keyboard Handling (line 152)
-- Accessibility (line 168)
-- Examples (line 172)
-  - Month view (line 174)
-  - Week view (line 202)
-  - All-day events (line 231)
-  - Day view (line 262)
-  - Year view (line 290)
-  - Read and set the view and date from the page (line 312)
-  - Drag and drop (line 340)
-- Notes (line 385)
+- Usage (line 31)
+- Behavior (line 35)
+- Agent Notes (line 43)
+- Directive (line 47)
+- API (line 51)
+  - Attributes (line 53)
+  - Events (line 73)
+  - Configuration (line 81)
+  - Event object (line 102)
+  - Data Slots (line 118)
+- Keyboard Handling (line 127)
+- Accessibility (line 143)
+- Examples (line 147)
+  - Month view (line 149)
+  - Week view (line 177)
+  - All-day events (line 206)
+  - Day view (line 237)
+  - Year view (line 265)
+  - Read and set the view and date from the page (line 287)
+  - Drag and drop (line 315)
+- Notes (line 360)
 
 ## Usage
 
@@ -43,31 +42,7 @@ Loading new events through a new configuration, a resize and the change of day a
 
 ## Agent Notes
 
-### Place the calendar flush with its box
-
-The calendar has no border around it, so in a box with padding it looks detached from the layout. Let it reach the edges of its box or of the components beside it, and give the padding to the elements around it. In a card, use `x-h-card-content.flush` so it reaches the sides of the card. A border around the calendar, or on some of its sides, is a rare last resort.
-
-Wrong, a calendar in a padded box:
-
-```html
-<main class="vbox gap-1 p-2">
-  <div class="hbox justify-end">
-    <button x-h-button data-variant="outline">New event</button>
-  </div>
-  <div x-h-calendar="{}" style="height: 35rem"></div>
-</main>
-```
-
-Correct, the padding moved to the row above the calendar:
-
-```html
-<main class="vbox gap-1">
-  <div class="hbox justify-end px-2 pt-2">
-    <button x-h-button data-variant="outline">New event</button>
-  </div>
-  <div x-h-calendar="{}" style="height: 35rem"></div>
-</main>
-```
+The calendar has no border around it. Place it flush with its box and give the padding to the elements around it. The Agent Guidelines reference shows a wrong and a correct example.
 
 ## Directive
 
@@ -167,7 +142,7 @@ Events are buttons in the tab order. Activate them to fire `event-click`. The "+
 
 ## Accessibility
 
-The calendar is a labeled `group` (default name "Calendar", overridable with an `aria-label` attribute). The toolbar period heading is an `aria-live` region. The month grid and each month of the year view use `role="grid"`, `row` and `gridcell`, with the weekday names as column headers and `aria-current="date"` on today. The week and day time grid is a `group` named by the period heading, and each day's column in it is a `group` named by its date, with `aria-current="date"` on today's. The time grid's focus ring is drawn around the calendar, so give a parent that clips its overflow some padding, or let its overflow show. Events are `button`s whose accessible label includes the title, time (or "all day"), and status (e.g. "unconfirmed"). Picking a time by clicking an empty slot and rescheduling by drag and drop are pointer-only, and every event stays reachable through its button and `event-click`.
+The calendar is a labeled `group` (default name "Calendar", overridable with an `aria-label` attribute). The toolbar period heading is an `aria-live` region. The month grid and each month of the year view use `role="grid"`, `row` and `gridcell`, with the weekday names as column headers and `aria-current="date"` on today. The week and day time grid is a `group` named by the period heading, and each day's column in it is a `group` named by its date, with `aria-current="date"` on today's. The time grid's focus ring is drawn along the inside edge of the calendar. Events are `button`s whose accessible label includes the title, time (or "all day"), and status (e.g. "unconfirmed"). Picking a time by clicking an empty slot and rescheduling by drag and drop are pointer-only, and every event stays reachable through its button and `event-click`.
 
 ## Examples
 

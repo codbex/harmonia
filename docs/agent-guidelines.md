@@ -51,6 +51,50 @@ Correct, a floating toolbar in the padded box:
 
 </LiveExample>
 
+## Place the calendar and the slot picker flush with their box
+
+The calendar and the slot picker have no border around them, so in a box with padding they look detached from the layout, and their toolbar and column lines stop short of the box's edges. Let them reach the edges of their box or of the components beside them, and give the padding to the elements around them. In a card, use `x-h-card-content.flush` so they reach the sides of the card. A border around them, or on some of their sides, is a rare last resort.
+
+Where one fills the rest of a column, give it `flex-1 min-h-0` so it reaches the bottom of its box too. Without a height, a slot picker ends under its last slot and leaves the rest of the column empty.
+
+Wrong, a slot picker in a padded box:
+
+<LiveExample data-class="p-0">
+
+```html
+<main class="vbox gap-1 p-2" style="height: 24rem">
+  <div class="hbox justify-end">
+    <button x-h-button data-variant="outline">New slot</button>
+  </div>
+  <div x-h-slot-picker="{ start: '09:00', end: '12:00', step: 60 }">
+    <div x-h-toolbar data-variant="transparent">
+      <div x-h-slot-picker-title></div>
+    </div>
+  </div>
+</main>
+```
+
+</LiveExample>
+
+Correct, the padding moved to the row above the picker, which fills the height left:
+
+<LiveExample data-class="p-0">
+
+```html
+<main class="vbox gap-1" style="height: 24rem">
+  <div class="hbox justify-end px-2 pt-2">
+    <button x-h-button data-variant="outline">New slot</button>
+  </div>
+  <div x-h-slot-picker="{ start: '09:00', end: '12:00', step: 60 }" class="min-h-0 flex-1">
+    <div x-h-toolbar data-variant="transparent">
+      <div x-h-slot-picker-title></div>
+    </div>
+  </div>
+</main>
+```
+
+</LiveExample>
+
 ## Never let two borders touch
 
 A border that runs along the border of a parent or of a sibling reads as one thick line. Leave the border off one of the two, or put a gap or padding between them.
@@ -121,7 +165,7 @@ Correct, padding between the two borders:
 
 ## Give a table in a padded box a border all around it or around its header
 
-A table header has a background of its own, so in a box with padding a table without a closed border looks detached from the layout. Set `data-border="true"` on `x-h-table-container` or `data-bordered="true"` on `x-h-table-header`. Row borders and a top and bottom header border stop short of the edges of the box, so they do not close the table. The same holds for any element that has a background of its own and is not floating. In a box with padding it needs a border all around it.
+A table header has a background of its own, so in a box with padding a table without a closed border looks detached from the layout. Set `data-border="true"` on `x-h-table-container` or `data-bordered="true"` on `x-h-table-header`. Row borders and a top and bottom header border stop short of the edges of the box, so they do not close the table. The same holds for any element that has a background of its own and is not floating. In a box with padding it needs a border all around it. When the table is the only content of its box, leave the padding off and place it flush with the box instead, as the [Table](/components/table) reference explains.
 
 - Wrong: no border at all, only `data-borders="rows"` on the table, or only `data-bordered="horizontal"` on the header
 
@@ -130,7 +174,8 @@ Correct, a border around the table:
 <LiveExample data-class="p-0">
 
 ```html
-<main class="p-4">
+<main class="vbox gap-2 p-4">
+  <h2 class="text-lg font-semibold">Stock</h2>
   <div x-h-table-container data-border="true">
     <table x-h-table data-fixed="true">
       <thead x-h-table-header>
@@ -157,7 +202,8 @@ Correct, a border around the header:
 <LiveExample data-class="p-0">
 
 ```html
-<main class="p-4">
+<main class="vbox gap-2 p-4">
+  <h2 class="text-lg font-semibold">Stock</h2>
   <table x-h-table data-fixed="true">
     <thead x-h-table-header data-bordered="true">
       <tr x-h-table-row>

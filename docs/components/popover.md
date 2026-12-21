@@ -12,7 +12,7 @@ A popover scrolls when its content does not fit in the space available to it, an
 
 ## Keyboard Handling
 
-- `Esc` - Closes the popover and returns focus to its trigger, unless the popover is opened and closed manually.
+- `Esc` - Closes the popover and returns focus to its trigger. A manually opened and closed popover leaves the key to the page, which can close it as in [Manually open and close the popover](#manually-open-and-close-the-popover).
 
 ## Accessibility
 
@@ -190,12 +190,16 @@ Bind a variable to the trigger to read or control the open state while keeping t
 
 ### Manually open and close the popover
 
-Add your own `@click` handler on the trigger, alongside the bound variable, to take full manual control. The directive then leaves open/close entirely to you, so the automatic outside-click dismiss and `Esc` are disabled.
+Add your own `@click` handler on the trigger, alongside the bound variable, to take full manual control. The popover then opens and closes only through the variable, so neither an outside click nor `Esc` closes it on its own. To close it on `Esc`, set the variable to `false` in a `@keydown.escape` handler on the element that holds the trigger and the popover, as below. It catches the key on the trigger and anywhere inside the popover. Inside a dialog or a sheet that also closes on `Esc`, stop the key while the popover is open, so only the popover closes:
+
+```
+@keydown.escape="if (open) { open = false; $event.stopPropagation() }"
+```
 
 <LiveExample data-exclude="generator">
 
 ```html
-<div x-data="{ open: false }">
+<div x-data="{ open: false }" @keydown.escape="open = false">
   <button x-h-button x-h-popover-trigger="open" @click="open = !open">Popover</button>
   <div class="w-3xs p-4" x-h-popover>Popover content</div>
 </div>

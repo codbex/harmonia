@@ -14,9 +14,23 @@ import uuidv4 from '../utils/uuid';
 
 export default function (Alpine) {
   Alpine.directive('h-slot-picker', (el, { original, expression, modifiers }, { effect, evaluateLater, cleanup, Alpine }) => {
-    // The ring for a focused day grid is drawn around the picker.
-    // The grid's sticky day headers paint above any outline on the grid itself.
-    el.classList.add('relative', 'flex', 'flex-col', 'bg-background', 'text-foreground', 'outline-ring/50', '[&:has([data-slot=slot-picker-day-grid]:focus-visible)]:outline-[--spacing(0.75)]');
+    // The ring for a focused day grid is drawn inside the picker by an overlay, since the grid's sticky day headers paint above an outline on the grid or on the picker.
+    // The overlay sits above the headers' `z-1` and below the date dialog's `z-50`.
+    el.classList.add(
+      'relative',
+      'flex',
+      'flex-col',
+      'bg-background',
+      'text-foreground',
+      'after:pointer-events-none',
+      'after:absolute',
+      'after:inset-0',
+      'after:z-10',
+      'after:rounded-[inherit]',
+      'after:outline-ring/50',
+      'after:-outline-offset-[--spacing(0.75)]',
+      '[&:has([data-slot=slot-picker-day-grid]:focus-visible)]:after:outline-[--spacing(0.75)]'
+    );
     el.setAttribute('data-slot', 'slot-picker');
     // Expose the picker as a labeled group. Respect an author-provided aria-label.
     el.setAttribute('role', 'group');

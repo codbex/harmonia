@@ -6,34 +6,35 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 38)
-- Behavior (line 42)
-- Agent Notes (line 46)
-- Directives (line 50)
-- API (line 69)
-  - Attributes (line 71)
-  - Modifiers (line 124)
-  - CSS Variables (line 132)
-  - Data Slots (line 138)
-- Keyboard Handling (line 156)
-- Accessibility (line 163)
-- Examples (line 167)
-  - Table with scroll (line 169)
-  - Table with a pinned column (line 294)
-  - Pinned column only in a wide table (line 345)
-  - Sortable columns (line 389)
-  - Wrapping cell text (line 467)
-  - Table with caption (line 498)
-  - Table with row borders (line 538)
-  - Table with column borders (line 575)
-  - Table with no borders (line 612)
-  - Table with bordered header (line 649)
-  - Table with inner borders and no container (line 688)
-  - Table with cell button (line 723)
-  - Table with inputs (line 748)
-  - Grouped rows (line 832)
-  - Collapse all groups (line 879)
-- Notes (line 923)
+- Usage (line 39)
+- Behavior (line 43)
+- Agent Notes (line 47)
+  - Place a table that is alone in its box flush with the box (line 51)
+- Directives (line 80)
+- API (line 99)
+  - Attributes (line 101)
+  - Modifiers (line 154)
+  - CSS Variables (line 162)
+  - Data Slots (line 168)
+- Keyboard Handling (line 186)
+- Accessibility (line 193)
+- Examples (line 197)
+  - Table with scroll (line 199)
+  - Table with a pinned column (line 324)
+  - Pinned column only in a wide table (line 375)
+  - Sortable columns (line 419)
+  - Wrapping cell text (line 497)
+  - Table with caption (line 528)
+  - Table with row borders (line 568)
+  - Table with column borders (line 605)
+  - Table with no borders (line 642)
+  - Table with bordered header (line 679)
+  - Table with inner borders and no container (line 718)
+  - Table with cell button (line 753)
+  - Table with inputs (line 778)
+  - Grouped rows (line 862)
+  - Collapse all groups (line 909)
+- Notes (line 953)
 
 ## Usage
 
@@ -45,7 +46,36 @@ A cell or header cell keeps its text on one line. A long value widens its column
 
 ## Agent Notes
 
-Do not set `data-border="true"` on a container that sits against another border, such as the border of the box around it. In a box with padding, set `data-border="true"` on the container or `data-bordered="true"` on the header. The Agent Guidelines reference explains both rules.
+Do not set `data-border="true"` on a container that sits against another border, such as the border of the box around it. When the table shares a padded box with other content, set `data-border="true"` on the container or `data-bordered="true"` on the header. The Agent Guidelines reference explains both rules.
+
+### Place a table that is alone in its box flush with the box
+
+When the table is the only content of a page, a layout pane or another box, the box already frames it, so padding around the table and a border on it only add an empty margin and a second frame. Leave both off, so the table reaches the edges of the box. In a card, put it in `x-h-card-content.flush` with the `overflow-hidden` class, so the card's rounded corners clip the table header. In a dialog, put it in `x-h-dialog-content.flush`. Give any other box with rounded corners `overflow-hidden` for the same reason.
+
+- Wrong: a padded box whose only content is an `x-h-table-container` with `data-border="true"`
+
+Correct, the table reaches the edges of its box:
+
+```html
+<main class="border">
+  <div x-h-table-container>
+    <table x-h-table data-fixed="true">
+      <thead x-h-table-header>
+        <tr x-h-table-row>
+          <th x-h-table-head scope="col">Item</th>
+          <th x-h-table-head scope="col">Type</th>
+        </tr>
+      </thead>
+      <tbody x-h-table-body>
+        <tr x-h-table-row>
+          <td x-h-table-cell>Cucumber</td>
+          <td x-h-table-cell>Vegetable</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+```
 
 ## Directives
 

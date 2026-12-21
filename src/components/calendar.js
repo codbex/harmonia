@@ -107,9 +107,24 @@ export default function (Alpine) {
     let currentNowLine = null;
     let clockTimer = null;
 
-    // The ring for a focused time grid is drawn around the calendar.
-    // The grid's sticky header paints above any outline on the grid itself.
-    el.classList.add('flex', 'flex-col', 'h-full', 'overflow-hidden', 'outline-ring/50', '[&:has([data-slot=calendar-time-grid]:focus-visible)]:outline-[--spacing(0.75)]');
+    // The ring for a focused time grid is drawn inside the calendar by an overlay, since the grid's sticky header paints above an outline on the grid or on the calendar.
+    // The overlay sits above the header's `z-30` and below the overflow popover's `z-50`.
+    // Its `relative` has no specificity, so a page that positions the calendar keeps that position.
+    el.classList.add(
+      'flex',
+      'flex-col',
+      'h-full',
+      'overflow-hidden',
+      '[:where(&)]:relative',
+      'after:pointer-events-none',
+      'after:absolute',
+      'after:inset-0',
+      'after:z-40',
+      'after:rounded-[inherit]',
+      'after:outline-ring/50',
+      'after:-outline-offset-[--spacing(0.75)]',
+      '[&:has([data-slot=calendar-time-grid]:focus-visible)]:after:outline-[--spacing(0.75)]'
+    );
     el.setAttribute('data-slot', 'calendar');
     // Right-to-left is not supported yet, so the calendar keeps its left-to-right layout on such a page.
     el.setAttribute('dir', 'ltr');

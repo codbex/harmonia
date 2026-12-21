@@ -1,5 +1,41 @@
 # Changelog
 
+## v3.10.0
+
+A feature release for the Table and the Tooltip. A pinned table column can now be limited to wide tables, the corner of a scrolling table stays with its row headers, and a truncated tooltip trigger can show its own text. The Calendar and the Slot Picker now draw the focus ring of their scrolling grid inside their edges. The agent skill's rule to place the calendar flush with its box now covers the Slot Picker as well, and a new rule places a table that is alone in its box flush with the box. There are no breaking changes.
+
+### Agent Skill
+
+- **Fixed: the rule to place the calendar flush with its box left out the slot picker.** The rule now names both, says how either one fills the height left in a column, and is in the Agent Guidelines reference.
+- **New: a rule to place a table that is alone in its box flush with the box.** It is in the Table reference, and the examples of the rule to give a table in a padded box a border now show the table beside other content.
+
+### Calendar
+
+- **Fixed: the focus ring of the week and day views' time grid was hidden when the calendar sat at the edge of a scroll container or the page.** It is now drawn along the inside edge of the calendar.
+
+### Slot Picker
+
+- **Fixed: the focus ring of the day grid was hidden when the picker sat at the edge of a scroll container or the page.** It is now drawn along the inside edge of the picker.
+
+### Table
+
+- **New: a pinned cell can be limited to wide tables.** `data-sticky-from` on `x-h-table-cell` and `x-h-table-head` takes a size from `xs` (20rem) to `3xl` (48rem) and unpins the cell while its `x-h-table-container` is narrower than that size, so a wide pinned column no longer covers a narrow table. An unknown value, or a cell outside an `x-h-table-container`, logs a console warning.
+- **Fixed: the corner of a scrolling table scrolled away from its row headers.** In an `x-h-table-container.scroll` whose body has row headers, the first cell of the top header row and a row header in the footer now stay at the start edge with them.
+
+### Tooltip
+
+- **New: a truncated tooltip trigger can show its own text.** With the `auto` modifier, `x-h-tooltip-trigger.truncated` shows its text in a tooltip of its own, so it needs no `x-h-tooltip` and can be a table cell. `auto` without `truncated`, or followed by an `x-h-tooltip`, throws an error.
+- **Changed: a tooltip trigger without an `id` no longer gets a generated one.**
+- **Fixed: triggers with the `truncated` modifier slowed down pages that replace many of them, such as a table that turns its pages.** Measuring their text no longer slows down every later removal of elements.
+
+### New utility classes
+
+- **`z-30` and `z-40`** join the shipped z-index utilities, between `z-20` and `z-50`.
+
+### Dependencies
+
+- Bumped `@floating-ui/dom` to `^1.8.1`.
+
 ## v3.9.0
 
 A feature release for the i18next plugin, the Slot Picker and the agent skill, with fixes for several components.
