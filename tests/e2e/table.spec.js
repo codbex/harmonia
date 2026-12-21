@@ -359,6 +359,17 @@ test('a pinned cell is back under the sticky header once its tooltip is hidden',
   await expect.poll(() => pinnedHeaderHit(scroller)).toEqual({ headerHit: true, bodyCellZ: '1' });
 });
 
+// The cell is the trigger, so its tooltip is added at the end of the page.
+test('a pinned cell with the auto modifier shows its own text, and its tooltip is not cut off', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  await page.locator('#pinned-tooltips').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.locator('#auto-tooltip-trigger').hover();
+  const tooltip = page.locator('body > [data-slot=tooltip]');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveText('Tide tables of the outer harbour, winter months.pdf');
+  expect(await paintedWhole(tooltip)).toBe(true);
+});
+
 test('the tooltip of a focused value follows it while the table scrolls', async ({ page }) => {
   await gotoFixture(page, 'table');
   const scroller = page.locator('#pinned-tooltips');

@@ -454,3 +454,98 @@ test('a tooltip is placed again when the text it shows is swapped for another wi
   await expect(tooltip.getByText('thirty days')).toBeVisible();
   await expect.poll(() => seat(page, 'change-shown')).toEqual(seated);
 });
+
+// The tooltips of the triggers in #auto are added at the end of the page, and none of them is in the page while it is hidden.
+const autoTooltips = (page) => page.locator('body > [data-slot=tooltip]');
+
+test('a cell with the auto modifier shows its own text while it is cut off, and its tooltip leaves the page once hidden', async ({ page }) => {
+  await hoverHides(page, 'auto-cell-1');
+  await expect(autoTooltips(page)).toHaveCount(0);
+
+  await page.locator('#auto-cell-0').hover();
+  const tooltip = autoTooltips(page);
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveText('Survey of the northern coastline, spring season.pdf');
+
+  await page.locator('#after').hover();
+  await expect(autoTooltips(page)).toHaveCount(0);
+});
+
+// An element right after a cell is laid out as another cell of its row, which moves every cell.
+test('the cells of a row keep their places while the tooltip of a cell shows', async ({ page }) => {
+  const places = () =>
+    page
+      .locator('#auto tbody tr')
+      .first()
+      .locator('td')
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const box = cell.getBoundingClientRect();
+          return [box.left, box.width];
+        })
+      );
+  const before = await places();
+  await page.locator('#auto-cell-0').hover();
+  await expect(autoTooltips(page)).toHaveCSS('opacity', '1');
+  expect(await places()).toEqual(before);
+});
+
+test('a cell with the auto modifier is a tab stop while its text is cut off and shows its text on focus', async ({ page }) => {
+  await expect(page.locator('#auto-cell-0')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#auto-cell-1')).not.toHaveAttribute('tabindex');
+  await page.locator('#auto-cell-0').focus();
+  const tooltip = autoTooltips(page);
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveText('Survey of the northern coastline, spring season.pdf');
+});
+
+test('the tooltip of a trigger with the auto modifier follows a text that changes while it shows', async ({ page }) => {
+  const trigger = page.locator('#auto-text');
+  await expect(trigger).toHaveAttribute('tabindex', '0');
+  await trigger.focus();
+  const tooltip = autoTooltips(page);
+  await expect(tooltip).toHaveText('Minutes of the harbour committee, autumn session');
+  await page.evaluate(() => (window.Alpine.$data(document.getElementById('auto')).note = 'Tide tables of the outer harbour for the winter months'));
+  await expect(tooltip).toHaveText('Tide tables of the outer harbour for the winter months');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+});
+
+// A tooltip right after the last button of a group would make that button the second last child, which squares its end corners and adds a divider.
+test('the last button of a group keeps its look while its tooltip with the auto modifier shows', async ({ page }) => {
+  const trigger = page.locator('#auto-button');
+  const look = () =>
+    trigger.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { radius: style.borderTopRightRadius, border: style.borderRightWidth, width: el.getBoundingClientRect().width };
+    });
+  await animationsDone(page);
+  const before = await look();
+  await trigger.hover();
+  const tooltip = autoTooltips(page);
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveText('Download the full report');
+  expect(await look()).toEqual(before);
+  await expect(tooltip).toHaveCSS('border-top-left-radius', await tooltip.evaluate((el) => getComputedStyle(el).borderTopRightRadius));
+});
+
+test('the tooltip of a trigger with the auto modifier in a dark area of a light page is dark', async ({ page }) => {
+  await page.locator('#auto-dark').hover();
+  const tooltip = autoTooltips(page);
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveCSS('background-color', await page.locator('#dark-foreground').evaluate((el) => getComputedStyle(el).backgroundColor));
+});
+
+// A modal dialog is drawn above the page, so a tooltip at the end of the page would be covered by it.
+test('the tooltip of a trigger with the auto modifier in a modal dialog shows above the dialog', async ({ page }) => {
+  await page.locator('#auto-dialog-open').click();
+  await page.locator('#auto-in-dialog').hover();
+  const tooltip = page.locator('dialog > [data-slot=tooltip]');
+  await expect(tooltip).toHaveCSS('opacity', '1');
+  await expect(tooltip).toHaveText('Notes from the pilot station on the evening shift');
+  expect(
+    await tooltip.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    })
+  ).toBe(true);
+});

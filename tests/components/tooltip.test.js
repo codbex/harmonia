@@ -46,18 +46,15 @@ describe('h-tooltip-trigger', () => {
     expect(el.getAttribute('aria-describedby')).toBe('own');
   });
 
-  it('assigns existing id to _h_tooltip.id', () => {
-    const el = document.createElement('button');
-    el.setAttribute('id', 'my-trigger');
-    mountDirective(tooltipPlugin, 'h-tooltip-trigger', el);
-    expect(el._h_tooltip.id).toBe('my-trigger');
-  });
-
-  it('generates id if not present', () => {
+  // Nothing refers to the trigger by its id, so writing one on every trigger would only cost time.
+  it('writes no id on the trigger, and keeps one the page set', () => {
     const el = document.createElement('button');
     mountDirective(tooltipPlugin, 'h-tooltip-trigger', el);
-    expect(el._h_tooltip.id).toMatch(/^htt/);
-    expect(el.getAttribute('id')).toBe(el._h_tooltip.id);
+    expect(el.hasAttribute('id')).toBe(false);
+    const named = document.createElement('button');
+    named.id = 'my-trigger';
+    mountDirective(tooltipPlugin, 'h-tooltip-trigger', named);
+    expect(named.id).toBe('my-trigger');
   });
 
   it('calls cleanup', () => {
@@ -366,6 +363,25 @@ describe('h-tooltip-trigger.truncated', () => {
     expect(hoverShows(mountTrigger({ width: 100, height: 40, content: 100, lines: 3, clamp: 'none' }))).toBe(false);
   });
 
+  // The browser updates every range it has created whenever nodes are removed, until garbage collection frees the range,
+  // so a new range per measurement slowed down pages that remove many triggers.
+  it('measures every trigger with the same two ranges', () => {
+    const selectNodeContents = vi.spyOn(Range.prototype, 'selectNodeContents');
+    const setEndBefore = vi.spyOn(Range.prototype, 'setEndBefore');
+    for (let i = 0; i < 3; i++) {
+      hoverShows(mountTrigger({ width: 100, content: 200 }));
+      const el = box(document.createElement('span'), { width: 100 });
+      text(el, rect(0, 0, 40));
+      el.appendChild(srOnly(40));
+      text(el, rect(41, 0, 40));
+      hoverShows(mount(el));
+    }
+    expect(selectNodeContents.mock.contexts).toHaveLength(6);
+    expect(new Set(selectNodeContents.mock.contexts).size).toBe(1);
+    expect(setEndBefore.mock.contexts).toHaveLength(3);
+    expect(new Set(setEndBefore.mock.contexts).size).toBe(1);
+  });
+
   it('shows without the modifier whatever the text measures', () => {
     expect(hoverShows(mountTrigger({ width: 100, content: 10 }, []))).toBe(true);
   });
@@ -507,6 +523,7 @@ describe('h-tooltip-trigger.truncated', () => {
 
     it('measures again after a tabindex of the user came or went', async () => {
       const el = mountTrigger({ width: 100, content: 200 });
+      render(el);
       el.setAttribute('tabindex', '-1');
       await flush();
       const [observer] = observers;
@@ -544,6 +561,19 @@ describe('h-tooltip-trigger.truncated', () => {
       box(label, { width: 100 });
       render(label);
       expect(el.getAttribute('tabindex')).toBe('0');
+    });
+
+    // The first rendering measures every trigger anyway, so a text that `x-text` writes before it needs no measuring of its own.
+    it('follows the content only once the text has been measured', async () => {
+      const el = mountTrigger({ width: 100, content: 80 });
+      const [observer] = observers;
+      el.firstChild.data = 'written';
+      await flush();
+      expect(observer.observations).toBe(1);
+      render(el);
+      el.firstChild.data = 'changed';
+      await flush();
+      expect(observer.observations).toBe(2);
     });
 
     it('measures again after the text changed, and watches an element that was added', async () => {
@@ -650,6 +680,219 @@ describe('h-tooltip-trigger.truncated', () => {
       expect(el.getAttribute('tabindex')).toBe('0');
     });
   });
+
+  describe('auto', () => {
+    // A trigger with the `auto` modifier in `parent`. Its text reads `value` and is laid out `content` wide in a box `width` wide.
+    function mountAuto({ tag = 'span', parent = document.body, width = 100, content = 200, value = 'Quarterly revenue report' } = {}) {
+      const el = box(document.createElement(tag), { width, content });
+      el.firstChild.data = value;
+      parent.appendChild(el);
+      mountDirective(tooltipPlugin, 'h-tooltip-trigger', el, { modifiers: ['truncated', 'auto'], original: 'x-h-tooltip-trigger.truncated.auto' });
+      return el;
+    }
+
+    // A table of one row, whose first cell is a `tag` trigger and whose second cell is plain.
+    function mountCell(tag) {
+      const table = document.createElement('table');
+      const row = table.createTBody().insertRow();
+      document.body.appendChild(table);
+      const cell = mountAuto({ tag, parent: row });
+      row.insertCell();
+      return { row, cell };
+    }
+
+    const leave = (el) => el.dispatchEvent(new Event('pointerleave'));
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // The tooltip of a trigger with the `auto` modifier, wherever it was added.
+    const tipOf = () => document.querySelector('[data-slot=tooltip]');
+
+    it('adds no tooltip when it is mounted, nor on a hover while its text fits', () => {
+      const el = mountAuto({ content: 80 });
+      expect(el.nextSibling).toBeNull();
+      expect(hoverShows(el)).toBe(false);
+      expect(tipOf()).toBeNull();
+    });
+
+    it('shows its own text in a tooltip added at the end of the page while its text is cut off', () => {
+      const wrapper = document.body.appendChild(document.createElement('div'));
+      const el = mountAuto({ parent: wrapper });
+      wrapper.appendChild(document.createElement('span'));
+      expect(hoverShows(el)).toBe(true);
+      const tip = document.body.lastElementChild;
+      expect(tip.tagName).toBe('SPAN');
+      expect(tip.getAttribute('data-slot')).toBe('tooltip');
+      expect(tip.getAttribute('role')).toBe('tooltip');
+      expect(tip.getAttribute('data-state')).toBe('open');
+      expect(tip.id).toBe(el._h_tooltip.controls);
+      expect(tip.classList.contains('fixed')).toBe(true);
+      expect(tip.classList.contains('max-w-xs')).toBe(true);
+      expect(tip.lastElementChild.getAttribute('aria-hidden')).toBe('true');
+      expect(tip.textContent).toBe('Quarterly revenue report');
+      expect(el.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('shows its tooltip on focus', () => {
+      const el = mountAuto();
+      el.dispatchEvent(new Event('focus'));
+      expect(tipOf().getAttribute('data-state')).toBe('open');
+    });
+
+    it.each(['td', 'th'])('leaves the row of a %s as it is while its tooltip shows', (tag) => {
+      const { row, cell } = mountCell(tag);
+      expect(hoverShows(cell)).toBe(true);
+      expect(document.body.lastElementChild.textContent).toBe('Quarterly revenue report');
+      expect(row.children).toHaveLength(2);
+    });
+
+    it('adds its tooltip at the end of the shadow root that holds the trigger', () => {
+      const shadow = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+      const el = mountAuto({ parent: shadow.appendChild(document.createElement('div')) });
+      expect(hoverShows(el)).toBe(true);
+      expect(shadow.lastElementChild.getAttribute('data-slot')).toBe('tooltip');
+    });
+
+    // The browser draws a modal dialog and an open popover above the page, where a tooltip at the end of the page would be covered.
+    it.each([
+      ['a dialog', () => document.createElement('dialog')],
+      ['a popover', () => Object.assign(document.createElement('div'), { popover: 'auto' })],
+    ])('adds its tooltip at the end of %s that holds the trigger', (_, create) => {
+      const layer = document.body.appendChild(create());
+      const el = mountAuto({ parent: layer.appendChild(document.createElement('div')) });
+      expect(hoverShows(el)).toBe(true);
+      expect(layer.lastElementChild.getAttribute('data-slot')).toBe('tooltip');
+    });
+
+    it('adds its tooltip at the end of the fullscreen element that holds the trigger, and at the end of the page outside it', () => {
+      const full = document.body.appendChild(document.createElement('div'));
+      Object.defineProperty(document, 'fullscreenElement', { value: full, configurable: true });
+      try {
+        const inside = mountAuto({ parent: full.appendChild(document.createElement('div')) });
+        expect(hoverShows(inside)).toBe(true);
+        expect(full.lastElementChild.getAttribute('data-slot')).toBe('tooltip');
+        const outside = mountAuto();
+        expect(hoverShows(outside)).toBe(true);
+        expect(document.body.lastElementChild.getAttribute('data-slot')).toBe('tooltip');
+      } finally {
+        delete document.fullscreenElement;
+      }
+    });
+
+    it.each([
+      ['a dark area', ['dark'], 'dark'],
+      ['a light area inside a dark one', ['dark', 'light'], 'light'],
+      ['no area', [], null],
+    ])('takes the color scheme of %s', (_, areas, scheme) => {
+      let parent = document.body;
+      for (const area of areas) parent = parent.appendChild(Object.assign(document.createElement('div'), { className: area }));
+      const el = mountAuto({ parent });
+      hoverShows(el);
+      expect(tipOf().classList.contains('dark')).toBe(scheme === 'dark');
+      expect(tipOf().classList.contains('light')).toBe(scheme === 'light');
+    });
+
+    it('takes its tooltip out of the page once the fade has ended, and adds the same one again at the next show', () => {
+      vi.useFakeTimers();
+      const el = mountAuto();
+      hoverShows(el);
+      const tip = tipOf();
+      leave(el);
+      expect(tip.isConnected).toBe(true);
+      vi.advanceTimersByTime(250);
+      expect(tip.isConnected).toBe(false);
+      expect(hoverShows(el)).toBe(true);
+      expect(tipOf()).toBe(tip);
+    });
+
+    it('takes its tooltip out of the page at once where motion is reduced', () => {
+      vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true });
+      const el = mountAuto();
+      hoverShows(el);
+      const tip = tipOf();
+      leave(el);
+      expect(tip.isConnected).toBe(false);
+    });
+
+    // Adding it again would move it. Browsers take a node out and put it back even where it already is,
+    // which cancels its fade, while happy-dom reports no move at all, so the call itself is what is checked.
+    it('leaves a tooltip that shows again while it fades out where it is', () => {
+      vi.useFakeTimers();
+      const el = mountAuto();
+      hoverShows(el);
+      leave(el);
+      const append = vi.spyOn(document.body, 'append');
+      expect(hoverShows(el)).toBe(true);
+      expect(append).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(250);
+      expect(document.querySelectorAll('[data-slot=tooltip]')).toHaveLength(1);
+      expect(tipOf().getAttribute('data-state')).toBe('open');
+    });
+
+    it('shows the text the trigger has at each show', () => {
+      const el = mountAuto();
+      hoverShows(el);
+      leave(el);
+      el.firstChild.data = 'Annual budget overview';
+      hoverShows(el);
+      expect(tipOf().textContent).toBe('Annual budget overview');
+    });
+
+    // The wait lets the mutation observer report.
+    it('follows a change of its text while the tooltip shows, and not while it is hidden', async () => {
+      const el = mountAuto();
+      hoverShows(el);
+      const tip = tipOf();
+      el.textContent = 'Annual budget overview';
+      await flush();
+      expect(tip.textContent).toBe('Annual budget overview');
+      leave(el);
+      el.textContent = 'Minutes';
+      await flush();
+      expect(tip.textContent).toBe('Annual budget overview');
+    });
+
+    // As `x-show` does when it swaps two texts inside the trigger.
+    it('follows a text that an attribute inside the trigger changes', async () => {
+      const el = mountAuto();
+      const part = el.appendChild(document.createElement('span'));
+      let shownText = 'Quarterly revenue report';
+      Object.defineProperty(el, 'innerText', { get: () => shownText, configurable: true });
+      hoverShows(el);
+      shownText = 'Annual budget overview';
+      part.setAttribute('style', 'display: none');
+      await flush();
+      expect(tipOf().textContent).toBe('Annual budget overview');
+    });
+
+    // Each write places the shown tooltip again.
+    it('does not write a text that is unchanged', async () => {
+      const el = mountAuto();
+      hoverShows(el);
+      const records = [];
+      new MutationObserver((list) => records.push(...list)).observe(tipOf(), { characterData: true, childList: true, subtree: true });
+      el.dispatchEvent(new Event('focus'));
+      el.setAttribute('tabindex', '-1');
+      await flush();
+      expect(records).toHaveLength(0);
+    });
+
+    it('takes its tooltip out of the page when the trigger is removed', () => {
+      const el = mountAuto();
+      hoverShows(el);
+      const tip = tipOf();
+      cleanupMounted();
+      expect(tip.isConnected).toBe(false);
+    });
+
+    it('throws without the truncated modifier', () => {
+      expect(() => mountDirective(tooltipPlugin, 'h-tooltip-trigger', document.createElement('span'), { modifiers: ['auto'], original: 'x-h-tooltip-trigger.auto' })).toThrow(
+        'x-h-tooltip-trigger.auto cannot use the auto modifier without truncated'
+      );
+    });
+  });
 });
 
 describe('h-tooltip', () => {
@@ -734,6 +977,13 @@ describe('h-tooltip', () => {
   it('throws if no previous tooltip trigger found', () => {
     const el = document.createElement('div');
     expect(() => mountDirective(tooltipPlugin, 'h-tooltip', el, { original: 'x-h-tooltip' })).toThrow();
+  });
+
+  // Such a trigger shows a tooltip of its own, so both would show.
+  it('throws after a trigger with the auto modifier', () => {
+    const { trigger, tooltipEl } = createTooltipSetup();
+    trigger._h_tooltip.auto = true;
+    expect(() => mountDirective(tooltipPlugin, 'h-tooltip', tooltipEl, { original: 'x-h-tooltip' })).toThrow('x-h-tooltip cannot follow a trigger with the auto modifier, which builds its own tooltip');
   });
 
   // Each of these replaces the content of its element, and the arrow with it.

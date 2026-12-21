@@ -234,7 +234,7 @@
       </table>
     </div>
 
-    <!-- The tooltip of a first-row value opens over the sticky header. The pinned cell of the second row clips its own content. -->
+    <!-- The tooltip of a first-row value opens over the sticky header. The pinned cell of the second row clips its own content. The pinned cell of the third row is a trigger that shows its own text. -->
     <div id="pinned-tooltips" x-h-table-container.scroll data-border="true" style="max-width: 32rem; max-height: 12rem">
       <table x-h-table data-borders="rows">
         <thead x-h-table-header>
@@ -262,7 +262,7 @@
             <td x-h-table-cell>Draft</td>
           </tr>
           <tr x-h-table-row>
-            <td x-h-table-cell data-sticky="start">Tide tables.pdf</td>
+            <td id="auto-tooltip-trigger" x-h-table-cell data-sticky="start" x-h-tooltip-trigger.truncated.auto class="max-w-3xs truncate">Tide tables of the outer harbour, winter months.pdf</td>
             <td x-h-table-cell>Pilot station</td>
             <td x-h-table-cell>
               <span id="plain-tooltip-trigger" x-h-tooltip-trigger tabindex="0">Checked</span>

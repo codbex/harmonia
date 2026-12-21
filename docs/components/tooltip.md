@@ -8,7 +8,7 @@ Use tooltips to clarify controls, explain icons, or provide contextual hints. Ke
 
 ## Behavior
 
-The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. It follows its trigger while the page or a container scrolls, and is not cut off by a table cell or a scrolling table that clips its content. While its trigger is scrolled out of view, the tooltip is hidden. When its content changes while it shows, the tooltip repositions itself. Its text wraps at 20rem, or sooner on a narrow screen, and a word longer than a line is broken. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it.
+The tooltip shows above its trigger, or below it when there is no room above, and moves sideways to stay inside the visible width of the page. It follows its trigger while the page or a container scrolls, and is not cut off by a table cell or a scrolling table that clips its content. While its trigger is scrolled out of view, the tooltip is hidden. When its content changes while it shows, the tooltip repositions itself. Its text wraps at 20rem, or sooner on a narrow screen, and a word longer than a line is broken. Its arrow points at the trigger, and is left out when the tooltip has to move so far that the arrow cannot reach it. The tooltip of a trigger with `auto` is in the page only while it shows, at the end of the page, or of the shadow root, `<dialog>` or popover that holds the trigger, and takes the light or dark scheme of the area its trigger is in.
 
 ## Keyboard Handling
 
@@ -40,12 +40,13 @@ The `x-h-tooltip` element must be placed somewhere AFTER the `x-h-tooltip-trigge
 | Modifier  | Description                                                                                                                                                                                                                                                                                                           |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | truncated | Shows the tooltip only while the trigger, or an element inside it, cuts off its text, as the `truncate` and `line-clamp-` classes do. Lines of text hidden by `overflow-hidden` on an element with a fixed height do not count. Cannot be used on an `<input>`, `<textarea>` or `<select>`, where it throws an error. |
+| auto      | With `truncated`, the trigger shows its own text in a tooltip it adds itself, so no `x-h-tooltip` is needed and the trigger can be a table cell. Throws an error without `truncated`, or when an `x-h-tooltip` follows the trigger.                                                                                   |
 
 ### Data Slots
 
-| Slot      | Element       |
-| --------- | ------------- |
-| `tooltip` | `x-h-tooltip` |
+| Slot      | Element                                                |
+| --------- | ------------------------------------------------------ |
+| `tooltip` | `x-h-tooltip`, or the tooltip of a trigger with `auto` |
 
 ## Examples
 
@@ -136,6 +137,43 @@ With the `truncated` modifier, the tooltip shows only while the trigger's text i
       </tr>
     </tbody>
   </table>
+</div>
+```
+
+</LiveExample>
+
+### Truncated text in every cell
+
+In a table where any value may be cut off, put `x-h-tooltip-trigger.truncated.auto` on the cells themselves. Each cell then shows its own text, and a tooltip is added only while a cell whose text is cut off is hovered or focused, so a long table holds no tooltip elements until one is needed. A `max-w-` class limits a cell only while the table has no width to spare, so the last column takes the rest of the width with `w-full`.
+
+<LiveExample>
+
+```html
+<div
+  x-data="{ reports: [
+    { name: 'Maintenance schedule for the harbour cranes and loading ramps', owner: 'Port authority' },
+    { name: 'Ferry timetable', owner: 'Ferry office' },
+    { name: 'Inspection notes from the lighthouse on the northern breakwater', owner: 'Coast guard' }
+  ] }"
+>
+  <div x-h-table-container data-border="true">
+    <table x-h-table data-borders="both">
+      <thead x-h-table-header>
+        <tr x-h-table-row>
+          <th x-h-table-head scope="col">Report</th>
+          <th x-h-table-head scope="col" class="w-full">Owner</th>
+        </tr>
+      </thead>
+      <tbody x-h-table-body>
+        <template x-for="report in reports" :key="report.name">
+          <tr x-h-table-row>
+            <td x-h-table-cell x-h-tooltip-trigger.truncated.auto class="max-w-3xs truncate" x-text="report.name"></td>
+            <td x-h-table-cell x-text="report.owner"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
 </div>
 ```
 

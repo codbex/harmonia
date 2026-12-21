@@ -252,6 +252,47 @@
         </div>
       </div>
 
+      <!-- Triggers with the auto modifier, which show their own text in a tooltip that is at the end of the page only while it shows. The name cells are triggers themselves. -->
+      <div
+        id="auto"
+        x-data="{ files: [{ name: 'Survey of the northern coastline, spring season.pdf', size: '4.2 MB' }, { name: 'Map.png', size: '860 KB' }], note: 'Minutes of the harbour committee, autumn session' }"
+        class="flex flex-col gap-2"
+      >
+        <div class="w-fit">
+          <div x-h-table-container>
+            <table x-h-table>
+              <tbody x-h-table-body>
+                <template x-for="(file, index) in files" :key="index">
+                  <tr x-h-table-row>
+                    <td :id="'auto-cell-' + index" x-h-table-cell x-h-tooltip-trigger.truncated.auto class="max-w-3xs truncate" x-text="file.name"></td>
+                    <td x-h-table-cell x-text="file.size"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="width: 12rem">
+          <span id="auto-text" x-h-tooltip-trigger.truncated.auto class="block truncate" x-text="note"></span>
+        </div>
+        <!-- The last button of a group is styled as the last child, which a tooltip right after it would change. -->
+        <div x-h-button-group>
+          <button x-h-button>Open</button>
+          <button id="auto-button" x-h-button x-h-tooltip-trigger.truncated.auto><span class="truncate" style="max-width: 4rem">Download the full report</span></button>
+        </div>
+        <!-- A dark area of the light page. The element after the trigger has the tooltip's background. -->
+        <div class="dark bg-background p-2 text-foreground" style="width: 12rem">
+          <span id="auto-dark" x-h-tooltip-trigger.truncated.auto class="block truncate">Readings of the tide gauge at the eastern pier</span>
+          <span id="dark-foreground" class="bg-foreground">Gauge</span>
+        </div>
+        <button id="auto-dialog-open" x-h-button @click="$refs.autoDialog.showModal()">Open dialog</button>
+        <dialog x-ref="autoDialog">
+          <div style="width: 12rem">
+            <span id="auto-in-dialog" x-h-tooltip-trigger.truncated.auto class="block truncate">Notes from the pilot station on the evening shift</span>
+          </div>
+        </dialog>
+      </div>
+
       <button id="after" x-h-button>After</button>
     </div>
   </body>
