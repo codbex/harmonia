@@ -1,8 +1,9 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { autoUpdate, flip, offset, shift, size } from '@floating-ui/dom';
 import { rejectContentDirectives } from '../common/content';
 import { isDisabled } from '../common/disabled';
 import { activeElement } from '../common/focus-trap';
 import { rejectModelEventModifiers } from '../common/model';
+import { computePanelPosition } from '../common/panel-position';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -416,7 +417,7 @@ export default function (Alpine) {
         function updatePosition() {
           const isFirst = firstOpen;
           firstOpen = false;
-          computePosition(reference, el, {
+          computePanelPosition(reference, el, {
             placement: getPlacement(),
             strategy: 'fixed',
             middleware: [

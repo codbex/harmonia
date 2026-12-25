@@ -1,10 +1,11 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { autoUpdate, flip, offset, shift, size } from '@floating-ui/dom';
 import { findAncestorState } from '../common/ancestor';
 import { rejectContentDirectives } from '../common/content';
 import { isDisabled } from '../common/disabled';
 import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { findModelAttribute } from '../common/model';
+import { computePanelPosition } from '../common/panel-position';
 import { invalidInputClasses, userInvalidInputClasses } from '../common/shared-classes';
 import { followName, handFocus } from '../common/stand-in';
 import { transitionClose } from '../common/transition-close';
@@ -589,16 +590,19 @@ export default function (Alpine) {
     let autoUpdateCleanup;
 
     function updatePosition() {
-      computePosition(select._h_select.trigger, el, {
+      computePanelPosition(select._h_select.trigger, el, {
         placement: el.getAttribute('data-align') || 'bottom-start',
         middleware: [
           offset(4),
           flip(),
           shift({ padding: 4 }),
           size({
-            apply({ availableWidth, availableHeight, elements }) {
+            apply({ availableWidth, availableHeight, rects, elements }) {
+              const maxWidth = Math.max(0, availableWidth - 4);
               Object.assign(elements.floating.style, {
-                maxWidth: `${Math.max(0, availableWidth - 4)}px`,
+                // At least as wide as the field, where that much is in view.
+                minWidth: `${Math.min(rects.reference.width, maxWidth)}px`,
+                maxWidth: `${maxWidth}px`,
                 maxHeight: `${Math.max(0, availableHeight - 4)}px`,
               });
             },

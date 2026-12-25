@@ -166,6 +166,7 @@ describe('h-combobox', () => {
         constructor(callback) {
           this.callback = callback;
           this.observe = vi.fn();
+          this.unobserve = vi.fn();
           this.disconnect = vi.fn();
           observers.push(this);
         }
@@ -193,7 +194,8 @@ describe('h-combobox', () => {
     // The observer watching the panel's own box, fired as the browser would
     // when the panel is shown, hidden or resized.
     const panelObserver = (combobox) => observers.find((observer) => observer.observe.mock.calls.some(([target]) => target === combobox));
-    const observe = (combobox) => panelObserver(combobox).callback([]);
+    let height = 0;
+    const observe = (combobox) => panelObserver(combobox).callback([{ contentRect: { width: 100, height: ++height } }]);
     // The observer's callback and the frame after it.
     const resize = (combobox) => {
       observe(combobox);
@@ -311,6 +313,23 @@ describe('h-combobox', () => {
       autoUpdate.mock.calls[1][2]();
       await flush();
       expect(combobox.style.visibility).toBe('');
+    });
+
+    it('does not observe the panel while a change of its size is being handled, nor act on the same size twice', async () => {
+      // The placement resizes the panel in the same round of callbacks, which
+      // the browser reports as a ResizeObserver loop error for one observed.
+      const { combobox } = await createCombobox({ variant: 'dropdown' });
+      const observer = panelObserver(combobox);
+      const entries = [{ contentRect: { width: 100, height: 40 } }];
+      observer.callback(entries);
+      expect(observer.unobserve).toHaveBeenCalledTimes(1);
+      expect(observer.observe).toHaveBeenCalledTimes(1);
+      runFrames();
+      expect(observer.observe).toHaveBeenCalledTimes(2);
+      // Observing again reports the size once more, which must not start another round.
+      observer.callback(entries);
+      expect(observer.unobserve).toHaveBeenCalledTimes(1);
+      expect(frames.size).toBe(0);
     });
 
     it('does not start a second placement when the shown panel resizes', async () => {

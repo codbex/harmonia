@@ -1,5 +1,26 @@
 # Changelog
 
+## v3.10.1
+
+A fix release for the panels that open beside a field or a trigger. A Select list, a Combobox dropdown, a Popover or a Menu whose content changed while it was open no longer stays clipped on the side with less room. There are no breaking changes.
+
+### Combobox
+
+- **Fixed: a dropdown panel stayed clipped below its field after a search.** Once a search had left a few results and the panel had moved below a field low on the page, it stayed there when all the results were back, in the little room left. The side is now chosen from the full height of the panel each time it is placed.
+
+### Menu
+
+- **Fixed: a menu whose items changed stayed clipped on the side it was on.** The side is now chosen from the full size of the menu each time it is placed.
+
+### Popover
+
+- **Fixed: a popover whose content changed stayed clipped on the side it was on.** The side is now chosen from the full size of the popover each time it is placed.
+
+### Select
+
+- **Fixed: a list stayed clipped below its field after a search.** Once a search had left a few options and the list had moved below a field low on the page, it stayed there when all the options were back, also after it was closed and opened again. The side is now chosen from the full height of the list each time it is placed.
+- **Fixed: the list was only as wide as its longest option.** It is now at least as wide as its field, up to the width in view.
+
 ## v3.10.0
 
 A feature release for the Table and the Tooltip. A pinned table column can now be limited to wide tables, the corner of a scrolling table stays with its row headers, and a truncated tooltip trigger can show its own text. The Calendar and the Slot Picker now draw the focus ring of their scrolling grid inside their edges. The agent skill's rule to place the calendar flush with its box now covers the Slot Picker as well, and a new rule places a table that is alone in its box flush with the box. There are no breaking changes.
