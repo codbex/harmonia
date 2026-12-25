@@ -128,6 +128,7 @@ test('a select list keeps its scroll position when it is placed again', async ({
   const panel = () => placed(page, 'select-content', panels.select.field);
   await trigger(page).click();
   await expect.poll(panel).toMatchObject({ rows: 100, side: 'above' });
+  await animationsDone(page.locator('#select-content'));
   const first = await panel();
   const list = page.locator('#select-list');
   await list.evaluate((el) => {
@@ -139,5 +140,6 @@ test('a select list keeps its scroll position when it is placed again', async ({
     window.scrollBy(0, 60);
   });
   await expect.poll(panel).toEqual({ ...first, height: first.height - 60 });
-  expect(await list.evaluate((el) => el.scrollTop)).toBe(700);
+  // Firefox can round a scroll position to a fraction of a pixel.
+  expect(Math.abs((await list.evaluate((el) => el.scrollTop)) - 700)).toBeLessThan(1);
 });
