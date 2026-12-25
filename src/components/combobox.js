@@ -1,5 +1,6 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { autoUpdate, flip, offset, shift, size } from '@floating-ui/dom';
 import { isDisabled } from '../common/disabled';
+import { computePanelPosition } from '../common/panel-position';
 import { listboxSurfaceClasses, optionPanelClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 
@@ -59,7 +60,7 @@ export default function (Alpine) {
     let stopPlacing = null;
 
     function place() {
-      computePosition(anchor, el, {
+      computePanelPosition(anchor, el, {
         placement: 'bottom-start',
         middleware: [
           offset(4),
@@ -115,9 +116,21 @@ export default function (Alpine) {
     // reports as a ResizeObserver loop error, so tracking follows in the next
     // frame instead.
     let trackFrame = 0;
-    const visibilityObserver = new ResizeObserver(() => {
+    let seenSize;
+    const visibilityObserver = new ResizeObserver(([{ contentRect }]) => {
+      const size = `${contentRect.width}x${contentRect.height}`;
+      // Observing again reports the size there is, which calls for nothing.
+      if (size === seenSize) return;
+      seenSize = size;
+      // The placement resizes the panel once more when its options changed, in
+      // the same round of callbacks, which the browser reports as a loop error
+      // too. So the panel is not observed again until the next frame.
+      visibilityObserver.unobserve(el);
       cancelAnimationFrame(trackFrame);
-      trackFrame = requestAnimationFrame(track);
+      trackFrame = requestAnimationFrame(() => {
+        visibilityObserver.observe(el);
+        track();
+      });
     });
 
     setVariant(el.getAttribute('data-variant') ?? 'listbox');

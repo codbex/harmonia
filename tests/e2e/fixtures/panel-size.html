@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>panel size fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+    <script>
+      window.cities = ["Sofia", ...Array.from({ length: 99 }, (_, i) => `City ${i + 1}`)];
+    </script>
+    <style>
+      /* Every trigger sits where little more than two rows fit below it at a height of 900px. The page does not scroll, so a retried click cannot move them. */
+      .low {
+        position: absolute;
+        top: 752px;
+      }
+    </style>
+  </head>
+  <body x-data class="bg-background text-foreground">
+    <div class="low" style="left: 20px; width: 589px" x-data="{ city: '' }">
+      <div id="select" x-h-select>
+        <input x-h-select-input placeholder="Select" x-model="city" aria-label="City" />
+        <div id="select-content" x-h-select-content>
+          <div x-h-select-search data-filter="contains"></div>
+          <div id="select-list" x-h-select-list>
+            <template x-for="name in cities" :key="name">
+              <div x-h-select-option="name" :data-value="name"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="low" style="left: 640px; width: 200px" x-data="{ query: '' }">
+      <input id="combobox-field" x-h-input x-ref="field" type="text" aria-label="City" x-model="query" :aria-expanded="query !== ''" />
+      <div id="combobox-content" x-h-combobox="$refs.field" data-variant="dropdown" x-show="query">
+        <ul x-h-list>
+          <template x-for="name in cities.filter((n) => n.toLowerCase().includes(query.toLowerCase()))" :key="name">
+            <li x-h-list-item x-text="name"></li>
+          </template>
+        </ul>
+      </div>
+    </div>
+
+    <div class="low" style="left: 860px" x-data="{ rows: 100 }" @rows.window="rows = $event.detail">
+      <button id="popover-trigger" x-h-button x-h-popover-trigger>Cities</button>
+      <div id="popover-content" x-h-popover data-innerclicks="true">
+        <template x-for="name in cities.slice(0, rows)" :key="name">
+          <p x-text="name"></p>
+        </template>
+      </div>
+    </div>
+
+    <div class="low" style="left: 1060px" x-data="{ rows: 100 }" @rows.window="rows = $event.detail">
+      <button id="menu-trigger" x-h-button x-h-menu-trigger.dropdown>Cities</button>
+      <ul id="menu-content" x-h-menu aria-label="Cities">
+        <template x-for="name in cities.slice(0, rows)" :key="name">
+          <li x-h-menu-item x-text="name"></li>
+        </template>
+      </ul>
+    </div>
+
+    <div x-data="{ point: null }" @point.window="point = $event.detail">
+      <ul id="point-menu-content" x-h-menu="point" aria-label="Actions">
+        <template x-for="name in cities.slice(0, 10)" :key="name">
+          <li x-h-menu-item x-text="name"></li>
+        </template>
+      </ul>
+    </div>
+  </body>
+</html>

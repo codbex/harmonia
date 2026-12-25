@@ -1025,14 +1025,26 @@ describe('h-select-content', () => {
       selectEl._h_select.expanded = true;
       autoUpdate.mock.calls.at(-1)[2]();
       const { apply } = size.mock.calls.at(-1)[0];
-      apply({ availableWidth: 300, availableHeight: 200, elements: { floating: content } });
+      const rects = { reference: { width: 120 } };
+      apply({ availableWidth: 300, availableHeight: 200, rects, elements: { floating: content } });
       expect(content.style.maxWidth).toBe('296px');
       expect(content.style.maxHeight).toBe('196px');
       // Less room than the 4px left to the edge is no room at all, never a
       // negative size the browser would ignore.
-      apply({ availableWidth: 2, availableHeight: -8, elements: { floating: content } });
+      apply({ availableWidth: 2, availableHeight: -8, rects, elements: { floating: content } });
       expect(content.style.maxWidth).toBe('0px');
       expect(content.style.maxHeight).toBe('0px');
+    });
+
+    it('makes the popup at least as wide as its field, up to the room in view', () => {
+      const { selectEl, content } = mountReactiveContent();
+      selectEl._h_select.expanded = true;
+      autoUpdate.mock.calls.at(-1)[2]();
+      const { apply } = size.mock.calls.at(-1)[0];
+      apply({ availableWidth: 300, availableHeight: 200, rects: { reference: { width: 120 } }, elements: { floating: content } });
+      expect(content.style.minWidth).toBe('120px');
+      apply({ availableWidth: 300, availableHeight: 200, rects: { reference: { width: 400 } }, elements: { floating: content } });
+      expect(content.style.minWidth).toBe('296px');
     });
   });
 });

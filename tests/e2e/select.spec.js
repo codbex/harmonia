@@ -463,10 +463,11 @@ test('a click on another field while the list is open leaves focus in that field
   await expect(page.locator('#content')).toBeVisible();
   await nextTick(page);
 
-  await page.locator('#after').click();
+  // The field above, since the list covers the one below.
+  await page.locator('#before').click();
   await expect(page.locator('#content')).toBeHidden();
   await page.keyboard.type('abc');
-  await expect(page.locator('#after')).toHaveValue('abc');
+  await expect(page.locator('#before')).toHaveValue('abc');
 
   // A pick still hands focus back to the trigger.
   await trigger(page).click();

@@ -1,7 +1,8 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { autoUpdate, flip, offset, shift, size } from '@floating-ui/dom';
 import { classListStartsWith } from '../common/class-list';
 import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
+import { computePanelPosition } from '../common/panel-position';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -199,7 +200,7 @@ export default function (Alpine) {
     let autoUpdateCleanup;
 
     function updatePosition() {
-      computePosition(popover, el, {
+      computePanelPosition(popover, el, {
         placement: el.getAttribute('data-align') || 'bottom-start',
         middleware: [
           offset(4),
