@@ -80,6 +80,7 @@ import fade from './utils/fade';
 import focus from './utils/focus';
 import include from './utils/include';
 import responsive from './utils/responsive';
+import scrollArea from './utils/scroll-area';
 import template from './utils/template';
 
 export {
@@ -134,6 +135,7 @@ export {
   range as Range,
   rating as Rating,
   responsive as Responsive,
+  scrollArea as ScrollArea,
   select as Select,
   separator as Separator,
   sheet as Sheet,
@@ -208,6 +210,7 @@ export const registerComponents = (registerPlugin) => {
   registerPlugin(range);
   registerPlugin(rating);
   registerPlugin(responsive);
+  registerPlugin(scrollArea);
   registerPlugin(select);
   registerPlugin(separator);
   registerPlugin(sheet);

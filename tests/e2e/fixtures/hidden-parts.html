@@ -51,6 +51,25 @@
       </div>
     </div>
 
+    <div x-h-card class="w-sm">
+      <div x-h-card-header>
+        <div x-h-card-title>Plan</div>
+      </div>
+      <div id="card-footer-content-part" x-h-card-content x-show="show">Renews on the first of the month.</div>
+      <div id="card-footer-content-target" x-h-card-footer>
+        <button x-h-button data-variant="primary">Change plan</button>
+      </div>
+    </div>
+
+    <div x-h-card class="w-sm">
+      <div id="card-footer-header-part" x-h-card-header x-show="show">
+        <div x-h-card-title>Backup</div>
+      </div>
+      <div id="card-footer-header-target" x-h-card-footer>
+        <button x-h-button data-variant="primary">Run now</button>
+      </div>
+    </div>
+
     <!-- Dialog. Kept closed: the header is measured through the hidden overlay. -->
     <div x-h-dialog-overlay :data-open="false">
       <div x-h-dialog>

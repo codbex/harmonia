@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import tablePlugin from '../../src/components/table.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -39,6 +39,96 @@ describe('h-table-container', () => {
     mountDirective(tablePlugin, 'h-table-container', el, { modifiers: [] });
     expect(el.classList.contains('data-[border=true]:border')).toBe(true);
     expect(el.classList.contains('data-[border=true]:rounded-md')).toBe(true);
+  });
+
+  it('is a group, unless the user set a role', () => {
+    const el = document.createElement('div');
+    mountDirective(tablePlugin, 'h-table-container', el);
+    expect(el.getAttribute('role')).toBe('group');
+
+    const region = document.createElement('div');
+    region.setAttribute('role', 'region');
+    mountDirective(tablePlugin, 'h-table-container', region);
+    expect(region.getAttribute('role')).toBe('region');
+  });
+
+  it('draws its focus ring around a border, and along its inside edge without one', () => {
+    const el = document.createElement('div');
+    mountDirective(tablePlugin, 'h-table-container', el);
+    for (const name of ['outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]']) {
+      expect(el.classList.contains(name)).toBe(true);
+    }
+    for (const name of ['outline-none', 'border-ring', 'ring-ring/50', 'ring-[calc(var(--spacing)*0.75)]']) {
+      expect(el.classList.contains(`data-[border=true]:focus-visible:${name}`)).toBe(true);
+    }
+  });
+
+  describe('a container that scrolls', () => {
+    let observers;
+    let OriginalResizeObserver;
+
+    beforeEach(() => {
+      observers = [];
+      OriginalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(cb) {
+          this.cb = cb;
+          this.observe = vi.fn();
+          this.unobserve = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+      };
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = OriginalResizeObserver;
+      document.body.innerHTML = '';
+    });
+
+    function setBox(el, { scrollWidth = 300, clientWidth = 300, scrollHeight = 200, clientHeight = 200 } = {}) {
+      for (const [name, value] of Object.entries({ scrollWidth, clientWidth, scrollHeight, clientHeight })) {
+        Object.defineProperty(el, name, { value, configurable: true });
+      }
+    }
+
+    it.each([
+      ['down, with the scroll modifier', ['scroll'], { scrollHeight: 900 }],
+      ['sideways, without the scroll modifier', [], { scrollWidth: 800 }],
+    ])('is a tab stop only while it scrolls %s', (_, modifiers, overflow) => {
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      mountDirective(tablePlugin, 'h-table-container', el, { modifiers });
+      // Nothing reads the layout while the page is still being initialized.
+      expect(el.hasAttribute('tabindex')).toBe(false);
+
+      setBox(el, overflow);
+      observers[0].cb();
+      expect(el.getAttribute('tabindex')).toBe('0');
+
+      setBox(el);
+      observers[0].cb();
+      expect(el.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('watches its own box and the box of the table inside it', () => {
+      const el = document.createElement('div');
+      const table = document.createElement('table');
+      el.appendChild(table);
+      document.body.appendChild(el);
+      const container = mountDirective(tablePlugin, 'h-table-container', el);
+      expect(observers.length).toBe(1);
+      expect(observers[0].observe).toHaveBeenCalledWith(el);
+
+      const inside = mountDirective(tablePlugin, 'h-table', table);
+      expect(observers[0].observe).toHaveBeenCalledWith(table);
+
+      inside.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(observers[0].unobserve).toHaveBeenCalledWith(table);
+
+      container.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(observers[0].disconnect).toHaveBeenCalled();
+    });
   });
 });
 

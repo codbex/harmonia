@@ -158,7 +158,7 @@ These directives make up one component. Arrange them as the Examples show:
 The `clear` variant paints the toolbar with the page background color. Useful when the parent element has content that scrolls behind the toolbar.
 
 ```html
-<div class="overflow-auto rounded-control" style="height:12rem">
+<div x-h-scroll-area aria-label="Items" class="rounded-control" style="height:12rem">
   <ul x-h-list>
     <li x-h-list-item>List Item 1</li>
     <li x-h-list-item>List Item 2</li>

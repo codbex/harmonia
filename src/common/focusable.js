@@ -40,14 +40,21 @@ export function getFocusable(root) {
   return [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => !el.closest('[inert]') && !(el.getAttribute('tabindex') || '').startsWith('-') && (el.checkVisibility?.() ?? true));
 }
 
+// The scroll areas that are tab stops only so they can be scrolled from the keyboard (see `syncScrollTabStop`).
+// Kept here and not beside that function, since this file imports nothing and the two would otherwise import each other.
+export const scrollAreas = new WeakSet();
+
 /**
  * The controls a surface may send focus to when it opens, its tab order minus
  * the controls hidden from assistive technology, where focus landing would
  * strand the user on a control they cannot perceive.
  *
+ * A scroll area that is a tab stop only so it can be scrolled is left out too.
+ * A surface starts on a control, and such an area is a stop on some openings and not on others, since it gets its stop only once it has been laid out.
+ *
  * @param {Element} root element to search within.
  * @returns {Element[]} the controls, in tab order.
  */
 export function getFocusTargets(root) {
-  return getFocusable(root).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+  return getFocusable(root).filter((el) => el.getAttribute('aria-hidden') !== 'true' && !scrollAreas.has(el));
 }

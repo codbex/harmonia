@@ -4,15 +4,18 @@ Classes for adding a border or border radius to an element.
 
 ## Contents
 
-- Border (line 17)
-  - Class names (line 19)
-  - Examples (line 37)
-- Divide (line 66)
-  - Class names (line 70)
-  - Examples (line 85)
-- Border Radius (line 131)
-  - Class names (line 133)
-  - Examples (line 155)
+- Border (line 20)
+  - Class names (line 22)
+  - Examples (line 40)
+- Divide (line 69)
+  - Class names (line 73)
+  - Examples (line 88)
+- Ring (line 132)
+  - Class names (line 136)
+  - Examples (line 145)
+- Border Radius (line 160)
+  - Class names (line 162)
+  - Examples (line 184)
 
 ## Border
 
@@ -126,6 +129,32 @@ Adds a border between child elements by applying a border to all children except
 </div>
 ```
 
+## Ring
+
+Draws a solid ring outside the element's border. The ring takes no space in the layout, follows the border radius and has the element's text color.
+
+### Class names
+
+| Class  | Description |
+| ------ | ----------- |
+| ring-0 | No ring.    |
+| ring-1 | 1px ring.   |
+| ring-2 | 2px ring.   |
+| ring-4 | 4px ring.   |
+
+### Examples
+
+#### Ring Width
+
+```html
+<div class="grid grid-cols-2 gap-5 md:grid-cols-4">
+  <div class="rounded-md p-3 text-center text-sm ring-1">ring-1</div>
+  <div class="rounded-md p-3 text-center text-sm ring-2">ring-2</div>
+  <div class="rounded-md p-3 text-center text-sm ring-4">ring-4</div>
+  <div class="rounded-md p-3 text-center text-sm text-primary ring-2">text-primary</div>
+</div>
+```
+
 ---
 
 ## Border Radius
@@ -150,7 +179,7 @@ Adds a border between child elements by applying a border to all children except
 | rounded-bl-`size`   | Border radius on the bottom-left corner only.                          | No          |
 | rounded-br-`size`   | Border radius on the bottom-right corner only.                         | No          |
 
-Available sizes: `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `none`, `full`.
+Available sizes: `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `none`, `full`, `[inherit]`. The `[inherit]` size takes the radius of the parent element.
 
 ### Examples
 
@@ -184,6 +213,17 @@ Available sizes: `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `none`, `ful
   <div class="rounded-tr-xl border p-3 text-center text-sm">rounded-tr-xl</div>
   <div class="rounded-bl-xl border p-3 text-center text-sm">rounded-bl-xl</div>
   <div class="rounded-br-xl border p-3 text-center text-sm">rounded-br-xl</div>
+</div>
+```
+
+#### Border Radius Inherited
+
+A child that reaches the edge of its parent takes the parent's corners with `[inherit]`, so it follows them when they change.
+
+```html
+<div class="vbox w-full max-w-xs rounded-xl border">
+  <div class="rounded-t-[inherit] bg-muted p-3 text-sm">rounded-t-[inherit]</div>
+  <div class="p-3 text-sm">The top strip takes the corners of the box around it.</div>
 </div>
 ```
 

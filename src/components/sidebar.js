@@ -1,6 +1,7 @@
 import { findAncestorState } from '../common/ancestor';
 import { rejectContentDirectives } from '../common/content';
 import { followId } from '../common/follow-id';
+import { followScrollTabStop } from '../common/scroll-tab-stop';
 import { disabledControlClasses } from '../common/shared-classes';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
@@ -140,9 +141,27 @@ export default function (Alpine) {
     el.setAttribute('data-slot', 'sidebar-header-item');
   });
 
-  Alpine.directive('h-sidebar-content', (el) => {
+  Alpine.directive('h-sidebar-content', (el, _, { cleanup }) => {
     el.classList.add('vbox', 'min-h-0', 'flex-1', 'overflow-auto', 'scrollbar-none');
     el.setAttribute('data-slot', 'sidebar-content');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
+
+    // The focus ring of a content that scrolls.
+    // The content sits flush with the sidebar around it, which leaves no room for a ring around it, so it draws the ring along its inside edge.
+    // Where it is the first or the last part of a floating sidebar it takes the sidebar's corners, so the ring follows them.
+    // A fade on the content reads the width of the ring from `--h-fade-ring` and keeps its edges inside it.
+    el.classList.add(
+      'outline-sidebar-ring',
+      '-outline-offset-[--spacing(0.75)]',
+      'focus-visible:outline-[--spacing(0.75)]',
+      'focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]',
+      'first-rendered:rounded-t-[inherit]',
+      'last-rendered:rounded-b-[inherit]'
+    );
+
+    // The content is a tab stop only while it can scroll, also when it holds the menu.
+    // Firefox stops on such an area on its own, and the focus trap of a sheet around the sidebar has to know that stop.
+    cleanup(followScrollTabStop(el));
   });
 
   Alpine.directive('h-sidebar-group', (el, { expression, modifiers }, { effect, evaluate, evaluateLater, Alpine }) => {

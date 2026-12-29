@@ -109,5 +109,49 @@
         <div x-h-popover.no-scroll data-max-w="3xs" class="p-3">The export holds every order of the last quarter, one row per order line, with the totals at the end.</div>
       </div>
     </div>
+
+    <!-- Popovers that hold more than fits and scroll, the second with a control at its end. -->
+    <div class="flex gap-4 pt-4">
+      <div>
+        <button id="long-trigger" x-h-button x-h-popover-trigger>Long</button>
+        <div id="long-popover" x-h-popover class="w-2xs p-3">
+          <template x-for="line in 40" :key="line">
+            <p x-text="`Line ${line} of the help text.`"></p>
+          </template>
+        </div>
+      </div>
+      <div>
+        <button id="terms-trigger" x-h-button x-h-popover-trigger>Terms</button>
+        <div id="terms-popover" x-h-popover class="w-2xs p-3">
+          <template x-for="line in 40" :key="line">
+            <p x-text="`Line ${line} of the terms.`"></p>
+          </template>
+          <button id="terms-accept" type="button">Accept</button>
+        </div>
+      </div>
+      <button id="after-terms" x-h-button>After terms</button>
+    </div>
+
+    <!-- Popovers that hold more than their box and do not scroll, the first cut off by `no-scroll`, the second through a class of its own. -->
+    <div class="flex gap-4 pt-4">
+      <div>
+        <button id="cut-trigger" x-h-button x-h-popover-trigger>Cut</button>
+        <div id="cut-popover" x-h-popover.no-scroll class="w-2xs p-3" style="height: 4rem">
+          <template x-for="line in 12" :key="line">
+            <p x-text="`Line ${line} of the note.`"></p>
+          </template>
+        </div>
+      </div>
+      <button id="after-cut" x-h-button>After cut</button>
+      <div>
+        <button id="spill-trigger" x-h-button x-h-popover-trigger>Spill</button>
+        <div id="spill-popover" x-h-popover.no-scroll class="w-2xs overflow-visible p-3" style="height: 4rem">
+          <template x-for="line in 12" :key="line">
+            <p x-text="`Line ${line} of the note.`"></p>
+          </template>
+        </div>
+      </div>
+      <button id="after-spill" x-h-button>After spill</button>
+    </div>
   </body>
 </html>

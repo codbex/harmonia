@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tile fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="flex flex-col gap-8 bg-background p-4 text-foreground">
+    <!-- A column group stretches its tiles, so each one is wider than its text. -->
+    <div id="column" x-h-tile-group role="group" aria-label="Shortcuts" class="flex flex-col" style="width: 28rem">
+      <a id="link" x-h-tile data-variant="outline" href="#column">
+        <div x-h-tile-content>
+          <div x-h-tile-title>Open the report</div>
+          <p x-h-tile-description><span>Last quarter in numbers</span></p>
+        </div>
+      </a>
+      <button id="button" x-h-tile data-variant="outline">
+        <div x-h-tile-content>
+          <div x-h-tile-title>Open the report</div>
+          <p x-h-tile-description><span>Last quarter in numbers</span></p>
+        </div>
+      </button>
+      <a id="link-text" x-h-tile data-variant="outline" href="#column">
+        <div x-h-tile-content>
+          <div x-h-tile-title>Open the summary</div>
+          <p x-h-text.muted>One page, no charts</p>
+        </div>
+      </a>
+      <div id="plain" x-h-tile data-variant="outline">
+        <div x-h-tile-content>
+          <div x-h-tile-title>Report archive</div>
+          <p x-h-tile-description><span>Nothing to open here</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- The color a tile written on a link or a button takes under the pointer. -->
+    <div id="hover-color" style="background-color: var(--secondary-hover)"></div>
+
+    <!-- The color of a description, and the text color a hovered tile takes. -->
+    <div id="muted-text" style="color: var(--muted-foreground)"></div>
+    <div id="tile-text" style="color: var(--secondary-foreground)"></div>
+  </body>
+</html>

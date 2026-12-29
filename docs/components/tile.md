@@ -6,6 +6,10 @@ A container that presents content, previews, or shortcuts in a compact, visually
 
 Use tiles to create visually engaging entry points to content, functionality, or related information. Ensure the purpose is clear, and avoid overloading tiles with too much information.
 
+## Behavior
+
+A tile written as a link or a button lights up under the pointer. A `disabled` button tile, or a link or button tile with `aria-disabled="true"`, is dimmed and does not react to the pointer.
+
 ## Accessibility
 
 A tile group is a list and each tile in it is a list item, so screen readers announce it as a list. A `role` set on the group or on a tile is kept.

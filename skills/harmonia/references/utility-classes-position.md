@@ -16,6 +16,7 @@ Element positioning.
 | left-0          | `left: 0;`                                                                                                                                       |
 | inset-0         | `top: 0; right: 0; bottom: 0; left: 0;` Fills the relative parent. Combine with `absolute` or `fixed`.                                           |
 | position-center | `top: 50%; left: 50%; transform: translate(-50%, -50%);` Centers the element within its positioned ancestor. Combine with `absolute` or `fixed`. |
+| float-right     | `float: right;` Moves the element to the right edge of its container, and the content that follows wraps around it.                              |
 
 > **Warning:** Removed in v2.4.0
 > The custom `position-fit` class has been removed. Use the standard `inset-0` utility instead - it applies the same `top: 0; right: 0; bottom: 0; left: 0;` and is a drop-in replacement.
@@ -30,6 +31,16 @@ Element positioning.
 </div>
 ```
 
+### Float
+
+```html
+<p>
+  <span class="float-right pb-1 pl-3"><img src="/harmonia/logo/harmonia-square.svg" alt="Harmonia" class="size-10 rounded-md" /></span>
+  The logo floats to the right edge of this paragraph, and the lines of text flow around it. Padding on the floated element keeps the text at a distance. Below the logo, the lines take the full width of the paragraph again, as the last
+  lines of this paragraph show once they run past the bottom of the logo.
+</p>
+```
+
 ### Scrollable tab content
 
 ```html
@@ -42,7 +53,7 @@ Element positioning.
     </div>
   </div>
   <div class="relative" x-h-tabs-content id="stc1c" aria-labelledby="stc1">
-    <div class="absolute inset-0 overflow-auto">
+    <div x-h-scroll-area aria-label="Tab 1 content" class="absolute inset-0">
       <div x-h-info-page>
         <div x-h-info-page-header>
           <div x-h-info-page-media>

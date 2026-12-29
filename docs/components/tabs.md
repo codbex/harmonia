@@ -238,7 +238,7 @@ One of `aria-label` or `aria-labelledby` is required.
     </div>
   </div>
   <div class="relative" x-h-tabs-content id="stcec" aria-labelledby="stce">
-    <div class="absolute inset-0 overflow-auto">
+    <div x-h-scroll-area aria-label="Tab 1 content" class="absolute inset-0">
       <img src="/harmonia/logo/harmonia.svg" alt="@harmonia" width="240px" />
     </div>
   </div>
@@ -408,7 +408,7 @@ With `data-variant="clear"` the bar takes the page background color. Use it for 
 <LiveExample data-class="p-0">
 
 ```html
-<div class="overflow-auto" style="height:12rem">
+<div x-h-scroll-area aria-label="Mail" style="height:12rem">
   <div x-h-tabs data-orientation="horizontal" x-data="{ activeTabId: 'clt1' }">
     <div class="sticky top-0 z-10" x-h-tab-bar data-variant="clear">
       <div x-h-tab-list>

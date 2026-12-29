@@ -96,7 +96,7 @@
         <div x-h-card-title>Activity</div>
         <div x-h-card-description>What happened across the workspace</div>
       </div>
-      <div x-h-card-content.flush class="overflow-y-auto">
+      <div x-h-card-content.flush x-h-scroll-area aria-label="Activity">
         <ul x-h-list>
           <template x-for="entry in $store.erp.activity.slice(0, 6)" :key="entry.id">
             <li x-h-list-item class="items-start">

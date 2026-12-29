@@ -6,24 +6,25 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 28)
-- Directives (line 39)
-- API (line 52)
-  - Magic properties (line 58)
-  - Attributes (line 181)
-  - Modifiers (line 203)
-  - Data Slots (line 211)
-- Examples (line 224)
-  - Notification Overlay (line 226)
-  - Notification Item (line 280)
-  - Notification Popover List (line 468)
-  - Add a notification (line 545)
-  - Add a notification from outside a component (line 576)
-  - Notification with progress (line 599)
-  - Notification Position (line 678)
-  - Notification Sound (line 700)
-  - Native Notification (line 721)
-- Notes (line 736)
+- Usage (line 29)
+- Behavior (line 40)
+- Directives (line 44)
+- API (line 57)
+  - Magic properties (line 63)
+  - Attributes (line 186)
+  - Modifiers (line 208)
+  - Data Slots (line 216)
+- Examples (line 229)
+  - Notification Overlay (line 231)
+  - Notification Item (line 285)
+  - Notification Popover List (line 473)
+  - Add a notification (line 550)
+  - Add a notification from outside a component (line 581)
+  - Notification with progress (line 604)
+  - Notification Position (line 683)
+  - Notification Sound (line 705)
+  - Native Notification (line 726)
+- Notes (line 741)
 
 ## Usage
 
@@ -35,6 +36,10 @@ Use Notifications to inform users about the result of an action, system state ch
 - Use consistent wording and visual patterns across the product.
 - Include actions only when users can meaningfully respond.
 - Avoid showing multiple notifications simultaneously unless necessary.
+
+## Behavior
+
+To show only some of the notifications of an `x-h-notification-list`, filter the array that `x-for` iterates. Notifications hidden with `x-show`, the `hidden` attribute or an `x-if` inside the `x-for` also keep the dividers between the ones shown, but in a long list they are slow and hiding most of a thousand items can take more than a second. Don't hide a notification with a class such as `hidden`, which can leave a line under the last one shown.
 
 ## Directives
 

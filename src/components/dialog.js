@@ -2,6 +2,7 @@ import { findAncestorState } from '../common/ancestor';
 import { classListStartsWith } from '../common/class-list';
 import { focusTrap } from '../common/focus-trap';
 import { scrollLock } from '../common/scroll-lock';
+import { followScrollTabStop } from '../common/scroll-tab-stop';
 import { transitionClose } from '../common/transition-close';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
@@ -195,12 +196,29 @@ export default function (Alpine) {
     }
   });
 
-  Alpine.directive('h-dialog-content', (el, { modifiers }) => {
+  Alpine.directive('h-dialog-content', (el, { modifiers }, { cleanup }) => {
     el.classList.add('flex-1', 'min-h-0', 'overflow-y-auto');
     if (!modifiers.includes('flush')) {
       el.classList.add('p-4');
     }
     el.setAttribute('data-slot', 'dialog-content');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
+
+    // The focus ring of a content that scrolls.
+    // The content sits flush with the dialog around it, which leaves no room for a ring around it, so it draws the ring along its inside edge.
+    // Where it is the first or the last part of the dialog it takes the dialog's corners, so the ring follows them.
+    // A fade on the content reads the width of the ring from `--h-fade-ring` and keeps its edges inside it.
+    el.classList.add(
+      'outline-ring/50',
+      '-outline-offset-[--spacing(0.75)]',
+      'focus-visible:outline-[--spacing(0.75)]',
+      'focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]',
+      'first-rendered:rounded-t-[inherit]',
+      'last-rendered:rounded-b-[inherit]'
+    );
+
+    // The content is a tab stop only while it can scroll.
+    cleanup(followScrollTabStop(el));
   });
 
   Alpine.directive('h-dialog-footer', (el) => {

@@ -13,6 +13,10 @@ Use Notifications to inform users about the result of an action, system state ch
 - Include actions only when users can meaningfully respond.
 - Avoid showing multiple notifications simultaneously unless necessary.
 
+## Behavior
+
+To show only some of the notifications of an `x-h-notification-list`, filter the array that `x-for` iterates. Notifications hidden with `x-show`, the `hidden` attribute or an `x-if` inside the `x-for` also keep the dividers between the ones shown, but in a long list they are slow and hiding most of a thousand items can take more than a second. Don't hide a notification with a class such as `hidden`, which can leave a line under the last one shown.
+
 ## API Reference
 
 The notification component contains a [magic method](https://alpinejs.dev/globals/alpine-data#using-magic-properties) called `$notifications`.

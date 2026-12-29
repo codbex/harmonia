@@ -59,8 +59,13 @@ export default function (Alpine) {
 
       return;
     } else {
-      if (el.tagName === 'A') {
-        el.classList.add('hover:bg-secondary-hover', 'hover:text-secondary-foreground');
+      if (el.tagName === 'A' || el.tagName === 'BUTTON') {
+        // The group lets the description follow the hover.
+        el.classList.add('group/tile-control', 'hover:bg-secondary-hover', 'hover:text-secondary-foreground');
+      }
+      // A link shows the pointer and starts its text by itself, a button does neither.
+      if (el.tagName === 'BUTTON') {
+        el.classList.add('cursor-pointer', 'text-start');
       }
       switch (el.getAttribute('data-variant')) {
         case 'outline':
@@ -111,6 +116,8 @@ export default function (Alpine) {
 
   Alpine.directive('h-tile-description', (el) => {
     el.classList.add('text-muted-foreground', 'text-sm', 'leading-normal', 'font-normal', '[&>a:hover]:text-primary', '[&>a]:underline', '[&>a]:underline-offset-4');
+    // Muted text is too faint on the hover color of a tile written on a link or a button, so there it takes the color of the title.
+    el.classList.add('group-hover/tile-control:text-secondary-foreground');
     if (!classListStartsWith(el.classList, 'line-clamp-')) el.classList.add('line-clamp-2');
     el.setAttribute('data-slot', 'tile-description');
   });

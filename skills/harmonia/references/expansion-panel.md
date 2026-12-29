@@ -6,24 +6,25 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 28)
-- Behavior (line 32)
-- Agent Notes (line 36)
-- Directives (line 40)
-- API (line 49)
-  - Attributes (line 51)
-  - Data Slots (line 73)
-- Accessibility (line 83)
-- Examples (line 87)
-  - Default Panels (line 89)
-  - Title written in the markup (line 138)
-  - Transparent Panels (line 155)
-  - Floating Panels (line 170)
-  - Transparent Floating Panels (line 185)
-  - Medium Panels (line 200)
-  - Small Panels (line 215)
-  - Two-Way Binding And Watching For Changes (line 230)
-- Notes (line 290)
+- Usage (line 29)
+- Behavior (line 33)
+- Agent Notes (line 37)
+- Directives (line 41)
+- API (line 50)
+  - Attributes (line 52)
+  - Data Slots (line 74)
+- Keyboard Handling (line 84)
+- Accessibility (line 88)
+- Examples (line 94)
+  - Default Panels (line 96)
+  - Title written in the markup (line 145)
+  - Transparent Panels (line 162)
+  - Floating Panels (line 177)
+  - Transparent Floating Panels (line 192)
+  - Medium Panels (line 207)
+  - Small Panels (line 222)
+  - Two-Way Binding And Watching For Changes (line 237)
+- Notes (line 297)
 
 ## Usage
 
@@ -60,9 +61,9 @@ These directives make up one component. Arrange them as the Examples show:
 
 #### x-h-exp-panel-item
 
-| Attribute | Type    | Required | Description                                                                                                         |
-| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `self`    | boolean | false    | Default expanded state. This is a two-way binding, so if a variable is provided, it will get updated automatically. |
+| Attribute | Type    | Required | Description                                                                                                                        |
+| --------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | boolean | false    | Default expanded state. If a variable is provided, it will be bound both ways, so a click on the panel item button will update it. |
 
 #### x-h-exp-panel-trigger
 
@@ -80,9 +81,15 @@ These directives make up one component. Arrange them as the Examples show:
 | `exp-panel-trigger` | Button created by `x-h-exp-panel-trigger` |
 | `exp-panel-content` | `x-h-exp-panel-content`                   |
 
+## Keyboard Handling
+
+`Tab` skips the content of a collapsed panel and everything in it. While the content of an expanded panel can scroll, `Tab` moves focus to it after the panel's button and the arrow keys scroll it. A content that fits is not a tab stop.
+
 ## Accessibility
 
 Each content is a region named after its header, so screen reader users can jump to an open panel. A `role` written on the content replaces it.
+
+The content of a collapsed panel is hidden from assistive technology. When a panel collapses while focus is inside its content, focus moves to the panel's button.
 
 ## Examples
 

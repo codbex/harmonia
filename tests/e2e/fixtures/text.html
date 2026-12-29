@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>text fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ line: 'short();' }" class="bg-background p-4 text-foreground">
+    <!-- Code text of a fixed width. A line that is wider than it scrolls sideways. -->
+    <button id="before-long" x-h-button>Before</button>
+    <pre id="long" x-h-text.code style="width: 16rem">const greeting = 'this line of code is much wider than the block that holds it, so it scrolls';</pre>
+
+    <button id="before-short" x-h-button>Between</button>
+    <pre id="short" x-h-text.code style="width: 16rem">short();</pre>
+    <button id="after-short" x-h-button>After</button>
+
+    <!-- A bound text, which grows and shrinks while the block keeps its box. -->
+    <p id="bound" x-h-text.code x-text="line" style="width: 16rem"></p>
+    <button id="grow" x-h-button @click="line = `const greeting = 'this line of code is much wider than the block that holds it';`">Grow</button>
+    <button id="shrink" x-h-button @click="line = 'short();'">Shrink</button>
+
+    <!-- A text inside an element of its own, changed in place. -->
+    <pre id="marked" x-h-text.code style="width: 16rem"><code id="marked-code">short();</code></pre>
+  </body>
+</html>

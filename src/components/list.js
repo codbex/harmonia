@@ -35,8 +35,8 @@ export default function (Alpine) {
   Alpine.directive('h-list-secondary', (el) => {
     // Muted text has to give way on a highlighted row, whether the row is a
     // selected option ('aria-selected') or the current one in an interactive
-    // list ('aria-current'). A bound 'aria-current' renders the literal string
-    // "false" when the row is not current, which neither selector matches.
+    // list ('aria-current'). The 'aria-current' selectors name their values,
+    // since the value "false" says the row is not the current one.
     el.classList.add('text-muted-foreground', '[[aria-selected=true]_&]:text-primary-foreground/75', '[[aria-current=true]_&]:text-primary-foreground/75', '[[aria-current=page]_&]:text-primary-foreground/75');
     if (!el.hasAttribute('data-slot')) {
       el.setAttribute('data-slot', 'list-secondary');

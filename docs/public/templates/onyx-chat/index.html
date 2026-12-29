@@ -240,7 +240,7 @@
         <!-- `relative` so this is the containing block for its content: sr-only
              elements are absolutely positioned, and without it they anchor to the
              page and stretch it past the frame once the content scrolls. -->
-        <div class="relative flex-1 overflow-auto">
+        <div x-h-scroll-area aria-label="Page content" class="relative flex-1">
           <!-- The page name is shown in the breadcrumb, which is not a heading, so
                every route gets its top-level heading from the same source here. -->
           <h1 class="sr-only" x-text="crumbs[crumbs.length - 1]?.label"></h1>

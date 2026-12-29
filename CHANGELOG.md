@@ -1,5 +1,89 @@
 # Changelog
 
+## v3.11.0
+
+A feature release that adds `x-h-scroll-area`, a directive for content of your own that scrolls and that the keyboard can reach in every browser. The Card's header and content can now be written as a link or a button, which makes that part of the card clickable.
+
+It also fixes keyboard access to the scroll areas the library adds itself. The table container, the dialog content, the expansion panel content, the sidebar content, the popover and `code` text can now be reached with `Tab` in every browser while they scroll, so each adds a tab stop to a page where it scrolls. The Expansion Panel also keeps `Tab` out of a collapsed panel and follows a bound variable that the page changes. A card footer keeps its distance from the header while the content between them is hidden. A pagination link to another page no longer carries `aria-current="false"`. There are no breaking changes.
+
+### Agent Skill
+
+- **New: a rule to scroll content of your own with `x-h-scroll-area`.** It is in the Scroll Area reference, and the examples in the other references that scrolled through an `overflow-*` class of their own now use the directive.
+- **New: a rule to put a border between a clickable card header or content and the parts beside it.** It is in the Card reference.
+- **New: a rule to put a scroll area on the card content, not inside it.** It is in the Agent Guidelines reference.
+- **New: a rule to leave the corners at a component's edge to the component.** It is in the Agent Guidelines reference.
+
+### Breadcrumb
+
+- **Fixed: every breadcrumb without a variant slowed down the loading of its page a little.** It fades its edges and had the same cost as `x-h-fade`. Its fade is now checked together with all others.
+
+### Card
+
+- **New: a header and a content written as a link or a button are clickable.** `x-h-card-header` and `x-h-card-content` on an `<a>` or a `<button>` show the pointer, a hover color, a pressed color and a focus ring along their inside edge. `aria-pressed="true"` or `aria-current` on the part keeps it in the pressed color. An `x-h-card-description` and an `x-h-text.muted` inside take the color of the title while the part is hovered, pressed or selected. A clickable part throws an error when it contains another button, link or form control.
+- **Fixed: a footer sat directly under the header while the content between them was hidden.** With the content hidden by `x-show` or the `hidden` attribute, the 16px between the header and the footer were lost. A footer under a hidden header kept 16px above it, where a footer on its own has 24px. Both now get the padding they have when the part is removed.
+- **Fixed: a flush content kept the default corners on a card whose corners the page changed.** On a card with `rounded-none`, a table or a list in it was still clipped to round corners, and on a card more rounded than the default what it held reached past the card's curve. A content now takes the corners of the card, whatever they are.
+
+### Code Block
+
+- **Fixed: in WebKit-based browsers a block whose content fits could be a tab stop while the page was zoomed.** Between 110% and 175% zoom the browser reports one pixel of scroll room for content that fits, and the block took that for scrolling. A block is now a tab stop only with more than one pixel to scroll.
+
+### Dialog
+
+- **Fixed: the content of a dialog that scrolls could not always be reached with `Tab`, and could keep `Tab` from the footer.** With a control before the content, `Tab` in Chromium-based browsers and Firefox went back and forth between that control and the content and never reached the footer. Without one, and always in WebKit-based browsers, the content could not be scrolled from the keyboard. `x-h-dialog-content` is now a tab stop while it scrolls. It draws a focus ring and is announced as a group, named by an `aria-label` on it. A dialog still never opens with focus on it.
+
+### Expansion Panel
+
+- **Fixed: `Tab` reached the controls inside a collapsed panel.** The content of a collapsed panel was clipped away but stayed in the tab order and in the accessibility tree, and Firefox also stopped on the content itself. It is now `inert` while its panel is collapsed, and focus inside a panel that collapses moves to the panel's button.
+- **Fixed: a panel did not follow a bound variable that the page changed.** The panel changed on screen, but the variable was set back to its old value, `aria-expanded` kept the old state and the next click on the header did nothing. The item now follows the variable, and writes it only when its button is used.
+- **Fixed: content that scrolls could not always be reached with `Tab`.** In WebKit-based browsers it was never a tab stop, and in Chromium-based ones `Tab` skipped it when it held a control. `x-h-exp-panel-content` is now a tab stop while its panel is expanded and it scrolls, and it draws a focus ring.
+- **Fixed: an item bound to a value that is not a boolean wrote that value into `aria-expanded`.** An item bound to a count of 3 gave its button `aria-expanded="3"`, and its chevron did not turn. The button now gets `true` or `false`.
+
+### Fade
+
+- **New: the faded edges keep clear of the focus ring of the area they are on.** An `x-h-scroll-area`, an `x-h-dialog-content` and an `x-h-sidebar-content` draw their focus ring along their inside edge. While one of them shows it, an `x-h-fade` on it starts just inside the ring, so the ring is not painted over.
+- **Fixed: every faded area slowed down the loading of its page a little, also one that was not shown.** Each `x-h-fade` made the browser work out the styles of the page twice and its layout once as it was added, inside a closed dialog too. A page with 50 faded areas did about 100 style passes and 50 layouts more than it needed. All fades of a page are now checked together, once per frame. A fade is set up in the first frame after its element is added, and no longer at that very moment.
+
+### Pagination
+
+- **Changed: a link to another page no longer carries `aria-current="false"`.** It has no `aria-current`, like the links and buttons of the other components that mark the current one. Screen readers announce it the same way.
+
+### Popover
+
+- **Fixed: a popover whose content scrolls could not be scrolled from the keyboard.** Focus stays on the trigger when a popover opens, `Tab` skipped the popover and the arrow keys did nothing. `x-h-popover` is now a tab stop while it scrolls, right after its trigger, and draws a focus ring along its inside edge. A popover whose content fits is no tab stop, and neither is one that does not scroll because of the `no-scroll` modifier or an `overflow-` class of its own.
+
+### Scroll Area
+
+- **New: `x-h-scroll-area` makes an element scroll the content in it.** It scrolls in whichever direction the content overflows, or only in the one `data-orientation` names. The area is a tab stop while it scrolls, in every browser and also inside a dialog or a sheet, where focus never starts on it. It draws a focus ring along its inside edge, and on a `div` it is announced as a group, named by an `aria-label` or `aria-labelledby` on it. It sets no `data-slot`, so it can go on a card content, which keeps its own slot and gives the focus ring the corners of the card.
+
+### Sidebar
+
+- **Fixed: `Tab` could not get past sidebar content that scrolls in a sheet in Firefox.** With a control in the sidebar header, `Tab` went back and forth between that control and the content and never reached the menu. In WebKit-based browsers a content without controls could not be scrolled from the keyboard. `x-h-sidebar-content` is now a tab stop while it scrolls, in every browser and ahead of its menu. It draws a focus ring and is announced as a group, named by an `aria-label` on it. A sheet still opens with focus on the sidebar's current item or first control.
+
+### Slot Picker
+
+- **Fixed: in WebKit-based browsers a day grid that fits could be a tab stop while the page was zoomed.** Between 110% and 175% zoom the browser reports one pixel of scroll room for content that fits, and the grid took that for scrolling. The grid is now a tab stop only with more than one pixel to scroll.
+
+### Table
+
+- **Fixed: a table container that scrolls could not always be reached with `Tab`.** In WebKit-based browsers it was never a tab stop, and in Chromium-based ones `Tab` skipped it when the table held a control. `x-h-table-container`, with or without the `scroll` modifier, is now a tab stop while it scrolls. It draws a focus ring and is announced as a group, named by an `aria-label` or `aria-labelledby` on the container.
+
+### Text
+
+- **Fixed: `code` text with a line too long to fit could not be scrolled from the keyboard in WebKit-based browsers.** `x-h-text.code` is now a tab stop while it scrolls, in every browser, and draws a focus ring in place of the browser's outline.
+
+### Tile
+
+- **Fixed: a tile written as a button showed no hover color and no pointer, and centered its description where the tile was wider than its text.** `x-h-tile` on a `<button>` now lights up under the pointer and starts its text as a link tile does.
+- **Fixed: the description of a tile written as a link was hard to read while the tile was hovered.** On the hover color its muted text stood 4.1 to 1 in the light theme and 3.8 to 1 in the dark one. `x-h-tile-description` and `x-h-text.muted` in a tile written as a link or a button now take the color of the title while the tile is hovered.
+
+### New utility classes
+
+- **`rounded-[inherit]` and its side forms, such as `rounded-t-[inherit]` and `rounded-bl-[inherit]`,** take the radius of the parent element, so a child that reaches the parent's edge follows its corners.
+
+### Documentation
+
+- **The List and Notifications pages say how to filter a long list.** They say to filter the array that `x-for` iterates, since hiding most rows of a long list with `x-show`, the `hidden` attribute or an `x-if` per row is slow in Firefox.
+
 ## v3.10.0
 
 A feature release for the Table and the Tooltip. A pinned table column can now be limited to wide tables, the corner of a scrolling table stays with its row headers, and a truncated tooltip trigger can show its own text. The Calendar and the Slot Picker now draw the focus ring of their scrolling grid inside their edges. The agent skill's rule to place the calendar flush with its box now covers the Slot Picker as well, and a new rule places a table that is alone in its box flush with the box. There are no breaking changes.

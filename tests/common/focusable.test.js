@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { getFocusable, getFocusTargets } from '../../src/common/focusable.js';
+import { syncScrollTabStop } from '../../src/common/scroll-tab-stop.js';
 
 describe('getFocusTargets', () => {
   afterEach(() => {
@@ -32,6 +33,31 @@ describe('getFocusTargets', () => {
     root.append(hidden, unlisted, assistiveHidden, input);
     document.body.appendChild(root);
     expect(getFocusTargets(root)).toEqual([input]);
+  });
+
+  // Such an area gets its stop only once it has been laid out, so a surface
+  // would start on it on some openings and on its first control on others.
+  it('leaves out a scroll area that is a tab stop only so it can be scrolled, which Tab still reaches', () => {
+    const root = document.createElement('div');
+    const area = document.createElement('div');
+    const button = document.createElement('button');
+    root.append(area, button);
+    document.body.appendChild(root);
+    Object.defineProperty(area, 'scrollHeight', { get: () => 900, configurable: true });
+    Object.defineProperty(area, 'clientHeight', { get: () => 300, configurable: true });
+    syncScrollTabStop(area);
+    expect(area.getAttribute('tabindex')).toBe('0');
+    expect(getFocusTargets(root)).toEqual([button]);
+    expect(getFocusable(root)).toEqual([area, button]);
+  });
+
+  it('keeps an element with a tab stop the user wrote', () => {
+    const root = document.createElement('div');
+    const area = document.createElement('div');
+    area.setAttribute('tabindex', '0');
+    root.appendChild(area);
+    document.body.appendChild(root);
+    expect(getFocusTargets(root)).toEqual([area]);
   });
 });
 

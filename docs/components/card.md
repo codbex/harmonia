@@ -10,9 +10,13 @@ Use cards to group related information or actions in a visually distinct contain
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
 
-Add and remove an optional part with `x-if`. A part that is only hidden, such as with `x-show`, can still affect the spacing of the parts around it.
+Write the header, the content and the footer directly inside the card. A content takes the card's corners from the element it is directly inside. A flush content inside an element of your own between the two, such as a `<form>` around the content and the footer, has square corners unless that element takes the card's corners too, with `rounded-[inherit]` or a side form such as `rounded-b-[inherit]`.
+
+Add and remove an optional part with `x-if`, or hide it with `x-show` or the `hidden` attribute. Each of the three leaves the other parts spaced as if the part were not there. Don't hide a part with a class such as `hidden`, which can still change the spacing of the parts around it.
 
 The card action holds one short item, such as an icon button, a button with a short label, a badge or a short value. It always stays beside the title and the description, so a wide action leaves them less room.
+
+A header or a content written on a link or a button is clickable. It shows the pointer, a hover color, a pressed color and a focus ring. Both the header and content are a control of their own. While the part is hovered, pressed or selected, an `x-h-card-description` and an `x-h-text.muted` inside it take the color of the title. Other muted text in the part keeps its color. A clickable part draws no line and adds no space, so add `border-b` to a clickable header that has a part under it, and around a clickable content add `border-b` to the header and `border-t` to the footer. Without those lines the hover color ends right at the header's text and at the footer's buttons. A clickable part must not contain another button, link or form control, and it throws an error when it finds one. A `disabled` button part, or a link part with `aria-disabled="true"`, is dimmed and does not react to the pointer.
 
 ## API Reference
 
@@ -35,6 +39,20 @@ x-h-card-footer
 | Attribute | Type     | Required | Description                                                                                                              |
 | --------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
 | data-type | `object` | false    | Tightens the header's and the footer's padding for a card whose flush content is a table, a list, calendar or an iframe. |
+
+#### x-h-card-header
+
+| Attribute    | Type    | Required | Description                                                   |
+| ------------ | ------- | -------- | ------------------------------------------------------------- |
+| aria-pressed | boolean | false    | On a button, `true` keeps the header in its pressed color.    |
+| aria-current | boolean | false    | On a link or a button, keeps the header in its pressed color. |
+
+#### x-h-card-content
+
+| Attribute    | Type    | Required | Description                                                    |
+| ------------ | ------- | -------- | -------------------------------------------------------------- |
+| aria-pressed | boolean | false    | On a button, `true` keeps the content in its pressed color.    |
+| aria-current | boolean | false    | On a link or a button, keeps the content in its pressed color. |
 
 ### Modifiers
 
@@ -106,7 +124,7 @@ x-h-card-footer
       <button x-h-button data-variant="link">Sign Up</button>
     </div>
   </div>
-  <form x-h-card-content>
+  <form x-h-card-content id="login-form" @submit.prevent>
     <div class="flex flex-col gap-6">
       <div class="grid gap-2">
         <label x-h-label for="email">Email</label>
@@ -122,7 +140,7 @@ x-h-card-footer
     </div>
   </form>
   <div x-h-card-footer class="flex-col gap-2">
-    <button x-h-button data-variant="primary" type="submit" class="w-full">Login</button>
+    <button x-h-button data-variant="primary" type="submit" form="login-form" class="w-full">Login</button>
     <button x-h-button class="w-full">Single sign-on</button>
   </div>
 </div>
@@ -160,6 +178,58 @@ Put two or more actions in a menu opened from an icon button, or in the footer.
 ```
 
 </LiveExample>
+
+### Clickable Header
+
+Each card holds one header, placed on a button element. `aria-pressed` marks the selected route and keeps its header in the pressed color.
+
+<LiveExample data-class="flex flex-col items-stretch">
+
+```html
+<div x-data="{ route: 'Ridge trail' }" role="group" aria-label="Route" class="grid w-full gap-4 sm:grid-cols-3">
+  <template x-for="item in [{ name: 'Valley path', note: '4 km, easy' }, { name: 'Ridge trail', note: '9 km, moderate' }, { name: 'Summit route', note: '14 km, hard' }]" :key="item.name">
+    <div x-h-card>
+      <button x-h-card-header :aria-pressed="route === item.name" @click="route = item.name">
+        <div x-h-card-title x-text="item.name"></div>
+        <div x-h-card-description x-text="item.note"></div>
+      </button>
+    </div>
+  </template>
+</div>
+```
+
+</LiveExample>
+
+### Clickable Content
+
+For one click area, put everything that is clickable in the content. Here a flush link content holds the photo and the text, and the footer has `border-t`.
+
+<LiveExample data-class="flex flex-col items-center">
+
+```html
+<div x-h-card class="w-full max-w-sm">
+  <a x-h-card-content.flush class="overflow-hidden" href="#clickable-content">
+    <img src="/harmonia/photos/ignartonosbg-mountains.jpg" alt="Hills in the morning mist" class="aspect-video w-full object-cover" />
+    <div class="vbox gap-2 px-6 py-4">
+      <div x-h-text.lg>Morning mist</div>
+      <p x-h-text.muted>Fog fills the valleys at dawn and lifts by mid-morning, so the view from the ridge lasts about two hours.</p>
+    </div>
+  </a>
+  <div x-h-card-footer class="border-t">
+    <button x-h-button>Share</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+<!-- skill:ignore -->
+
+::: info
+Photo by ignartonosbg via Pixabay.
+:::
+
+<!-- /skill:ignore -->
 
 ### Separated Header
 
@@ -228,7 +298,7 @@ Add `border-t` to the footer to draw a line above it. The footer tightens its ve
 
 ### Separated Header and Footer
 
-Use both borders when the content between them is expected to scroll, so neither edge appears to run underneath it.
+Use both borders when the content between them is expected to scroll, so neither edge appears to run underneath it. Here the content is also a [scroll area](/utilities/scroll-area), so the list scrolls between the borders.
 
 <LiveExample data-class="flex flex-col items-center">
 
@@ -238,7 +308,7 @@ Use both borders when the content between them is expected to scroll, so neither
     <div x-h-card-title>Storage</div>
     <div x-h-card-description>Across all your workspaces</div>
   </div>
-  <div x-h-card-content class="vbox gap-2 overflow-y-auto" style="height: 5rem">
+  <div x-h-card-content x-h-scroll-area aria-label="Storage by type" class="vbox gap-2" style="height: 5rem">
     <div class="flex items-center justify-between">
       <span x-h-text.sm>Documents</span>
       <span x-h-text.muted class="tabular-nums">4.2 GB</span>
@@ -341,3 +411,49 @@ Add the `flush` modifier and the `overflow-hidden` class to the content, so a ta
 ```
 
 </LiveExample>
+
+## Agent Notes
+
+### Put a border between a clickable header or content and the parts beside it
+
+A header or a content written on a link or a button fills with the hover color from edge to edge. Without a line, the color ends right at the header's text and at the footer's buttons. Add `border-b` to a header that is clickable or that sits above a clickable content, and `border-t` to a footer under a clickable content.
+
+Wrong, the hover color touches the description and the button:
+
+<LiveExample>
+
+```html
+<div x-h-card>
+  <div x-h-card-header>
+    <div x-h-card-title>Morning mist</div>
+    <div x-h-card-description>Seen from the ridge</div>
+  </div>
+  <a x-h-card-content href="#">Fog fills the valleys at dawn and lifts by mid-morning.</a>
+  <div x-h-card-footer>
+    <button x-h-button>Share</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+Correct, `border-b` on the header and `border-t` on the footer:
+
+<LiveExample>
+
+```html
+<div x-h-card>
+  <div x-h-card-header class="border-b">
+    <div x-h-card-title>Morning mist</div>
+    <div x-h-card-description>Seen from the ridge</div>
+  </div>
+  <a x-h-card-content href="#">Fog fills the valleys at dawn and lifts by mid-morning.</a>
+  <div x-h-card-footer class="border-t">
+    <button x-h-button>Share</button>
+  </div>
+</div>
+```
+
+</LiveExample>
+
+To scroll the content of a card, put `x-h-scroll-area` on the card content itself, not on an element inside it. Never give an element inside a card a radius class such as `rounded-b-xl` to match the card's corners. A card content takes them on its own, and so does the focus ring of a scroll area on it. The [Agent Guidelines](/agent-guidelines) reference explains both rules.

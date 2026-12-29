@@ -10,6 +10,8 @@ Use lists to present multiple related items, such as options, tasks, or entries.
 
 An item is a container rather than a control, so a list becomes interactive through a real button or link inside the item. The list never marks the current row on its own.
 
+To show only some of the rows, filter the array that `x-for` iterates, for example `x-for="item in items.filter((item) => item.done)"`. Rows hidden with `x-show`, the `hidden` attribute or an `x-if` inside the `x-for` also keep the dividers between the rows shown, but in a long list they are slow and hiding most of a thousand rows can take more than a second. Don't hide a row with a class such as `hidden`, which can leave a line under the last row shown.
+
 ## Keyboard Handling
 
 The row control is a native button or link, so it behaves like one and the list adds nothing of its own. Each control is a separate tab stop and the arrow keys are not used. For a group that `Tab` enters once and the arrow keys move through, use the [Listbox](/components/listbox) component instead.

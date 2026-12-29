@@ -41,6 +41,86 @@
       <div id="conditional-header-content" x-h-card-content>Always rendered content</div>
     </div>
 
+    <!-- The same card written with plain parts, with link parts and with button parts. -->
+    <div id="parts-plain" x-h-card style="width: 22rem">
+      <div x-h-card-header class="border-b">
+        <div x-h-card-title><span>Harbour bridge repairs</span></div>
+        <div x-h-card-description>Updated two hours ago</div>
+      </div>
+      <div x-h-card-content><span>Lane two reopens on Friday.</span></div>
+      <div x-h-card-footer class="border-t">
+        <button x-h-button>Share</button>
+      </div>
+    </div>
+
+    <div id="parts-link" x-h-card style="width: 22rem">
+      <a x-h-card-header class="border-b" href="#parts-link">
+        <div x-h-card-title><span>Harbour bridge repairs</span></div>
+        <div x-h-card-description>Updated two hours ago</div>
+      </a>
+      <a x-h-card-content href="#parts-link"><span>Lane two reopens on Friday.</span></a>
+      <div x-h-card-footer class="border-t">
+        <button x-h-button>Share</button>
+      </div>
+    </div>
+
+    <div id="parts-button" x-h-card style="width: 22rem">
+      <button x-h-card-header class="border-b">
+        <div x-h-card-title><span>Harbour bridge repairs</span></div>
+        <div x-h-card-description>Updated two hours ago</div>
+      </button>
+      <button x-h-card-content><span>Lane two reopens on Friday.</span></button>
+      <div x-h-card-footer class="border-t">
+        <button x-h-button>Share</button>
+      </div>
+    </div>
+
+    <div id="parts-disabled" x-h-card style="width: 22rem">
+      <div x-h-card-header class="border-b">
+        <div x-h-card-title>Harbour bridge repairs</div>
+      </div>
+      <button x-h-card-content disabled>Lane two reopens on Friday.</button>
+    </div>
+
+    <!-- Parts the page marks as selected, and one it marks as not selected. -->
+    <div id="states" x-data="{ selected: 'b' }" class="flex gap-4">
+      <div x-h-card style="width: 12rem">
+        <button id="state-a" x-h-card-header :aria-pressed="selected === 'a'" @click="selected = 'a'">
+          <div x-h-card-title>Valley path</div>
+          <div x-h-card-description>4 km, easy</div>
+        </button>
+      </div>
+      <div x-h-card style="width: 12rem">
+        <button id="state-b" x-h-card-header :aria-pressed="selected === 'b'" @click="selected = 'b'">
+          <div x-h-card-title>Ridge trail</div>
+          <div x-h-card-description>9 km, moderate</div>
+        </button>
+      </div>
+      <div x-h-card style="width: 12rem">
+        <a id="state-page" x-h-card-header class="border-b" href="#states" aria-current="page">
+          <div x-h-card-title>Summit route</div>
+          <div x-h-card-description>14 km, hard</div>
+        </a>
+        <a id="state-false" x-h-card-content href="#states" aria-current="false">Not the current one</a>
+      </div>
+    </div>
+
+    <!-- Muted text in a clickable content, beside lead text, which does not follow the part. -->
+    <div x-h-card style="width: 22rem">
+      <a id="text-part" x-h-card-content href="#text-part">
+        <p id="part-muted" x-h-text.muted>Fog lifts by mid-morning.</p>
+        <p id="part-lead" x-h-text.lead>The view lasts two hours.</p>
+      </a>
+    </div>
+
+    <!-- The colors a part written on a link or a button takes under the pointer, and while it is pressed or selected. -->
+    <div id="hover-color" style="background-color: var(--secondary-hover)"></div>
+    <div id="pressed-color" style="background-color: var(--secondary-active)"></div>
+
+    <!-- The color of a description, and the text color a part takes in those states. -->
+    <div id="muted-text" style="color: var(--muted-foreground)"></div>
+    <div id="part-text" style="color: var(--secondary-foreground)"></div>
+
     <!-- Kept closed: the header is measured through the hidden overlay, and an
          open overlay would cover the toggle button with its scrim. -->
     <div x-h-dialog-overlay :data-open="dialogOpen">

@@ -73,6 +73,49 @@ describe('h-tile', () => {
   });
 });
 
+describe('h-tile (as a link or a button)', () => {
+  const mount = (tag) => {
+    const el = document.createElement(tag);
+    mountDirective(tilePlugin, 'h-tile', el);
+    return el;
+  };
+
+  it.each(['a', 'button'])('lights up under the pointer on <%s>', (tag) => {
+    const el = mount(tag);
+    expect(el.classList.contains('hover:bg-secondary-hover')).toBe(true);
+    expect(el.classList.contains('hover:text-secondary-foreground')).toBe(true);
+  });
+
+  it.each(['a', 'button'])('lets its description follow the hover on <%s>', (tag) => {
+    expect(mount(tag).classList.contains('group/tile-control')).toBe(true);
+  });
+
+  it('shows the pointer and starts its text on a button', () => {
+    // A button shows the default cursor and centers its text.
+    const el = mount('button');
+    expect(el.classList.contains('cursor-pointer')).toBe(true);
+    expect(el.classList.contains('text-start')).toBe(true);
+  });
+
+  it('leaves the pointer and the text of a link to the browser', () => {
+    const el = mount('a');
+    expect(el.classList.contains('cursor-pointer')).toBe(false);
+    expect(el.classList.contains('text-start')).toBe(false);
+  });
+
+  it('leaves the type of a button to the user', () => {
+    expect(mount('button').hasAttribute('type')).toBe(false);
+  });
+
+  it.each(['div', 'label'])('does not light up on <%s>', (tag) => {
+    const el = mount(tag);
+    expect(el.classList.contains('hover:bg-secondary-hover')).toBe(false);
+    expect(el.classList.contains('hover:text-secondary-foreground')).toBe(false);
+    expect(el.classList.contains('text-start')).toBe(false);
+    expect(el.classList.contains('group/tile-control')).toBe(false);
+  });
+});
+
 describe('h-tile (in a group)', () => {
   function group(role) {
     const el = document.createElement('div');
@@ -262,6 +305,12 @@ describe('h-tile-description', () => {
     expect(el.classList.contains('line-clamp-2')).toBe(true);
     expect(el.classList.contains('text-balance')).toBe(false);
     expect(el.getAttribute('data-slot')).toBe('tile-description');
+  });
+
+  it('takes the text color of a hovered tile written on a link or a button', () => {
+    const el = document.createElement('div');
+    mountDirective(tilePlugin, 'h-tile-description', el);
+    expect(el.classList.contains('group-hover/tile-control:text-secondary-foreground')).toBe(true);
   });
 
   it.each(['line-clamp-1', 'line-clamp-none', 'line-clamp-none!'])('keeps a %s class the user set instead of the default two lines', (clamp) => {

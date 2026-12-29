@@ -6,6 +6,10 @@ Applies consistent typography styles to headings, paragraphs, single lines, and 
 
 Use the text directive to apply consistent typographic styles to any element without writing custom CSS classes. Prefer semantic HTML elements (e.g. `<h1>`-`<h6>`, `<p>`, `<blockquote>`) paired with the matching modifier, so both the visual style and document structure remain correct. Use `code-inline` for short expressions within a sentence and `code` for multiline blocks.
 
+## Keyboard Handling
+
+While `code` text can scroll, `Tab` moves focus to it and the arrow keys scroll it. Text whose lines fit is not a tab stop.
+
 ## API Reference
 
 ### Component attribute(s)
@@ -16,17 +20,17 @@ x-h-text
 
 ### Modifiers
 
-| Modifier    | Description                                                                                                                  |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| h\{1-6\}    | Applies a heading style to the element. Sizes 1 to 6.                                                                        |
-| blockquote  | Applies a quotation style to the element.                                                                                    |
-| code-inline | Applies an inline code block style (single line) to the element.                                                             |
-| code        | Applies a code block style (multiline) to the element. A line that is too long to fit scrolls horizontally within the block. |
-| lead        | Applies a lead style to the element.                                                                                         |
-| lg          | Large text                                                                                                                   |
-| sm          | Small text                                                                                                                   |
-| xs          | Extra small text                                                                                                             |
-| muted       | Applies a muted style to the element. Can be used on a label.                                                                |
+| Modifier    | Description                                                                                                                                                                                                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| h\{1-6\}    | Applies a heading style to the element. Sizes 1 to 6.                                                                                                                                                                                                       |
+| blockquote  | Applies a quotation style to the element.                                                                                                                                                                                                                   |
+| code-inline | Applies an inline code block style (single line) to the element.                                                                                                                                                                                            |
+| code        | Applies a code block style (multiline) to the element. A line that is too long to fit scrolls horizontally within the block.                                                                                                                                |
+| lead        | Applies a lead style to the element.                                                                                                                                                                                                                        |
+| lg          | Large text                                                                                                                                                                                                                                                  |
+| sm          | Small text                                                                                                                                                                                                                                                  |
+| xs          | Extra small text                                                                                                                                                                                                                                            |
+| muted       | Applies a muted style to the element. Can be used on a label. In a clickable card header or content it takes the color of the title while that part is hovered, pressed or selected, and in a tile written as a link or a button while the tile is hovered. |
 
 ### Data Slots
 

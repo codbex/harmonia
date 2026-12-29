@@ -22,9 +22,7 @@
 [data-slot="list-item"]:has(> [data-slot="list-item-button"]:active) {
   @apply bg-table-active text-table-active-foreground;
 }
-/* An 'aria-current' bound to an expression renders the literal string "false"
-   when the row is not the current one, so the value has to be excluded rather
-   than the attribute merely tested for presence. */
+/* An 'aria-current' of "false" says the row is not the current one, so the selector matches every value but that one. */
 [data-slot="list-item"]:has(> [data-slot="list-item-button"][aria-current]:not([aria-current="false"])) {
   @apply bg-primary text-primary-foreground;
 }

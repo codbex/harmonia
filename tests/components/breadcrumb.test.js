@@ -1,6 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import breadcrumbPlugin from '../../src/components/breadcrumb.js';
-import { mountDirective } from '../test-utils.js';
+import { cleanupMounted, mountDirective, stubFrames } from '../test-utils.js';
+
+// A breadcrumb without a variant fades its edges. A fade is set up and checked in a frame, which this runs.
+let runFrames;
+
+beforeEach(() => {
+  ({ run: runFrames } = stubFrames());
+});
+
+afterEach(() => {
+  // All fades share one frame, so a fade left over from one test would still wait in the next.
+  cleanupMounted();
+  vi.unstubAllGlobals();
+});
 
 describe('h-breadcrumb', () => {
   it('applies base classes', () => {
@@ -100,6 +113,7 @@ describe('h-breadcrumb', () => {
   it('fades and clips its edges in the default variant', () => {
     const el = document.createElement('nav');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    runFrames();
     expect(el.classList.contains('before:sticky')).toBe(true);
     expect(el.classList.contains('after:sticky')).toBe(true);
     expect(el.classList.contains('[--fade-size:2rem]')).toBe(true);
@@ -110,6 +124,7 @@ describe('h-breadcrumb', () => {
     const el = document.createElement('nav');
     el.setAttribute('data-overflow', 'scroll');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    runFrames();
     expect(el.classList.contains('before:sticky')).toBe(true);
     expect(el.classList.contains('overflow-hidden')).toBe(false);
   });
@@ -137,6 +152,9 @@ describe('h-breadcrumb', () => {
   it('drops the fade and the clip when the variant changes to outline', async () => {
     const el = document.createElement('nav');
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    runFrames();
+    expect(el.classList.contains('before:sticky')).toBe(true);
+    expect(el.style.getPropertyValue('--h-fade-gap')).toBe('0rem');
     el.setAttribute('data-variant', 'outline');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(el.classList.contains('before:sticky')).toBe(false);
@@ -146,6 +164,7 @@ describe('h-breadcrumb', () => {
     expect(el.style.getPropertyValue('--h-fade-gap')).toBe('');
     el.removeAttribute('data-variant');
     await new Promise((resolve) => setTimeout(resolve, 0));
+    runFrames();
     expect(el.classList.contains('before:sticky')).toBe(true);
     expect(el.classList.contains('overflow-hidden')).toBe(true);
   });
@@ -156,6 +175,7 @@ describe('h-breadcrumb', () => {
     Object.defineProperty(el, 'scrollWidth', { value: 500, configurable: true });
     Object.defineProperty(el, 'clientWidth', { value: 300, configurable: true });
     mountDirective(breadcrumbPlugin, 'h-breadcrumb', el);
+    runFrames();
     expect(el.classList.contains('after:opacity-0')).toBe(false);
     expect(el.classList.contains('before:opacity-0')).toBe(true);
   });

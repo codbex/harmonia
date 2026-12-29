@@ -1,8 +1,10 @@
 import { findAncestorState } from '../common/ancestor';
 import { isAssignable } from '../common/assignable';
 import { rejectContentDirectives } from '../common/content';
+import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
 import { ChevronDown, createSvg } from '../common/icons';
+import { followScrollTabStop } from '../common/scroll-tab-stop';
 import uuidv4 from '../utils/uuid';
 export default function (Alpine) {
   Alpine.directive('h-exp-panel', (el) => {
@@ -53,14 +55,21 @@ export default function (Alpine) {
       id: itemId,
       controls: controlsId,
       expanded: evaluate(expression || 'false'),
+      // The button of the header, which registers itself here.
+      trigger: undefined,
     });
 
     if (expression !== '' && expression !== undefined && expression !== null && expression !== 'true' && expression !== 'false') {
       const getIsExpanded = evaluateLater(expression);
 
+      // The value of the expression as it was last read.
+      let bound = el._h_expPanelItem.expanded;
+
+      // The state follows the expression, so a value the page changes expands or collapses the item.
       effect(() => {
         getIsExpanded((expanded) => {
-          setExpanded(expanded);
+          bound = expanded;
+          el._h_expPanelItem.expanded = expanded;
         });
       });
 
@@ -74,16 +83,22 @@ export default function (Alpine) {
         console.error(`${original}: the expression "${expression}" cannot be assigned to, so the expanded state cannot be written back. Use a property such as "panelOpen".`, el);
       }
 
+      // The expression follows the state, which the header's button changes.
+      // It is written only once the state has moved away from the value last read.
+      // Compared with the expression itself, a value the page had just set would be written back to what it was.
       effect(() => {
-        if (canWriteExpanded && evaluate(expression) !== el._h_expPanelItem.expanded) {
-          evaluate(`${expression} = ${el._h_expPanelItem.expanded}`);
+        const expanded = el._h_expPanelItem.expanded;
+        if (canWriteExpanded && expanded !== bound) {
+          evaluate(`${expression} = ${expanded}`);
         }
       });
-    } else {
-      effect(() => {
-        setExpanded(el._h_expPanelItem.expanded);
-      });
     }
+
+    // The item is as tall as its state says, whichever of the page and the header's button set it.
+    // The header's button and the content read the same state, so the three never disagree.
+    effect(() => {
+      setExpanded(el._h_expPanelItem.expanded);
+    });
   });
 
   Alpine.directive('h-exp-panel-trigger', (el, { original, expression }, { effect, evaluateLater, Alpine, cleanup }) => {
@@ -173,31 +188,57 @@ export default function (Alpine) {
     button.setAttribute('id', expPanelItem._h_expPanelItem.id);
     effect(() => button.setAttribute('aria-controls', expPanelItem._h_expPanelItem.controls));
 
+    // The content hands focus to this button when its panel collapses around the focused element.
+    expPanelItem._h_expPanelItem.trigger = button;
+
+    // The state can hold whatever the bound expression gives, such as a count, and the attribute takes `true` or `false` only.
     const setAttributes = () => {
-      button.setAttribute('aria-expanded', expPanelItem._h_expPanelItem.expanded);
+      button.setAttribute('aria-expanded', !!expPanelItem._h_expPanelItem.expanded);
     };
 
     const handler = () => {
       expPanelItem._h_expPanelItem.expanded = !expPanelItem._h_expPanelItem.expanded;
       setAttributes();
     };
-    setAttributes();
+    // In an effect, so an item that the page expands or collapses through its expression is announced too.
+    effect(setAttributes);
 
     el.addEventListener('click', handler);
 
     cleanup(() => {
       el.removeEventListener('click', handler);
+      // An `x-if` swap can mount the new header first, so only this button is cleared.
+      if (expPanelItem._h_expPanelItem.trigger === button) expPanelItem._h_expPanelItem.trigger = undefined;
     });
   });
 
-  Alpine.directive('h-exp-panel-content', (el, _, { cleanup, Alpine }) => {
+  Alpine.directive('h-exp-panel-content', (el, _, { cleanup, effect, Alpine }) => {
     el.classList.add('flex-1', 'overflow-scroll');
     el.setAttribute('data-slot', 'exp-panel-content');
+
+    // The focus ring of a content that scrolls.
+    // The item around the content clips whatever is drawn outside it, so the ring runs along the inside edge.
+    el.classList.add('outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]');
+
     const parent = findAncestorState(Alpine, el, '_h_expPanelItem');
     if (parent) {
       cleanup(followId(el, parent._h_expPanelItem.controls, (id) => (parent._h_expPanelItem.controls = id)));
       if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
       el.setAttribute('aria-labelledby', parent._h_expPanelItem.id);
+
+      // A collapsed panel clips its content away but still renders it.
+      // `inert` keeps `Tab` and assistive technology out of content that cannot be seen.
+      effect(() => {
+        const { expanded, trigger } = parent._h_expPanelItem;
+        // Focus left in content that goes inert would drop to the page, so it moves to the panel's button first.
+        // Engines differ in when they take focus from an element that goes inert, so both happen here, in this order.
+        if (!expanded && el.contains(activeElement())) trigger?.focus();
+        el.toggleAttribute('inert', !expanded);
+      });
     }
+
+    // The content is a tab stop only while its panel is expanded and it can scroll.
+    // A collapsed content has no height and still holds everything, so by its sizes alone it would always count as scrolling.
+    cleanup(followScrollTabStop(el, { when: () => !parent || !!parent._h_expPanelItem.expanded }));
   });
 }

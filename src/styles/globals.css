@@ -8,6 +8,7 @@
 @import "./bottom-nav.css";
 @import "./list.css";
 @import "./activity.css";
+@import "./card.css";
 @source "../**/*.{ts,tsx,js,jsx}";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -19,6 +20,10 @@
    :where() keeps the specificity of a rule what it was with the template alone. */
 @custom-variant last-rendered (&:not(:has(~ *:not(template, :where([hidden], [style*="display: none"])))));
 @custom-variant first-rendered (&:not(:not(template, :where([hidden], [style*="display: none"])) ~ *));
+
+/* Tailwind has no variant for 'aria-current', which takes several values ('page', 'step', 'true', ...).
+  The value "false" says the element is not the current one, so the variant matches every value but that one. */
+@custom-variant aria-current (&[aria-current]:not([aria-current="false"]));
 
 :root,
 :host,

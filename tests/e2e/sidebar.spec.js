@@ -160,3 +160,67 @@ test('a button in a sub menu takes its height from its size', async ({ page }) =
   await expect.poll(async () => (await readRow(page, 'sub-sm')).heightRem).toBe(1.75);
   await expect.poll(async () => (await readRow(page, 'sub-lg')).heightRem).toBe(3);
 });
+
+// The menu items are tab stops of their own, and the content is one all the
+// same. Firefox stops on such an area by itself, and a focus trap around the
+// sidebar only passes Tab through a stop it knows.
+test('a content that scrolls is a tab stop ahead of its menu, and the arrow keys scroll it', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  const content = page.locator('#scroll-content');
+  await expect(content).toHaveAttribute('tabindex', '0');
+  await expect(content).toHaveAttribute('role', 'group');
+
+  await page.locator('#scroll-before').focus();
+  await page.keyboard.press('Tab');
+  await expect(content).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#scroll-item-1')).toBeFocused();
+});
+
+test('a content that fits is not a tab stop, until a sub menu that opens makes it scroll', async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  // The content above this one is a tab stop by then, so this one was looked at too.
+  await expect(page.locator('#scroll-content')).toHaveAttribute('tabindex', '0');
+  const content = page.locator('#fits-content');
+  const parent = page.locator('#fits-parent');
+  await expect(content).not.toHaveAttribute('tabindex');
+
+  await page.locator('#scroll-after').focus();
+  await page.keyboard.press('Tab');
+  await expect(parent).toBeFocused();
+
+  await parent.click();
+  await expect(parent).toHaveAttribute('aria-expanded', 'true');
+  await expect(content).toHaveAttribute('tabindex', '0');
+
+  await parent.click();
+  await expect(parent).toHaveAttribute('aria-expanded', 'false');
+  await expect(content).not.toHaveAttribute('tabindex');
+});
+
+test("a focused content draws its ring along its inside edge, in the sidebar's ring color", async ({ page }) => {
+  await gotoFixture(page, 'sidebar');
+  const content = page.locator('#scroll-content');
+  await expect(content).toHaveAttribute('tabindex', '0');
+  await expect(content).toHaveCSS('outline-style', 'none');
+
+  await page.locator('#scroll-before').focus();
+  await page.keyboard.press('Tab');
+  await expect(content).toBeFocused();
+  await expect(content).toHaveCSS('outline-style', 'solid');
+  await expect(content).toHaveCSS('outline-width', '3px');
+  await expect(content).toHaveCSS('outline-offset', '-3px');
+  // The color the sidebar's own controls draw their ring in.
+  const ring = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--sidebar-ring)';
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(content).toHaveCSS('outline-color', ring);
+});

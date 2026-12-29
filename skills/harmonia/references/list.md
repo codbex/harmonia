@@ -8,20 +8,20 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 - Usage (line 26)
 - Behavior (line 30)
-- Directives (line 34)
-- API (line 44)
-  - Attributes (line 46)
-  - Data Slots (line 55)
-- Keyboard Handling (line 65)
-- Accessibility (line 72)
-- Examples (line 78)
-  - Interactive with disabled items (line 88)
-  - With secondary text and icons (line 102)
-  - Interactive with a row action (line 122)
-  - As links (line 142)
-  - With header (line 160)
-  - With icons and buttons (line 171)
-- Notes (line 196)
+- Directives (line 36)
+- API (line 46)
+  - Attributes (line 48)
+  - Data Slots (line 57)
+- Keyboard Handling (line 67)
+- Accessibility (line 74)
+- Examples (line 80)
+  - Interactive with disabled items (line 90)
+  - With secondary text and icons (line 104)
+  - Interactive with a row action (line 124)
+  - As links (line 144)
+  - With header (line 162)
+  - With icons and buttons (line 173)
+- Notes (line 198)
 
 ## Usage
 
@@ -30,6 +30,8 @@ Use lists to present multiple related items, such as options, tasks, or entries.
 ## Behavior
 
 An item is a container rather than a control, so a list becomes interactive through a real button or link inside the item. The list never marks the current row on its own.
+
+To show only some of the rows, filter the array that `x-for` iterates, for example `x-for="item in items.filter((item) => item.done)"`. Rows hidden with `x-show`, the `hidden` attribute or an `x-if` inside the `x-for` also keep the dividers between the rows shown, but in a long list they are slow and hiding most of a thousand rows can take more than a second. Don't hide a row with a class such as `hidden`, which can leave a line under the last row shown.
 
 ## Directives
 

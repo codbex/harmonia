@@ -386,8 +386,8 @@ describe('h-menu', () => {
     });
 
     it('treats aria-disabled="false" as enabled, not as a bare attribute', async () => {
-      // A bound attribute renders the literal string "false", so a presence
-      // check would disable exactly the item the author meant to keep usable.
+      // The value "false" says the item is enabled, so a presence check would
+      // disable exactly the item the user meant to keep usable.
       const { items } = await openMenu({ items: 3 });
       items[1].setAttribute('aria-disabled', 'false');
       const activate = vi.fn();

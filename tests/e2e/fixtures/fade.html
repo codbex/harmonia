@@ -158,5 +158,82 @@
         <p>Line 6</p>
       </div>
     </div>
+
+    <!-- Scroll areas, which draw their focus ring along their inside edge. A fade on one keeps its edges inside that ring. -->
+    <div id="rings" class="vbox gap-4" style="width: 12rem; padding-top: 2rem">
+      <button id="before-ring-block" x-h-button>Before</button>
+      <div id="ring-block" x-h-scroll-area x-h-fade aria-label="Lines" style="height: 6rem">
+        <template x-for="line in 12" :key="line">
+          <p x-text="`Line ${line}`"></p>
+        </template>
+      </div>
+      <button id="before-ring-padded" x-h-button>Before</button>
+      <div id="ring-padded" x-h-scroll-area x-h-fade aria-label="Padded lines" class="vbox gap-4 p-4" style="height: 6rem">
+        <template x-for="line in 12" :key="line">
+          <p x-text="`Line ${line}`"></p>
+        </template>
+      </div>
+      <button id="before-ring-row" x-h-button>Before</button>
+      <div id="ring-row" x-h-scroll-area x-h-fade data-orientation="horizontal" aria-label="Columns" class="hbox gap-2">
+        <template x-for="column in 12" :key="column">
+          <div class="shrink-0" style="width: 4rem; height: 3rem" x-text="`Col ${column}`"></div>
+        </template>
+      </div>
+      <button id="after-rings" x-h-button>After</button>
+
+      <!-- A fade on an element inside a scroll area. The ring of the area is not its own. -->
+      <button id="before-ring-outer" x-h-button>Before</button>
+      <div id="ring-outer" x-h-scroll-area aria-label="Outer lines" style="height: 8rem">
+        <div id="ring-inner" x-h-fade class="overflow-y-auto" style="height: 4rem">
+          <template x-for="line in 8" :key="line">
+            <p x-text="`Inner line ${line}`"></p>
+          </template>
+        </div>
+        <template x-for="line in 8" :key="line">
+          <p x-text="`Outer line ${line}`"></p>
+        </template>
+      </div>
+    </div>
+
+    <!-- A dialog content with a fade, which draws its ring the same way. -->
+    <div x-data="{ show: false }" @keydown.escape.window="show = false">
+      <button id="dialog-opener" x-h-button @click="show = true">Show dialog</button>
+
+      <div id="dialog-overlay" x-h-dialog-overlay :data-open="show">
+        <div id="dialog" x-h-dialog style="height: 16rem">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Release notes</h2>
+          </div>
+          <div id="dialog-content" x-h-dialog-content x-h-fade aria-label="Notes">
+            <template x-for="paragraph in 30" :key="paragraph">
+              <p x-text="`Paragraph ${paragraph} of the notes.`"></p>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Many fades that mount together, and a row of the same layout without a fade to compare a waiting one with. -->
+    <div id="many" class="vbox gap-2" style="width: 12rem; padding-top: 2rem" x-data="{ count: 0 }">
+      <button id="mount-many" x-h-button @click="count = 40">Mount</button>
+      <div id="many-plain" class="hbox gap-4 overflow-x-auto p-2">
+        <span class="shrink-0">Column 1</span>
+        <span class="shrink-0">Column 2</span>
+        <span class="shrink-0">Column 3</span>
+        <span class="shrink-0">Column 4</span>
+        <span class="shrink-0">Column 5</span>
+        <span class="shrink-0">Column 6</span>
+      </div>
+      <template x-for="row in count" :key="row">
+        <div x-h-fade data-orientation="horizontal" class="many-faded hbox gap-4 overflow-x-auto p-2">
+          <span class="shrink-0">Column 1</span>
+          <span class="shrink-0">Column 2</span>
+          <span class="shrink-0">Column 3</span>
+          <span class="shrink-0">Column 4</span>
+          <span class="shrink-0">Column 5</span>
+          <span class="shrink-0">Column 6</span>
+        </div>
+      </template>
+    </div>
   </body>
 </html>

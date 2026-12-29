@@ -168,6 +168,67 @@ test('Escape in a manual popover inside a dialog leaves the dialog open when the
   await expect(page.locator('#invite-overlay')).not.toHaveAttribute('data-open');
 });
 
+// Focus stays on the trigger when a popover opens, so a popover that scrolls is a tab stop of its own right after it.
+test('Tab moves from the trigger to a popover that scrolls, the arrow keys scroll it and Escape hands focus back', async ({ page }) => {
+  const popover = page.locator('#long-popover');
+  await expect(popover).toHaveAttribute('tabindex', '-1');
+  await page.locator('#long-trigger').focus();
+  await page.keyboard.press('Enter');
+  await expect(popover).toHaveAttribute('tabindex', '0');
+
+  await page.keyboard.press('Tab');
+  await expect(popover).toBeFocused();
+  await expect(popover).toHaveCSS('outline-style', 'solid');
+  await expect(popover).toHaveCSS('outline-width', '3px');
+  await expect(popover).toHaveCSS('outline-offset', '-3px');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => popover.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#long-trigger')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#long-trigger')).toBeFocused();
+  // Hidden again it has nothing to scroll, and it still takes focus from a click.
+  await expect(popover).toHaveAttribute('tabindex', '-1');
+});
+
+test('Tab goes from a popover that scrolls to the control inside it, then on', async ({ page }) => {
+  await page.locator('#terms-trigger').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terms-popover')).toHaveAttribute('tabindex', '0');
+
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    seen.push(await activeId(page));
+  }
+  expect(seen).toEqual(['terms-popover', 'terms-accept', 'after-terms']);
+});
+
+test('a popover whose content fits is not a tab stop', async ({ page }) => {
+  await page.locator('#note-trigger').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#note-text')).toBeVisible();
+  // The Tab press looks at every popover again, so a stop would be there by now.
+  await page.keyboard.press('Tab');
+  expect(await activeId(page)).toBe('actions-trigger');
+  await expect(page.locator('#note-text').locator('..')).toHaveAttribute('tabindex', '-1');
+});
+
+// By its sizes alone such a popover would count as scrolling.
+for (const id of ['cut', 'spill']) {
+  test(`a popover that holds more than its box and does not scroll is not a tab stop (${id})`, async ({ page }) => {
+    const popover = page.locator(`#${id}-popover`);
+    await page.locator(`#${id}-trigger`).focus();
+    await page.keyboard.press('Enter');
+    await expect(popover).toBeVisible();
+    expect(await popover.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(1);
+    // The Tab press looks at every popover again, so a stop would be there by now.
+    await page.keyboard.press('Tab');
+    expect(await activeId(page)).toBe(`after-${id}`);
+    await expect(popover).toHaveAttribute('tabindex', '-1');
+  });
+}
+
 // 3xs is 16rem. no-scroll lifts the height limit only.
 test('data-max-w limits the width of a no-scroll popover', async ({ page }) => {
   await page.locator('#narrow-trigger').click();

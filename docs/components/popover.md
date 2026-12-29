@@ -13,6 +13,7 @@ A popover scrolls when its content does not fit in the space available to it, an
 ## Keyboard Handling
 
 - `Esc` - Closes the popover and returns focus to its trigger. A manually opened and closed popover leaves the key to the page, which can close it as in [Manually open and close the popover](#manually-open-and-close-the-popover).
+- `Tab` - While the popover can scroll, moves focus from its trigger to the popover, and the arrow keys then scroll it. A popover whose content fits is not a tab stop.
 
 ## Accessibility
 

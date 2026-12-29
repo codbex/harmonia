@@ -162,5 +162,54 @@
         </div>
       </div>
     </div>
+
+    <!-- A content that holds more than fits is a tab stop ahead of its menu. -->
+    <button id="scroll-before" x-h-button>Before</button>
+    <div class="hbox" style="height: 14rem">
+      <div x-h-sidebar>
+        <div id="scroll-content" x-h-sidebar-content>
+          <div x-h-sidebar-group>
+            <div x-h-sidebar-group-content>
+              <ul x-h-sidebar-menu>
+                <template x-for="item in 30" :key="item">
+                  <li x-h-sidebar-menu-item>
+                    <button :id="`scroll-item-${item}`" x-h-sidebar-menu-button><span x-text="`Item ${item}`"></span></button>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button id="scroll-after" x-h-button>After</button>
+
+    <!-- A content that fits until its sub menu opens. -->
+    <div class="hbox" style="height: 14rem">
+      <div x-h-sidebar>
+        <div id="fits-content" x-h-sidebar-content>
+          <div x-h-sidebar-group>
+            <div x-h-sidebar-group-content>
+              <ul x-h-sidebar-menu>
+                <li x-h-sidebar-menu-item.collapsed="true">
+                  <button id="fits-parent" x-h-sidebar-menu-button>
+                    <svg x-h-icon data-icon="file" role="presentation"></svg>
+                    <span>Archive</span>
+                  </button>
+                  <ul x-h-sidebar-menu-sub>
+                    <template x-for="year in 12" :key="year">
+                      <li x-h-sidebar-menu-item>
+                        <button x-h-sidebar-menu-button><span x-text="2026 - year"></span></button>
+                      </li>
+                    </template>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button id="fits-after" x-h-button>After</button>
   </body>
 </html>

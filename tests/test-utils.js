@@ -124,6 +124,27 @@ export function cleanupMounted() {
 }
 
 /**
+ * Stands in for `requestAnimationFrame` and `cancelAnimationFrame` until `vi.unstubAllGlobals()`.
+ * A callback waits until `run` is called, as it waits for the next frame in a browser, and a cancelled one never runs.
+ * `frames` holds the callbacks that wait, by their id.
+ */
+export function stubFrames() {
+  const frames = new Map();
+  let last = 0;
+  vi.stubGlobal('requestAnimationFrame', (callback) => {
+    frames.set(++last, callback);
+    return last;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id) => frames.delete(id));
+  const run = () => {
+    const due = [...frames.values()];
+    frames.clear();
+    due.forEach((callback) => callback());
+  };
+  return { frames, run };
+}
+
+/**
  * The entries a browser would send for `form`, as `[name, value]` pairs.
  * happy-dom fires no `formdata` event when a form is collected, so this
  * collects the named, enabled fields itself and dispatches the event on the form.

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import expansionPanelPlugin from '../../src/components/expansion-panel.js';
 import { createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -121,20 +121,61 @@ describe('h-exp-panel-item', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('writes back through an assignable expression', () => {
+  // The header's button changes the state, and the expression follows it.
+  it('writes back through an assignable expression once the state moves away from it', () => {
+    const page = createMockAlpine().reactive({ open: true });
     const evaluated = [];
-    let first = true;
     const evaluate = vi.fn((expr) => {
       evaluated.push(expr);
-      if (first) {
-        first = false;
-        return true;
-      }
-      return false;
+      if (expr === 'panel.open = false') page.open = false;
+      return page.open;
     });
-    mountDirective(expansionPanelPlugin, 'h-exp-panel-item', el, { expression: 'panel.open', original: 'x-h-exp-panel-item' }, { evaluate });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-item', el, { expression: 'panel.open', original: 'x-h-exp-panel-item' }, { evaluate, evaluateLater: () => (cb) => cb(page.open) });
+    expect(evaluated.some((expr) => expr.includes(' = '))).toBe(false);
 
-    expect(evaluated).toContain('panel.open = true');
+    el._h_expPanelItem.expanded = false;
+    expect(evaluated).toContain('panel.open = false');
+    expect(el.classList.contains('flex-[0_1_0]')).toBe(true);
+  });
+
+  // Written back, the value the page had just set would return to what it was,
+  // and the header and the content would keep the old state.
+  it('follows a value the page changes, and does not write it back', () => {
+    const page = createMockAlpine().reactive({ open: true });
+    const evaluated = [];
+    const evaluate = vi.fn((expr) => {
+      evaluated.push(expr);
+      return page.open;
+    });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-item', el, { expression: 'panel.open', original: 'x-h-exp-panel-item' }, { evaluate, evaluateLater: () => (cb) => cb(page.open) });
+    expect(el._h_expPanelItem.expanded).toBe(true);
+    expect(el.classList.contains('flex-[1_1_0]')).toBe(true);
+
+    page.open = false;
+    expect(el._h_expPanelItem.expanded).toBe(false);
+    expect(el.classList.contains('flex-[0_1_0]')).toBe(true);
+    expect(el.classList.contains('flex-[1_1_0]')).toBe(false);
+
+    page.open = true;
+    expect(el._h_expPanelItem.expanded).toBe(true);
+    expect(el.classList.contains('flex-[1_1_0]')).toBe(true);
+    expect(evaluated.some((expr) => expr.includes(' = '))).toBe(false);
+  });
+
+  it('still expands and collapses with an expression that cannot be assigned to', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const evaluated = [];
+    const evaluate = vi.fn((expr) => {
+      evaluated.push(expr);
+      return true;
+    });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-item', el, { expression: 'ready ? open : false', original: 'x-h-exp-panel-item' }, { evaluate, evaluateLater: () => (cb) => cb(true) });
+    expect(el.classList.contains('flex-[1_1_0]')).toBe(true);
+
+    el._h_expPanelItem.expanded = false;
+    expect(el.classList.contains('flex-[0_1_0]')).toBe(true);
+    expect(evaluated.some((expr) => expr.includes(' = '))).toBe(false);
+    consoleErrorSpy.mockRestore();
   });
 
   it('never writes back when the item owns its own state', () => {
@@ -186,6 +227,32 @@ describe('h-exp-panel-trigger', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
 
+  // The page can expand and collapse an item through its expression, with no click on the button.
+  it('follows the state of its item with aria-expanded', () => {
+    panelItemEl._h_expPanelItem = createMockAlpine().reactive({ id: 'item-1', controls: 'content-1', expanded: false });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' });
+    const btn = triggerEl.querySelector('button');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    panelItemEl._h_expPanelItem.expanded = true;
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    panelItemEl._h_expPanelItem.expanded = false;
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // An item bound to a count or a text holds that value as its state, and the attribute takes `true` or `false` only.
+  it.each([
+    [3, 'true'],
+    ['open', 'true'],
+    [0, 'false'],
+    [null, 'false'],
+    [undefined, 'false'],
+  ])('writes a state of %s into aria-expanded as %s', (state, expected) => {
+    panelItemEl._h_expPanelItem = createMockAlpine().reactive({ id: 'item-1', controls: 'content-1', expanded: !state });
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' });
+    panelItemEl._h_expPanelItem.expanded = state;
+    expect(triggerEl.querySelector('button').getAttribute('aria-expanded')).toBe(expected);
+  });
+
   it('sets aria-controls on button', () => {
     mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' });
     const btn = triggerEl.querySelector('button');
@@ -214,6 +281,25 @@ describe('h-exp-panel-trigger', () => {
     const orphan = document.createElement('h2');
     document.body.appendChild(orphan);
     expect(() => mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', orphan, { original: 'h-exp-panel-trigger', expression: '' })).toThrow();
+  });
+
+  // The content hands focus to it when the panel collapses around the focused element.
+  it('registers its button with the item, and clears it on cleanup while it is still the registered one', () => {
+    const { ctx } = mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' });
+    const btn = triggerEl.querySelector('button');
+    expect(panelItemEl._h_expPanelItem.trigger).toBe(btn);
+
+    // An x-if swap can mount the new header before the old one is cleaned up.
+    const swapped = document.createElement('h2');
+    panelItemEl.appendChild(swapped);
+    const next = mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', swapped, { original: 'h-exp-panel-trigger', expression: '' });
+    const nextBtn = swapped.querySelector('button');
+    expect(panelItemEl._h_expPanelItem.trigger).toBe(nextBtn);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(panelItemEl._h_expPanelItem.trigger).toBe(nextBtn);
+
+    next.ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    expect(panelItemEl._h_expPanelItem.trigger).toBeUndefined();
   });
 
   // Each of these replaces the content of its element, and the button with it.
@@ -325,5 +411,105 @@ describe('h-exp-panel-content', () => {
     el.setAttribute('id', 'bound');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(button.getAttribute('aria-controls')).toBe('bound');
+  });
+
+  it('draws its focus ring along its inside edge', () => {
+    mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+    for (const name of ['outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]']) {
+      expect(el.classList.contains(name)).toBe(true);
+    }
+  });
+
+  describe('in a panel that collapses', () => {
+    let itemEl, triggerEl, button, observers, OriginalResizeObserver;
+
+    beforeEach(() => {
+      observers = [];
+      OriginalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(cb) {
+          this.cb = cb;
+          this.observe = vi.fn();
+          this.unobserve = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+      };
+      itemEl = document.createElement('div');
+      itemEl._h_expPanelItem = createMockAlpine().reactive({ id: 'item-1', controls: 'content-1', expanded: true, trigger: undefined });
+      triggerEl = document.createElement('h2');
+      itemEl.append(triggerEl, el);
+      document.body.appendChild(itemEl);
+      mountDirective(expansionPanelPlugin, 'h-exp-panel-trigger', triggerEl, { original: 'h-exp-panel-trigger', expression: '' });
+      button = triggerEl.querySelector('button');
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = OriginalResizeObserver;
+      document.body.innerHTML = '';
+    });
+
+    // A collapsed panel clips its content away but still renders it.
+    it('is inert while its panel is collapsed', () => {
+      mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+      expect(el.hasAttribute('inert')).toBe(false);
+      itemEl._h_expPanelItem.expanded = false;
+      expect(el.hasAttribute('inert')).toBe(true);
+      itemEl._h_expPanelItem.expanded = true;
+      expect(el.hasAttribute('inert')).toBe(false);
+    });
+
+    it('starts inert in a panel that starts collapsed', () => {
+      itemEl._h_expPanelItem.expanded = false;
+      mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+      expect(el.hasAttribute('inert')).toBe(true);
+    });
+
+    // Focus left in content that goes inert would drop to the page.
+    it('hands focus to the button of its panel when the panel collapses around the focused element', () => {
+      const inside = document.createElement('button');
+      el.appendChild(inside);
+      mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+      inside.focus();
+      expect(document.activeElement).toBe(inside);
+      itemEl._h_expPanelItem.expanded = false;
+      expect(document.activeElement).toBe(button);
+      expect(el.hasAttribute('inert')).toBe(true);
+    });
+
+    it('leaves focus where it is when it is outside the content', () => {
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+      outside.focus();
+      itemEl._h_expPanelItem.expanded = false;
+      expect(document.activeElement).toBe(outside);
+    });
+
+    // A collapsed content has no height and still holds everything, so its sizes alone say that it scrolls.
+    it('is a tab stop only while its panel is expanded and it scrolls', () => {
+      const { ctx } = mountDirective(expansionPanelPlugin, 'h-exp-panel-content', el);
+      Object.defineProperty(el, 'scrollHeight', { value: 900, configurable: true });
+      Object.defineProperty(el, 'clientHeight', { value: 300, configurable: true });
+      observers[0].cb();
+      expect(el.getAttribute('tabindex')).toBe('0');
+
+      itemEl._h_expPanelItem.expanded = false;
+      Object.defineProperty(el, 'clientHeight', { value: 0, configurable: true });
+      observers[0].cb();
+      expect(el.hasAttribute('tabindex')).toBe(false);
+
+      itemEl._h_expPanelItem.expanded = true;
+      Object.defineProperty(el, 'clientHeight', { value: 300, configurable: true });
+      observers[0].cb();
+      expect(el.getAttribute('tabindex')).toBe('0');
+
+      Object.defineProperty(el, 'scrollHeight', { value: 300, configurable: true });
+      observers[0].cb();
+      expect(el.hasAttribute('tabindex')).toBe(false);
+
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(observers[0].disconnect).toHaveBeenCalled();
+    });
   });
 });

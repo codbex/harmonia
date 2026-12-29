@@ -16,7 +16,7 @@ The area must be a block or a flex column to fade vertically, and a flex row to 
 
 ## Accessibility
 
-An area with nothing focusable inside cannot be scrolled from the keyboard in every browser. Give such an area `tabindex="0"`, a role such as `group` and an accessible name, as the [custom surface](#custom-surface-and-size) example does.
+An element that scrolls through a class of its own cannot be scrolled from the keyboard in every browser. Put the fade on a [scroll area](/utilities/scroll-area), which is a tab stop while it scrolls, and give the area a name, as the examples do.
 
 ## API Reference
 
@@ -45,7 +45,7 @@ x-h-fade
 
 ### Vertical
 
-The body of the card scrolls and fades at the bottom while more of it lies below, and at the top once scrolled. The list of the select opens over the faded edge.
+The content of the card is also a scroll area. It fades at the bottom while more of it lies below, and at the top once scrolled. The list of the select opens over the faded edge.
 
 <LiveExample>
 
@@ -54,7 +54,7 @@ The body of the card scrolls and fades at the bottom while more of it lies below
   <div x-h-card-header>
     <h3 x-h-card-title>Delivery report</h3>
   </div>
-  <div x-h-card-content x-h-fade class="vbox gap-4 overflow-y-auto" style="height: 11rem">
+  <div x-h-card-content x-h-scroll-area x-h-fade aria-label="Delivery report" class="vbox gap-4" style="height: 11rem">
     <div x-h-field>
       <label x-h-label for="fadeFruit">Missing fruit</label>
       <div x-h-select>
@@ -80,12 +80,12 @@ The body of the card scrolls and fades at the bottom while more of it lies below
 
 ### Horizontal
 
-With `data-orientation="horizontal"`, a row that scrolls sideways fades its left and right edges. The padding of the row leaves room for the focus ring of its buttons, which the scrolling row would cut off otherwise.
+With `data-orientation="horizontal"`, a row that scrolls sideways fades its left and right edges. On a scroll area the same attribute also keeps the area from scrolling up and down. The padding of the row leaves room for the focus ring of its buttons, which the scrolling row would cut off otherwise.
 
 <LiveExample>
 
 ```html
-<div x-h-fade data-orientation="horizontal" class="hbox w-full max-w-sm scrollbar-none gap-2 overflow-x-auto p-1">
+<div x-h-scroll-area x-h-fade data-orientation="horizontal" aria-label="Fruit filters" class="hbox w-full max-w-sm scrollbar-none gap-2 p-1">
   <button x-h-button data-variant="outline" class="shrink-0">All fruit</button>
   <button x-h-button data-variant="outline" class="shrink-0">Apples</button>
   <button x-h-button data-variant="outline" class="shrink-0">Bananas</button>
@@ -100,12 +100,12 @@ With `data-orientation="horizontal"`, a row that scrolls sideways fades its left
 
 ### Custom surface and size
 
-This area has a background of its own, `bg-muted`, so it sets `--fade-color` to `var(--muted)` and its edges fade into that background. It also lengthens its fades to 2rem with `--fade-size`. It holds only text, so it carries a tab stop, a role and a name, and the keyboard can scroll it in every browser.
+This area has a background of its own, `bg-muted`, so it sets `--fade-color` to `var(--muted)` and its edges fade into that background. It also lengthens its fades to 2rem with `--fade-size`. It holds only text, and since it is a scroll area the keyboard can still reach and scroll it in every browser.
 
 <LiveExample>
 
 ```html
-<div x-h-fade tabindex="0" role="group" aria-label="Fruit deliveries this week" class="vbox w-full max-w-sm gap-1 overflow-y-auto rounded-md bg-muted p-4 text-sm" style="height: 6rem; --fade-size: 2rem; --fade-color: var(--muted)">
+<div x-h-scroll-area x-h-fade aria-label="Fruit deliveries this week" class="vbox w-full max-w-sm gap-1 rounded-md bg-muted p-4 text-sm" style="height: 6rem; --fade-size: 2rem; --fade-color: var(--muted)">
   <p>Monday: apples and pears.</p>
   <p>Tuesday: bananas.</p>
   <p>Wednesday: grapes and plums.</p>

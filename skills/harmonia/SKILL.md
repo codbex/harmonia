@@ -29,7 +29,7 @@ Copy this checklist and tick off each step as you go:
 - [ ] 6. Open the page in a browser, if one is at hand
 ```
 
-**1. Find the Harmonia version and the Alpine prefix the project uses.** This skill documents `@codbex/harmonia` 3.10.0 (Alpine.js ^3.17.6). The project's version is the `version` in `node_modules/@codbex/harmonia/package.json`, the version in the CDN URL that loads Harmonia, or the version of its WebJar dependency. If it differs and the project has `node_modules/@codbex/harmonia/skills/harmonia/`, read that copy of the skill instead, since it matches the project's version. Otherwise check [Migration](references/migration.md) for the breaking changes between the two versions.
+**1. Find the Harmonia version and the Alpine prefix the project uses.** This skill documents `@codbex/harmonia` 3.11.0 (Alpine.js ^3.17.6). The project's version is the `version` in `node_modules/@codbex/harmonia/package.json`, the version in the CDN URL that loads Harmonia, or the version of its WebJar dependency. If it differs and the project has `node_modules/@codbex/harmonia/skills/harmonia/`, read that copy of the skill instead, since it matches the project's version. Otherwise check [Migration](references/migration.md) for the breaking changes between the two versions.
 
 Alpine's prefix is `x-` unless the project changes it, so search the project's scripts for a call of `Alpine.prefix(`. With another prefix, such as `data-x-`, write every directive of the references with it (`data-x-h-button`, `data-x-data`, `data-x-bind:class`), and keep the `:` and `@` shorthands as they are.
 
@@ -107,9 +107,13 @@ Check every page you write against these rules before you finish (step 5 of the 
 - Place the calendar and the slot picker flush with their box ([details](references/agent-guidelines.md))
 - Never let two borders touch ([details](references/agent-guidelines.md))
 - Give a table in a padded box a border all around it or around its header ([details](references/agent-guidelines.md))
+- Put a scroll area on the card content, not inside it ([details](references/agent-guidelines.md))
+- Leave the corners at a component's edge to the component ([details](references/agent-guidelines.md))
 - **Button:** Keep button labels to one or two words ([details](references/button.md))
+- **Card:** Put a border between a clickable header or content and the parts beside it ([details](references/card.md))
 - **Dialog:** Give a dialog one way to dismiss it ([details](references/dialog.md))
 - **Table:** Place a table that is alone in its box flush with the box ([details](references/table.md))
+- **Scroll Area:** Scroll content of your own with `x-h-scroll-area` ([details](references/scroll-area.md))
 
 ## Choosing between similar components
 
@@ -163,6 +167,7 @@ Where more than one component could fit, these notes from their references tell 
 - **Focus:** A [Dialog](references/dialog.md), a [Sheet](references/sheet.md) and a [Backdrop](references/backdrop.md) move focus into themselves when they open, so they do not need this directive.
 - **Native Notifications:** For a message inside the page, use the [Notifications](references/notifications.md) component.
 - **Responsive:** To react to the width of the screen, use the [Breakpoint Listener](references/breakpoint-listener.md).
+- **Scroll Area:** A [popover](references/popover.md), the content of a [dialog](references/dialog.md), a [sidebar](references/sidebar.md) or an [expansion panel](references/expansion-panel.md) and the container of a [table](references/table.md) scroll on their own and can be reached from the keyboard, so they do not need a scroll area. You can also add a [fade](references/fade.md) to a scroll area whose scrollbar is hidden or easy to miss, to show that there is more to scroll to.
 - **Lucide:** For the icons that come with Harmonia, use the [Icon](references/icon.md) component.
 
 ## Component index
@@ -282,6 +287,7 @@ Where more than one component could fit, these notes from their references tell 
 | Include | The include directive makes it easy to fetch and insert an external HTML fragment inside an element. | [include](references/include.md) |
 | Native Notifications | Utility functions for showing operating system notifications through the browser's Notification API. | [native-notifications](references/native-notifications.md) |
 | Responsive | A behavior-only directive that adds or removes classes based on the element's **own** width. | [responsive](references/responsive.md) |
+| Scroll Area | A directive that makes an element scroll the content you put in it, and that the keyboard can reach and scroll in every browser. | [scroll-area](references/scroll-area.md) |
 | Template | The template directive makes it easy to insert and initialize an Alpine.js snippet inside a referenced `<template>` element. | [template](references/template.md) |
 | Theme | Utility functions for retrieving and updating the color scheme. | [theme](references/theme.md) |
 
@@ -301,6 +307,7 @@ Where more than one component could fit, these notes from their references tell 
 | Align Items | Aligns items along the cross axis of a flex or grid container. | [utility-classes-align-items](references/utility-classes-align-items.md) |
 | Align Self | Overrides the container's `items-*` alignment for an individual flex or grid item. | [utility-classes-align-self](references/utility-classes-align-self.md) |
 | Animations | Classes for animating elements. | [utility-classes-animations](references/utility-classes-animations.md) |
+| Aspect Ratio | Sets the ratio of an element's width to its height, so the element keeps its shape at any size. | [utility-classes-aspect-ratio](references/utility-classes-aspect-ratio.md) |
 | Backdrop Blur | Apply a backdrop-blur filter to an element. | [utility-classes-backdrop-blur](references/utility-classes-backdrop-blur.md) |
 | Background | CSS utility classes for controlling the size and repeat behavior of background images. | [utility-classes-background](references/utility-classes-background.md) |
 | Border | Classes for adding a border or border radius to an element. | [utility-classes-border](references/utility-classes-border.md) |

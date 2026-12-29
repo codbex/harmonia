@@ -18,11 +18,17 @@ Add and remove an optional part with `x-if`. A part that is only hidden, such as
 
 While a dialog is open, the page behind it does not scroll, not even when a scroll inside the dialog reaches its end.
 
+## Keyboard Handling
+
+While an `x-h-dialog-content` can scroll, `Tab` moves focus to it and the arrow keys scroll it. A content that fits is not a tab stop.
+
 ## Accessibility
 
 The dialog is exposed as `role="dialog"` with `aria-modal="true"`, so assistive technology treats the page behind it as inert. A `role` you set on it is kept, such as `alertdialog` for a dialog that asks the user to confirm an action.
 
-When a dialog opens, focus moves to the control inside it marked with `autofocus`. Without one, focus goes to the first field or widget, or to the first button when there is none, or to the first link when there is neither. A dialog with nothing focusable inside, such as one that only shows progress, takes focus itself, so a screen reader announces its title and a key press cannot reach the control that opened it.
+When a dialog opens, focus moves to the control inside it marked with `autofocus`. Without one, focus goes to the first field or widget, or to the first button when there is none, or to the first link when there is neither. A dialog with nothing focusable inside, such as one that only shows progress, takes focus itself, so a screen reader announces its title and a key press cannot reach the control that opened it. Focus never starts on a content that scrolls.
+
+An `x-h-dialog-content` has the `group` role, and a `role` you set on it is kept. Name one that scrolls with `aria-label`, so a screen reader says what the focused content holds.
 
 While the dialog is open, `Tab` and `Shift+Tab` stay inside it. Closing it returns focus to the control that had it before, usually the button that opened it.
 
@@ -125,7 +131,7 @@ A `border-b` on the header and a `border-t` on the footer draw a line between th
         <h2 x-h-dialog-title>Lorem Ipsum</h2>
         <p x-h-dialog-description>The dialog body scrolls.</p>
       </div>
-      <div x-h-dialog-content>
+      <div x-h-dialog-content aria-label="Lorem ipsum text">
         Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla
         lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos. Lorem ipsum dolor sit amet
         consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum

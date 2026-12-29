@@ -4,12 +4,13 @@ CSS utility classes to style text. It is recommended that you first look at the 
 
 ## Contents
 
-- Class names (line 14)
-- Examples (line 105)
-  - Text size (line 107)
-  - Line Height (line 126)
-  - Tabular numbers (line 186)
-  - Wrap anywhere (line 205)
+- Class names (line 15)
+- Examples (line 107)
+  - Text size (line 109)
+  - Line Height (line 128)
+  - Tabular numbers (line 188)
+  - Wrap anywhere (line 207)
+  - No resize (line 213)
 
 ## Class names
 
@@ -94,6 +95,7 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 | wrap-break-word     | Breaks long words onto the next line to prevent overflow (`overflow-wrap: break-word`).                                              |
 | wrap-anywhere       | Allows a break at any character to prevent overflow, also within intrinsic sizing (`overflow-wrap: anywhere`).                       |
 | select-none         | Prevents the text from being selected (`user-select: none`).                                                                         |
+| resize-none         | Removes the handle that lets the user resize the element, such as a `<textarea>` (`resize: none`).                                   |
 
 `underline` is also available with the `hover:` variant (`hover:underline`), for a link that is underlined only while the pointer is over it.
 
@@ -206,6 +208,12 @@ Text size classes also support responsive prefixes `sm:`, `md:`, `lg:`, and `xl:
 
 ```html
 <div class="w-3xs border p-2 wrap-anywhere">ThisIsOneVeryLongUnbrokenIdentifierThatWouldOverflowTheContainerWithoutWrapAnywhere</div>
+```
+
+### No resize
+
+```html
+<textarea x-h-textarea class="resize-none" aria-label="Comment" placeholder="This text area has no resize handle"></textarea>
 ```
 
 Full docs: https://www.codbex.com/harmonia/utility-classes/text.html

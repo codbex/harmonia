@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>expansion panel fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="bg-background p-4 text-foreground">
+    <button id="before" x-h-button>Before</button>
+
+    <!-- Three panels in a box of a fixed height. The first holds more than fits, the second starts collapsed, the third fits and is bound to a variable that a button inside it and one outside change. -->
+    <div x-data="{ done: true }">
+      <div style="height: 24rem; width: 24rem" class="border">
+        <div x-h-exp-panel>
+          <div id="long" x-h-exp-panel-item="true">
+            <h3 x-h-exp-panel-trigger="'Long'"></h3>
+            <div x-h-exp-panel-content class="p-4">
+              <template x-for="line in 40" :key="line">
+                <p x-text="`Line ${line}`"></p>
+              </template>
+            </div>
+          </div>
+          <div id="closed" x-h-exp-panel-item>
+            <h3 x-h-exp-panel-trigger="'Closed'"></h3>
+            <div x-h-exp-panel-content class="p-4">
+              <button id="closed-button" x-h-button>Edit</button>
+              <template x-for="line in 40" :key="line">
+                <p x-text="`Line ${line}`"></p>
+              </template>
+            </div>
+          </div>
+          <div id="short" x-h-exp-panel-item="done">
+            <h3 x-h-exp-panel-trigger="'Short'"></h3>
+            <div x-h-exp-panel-content class="p-4">
+              <button id="short-done" x-h-button @click="done = false">Done</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="page-toggle" x-h-button @click="done = !done">Toggle the short panel</button>
+    </div>
+
+    <button id="after" x-h-button>After</button>
+  </body>
+</html>

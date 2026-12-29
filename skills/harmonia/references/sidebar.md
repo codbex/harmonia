@@ -6,37 +6,38 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 41)
-- Behavior (line 45)
-- Directives (line 49)
-- API (line 73)
-  - Attributes (line 75)
-  - Modifiers (line 120)
-  - CSS Variables (line 159)
-  - Data Slots (line 165)
-- Accessibility (line 191)
-- Examples (line 203)
-  - Sidebar header and footer (line 205)
-  - Sidebar header item (line 233)
-  - Interactive sidebar header item (line 257)
-  - Product switch header (line 273)
-  - Borderless sidebar (line 332)
-  - Borderless inset sidebar (line 375)
-  - Floating sidebar (line 416)
-  - Elevated sidebar (line 451)
-  - Sidebar content (line 486)
-  - Scrolling content (line 521)
-  - Sidebar right side (line 546)
-  - Sidebar and main section width (line 584)
-  - Navigation drawer on narrow screens (line 623)
-  - Collapsed sidebar (line 707)
-  - With avatars and logos (line 764)
-  - Big Avatars with secondary text (line 828)
-  - Sidebar skeleton (line 898)
-  - Group actions (line 929)
-  - Menu action (line 972)
-  - Full example (line 1028)
-- Notes (line 1214)
+- Usage (line 42)
+- Behavior (line 46)
+- Directives (line 50)
+- API (line 74)
+  - Attributes (line 76)
+  - Modifiers (line 121)
+  - CSS Variables (line 160)
+  - Data Slots (line 166)
+- Keyboard Handling (line 192)
+- Accessibility (line 196)
+- Examples (line 210)
+  - Sidebar header and footer (line 212)
+  - Sidebar header item (line 240)
+  - Interactive sidebar header item (line 264)
+  - Product switch header (line 280)
+  - Borderless sidebar (line 339)
+  - Borderless inset sidebar (line 382)
+  - Floating sidebar (line 423)
+  - Elevated sidebar (line 458)
+  - Sidebar content (line 493)
+  - Scrolling content (line 528)
+  - Sidebar right side (line 553)
+  - Sidebar and main section width (line 591)
+  - Navigation drawer on narrow screens (line 630)
+  - Collapsed sidebar (line 714)
+  - With avatars and logos (line 771)
+  - Big Avatars with secondary text (line 835)
+  - Sidebar skeleton (line 905)
+  - Group actions (line 936)
+  - Menu action (line 979)
+  - Full example (line 1035)
+- Notes (line 1221)
 
 ## Usage
 
@@ -188,6 +189,10 @@ These directives make up one component. Arrange them as the Examples show:
 | `sidebar-menu-sub`        | `x-h-sidebar-menu-sub`                                  |
 | `sidebar-footer`          | `x-h-sidebar-footer`                                    |
 
+## Keyboard Handling
+
+While an `x-h-sidebar-content` can scroll, `Tab` moves focus to it before its first item and the arrow keys scroll it. A content that fits is not a tab stop.
+
 ## Accessibility
 
 An `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only colored. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
@@ -197,6 +202,8 @@ An `x-h-sidebar-group-label` inside an `x-h-sidebar-group.collapsed` is the cont
 An `x-h-sidebar-header-item` is a control only when it is written as a `button` or an `a` element, so the element itself carries the role, the tab stop and the keyboard behaviour. On any other tag it stays plain text and is never given a role or a `tabindex` it cannot honour.
 
 The sidebar itself is a plain container and takes no landmark role, since only you know whether it holds the page's navigation. Wrap it, or the `x-h-sidebar-content` inside it, in a `<nav aria-label="...">` when it does.
+
+An `x-h-sidebar-content` has the `group` role, and a `role` you set on it is kept. Name one that scrolls with `aria-label`, so a screen reader says what the focused content holds.
 
 When a Sheet that holds a sidebar opens, focus goes to the sidebar's current item, as the Sheet with sidebar example describes.
 
@@ -524,7 +531,7 @@ The sidebar content scrolls without showing a scrollbar. With `x-h-fade` on it, 
 
 ```html
 <div x-h-sidebar x-data="{ chapters: ['Welcome', 'Opening hours', 'Borrowing', 'Returns', 'Reading rooms', 'Study desks', 'Printing', 'Archives', 'Events', 'Contact'] }">
-  <div x-h-sidebar-content x-h-fade>
+  <div x-h-sidebar-content x-h-fade aria-label="Visitor guide chapters">
     <div x-h-sidebar-group>
       <div x-h-sidebar-group-label>Visitor guide</div>
       <div x-h-sidebar-group-content>

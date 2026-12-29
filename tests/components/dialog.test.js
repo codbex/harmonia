@@ -731,6 +731,72 @@ describe('h-dialog-content', () => {
     mountDirective(dialogPlugin, 'h-dialog-content', el);
     expect(el.getAttribute('data-slot')).toBe('dialog-content');
   });
+
+  it('is a group, unless the user set a role', () => {
+    mountDirective(dialogPlugin, 'h-dialog-content', el);
+    expect(el.getAttribute('role')).toBe('group');
+
+    const region = document.createElement('div');
+    region.setAttribute('role', 'region');
+    mountDirective(dialogPlugin, 'h-dialog-content', region);
+    expect(region.getAttribute('role')).toBe('region');
+  });
+
+  it('draws its focus ring along its inside edge, and takes the corners of the dialog where it is its first or last part', () => {
+    mountDirective(dialogPlugin, 'h-dialog-content', el);
+    for (const name of ['outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]', 'first-rendered:rounded-t-[inherit]', 'last-rendered:rounded-b-[inherit]']) {
+      expect(el.classList.contains(name)).toBe(true);
+    }
+  });
+
+  it('tells a fade on the same element how wide its focus ring is', () => {
+    mountDirective(dialogPlugin, 'h-dialog-content', el);
+    expect(el.classList.contains('focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+  });
+
+  describe('a content that scrolls', () => {
+    let observers;
+    let OriginalResizeObserver;
+
+    beforeEach(() => {
+      observers = [];
+      OriginalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        constructor(cb) {
+          this.cb = cb;
+          this.observe = vi.fn();
+          this.unobserve = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+      };
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = OriginalResizeObserver;
+    });
+
+    it('is a tab stop only while it scrolls, and follows its own box and the elements inside it', () => {
+      const child = document.createElement('p');
+      el.appendChild(child);
+      const { ctx } = mountDirective(dialogPlugin, 'h-dialog-content', el);
+      expect(observers[0].observe.mock.calls.map(([target]) => target)).toEqual([el, child]);
+      // Nothing reads the layout while the page is still being initialized.
+      expect(el.hasAttribute('tabindex')).toBe(false);
+
+      Object.defineProperty(el, 'scrollHeight', { value: 900, configurable: true });
+      Object.defineProperty(el, 'clientHeight', { value: 300, configurable: true });
+      observers[0].cb();
+      expect(el.getAttribute('tabindex')).toBe('0');
+
+      Object.defineProperty(el, 'scrollHeight', { value: 300, configurable: true });
+      observers[0].cb();
+      expect(el.hasAttribute('tabindex')).toBe(false);
+
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(observers[0].disconnect).toHaveBeenCalled();
+    });
+  });
 });
 
 describe('h-dialog-header', () => {

@@ -148,7 +148,7 @@ The `clear` variant paints the toolbar with the page background color. Useful wh
 <LiveExample data-class="p-0">
 
 ```html
-<div class="overflow-auto rounded-control" style="height:12rem">
+<div x-h-scroll-area aria-label="Items" class="rounded-control" style="height:12rem">
   <ul x-h-list>
     <li x-h-list-item>List Item 1</li>
     <li x-h-list-item>List Item 2</li>

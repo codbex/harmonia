@@ -229,6 +229,50 @@
       </div>
     </div>
 
+    <!-- A content that scrolls between a close button and the footer. The dialog has a fixed height, so it keeps its size while paragraphs come and go. -->
+    <div x-data="{ showScroll: false, paragraphs: 40 }" @keydown.escape.window="showScroll = false">
+      <button id="scroll-opener" x-h-button @click="showScroll = true">Show scrolling</button>
+
+      <div id="scroll-overlay" x-h-dialog-overlay :data-open="showScroll">
+        <div id="scroll-dialog" x-h-dialog style="height: 20rem">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Terms of use</h2>
+            <button id="scroll-close" x-h-dialog-close aria-label="Close" @click="showScroll = false">
+              <svg x-h-icon data-icon="close" role="presentation"></svg>
+            </button>
+          </div>
+          <div id="scroll-content" x-h-dialog-content>
+            <template x-for="paragraph in paragraphs" :key="paragraph">
+              <p x-text="`Paragraph ${paragraph} of the terms.`"></p>
+            </template>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="scroll-fewer" x-h-button data-variant="outline" @click="paragraphs = 2">Fewer</button>
+            <button id="scroll-more" x-h-button data-variant="outline" @click="paragraphs = 40">More</button>
+            <button id="scroll-accept" x-h-button data-variant="primary" @click="showScroll = false">Accept</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A long text and no control at all. -->
+    <div x-data="{ showRead: false }" @keydown.escape.window="showRead = false">
+      <button id="read-opener" x-h-button @click="showRead = true">Show text only</button>
+
+      <div id="read-overlay" x-h-dialog-overlay :data-open="showRead">
+        <div id="read-dialog" x-h-dialog style="height: 16rem">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Release notes</h2>
+          </div>
+          <div id="read-content" x-h-dialog-content>
+            <template x-for="paragraph in 40" :key="paragraph">
+              <p x-text="`Paragraph ${paragraph} of the notes.`"></p>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

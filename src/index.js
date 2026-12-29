@@ -78,6 +78,8 @@ import focus from './utils/focus';
 
 import fade from './utils/fade';
 
+import scrollArea from './utils/scroll-area';
+
 import responsive from './utils/responsive';
 
 import dateFormat, { createDateFormatter } from './utils/date-format';
@@ -177,6 +179,7 @@ function registerPlugins() {
   // Utility plugins
   window.Alpine.plugin(focus);
   window.Alpine.plugin(fade);
+  window.Alpine.plugin(scrollArea);
   window.Alpine.plugin(responsive);
   window.Alpine.plugin(template);
   window.Alpine.plugin(include);

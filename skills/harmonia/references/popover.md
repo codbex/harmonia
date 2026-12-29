@@ -14,18 +14,18 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
   - Modifiers (line 63)
   - Data Slots (line 77)
 - Keyboard Handling (line 84)
-- Accessibility (line 88)
-- Examples (line 94)
-  - Popover (line 96)
-  - Constrained width (line 103)
-  - Disable closing on inner click events (line 112)
-  - Popover with a toolbar (line 121)
-  - Popover with a date picker (line 150)
-  - Bind the open state (two-way) (line 174)
-  - Manually open and close the popover (line 188)
-  - Chevron (line 203)
-  - Alignment (line 215)
-- Notes (line 258)
+- Accessibility (line 89)
+- Examples (line 95)
+  - Popover (line 97)
+  - Constrained width (line 104)
+  - Disable closing on inner click events (line 113)
+  - Popover with a toolbar (line 122)
+  - Popover with a date picker (line 151)
+  - Bind the open state (two-way) (line 175)
+  - Manually open and close the popover (line 189)
+  - Chevron (line 204)
+  - Alignment (line 216)
+- Notes (line 259)
 
 ## Usage
 
@@ -84,6 +84,7 @@ These directives make up one component. Arrange them as the Examples show:
 ## Keyboard Handling
 
 - `Esc` - Closes the popover and returns focus to its trigger. A manually opened and closed popover leaves the key to the page, which can close it as in Manually open and close the popover.
+- `Tab` - While the popover can scroll, moves focus from its trigger to the popover, and the arrow keys then scroll it. A popover whose content fits is not a tab stop.
 
 ## Accessibility
 

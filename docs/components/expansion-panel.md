@@ -10,9 +10,15 @@ Suitable for embedded interactive content such as iframes and side panel/utility
 
 A title that comes from data is given as the header's expression, such as `x-h-exp-panel-trigger="panel.title"`. `x-text`, `x-html`, `x-h-translate`, `x-h-date-format` and `x-h-include` replace everything inside their element, the button the header holds included, so on the `x-h-exp-panel-trigger` element itself they throw an error.
 
+## Keyboard Handling
+
+`Tab` skips the content of a collapsed panel and everything in it. While the content of an expanded panel can scroll, `Tab` moves focus to it after the panel's button and the arrow keys scroll it. A content that fits is not a tab stop.
+
 ## Accessibility
 
 Each content is a region named after its header, so screen reader users can jump to an open panel. A `role` written on the content replaces it.
+
+The content of a collapsed panel is hidden from assistive technology. When a panel collapses while focus is inside its content, focus moves to the panel's button.
 
 ## API Reference
 
@@ -37,9 +43,9 @@ x-h-exp-panel-content
 
 #### x-h-exp-panel-item
 
-| Attribute | Type    | Required | Description                                                                                                         |
-| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `self`    | boolean | false    | Default expanded state. This is a two-way binding, so if a variable is provided, it will get updated automatically. |
+| Attribute | Type    | Required | Description                                                                                                                        |
+| --------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `self`    | boolean | false    | Default expanded state. If a variable is provided, it will be bound both ways, so a click on the panel item button will update it. |
 
 #### x-h-exp-panel-trigger
 

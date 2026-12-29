@@ -282,13 +282,13 @@ In the following example, the left and right panels will hide if the screen is l
 <div x-data="ResponsiveSplitController" class="size-full">
   <div x-h-split class="size-full" data-orientation="horizontal" data-variant="border">
     <div x-h-split-panel :data-hidden="panelVisibility.left">
-      <div class="overflow-auto">Left panel</div>
+      <div x-h-scroll-area>Left panel</div>
     </div>
     <div x-h-split-panel>
-      <div class="overflow-auto">Center panel</div>
+      <div x-h-scroll-area>Center panel</div>
     </div>
     <div x-h-split-panel :data-hidden="panelVisibility.right">
-      <div class="overflow-auto">Right panel</div>
+      <div x-h-scroll-area>Right panel</div>
     </div>
   </div>
 </div>
@@ -323,7 +323,7 @@ You can use the `x-for` directive to add or remove panels dynamically. Adding or
   <div x-h-split data-orientation="vertical" data-variant="border">
     <template x-for="panel in panels" x-bind:key="panel.id">
       <div x-h-split-panel>
-        <div class="overflow-auto" x-text="panel.name"></div>
+        <div x-h-scroll-area x-text="panel.name"></div>
       </div>
     </template>
   </div>
@@ -374,7 +374,7 @@ You can use the Template directive to create layouts dynamically and recursively
           </div>
         </template>
         <template x-if="!panel.children">
-          <div class="overflow-auto" x-text="panel.name"></div>
+          <div x-h-scroll-area x-text="panel.name"></div>
         </template>
       </div>
     </template>

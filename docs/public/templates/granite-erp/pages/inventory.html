@@ -10,7 +10,7 @@
           </button>
           <div x-h-toolbar-title>Warehouses</div>
         </div>
-        <div class="flex-1 overflow-auto p-2">
+        <div x-h-scroll-area aria-label="Warehouses" class="flex-1 p-2">
           <!-- One listener on the tree rather than a click per row: Enter and
                Space activate an item without dispatching a DOM click, so only
                tree-item-click covers the keyboard as well as the mouse. -->

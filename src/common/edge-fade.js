@@ -18,6 +18,25 @@
 // A grid gains a gap row before and after its content, because a track cannot go below zero to cancel the gap.
 // A reversed flex direction puts each overlay at the wrong end and counts the scroll position from the other side, so no fade shows.
 // `justify-between`, `justify-around` and `justify-evenly` share the free space out to the overlays too, which moves the items while they fit.
+//
+// A host that is a tab stop and draws its focus ring along its inside edge would have that ring painted over,
+// since a sticky overlay is painted above the outline of the element it is in.
+// Such a host sets `--h-fade-ring` to the width of the ring while it shows it, and each overlay then keeps that far from the host's edges.
+// Along the scroll direction its sticky inset grows by the ring.
+// Across it, a margin covers the part of the ring that the host's padding on that side does not already keep clear.
+// The host sets the variable on its two overlays (`focus-visible:[&::before]:`, `focus-visible:[&::after]:`), never on itself.
+// A custom property is inherited, so on the host a fade inside it would take the ring for its own,
+// and the browser would work out the styles of everything in the host again each time focus arrives or leaves.
+//
+// An update has four steps:
+// - it reads the computed style
+// - writes the classes and the properties
+// - reads the scroll box
+// - shows or hides each overlay
+// A computed value read after a write makes the browser work out the styles again, and the scroll box needs a layout.
+// So the fades that are watched share one frame, which runs each step for all of them before the next step.
+// The browser then works out the styles and the layout once for all fades, and not once for each.
+// Until its first update an element carries nothing of the fade, so it is laid out as without one while it waits for that frame.
 
 const sharedClasses = [
   'before:sticky',
@@ -40,10 +59,14 @@ const sharedClasses = [
 const horizontalClasses = [
   'before:w-(--fade-size,1rem)',
   'after:w-(--fade-size,1rem)',
-  'before:start-(--h-fade-inset-start,0)',
-  'after:end-(--h-fade-inset-end,0)',
+  'before:start-[calc(var(--h-fade-inset-start,0rem)+var(--h-fade-ring,0rem))]',
+  'after:end-[calc(var(--h-fade-inset-end,0rem)+var(--h-fade-ring,0rem))]',
   'before:-me-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
   'after:-ms-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+  'before:mt-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-start,0rem)))]',
+  'before:mb-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-end,0rem)))]',
+  'after:mt-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-start,0rem)))]',
+  'after:mb-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-end,0rem)))]',
 ];
 
 // Each mask runs from opaque at the scroller's edge to transparent toward the content.
@@ -54,10 +77,14 @@ const axisClasses = {
   vertical: [
     'before:h-(--fade-size,1rem)',
     'after:h-(--fade-size,1rem)',
-    'before:top-(--h-fade-inset-start,0)',
-    'after:bottom-(--h-fade-inset-end,0)',
+    'before:top-[calc(var(--h-fade-inset-start,0rem)+var(--h-fade-ring,0rem))]',
+    'after:bottom-[calc(var(--h-fade-inset-end,0rem)+var(--h-fade-ring,0rem))]',
     'before:-mb-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
     'after:-mt-[calc(var(--fade-size,1rem)+var(--h-fade-gap,0rem))]',
+    'before:ms-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-start,0rem)))]',
+    'before:me-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-end,0rem)))]',
+    'after:ms-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-start,0rem)))]',
+    'after:me-[max(0rem,calc(var(--h-fade-ring,0rem)+var(--h-fade-cross-end,0rem)))]',
     'before:mask-[linear-gradient(to_bottom,black,transparent)]',
     'after:mask-[linear-gradient(to_top,black,transparent)]',
   ],
@@ -67,45 +94,90 @@ const axisClasses = {
 const startHidden = 'before:opacity-0';
 const endHidden = 'after:opacity-0';
 
-const customProperties = ['--h-fade-gap', '--h-fade-inset-start', '--h-fade-inset-end'];
+const customProperties = ['--h-fade-gap', '--h-fade-inset-start', '--h-fade-inset-end', '--h-fade-cross-start', '--h-fade-cross-end'];
 
 export function edgeFade(el) {
-  el.classList.add(...sharedClasses, startHidden, endHidden);
+  // The axis whose classes are on the element. Before the first update there is none, and the element carries nothing of the fade.
   let axis;
+  // What `measure` found for `apply`, and what `read` found for `show`.
+  let next;
+  let more;
 
-  return {
-    // Shows the overlay of each edge that hides more content.
-    update(vertical) {
+  const fade = {
+    // Reads every computed value the overlays need.
+    measure(vertical) {
       const style = getComputedStyle(el);
-      const rtl = !vertical && style.direction === 'rtl';
-      const next = vertical ? 'vertical' : rtl ? 'rtl' : 'ltr';
-      if (axis !== next) {
-        if (axis) el.classList.remove(...axisClasses[axis]);
-        el.classList.add(...axisClasses[next]);
-        axis = next;
-      }
-
+      const inlineRtl = style.direction === 'rtl';
+      const rtl = !vertical && inlineRtl;
       const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       // A gap of "normal" (a block container) parses to NaN and counts as none.
       const toRem = (px) => `${(parseFloat(px) || 0) / base}rem`;
       const toNegativeRem = (px) => `${-(parseFloat(px) || 0) / base}rem`;
-      el.style.setProperty('--h-fade-gap', toRem(vertical ? style.rowGap : style.columnGap));
-      el.style.setProperty('--h-fade-inset-start', toNegativeRem(vertical ? style.paddingTop : rtl ? style.paddingRight : style.paddingLeft));
-      el.style.setProperty('--h-fade-inset-end', toNegativeRem(vertical ? style.paddingBottom : rtl ? style.paddingLeft : style.paddingRight));
-
+      next = {
+        axis: vertical ? 'vertical' : rtl ? 'rtl' : 'ltr',
+        // In the order of `customProperties`.
+        values: [
+          toRem(vertical ? style.rowGap : style.columnGap),
+          toNegativeRem(vertical ? style.paddingTop : rtl ? style.paddingRight : style.paddingLeft),
+          toNegativeRem(vertical ? style.paddingBottom : rtl ? style.paddingLeft : style.paddingRight),
+          // The padding across the scroll direction, which the margin that keeps an overlay off the host's focus ring is reduced by.
+          toNegativeRem(!vertical ? style.paddingTop : inlineRtl ? style.paddingRight : style.paddingLeft),
+          toNegativeRem(!vertical ? style.paddingBottom : inlineRtl ? style.paddingLeft : style.paddingRight),
+        ],
+      };
+    },
+    // Writes the classes of the axis and the properties. The first time it also adds the classes both axes share.
+    apply() {
+      if (axis !== next.axis) {
+        if (axis) el.classList.remove(...axisClasses[axis]);
+        else el.classList.add(...sharedClasses, startHidden, endHidden);
+        el.classList.add(...axisClasses[next.axis]);
+        axis = next.axis;
+      }
+      customProperties.forEach((property, index) => el.style.setProperty(property, next.values[index]));
+    },
+    // Reads the scroll box. It comes after the writes, since the overlays cancel the gap only once the properties are set.
+    read() {
+      const vertical = axis === 'vertical';
       // Right-to-left, scrollLeft runs from 0 at the start down to negative values.
       const position = vertical ? el.scrollTop : Math.abs(el.scrollLeft);
       const overflow = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-      el.classList.toggle(startHidden, !(position > 1));
-      el.classList.toggle(endHidden, !(position < overflow - 1));
+      more = { start: position > 1, end: position < overflow - 1 };
+    },
+    // Shows the overlay of each edge that hides more content.
+    show() {
+      el.classList.toggle(startHidden, !more.start);
+      el.classList.toggle(endHidden, !more.end);
+    },
+    // The four steps for this fade alone.
+    update(vertical) {
+      fade.measure(vertical);
+      fade.apply();
+      fade.read();
+      fade.show();
     },
     destroy() {
-      el.classList.remove(...sharedClasses, startHidden, endHidden);
-      if (axis) el.classList.remove(...axisClasses[axis]);
+      if (!axis) return;
+      el.classList.remove(...sharedClasses, startHidden, endHidden, ...axisClasses[axis]);
       axis = undefined;
       for (const property of customProperties) el.style.removeProperty(property);
     },
   };
+  return fade;
+}
+
+// The fades that wait for their next check, each with the function that tells its axis.
+const waiting = new Map();
+let frame = 0;
+
+// Runs each step for every waiting fade before the next step.
+function flush() {
+  const batch = [...waiting];
+  waiting.clear();
+  for (const [fade, isVertical] of batch) fade.measure(isVertical());
+  for (const [fade] of batch) fade.apply();
+  for (const [fade] of batch) fade.read();
+  for (const [fade] of batch) fade.show();
 }
 
 // An edge fade that keeps itself current, on scroll, when the element or one of its children resizes, when children come and go, and when the window resizes.
@@ -113,16 +185,16 @@ export function edgeFade(el) {
 // The window is watched for a gap that changes at a breakpoint. It moves the children of a scroller of fixed size without resizing them or the scroller,
 // and until the next update the overlays would cancel the old gap and shift the content by the difference.
 // `update` schedules a re-check for a change none of these see, and `stop` releases everything and removes the fade.
+// Every check but the one of a scroll waits for the next frame, which it shares with all other fades.
+// The first check does too, so the fade is on the element from the first frame after it was mounted.
 export function watchEdgeFade(el, isVertical) {
   const fade = edgeFade(el);
   const update = () => fade.update(isVertical());
 
-  let frame = 0;
-
-  // Combines a burst of triggers (an `x-for` mounting its rows) into one layout read.
+  // Joins the frame that checks every waiting fade. A burst of triggers (an `x-for` mounting its rows) asks for one check.
   function scheduleUpdate() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(update);
+    if (!waiting.size) frame = requestAnimationFrame(flush);
+    waiting.set(fade, isVertical);
   }
 
   const resizeObserver = new ResizeObserver(scheduleUpdate);
@@ -138,14 +210,16 @@ export function watchEdgeFade(el, isVertical) {
   });
   mutationObserver.observe(el, { childList: true });
 
+  // A scroll changes this fade alone, so it is checked at once.
   el.addEventListener('scroll', update);
   window.addEventListener('resize', scheduleUpdate);
-  update();
+  scheduleUpdate();
 
   return {
     update: scheduleUpdate,
     stop() {
-      cancelAnimationFrame(frame);
+      waiting.delete(fade);
+      if (!waiting.size) cancelAnimationFrame(frame);
       el.removeEventListener('scroll', update);
       window.removeEventListener('resize', scheduleUpdate);
       resizeObserver.disconnect();

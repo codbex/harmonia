@@ -137,6 +137,59 @@
       </div>
     </div>
 
+    <!-- A sidebar whose content holds more than fits, behind a button in its header. -->
+    <div x-data="{ showTall: false }" @keydown.escape.window="showTall = false">
+      <button id="tall-opener" x-h-button @click="showTall = true">Show long navigation</button>
+
+      <div id="tall-overlay" x-h-sheet-overlay="showTall">
+        <div x-h-sheet data-align="left" aria-label="Navigation">
+          <div x-h-sidebar>
+            <div x-h-sidebar-header>
+              <button id="tall-head" x-h-sidebar-header-item>Acme</button>
+            </div>
+            <div id="tall-content" x-h-sidebar-content>
+              <div x-h-sidebar-group>
+                <div x-h-sidebar-group-content>
+                  <ul x-h-sidebar-menu>
+                    <template x-for="item in 60" :key="item">
+                      <li x-h-sidebar-menu-item>
+                        <button :id="`tall-item-${item}`" x-h-sidebar-menu-button><span x-text="`Item ${item}`"></span></button>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- The same with nothing before the content, so the content would be the first stop of the sidebar. -->
+    <div x-data="{ showBare: false }" @keydown.escape.window="showBare = false">
+      <button id="bare-opener" x-h-button @click="showBare = true">Show bare navigation</button>
+
+      <div id="bare-overlay" x-h-sheet-overlay="showBare">
+        <div x-h-sheet data-align="left" aria-label="Navigation">
+          <div x-h-sidebar>
+            <div id="bare-content" x-h-sidebar-content>
+              <div x-h-sidebar-group>
+                <div x-h-sidebar-group-content>
+                  <ul x-h-sidebar-menu>
+                    <template x-for="item in 60" :key="item">
+                      <li x-h-sidebar-menu-item>
+                        <button :id="`bare-item-${item}`" x-h-sidebar-menu-button><span x-text="`Item ${item}`"></span></button>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Makes the document scroll, so a hold on it is observable. -->
     <div style="height: 200rem"></div>
   </body>

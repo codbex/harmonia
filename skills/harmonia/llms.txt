@@ -2,7 +2,7 @@
 
 > A UI component library for Alpine.js (@codbex/harmonia). Components are `x-h-*` directives added to plain HTML. Full usage per component is in the linked reference files. Start from SKILL.md. Docs site: https://www.codbex.com/harmonia/
 
-Documents version 3.10.0 (Alpine.js ^3.17.6).
+Documents version 3.11.0 (Alpine.js ^3.17.6).
 
 ## Guides
 
@@ -109,6 +109,7 @@ Documents version 3.10.0 (Alpine.js ^3.17.6).
 - [Include](references/include.md): The include directive makes it easy to fetch and insert an external HTML fragment inside an element.
 - [Native Notifications](references/native-notifications.md): Utility functions for showing operating system notifications through the browser's Notification API.
 - [Responsive](references/responsive.md): A behavior-only directive that adds or removes classes based on the element's **own** width.
+- [Scroll Area](references/scroll-area.md): A directive that makes an element scroll the content you put in it, and that the keyboard can reach and scroll in every browser.
 - [Template](references/template.md): The template directive makes it easy to insert and initialize an Alpine.js snippet inside a referenced `<template>` element.
 - [Theme](references/theme.md): Utility functions for retrieving and updating the color scheme.
 
@@ -124,6 +125,7 @@ Documents version 3.10.0 (Alpine.js ^3.17.6).
 - [Align Items](references/utility-classes-align-items.md): Aligns items along the cross axis of a flex or grid container.
 - [Align Self](references/utility-classes-align-self.md): Overrides the container's `items-*` alignment for an individual flex or grid item.
 - [Animations](references/utility-classes-animations.md): Classes for animating elements.
+- [Aspect Ratio](references/utility-classes-aspect-ratio.md): Sets the ratio of an element's width to its height, so the element keeps its shape at any size.
 - [Backdrop Blur](references/utility-classes-backdrop-blur.md): Apply a backdrop-blur filter to an element.
 - [Background](references/utility-classes-background.md): CSS utility classes for controlling the size and repeat behavior of background images.
 - [Border](references/utility-classes-border.md): Classes for adding a border or border radius to an element.

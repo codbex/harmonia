@@ -62,7 +62,7 @@
       <!-- `relative` so this is the containing block for its content: sr-only
            elements are absolutely positioned, and without it they anchor to the
            page and stretch it past the frame once the content scrolls. -->
-      <main class="relative vbox flex-1 overflow-y-auto" style="padding-bottom: var(--bottom-nav-height)" x-ref="panel">
+      <main x-h-scroll-area class="relative vbox flex-1" style="padding-bottom: var(--bottom-nav-height)" x-ref="panel">
         <!-- ==================== TODAY ==================== -->
         <div x-show="view === 'today'" class="mx-auto vbox w-full max-w-2xl gap-4 p-4">
           <div class="hbox items-center gap-4">

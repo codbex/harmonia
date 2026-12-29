@@ -176,7 +176,7 @@ A floating bar sets no position of its own, so combine it with `data-position` a
 <LiveExample data-class="p-0" data-style="height:14rem" data-exclude="generator">
 
 ```html
-<div class="vbox size-full gap-2 overflow-y-auto p-4" x-data="{ tab: 'home' }">
+<div x-h-scroll-area aria-label="Items" class="vbox size-full gap-2 p-4" x-data="{ tab: 'home' }">
   <template x-for="i in 12">
     <div x-h-text x-text="`Item ${i}`"></div>
   </template>
@@ -366,7 +366,7 @@ Use anchors when each destination is a real URL. The current one is still marked
 
 ```html
 <div x-data="{ tab: 'home' }" class="size-full">
-  <div class="vbox size-full gap-2 overflow-y-auto pt-6">
+  <div x-h-scroll-area aria-label="Items" class="vbox size-full gap-2 pt-6">
     <template x-for="i in 12">
       <div class="px-6" x-h-text x-text="`Item ${i}`"></div>
     </template>
@@ -406,7 +406,7 @@ Use anchors when each destination is a real URL. The current one is still marked
 
 ```html
 <div class="relative size-full overflow-hidden" style="transform: translate(0)" x-data="{ tab: 'home' }">
-  <div class="vbox size-full gap-2 overflow-y-auto py-6" x-ref="panel">
+  <div x-h-scroll-area aria-label="Items" class="vbox size-full gap-2 py-6" x-ref="panel">
     <template x-for="i in 40">
       <div class="px-6" x-h-text x-text="`Item ${i}`"></div>
     </template>
@@ -446,7 +446,7 @@ A bottom navigation carries the destinations and a [Floating Action Button](/com
 
 ```html
 <div class="relative size-full overflow-hidden" style="transform: translate(0)" x-data="{ tab: 'messages' }">
-  <div class="vbox size-full gap-2 overflow-y-auto" x-ref="panel">
+  <div x-h-scroll-area aria-label="Messages" class="vbox size-full gap-2" x-ref="panel">
     <div class="vbox gap-4 p-4">
       <template x-for="i in 12">
         <div x-h-text x-text="`Message ${i}`"></div>

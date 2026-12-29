@@ -601,3 +601,88 @@ test('hovering a header cell button paints the table hover background', async ({
   await button.hover();
   await expect.poll(() => background(button)).not.toBe(resting);
 });
+
+test('a container that scrolls is a tab stop and the arrow keys scroll it', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#tab-scroll');
+  await page.locator('#tab-more-rows').click();
+  await expect(container).toHaveAttribute('tabindex', '0');
+  await expect(container).toHaveAttribute('role', 'group');
+
+  await page.locator('#tab-before-scroll').focus();
+  await page.keyboard.press('Tab');
+  await expect(container).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => container.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
+test('a container whose table fits is not a tab stop', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  // The container above this one is a tab stop by then, so this one was looked at too.
+  await expect(page.locator('#tab-controls')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#tab-fits')).not.toHaveAttribute('tabindex');
+
+  await page.locator('#tab-fewer-rows').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#tab-after-fits')).toBeFocused();
+});
+
+test('the tab stop follows rows that come and go while the container keeps its size', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#tab-scroll');
+  await expect(page.locator('#tab-controls')).toHaveAttribute('tabindex', '0');
+  await expect(container).not.toHaveAttribute('tabindex');
+  const size = () => container.evaluate((el) => [el.offsetWidth, el.offsetHeight]);
+  const before = await size();
+
+  await page.locator('#tab-more-rows').click();
+  await expect(container).toHaveAttribute('tabindex', '0');
+  expect(await size()).toEqual(before);
+
+  await page.locator('#tab-fewer-rows').click();
+  await expect(container).not.toHaveAttribute('tabindex');
+});
+
+test('a container without the scroll modifier is a tab stop while its table is wider than it', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const container = page.locator('#tab-plain');
+  await expect(container).toHaveAttribute('tabindex', '0');
+
+  await page.locator('#tab-after-fits').focus();
+  await page.keyboard.press('Tab');
+  await expect(container).toBeFocused();
+
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => container.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('a container that scrolls is a tab stop ahead of the controls in its table', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  await page.locator('#tab-after-plain').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#tab-controls')).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#tab-controls-sort')).toBeFocused();
+});
+
+test('a focused container draws its ring around a border, and along its inside edge without one', async ({ page }) => {
+  await gotoFixture(page, 'table');
+  const bordered = page.locator('#tab-plain');
+  await expect(bordered).toHaveCSS('box-shadow', 'none');
+  await page.locator('#tab-after-fits').focus();
+  await page.keyboard.press('Tab');
+  await expect(bordered).toBeFocused();
+  await expect(bordered).not.toHaveCSS('box-shadow', 'none');
+  await expect(bordered).toHaveCSS('outline-style', 'none');
+
+  const flush = page.locator('#tab-controls');
+  await page.locator('#tab-after-plain').focus();
+  await page.keyboard.press('Tab');
+  await expect(flush).toBeFocused();
+  await expect(flush).toHaveCSS('outline-style', 'solid');
+  await expect(flush).toHaveCSS('outline-width', '3px');
+  await expect(flush).toHaveCSS('outline-offset', '-3px');
+  await expect(flush).toHaveCSS('box-shadow', 'none');
+});

@@ -18,23 +18,23 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
   - Data Slots (line 168)
 - Keyboard Handling (line 186)
 - Accessibility (line 193)
-- Examples (line 197)
-  - Table with scroll (line 199)
-  - Table with a pinned column (line 324)
-  - Pinned column only in a wide table (line 375)
-  - Sortable columns (line 419)
-  - Wrapping cell text (line 497)
-  - Table with caption (line 528)
-  - Table with row borders (line 568)
-  - Table with column borders (line 605)
-  - Table with no borders (line 642)
-  - Table with bordered header (line 679)
-  - Table with inner borders and no container (line 718)
-  - Table with cell button (line 753)
-  - Table with inputs (line 778)
-  - Grouped rows (line 862)
-  - Collapse all groups (line 909)
-- Notes (line 953)
+- Examples (line 199)
+  - Table with scroll (line 201)
+  - Table with a pinned column (line 326)
+  - Pinned column only in a wide table (line 377)
+  - Sortable columns (line 421)
+  - Wrapping cell text (line 499)
+  - Table with caption (line 530)
+  - Table with row borders (line 570)
+  - Table with column borders (line 607)
+  - Table with no borders (line 644)
+  - Table with bordered header (line 681)
+  - Table with inner borders and no container (line 720)
+  - Table with cell button (line 755)
+  - Table with inputs (line 780)
+  - Grouped rows (line 864)
+  - Collapse all groups (line 911)
+- Notes (line 955)
 
 ## Usage
 
@@ -185,7 +185,7 @@ These directives make up one component. Arrange them as the Examples show:
 
 ## Keyboard Handling
 
-Header buttons, cell buttons and group buttons are native buttons, and the table adds no keys of its own.
+Header buttons, cell buttons and group buttons are native buttons, and the table adds no keys of its own. While a table container can scroll, `Tab` moves focus to it before the controls in its table, and the arrow keys scroll it. A container whose table fits is not a tab stop.
 
 - `Tab` / `Shift+Tab` - Moves focus to the next or previous button or other control in the table.
 - `Enter` / `Space` - Activates the focused button. On a group button, it collapses or expands the group.
@@ -194,14 +194,16 @@ Header buttons, cell buttons and group buttons are native buttons, and the table
 
 A header cell is not a tab stop, so a sortable column takes a header button rather than a click handler on the cell. Set `aria-sort` to `ascending` or `descending` on the header cell of the column the rows are sorted by, and leave it off the other header cells, so screen readers announce the order with that column.
 
+A table container has the `group` role, and a `role` you set on it is kept. Name one that scrolls with `aria-label`, or with `aria-labelledby` and the `id` of the table's caption, so a screen reader says which table the focused container holds.
+
 ## Examples
 
 ### Table with scroll
 
 ```html
-<div x-h-table-container.scroll data-border="true" style="max-height: 688px">
+<div x-h-table-container.scroll data-border="true" aria-labelledby="produce-caption" style="max-height: 688px">
   <table x-h-table data-borders="both" x-data="tableData">
-    <caption x-h-table-caption>
+    <caption x-h-table-caption id="produce-caption">
       Fruits & Vegetables
     </caption>
     <thead x-h-table-header>
@@ -326,7 +328,7 @@ A header cell is not a tab stop, so a sortable column takes a header button rath
 A `data-sticky="end"` column stays in view while the other columns scroll, which suits a column of row actions.
 
 ```html
-<div x-h-table-container data-border="true" style="max-width: 28rem">
+<div x-h-table-container data-border="true" aria-label="Orders" style="max-width: 28rem">
   <table x-h-table data-borders="both">
     <thead x-h-table-header>
       <tr x-h-table-row>
@@ -381,7 +383,7 @@ Add `data-sticky-from` with a size to a pinned column to unpin it while the tabl
   <div x-h-range x-model.number="width" data-min="20" data-max="40" data-label="Table width">
     <input type="text" name="tableWidth" />
   </div>
-  <div x-h-table-container data-border="true" :style="`width: ${width}rem; max-width: 100%`">
+  <div x-h-table-container data-border="true" aria-label="Shipments" :style="`width: ${width}rem; max-width: 100%`">
     <table x-h-table data-borders="both">
       <thead x-h-table-header>
         <tr x-h-table-row>
@@ -780,7 +782,7 @@ The cell button can be used to trigger some action.
 An input inside a table cell always uses its `table` modifier. The modifier drops the control's own border and focus ring and lets it fill the cell. The plain variants are not meant for table cells.
 
 ```html
-<div x-h-table-container.scroll data-border="true">
+<div x-h-table-container.scroll data-border="true" aria-label="Text and choice inputs">
   <table x-h-table data-borders="both">
     <thead x-h-table-header>
       <tr x-h-table-row>
@@ -824,7 +826,7 @@ An input inside a table cell always uses its `table` modifier. The modifier drop
 ```
 
 ```html
-<div x-h-table-container.scroll data-border="true">
+<div x-h-table-container.scroll data-border="true" aria-label="Number, date and time inputs">
   <table x-h-table data-borders="both">
     <thead x-h-table-header>
       <tr x-h-table-row>

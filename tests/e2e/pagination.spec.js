@@ -23,7 +23,7 @@ test('a page link written without a value loads without an error', async ({ page
   page.on('pageerror', (error) => errors.push(error.message));
   await gotoFixture(page, 'pagination');
   await expect(page.locator('#second')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#bare')).toHaveAttribute('aria-current', 'false');
+  await expect(page.locator('#bare')).not.toHaveAttribute('aria-current');
   expect(errors).toEqual([]);
 });
 

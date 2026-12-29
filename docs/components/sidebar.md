@@ -10,6 +10,10 @@ Use sidebars for main application navigation or other persistent content that be
 
 When the sidebar is collapsed, an `x-h-sidebar-header-item`, an `x-h-sidebar-menu-button` and an `x-h-sidebar-menu-nav` show only their leading icon or avatar and hide everything else. That leading element is an `<svg>` or an `x-h-avatar` written as the direct first child of the item or button. An icon wrapped in another element, written after the label or given as an `<img>` is hidden with the label, which leaves the collapsed item or button empty. To lead with an image, place it in an `x-h-avatar` as an `x-h-avatar-image`.
 
+## Keyboard Handling
+
+While an `x-h-sidebar-content` can scroll, `Tab` moves focus to it before its first item and the arrow keys scroll it. A content that fits is not a tab stop.
+
 ## Accessibility
 
 An `x-h-sidebar-menu-nav` marked `data-active="true"` also gets `aria-current="page"`, so the destination the user is on is announced and not only colored. The attribute is followed as it changes, which is what a bound `:data-active` needs. A plain `x-h-sidebar-menu-button` never touches `aria-current`, since an active button may mark a selected filter, a menu/popover trigger or anything else that is not the current page. Its `aria-current` is left entirely to you, both the value and whether it appears at all.
@@ -19,6 +23,8 @@ An `x-h-sidebar-group-label` inside an `x-h-sidebar-group.collapsed` is the cont
 An `x-h-sidebar-header-item` is a control only when it is written as a `button` or an `a` element, so the element itself carries the role, the tab stop and the keyboard behaviour. On any other tag it stays plain text and is never given a role or a `tabindex` it cannot honour.
 
 The sidebar itself is a plain container and takes no landmark role, since only you know whether it holds the page's navigation. Wrap it, or the `x-h-sidebar-content` inside it, in a `<nav aria-label="...">` when it does.
+
+An `x-h-sidebar-content` has the `group` role, and a `role` you set on it is kept. Name one that scrolls with `aria-label`, so a screen reader says what the focused content holds.
 
 When a [Sheet](/components/sheet) that holds a sidebar opens, focus goes to the sidebar's current item, as the [Sheet with sidebar](/components/sheet#sheet-with-sidebar) example describes.
 
@@ -526,7 +532,7 @@ The sidebar content scrolls without showing a scrollbar. With [`x-h-fade`](/util
 
 ```html
 <div x-h-sidebar x-data="{ chapters: ['Welcome', 'Opening hours', 'Borrowing', 'Returns', 'Reading rooms', 'Study desks', 'Printing', 'Archives', 'Events', 'Contact'] }">
-  <div x-h-sidebar-content x-h-fade>
+  <div x-h-sidebar-content x-h-fade aria-label="Visitor guide chapters">
     <div x-h-sidebar-group>
       <div x-h-sidebar-group-label>Visitor guide</div>
       <div x-h-sidebar-group-content>

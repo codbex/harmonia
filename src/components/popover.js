@@ -2,6 +2,7 @@ import { autoUpdate, computePosition, flip, offset, shift, size } from '@floatin
 import { classListStartsWith } from '../common/class-list';
 import { activeElement } from '../common/focus-trap';
 import { followId } from '../common/follow-id';
+import { followScrollTabStop } from '../common/scroll-tab-stop';
 import { transitionClose } from '../common/transition-close';
 import { addDismiss, removeDismiss } from '../utils/dismiss';
 import uuidv4 from '../utils/uuid';
@@ -142,7 +143,9 @@ export default function (Alpine) {
       '[&>[data-slot=toolbar]]:last-rendered:rounded-b-md',
       'border',
       'shadow-md',
-      'outline-hidden',
+      'outline-ring/50',
+      '-outline-offset-[--spacing(0.75)]',
+      'focus-visible:outline-[--spacing(0.75)]',
       'transition-[opacity,scale]',
       'motion-reduce:transition-none',
       'duration-100',
@@ -165,6 +168,20 @@ export default function (Alpine) {
     if (!classListStartsWith(el.classList, 'overflow-')) {
       el.classList.add(noScroll ? 'overflow-hidden' : 'overflow-auto');
     }
+
+    // Focus stays on the trigger when the popover opens, so a popover that scrolls is a tab stop of its own, right after the trigger.
+    // While it is none, it keeps taking focus from a click on it.
+    // A `no-scroll` popover and one with an `overflow-` class of the page's own can hold more than their box without scrolling,
+    // so the computed value says whether this one scrolls.
+    cleanup(
+      followScrollTabStop(el, {
+        focusable: true,
+        when: () => {
+          const style = getComputedStyle(el);
+          return [style.overflowX, style.overflowY].some((value) => value === 'auto' || value === 'scroll');
+        },
+      })
+    );
 
     // Tells the trigger that a click came from inside this popover, so its dismiss leaves the popover open.
     // The path is used instead of contains(), since it still holds an element the click's own handler removed.

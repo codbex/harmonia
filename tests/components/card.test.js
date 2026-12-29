@@ -140,6 +140,11 @@ describe('h-card-description', () => {
     expect(el.classList.contains('text-sm')).toBe(true);
   });
 
+  it.each(['hover', 'active', 'aria-pressed', 'aria-current'])('takes the text color of a clickable part in its %s state', (state) => {
+    mountDirective(cardPlugin, 'h-card-description', el);
+    expect(el.classList.contains(`group-${state}/card-control:text-secondary-foreground`)).toBe(true);
+  });
+
   it('sets data-slot="card-description"', () => {
     mountDirective(cardPlugin, 'h-card-description', el);
     expect(el.getAttribute('data-slot')).toBe('card-description');
@@ -193,16 +198,13 @@ describe('h-card-content', () => {
     expect(el.getAttribute('data-slot')).toBe('card-content');
   });
 
-  it('rounds the end it is an edge of, but only when flush', () => {
-    mountDirective(cardPlugin, 'h-card-content', el, { modifiers: ['flush'] });
-    expect(el.classList.contains('first-rendered:rounded-t-xl')).toBe(true);
-    expect(el.classList.contains('last-rendered:rounded-b-xl')).toBe(true);
-
-    // A padded content is held clear of the card's curve, so it never rounds.
-    const padded = document.createElement('div');
-    mountDirective(cardPlugin, 'h-card-content', padded);
-    expect(padded.classList.contains('first-rendered:rounded-t-xl')).toBe(false);
-    expect(padded.classList.contains('last-rendered:rounded-b-xl')).toBe(false);
+  // What a flush content holds and the focus ring of a scroll area on any content reach the card's curve.
+  // The corners come from the card, never from a radius of the content's own, so a radius the page gives the card is followed.
+  it.each([[[]], [['flush']]])("takes the card's corners on the end it is an edge of, with the modifiers %j", (modifiers) => {
+    mountDirective(cardPlugin, 'h-card-content', el, { modifiers });
+    expect(el.classList.contains('first-rendered:rounded-t-[inherit]')).toBe(true);
+    expect(el.classList.contains('last-rendered:rounded-b-[inherit]')).toBe(true);
+    expect([...el.classList].filter((name) => /rounded-(t|b)-(?!\[inherit\])/.test(name))).toEqual([]);
   });
 
   it('sets data-slot="card-content"', () => {
@@ -229,7 +231,9 @@ describe('h-card-footer', () => {
     mountDirective(cardPlugin, 'h-card-footer', el);
     expect(el.classList.contains('pb-6')).toBe(true);
     expect(el.classList.contains('first-rendered:pt-6')).toBe(true);
-    expect(el.classList.contains('[[data-slot=card-header]~&:not([data-slot=card-content]~*)]:pt-4')).toBe(true);
+    // The 16 under a header with no content comes from src/styles/card.css, which
+    // also skips a hidden header or content. The e2e suite measures it.
+    expect([...el.classList].some((name) => name.includes('card-header'))).toBe(false);
   });
 
   it('tightens to 12 on both sides under a border, or in an object card', () => {
@@ -244,5 +248,142 @@ describe('h-card-footer', () => {
   it('sets data-slot="card-footer"', () => {
     mountDirective(cardPlugin, 'h-card-footer', el);
     expect(el.getAttribute('data-slot')).toBe('card-footer');
+  });
+});
+
+// Everything a header or a content takes when it is written on a link or a button.
+const CONTROL_CLASSES = [
+  'cursor-pointer',
+  'text-start',
+  'transition-colors',
+  'duration-100',
+  'motion-reduce:transition-none',
+  'hover:bg-secondary-hover',
+  'hover:text-secondary-foreground',
+  'hover:[--badge-ring:var(--secondary-hover)]',
+  'hover:[--fade-color:var(--secondary-hover)]',
+  'hover:[--table-surface:var(--secondary-hover)]',
+  // While the pointer or a key is down.
+  'active:bg-secondary-active',
+  'active:text-secondary-foreground',
+  'active:[--badge-ring:var(--secondary-active)]',
+  'active:[--fade-color:var(--secondary-active)]',
+  'active:[--table-surface:var(--secondary-active)]',
+  // While the page marks the part as selected.
+  'aria-pressed:bg-secondary-active',
+  'aria-pressed:text-secondary-foreground',
+  'aria-pressed:[--badge-ring:var(--secondary-active)]',
+  'aria-pressed:[--fade-color:var(--secondary-active)]',
+  'aria-pressed:[--table-surface:var(--secondary-active)]',
+  'aria-current:bg-secondary-active',
+  'aria-current:text-secondary-foreground',
+  'aria-current:[--badge-ring:var(--secondary-active)]',
+  'aria-current:[--fade-color:var(--secondary-active)]',
+  'aria-current:[--table-surface:var(--secondary-active)]',
+  // What the description follows the states of the part by.
+  'group/card-control',
+  'outline-ring/50',
+  '-outline-offset-[--spacing(0.75)]',
+  'focus-visible:outline-[--spacing(0.75)]',
+  'first-rendered:rounded-t-[inherit]',
+  'last-rendered:rounded-b-[inherit]',
+  'disabled:pointer-events-none',
+  'disabled:opacity-disabled',
+  'aria-disabled:pointer-events-none',
+  'aria-disabled:opacity-disabled',
+];
+
+describe.each(['h-card-header', 'h-card-content'])('%s on a link or a button', (name) => {
+  const child = (tag, attrs = {}) => {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    return el;
+  };
+
+  const mount = (tag, inside) => {
+    const el = document.createElement(tag);
+    if (inside) el.appendChild(inside);
+    mountDirective(cardPlugin, name, el);
+    return el;
+  };
+
+  it.each(['a', 'button'])('is a control on <%s>', (tag) => {
+    const el = mount(tag);
+    for (const className of CONTROL_CLASSES) expect(el.classList.contains(className), className).toBe(true);
+    expect(el.getAttribute('data-slot')).toBe(name.slice(2));
+  });
+
+  it.each(['a', 'button'])('adds no border and no padding of its own on <%s>', (tag) => {
+    // Every line around a part that is a control is written by the page, so the
+    // control takes the classes of the plain part and the look, and nothing else.
+    // A content takes the card's corners also as a plain part, so the classes the two share are left out of both.
+    const plain = [...mount('div').classList].filter((className) => !CONTROL_CLASSES.includes(className));
+    const rest = [...mount(tag).classList].filter((className) => !CONTROL_CLASSES.includes(className));
+    expect(rest).toEqual(plain);
+  });
+
+  it('is no control on a div', () => {
+    const el = mount('div');
+    // A plain content takes the card's corners too, for what it holds and for the ring of a scroll area on it.
+    const plain = name === 'h-card-content' ? ['first-rendered:rounded-t-[inherit]', 'last-rendered:rounded-b-[inherit]'] : [];
+    for (const className of CONTROL_CLASSES.filter((className) => !plain.includes(className))) expect(el.classList.contains(className), className).toBe(false);
+    expect(el.hasAttribute('type')).toBe(false);
+  });
+
+  it('makes a button a plain button, and keeps a type the user set', () => {
+    expect(mount('button').getAttribute('type')).toBe('button');
+
+    // A part inside a form can be its submit.
+    const submit = child('button', { type: 'submit' });
+    mountDirective(cardPlugin, name, submit);
+    expect(submit.getAttribute('type')).toBe('submit');
+
+    expect(mount('a').hasAttribute('type')).toBe(false);
+  });
+
+  it.each([
+    ['a button', 'button', {}],
+    ['a link', 'a', { href: '/orders' }],
+    ['an input', 'input', {}],
+    ['a select', 'select', {}],
+    ['a textarea', 'textarea', {}],
+  ])('refuses %s inside it', (_, tag, attrs) => {
+    for (const host of ['a', 'button']) {
+      const wrapper = child('div');
+      wrapper.appendChild(child(tag, attrs));
+      expect(() => mount(host, wrapper), `in <${host}>`).toThrow('cannot contain a button, a link or a form control');
+    }
+  });
+
+  it('names the directive as the page wrote it', () => {
+    const el = child('a');
+    el.appendChild(child('button'));
+    expect(() => mountDirective(cardPlugin, name, el, { original: `data-x-${name}` }, {}, { prefix: 'data-x-' })).toThrow(`data-x-${name} on a link or a button cannot contain a button, a link or a form control`);
+  });
+
+  it.each([
+    ['a hidden input', 'input', { type: 'hidden' }],
+    ['a link without href', 'a', {}],
+    ['a div', 'div', {}],
+    ['a paragraph', 'p', {}],
+    ['an image', 'img', { alt: '' }],
+    ['an svg', 'svg', {}],
+  ])('accepts %s inside it', (_, tag, attrs) => {
+    for (const host of ['a', 'button']) expect(() => mount(host, child(tag, attrs)), `in <${host}>`).not.toThrow();
+  });
+
+  it('accepts controls inside it on a div', () => {
+    // A header with a menu button and a content that holds a form are plain parts.
+    for (const tag of ['button', 'input', 'select', 'textarea']) expect(() => mount('div', child(tag)), tag).not.toThrow();
+    expect(() => mount('div', child('a', { href: '/orders' }))).not.toThrow();
+  });
+});
+
+describe('h-card-content.flush on a link', () => {
+  it('is a control without padding', () => {
+    const el = document.createElement('a');
+    mountDirective(cardPlugin, 'h-card-content', el, { modifiers: ['flush'] });
+    for (const className of CONTROL_CLASSES) expect(el.classList.contains(className), className).toBe(true);
+    for (const padding of ['px-6', 'py-4', 'first-rendered:pt-6', 'last-rendered:pb-6']) expect(el.classList.contains(padding), padding).toBe(false);
   });
 });

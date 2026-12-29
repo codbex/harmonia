@@ -222,3 +222,18 @@ Correct, a border around the header:
 ```
 
 </LiveExample>
+
+## Put a scroll area on the card content, not inside it
+
+A card content does not scroll on its own. `x-h-scroll-area` on the content makes it scroll, and the content keeps its slot, its padding and the card's corners. An area on an element inside the content is a second box, which has to repeat the content's padding and the card's corners.
+
+- Wrong: `<div x-h-card-content.flush><div x-h-scroll-area aria-label="Activity">`
+- Correct: `<div x-h-card-content.flush x-h-scroll-area aria-label="Activity">`
+
+## Leave the corners at a component's edge to the component
+
+A component's corners come from the theme and from the component, and a page can change them with a class on the component. A radius class repeated on an element inside it stops matching them then. Put what reaches the edge in the part made for it, which takes the corners on its own. A flush card content with `overflow-hidden` clips what it holds to the card's corners, and a scroll area on a card content draws its focus ring along them. An element of your own that has to follow the curve itself takes it from its parent with `rounded-[inherit]`, or a side form such as `rounded-t-[inherit]`.
+
+- Wrong: `<div x-h-card-content.flush><div x-h-scroll-area aria-label="Activity" class="rounded-b-xl">`
+- Correct: `<div x-h-card-content.flush x-h-scroll-area aria-label="Activity">`
+- Correct, an element of your own at the top of a card: `<div x-h-card><div class="rounded-t-[inherit] bg-muted p-6">`

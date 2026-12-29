@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { animationsDone, gotoFixture } from './helpers.js';
+import { animationsDone, gotoFixture, nextTick } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await gotoFixture(page, 'fade');
@@ -166,9 +166,10 @@ test('a select list opened from an x-h-fade area is shown in full', async ({ pag
 // Scrolls an item of the area under its start or end edge and hit-tests the point just inside that edge.
 // The overlays are made hit-testable first, so the area itself is hit only where an overlay covers the item.
 // The area is brought into the viewport, since elementFromPoint finds nothing outside it.
-const overlayCoversEdge = (area, edge, horizontal) =>
+// `depth` is how far inside the edge the point lies, in pixels.
+const overlayCoversEdge = (area, edge, horizontal, depth = 3) =>
   area.evaluate(
-    (el, [edge, horizontal]) => {
+    (el, [edge, horizontal, depth]) => {
       el.scrollIntoView({ block: 'center' });
       const item = el.children[Math.floor(el.children.length / 2)];
       const rect = item.getBoundingClientRect();
@@ -176,11 +177,11 @@ const overlayCoversEdge = (area, edge, horizontal) =>
       if (horizontal) el.scrollLeft += edge === 'start' ? rect.left - before.left + 8 : rect.right - before.right - 8;
       else el.scrollTop += edge === 'start' ? rect.top - before.top + 8 : rect.bottom - before.bottom - 8;
       const box = el.getBoundingClientRect();
-      const x = horizontal ? (edge === 'start' ? box.left + 3 : box.right - 3) : box.left + box.width / 2;
-      const y = horizontal ? box.top + box.height / 2 : edge === 'start' ? box.top + 3 : box.bottom - 3;
+      const x = horizontal ? (edge === 'start' ? box.left + depth : box.right - depth) : box.left + box.width / 2;
+      const y = horizontal ? box.top + box.height / 2 : edge === 'start' ? box.top + depth : box.bottom - depth;
       return document.elementFromPoint(x, y) === el;
     },
-    [edge, horizontal]
+    [edge, horizontal, depth]
   );
 
 for (const [layout, id, horizontal] of [
@@ -236,4 +237,144 @@ test('the fade takes no room after its gap changed at a breakpoint', async ({ pa
   const withFade = await layoutOf();
   await page.addStyleTag({ content: '#breakpoint::before, #breakpoint::after { display: none !important; }' });
   expect(await layoutOf()).toEqual(withFade);
+});
+
+// A sticky overlay is painted above the outline of the element it is in, so a fade that reached the edge
+// would paint over a focus ring drawn along the inside of that edge. The ring is 3 pixels wide.
+for (const [layout, id, horizontal] of [
+  ['a block', 'ring-block', false],
+  ['a padded flex column with a gap', 'ring-padded', false],
+  ['a flex row with a gap', 'ring-row', true],
+]) {
+  test(`x-h-fade on a scroll area that is ${layout} keeps its edges inside the focus ring while the area shows it`, async ({ page }) => {
+    const area = page.locator(`#${id}`);
+    await expect(area).toHaveAttribute('tabindex', '0');
+    await page.addStyleTag({ content: `#${id}::before, #${id}::after { pointer-events: auto !important; }` });
+
+    // Without focus the fade reaches the edge.
+    expect(await overlayCoversEdge(area, 'start', horizontal, 1)).toBe(true);
+    expect(await overlayCoversEdge(area, 'end', horizontal, 1)).toBe(true);
+
+    await page.locator(`#before-${id}`).focus();
+    await page.keyboard.press('Tab');
+    await expect(area).toBeFocused();
+    await expect(area).toHaveCSS('outline-style', 'solid');
+    expect(await overlayCoversEdge(area, 'start', horizontal, 1)).toBe(false);
+    expect(await overlayCoversEdge(area, 'end', horizontal, 1)).toBe(false);
+    // It still fades what lies just inside the ring.
+    expect(await overlayCoversEdge(area, 'start', horizontal, 6)).toBe(true);
+    expect(await overlayCoversEdge(area, 'end', horizontal, 6)).toBe(true);
+
+    // Across the scroll direction it keeps off the ring only where the padding of the area does not already.
+    const across = await area.evaluate((el, horizontal) => {
+      const style = getComputedStyle(el, '::before');
+      return horizontal ? [style.marginTop, style.marginBottom] : [style.marginLeft, style.marginRight];
+    }, horizontal);
+    expect(across).toEqual(id === 'ring-padded' ? ['0px', '0px'] : ['3px', '3px']);
+
+    await page.keyboard.press('Tab');
+    await expect(area).not.toBeFocused();
+    expect(await overlayCoversEdge(area, 'start', horizontal, 1)).toBe(true);
+    expect(await overlayCoversEdge(area, 'end', horizontal, 1)).toBe(true);
+  });
+}
+
+test('x-h-fade on a dialog content keeps its edges inside the focus ring while the content shows it', async ({ page }) => {
+  await page.locator('#dialog-opener').click();
+  // Nothing in the dialog is a control, so the dialog takes focus itself.
+  await expect(page.locator('#dialog')).toBeFocused();
+  await expect(page.locator('#dialog-overlay')).toHaveCSS('opacity', '1');
+  await animationsDone(page);
+  const content = page.locator('#dialog-content');
+  await expect(content).toHaveAttribute('tabindex', '0');
+  await page.addStyleTag({ content: '#dialog-content::before, #dialog-content::after { pointer-events: auto !important; }' });
+  expect(await overlayCoversEdge(content, 'start', false, 1)).toBe(true);
+  expect(await overlayCoversEdge(content, 'end', false, 1)).toBe(true);
+
+  await page.keyboard.press('Tab');
+  await expect(content).toBeFocused();
+  await expect(content).toHaveCSS('outline-style', 'solid');
+  expect(await overlayCoversEdge(content, 'start', false, 1)).toBe(false);
+  expect(await overlayCoversEdge(content, 'end', false, 1)).toBe(false);
+  expect(await overlayCoversEdge(content, 'start', false, 6)).toBe(true);
+  expect(await overlayCoversEdge(content, 'end', false, 6)).toBe(true);
+});
+
+// The width of the ring reaches the fade through a custom property, which is inherited.
+// Without a reset on its own element, a fade would take the ring of a focused area around it for its own.
+test('x-h-fade on an element inside a focused scroll area stays at its own edges', async ({ page }) => {
+  const outer = page.locator('#ring-outer');
+  const inner = page.locator('#ring-inner');
+  await expect(outer).toHaveAttribute('tabindex', '0');
+  const insets = () =>
+    inner.evaluate((el) => {
+      const before = getComputedStyle(el, '::before');
+      return [before.top, getComputedStyle(el, '::after').bottom, before.marginLeft];
+    });
+  expect(await insets()).toEqual(['0px', '0px', '0px']);
+
+  await page.locator('#before-ring-outer').focus();
+  await page.keyboard.press('Tab');
+  await expect(outer).toBeFocused();
+  await expect(outer).toHaveCSS('outline-style', 'solid');
+  expect(await insets()).toEqual(['0px', '0px', '0px']);
+});
+
+// A fade reads the computed style, writes, reads the scroll box and writes again.
+// Done for one fade after the other, every fade makes the browser work out the styles of the page twice and its layout once.
+// All fades share a frame that runs each step for all of them, so the counts stay the same however many mount.
+test('fades that mount together are worked out together', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'counts the style passes and layouts through CDP');
+  // The fades the page starts with are set up, and nothing of the load is still running.
+  await expect.poll(() => fades(page.locator('#layout-block'))).toEqual({ start: '0', end: '1' });
+  await nextTick(page);
+  await animationsDone(page);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const counts = async () => {
+    const { metrics } = await cdp.send('Performance.getMetrics');
+    const count = (name) => metrics.find((metric) => metric.name === name).value;
+    return { styles: count('RecalcStyleCount'), layouts: count('LayoutCount') };
+  };
+
+  const before = await counts();
+  await page.evaluate(async () => {
+    window.Alpine.$data(document.getElementById('many')).count = 40;
+    // The fades are set up in the first frame and checked once more in the second.
+    for (let frame = 0; frame < 3; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  const after = await counts();
+
+  const rows = page.locator('#many .many-faded');
+  await expect(rows).toHaveCount(40);
+  expect(await rows.evaluateAll((all) => all.every((row) => getComputedStyle(row, '::after').opacity === '1'))).toBe(true);
+  // One fade after the other would be 80 style passes and 40 layouts.
+  expect(after.styles - before.styles).toBeLessThan(20);
+  expect(after.layouts - before.layouts).toBeLessThan(10);
+});
+
+// A fade is set up in the frame after its element is mounted, and until then the element has to be laid out as without one.
+// With an overlay in the row and nothing yet to cancel the gap beside it, the items would start one gap further in.
+test('an area keeps its layout while it waits for its fade', async ({ page }) => {
+  // Where the items of the first faded row and of the row without a fade sit, and how far each row scrolls.
+  await page.evaluate(() => {
+    const layoutOf = (row) => ({ items: [...row.children].map((item) => item.offsetLeft - row.offsetLeft), scrollWidth: row.scrollWidth });
+    window.rowLayouts = () => ({ faded: layoutOf(document.querySelector('#many .many-faded')), plain: layoutOf(document.getElementById('many-plain')) });
+  });
+  // Read in the script that mounts the rows, so no frame has run for them yet.
+  const waiting = await page.evaluate(async () => {
+    window.Alpine.$data(document.getElementById('many')).count = 40;
+    // Alpine renders the rows in a microtask of this script.
+    for (let turn = 0; turn < 100 && !document.querySelector('#many .many-faded'); turn++) await null;
+    return window.rowLayouts();
+  });
+  expect(waiting.faded.items).toHaveLength(6);
+  expect(waiting.faded).toEqual(waiting.plain);
+
+  const row = page.locator('#many .many-faded').first();
+  await expect.poll(() => fades(row)).toEqual({ start: '0', end: '1' });
+  const shown = await page.evaluate(() => window.rowLayouts());
+  expect(shown.faded).toEqual(shown.plain);
+  expect(shown.faded).toEqual(waiting.faded);
 });

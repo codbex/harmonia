@@ -246,8 +246,8 @@ describe('h-listbox keyboard navigation', () => {
     });
 
     it('treats aria-disabled="false" as enabled, not as a bare attribute', async () => {
-      // A bound attribute renders the literal string "false", so a presence
-      // check would disable exactly the option the author meant to keep usable.
+      // The value "false" says the option is enabled, so a presence check would
+      // disable exactly the option the user meant to keep usable.
       const { options } = await createListbox({ groups: [3] });
       options[1].setAttribute('aria-disabled', 'false');
       options[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));

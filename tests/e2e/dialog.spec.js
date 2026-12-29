@@ -430,3 +430,95 @@ test('Tab wraps around an OTP instead of leaving through it', async ({ page }) =
   await page.keyboard.press('Tab');
   expect(await active()).toMatchObject({ slot: 'otp-cell', index: '2' });
 });
+
+// A scroll area the browser makes focusable on its own is unknown to the focus
+// trap, which then sends Tab back to the first control. With a stop of its own
+// the content is one of the stops the trap cycles through.
+test('Tab passes through a content that scrolls, from the close button to the footer', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#scroll-opener').click();
+  await expect(page.locator('#scroll-close')).toBeFocused();
+  await expect(page.locator('#scroll-content')).toHaveAttribute('tabindex', '0');
+
+  const seen = [];
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Tab');
+    seen.push(await activeId(page));
+  }
+  expect(seen).toEqual(['scroll-content', 'scroll-fewer', 'scroll-more', 'scroll-accept', 'scroll-close']);
+
+  await page.keyboard.press('Shift+Tab');
+  expect(await activeId(page)).toBe('scroll-accept');
+});
+
+test('a dialog that holds only a long text can be scrolled from the keyboard', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#read-opener').click();
+  // Nothing in it is a control, so the dialog takes focus itself.
+  await expect(page.locator('#read-dialog')).toBeFocused();
+  const content = page.locator('#read-content');
+  await expect(content).toHaveAttribute('tabindex', '0');
+
+  await page.keyboard.press('Tab');
+  await expect(content).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+  // It is the only stop, so Tab stays on it.
+  await page.keyboard.press('Tab');
+  await expect(content).toBeFocused();
+});
+
+// The content gets its stop only once it has been laid out. By the tab order
+// alone a dialog would open on its first button the first time, and on the
+// content when it opens again before the content lost its box.
+test('a dialog never opens on its scrolling content, also when it is reopened while it fades out', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#scroll-opener').click();
+  await expect(page.locator('#scroll-close')).toBeFocused();
+  await expect(page.locator('#scroll-content')).toHaveAttribute('tabindex', '0');
+
+  await page.keyboard.press('Escape');
+  // Reopen immediately, before the fade-out transition finishes.
+  await page.locator('#scroll-opener').click();
+  await expect(page.locator('#scroll-overlay')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#scroll-content')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#scroll-close')).toBeFocused();
+});
+
+test('a content is a tab stop only while it scrolls, as paragraphs come and go in a dialog that keeps its size', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#scroll-opener').click();
+  await shown(page, '#scroll-overlay');
+  const content = page.locator('#scroll-content');
+  await expect(content).toHaveAttribute('tabindex', '0');
+  const size = () => page.locator('#scroll-dialog').evaluate((el) => [el.offsetWidth, el.offsetHeight]);
+  const before = await size();
+
+  await page.locator('#scroll-fewer').click();
+  await expect(content).not.toHaveAttribute('tabindex');
+  expect(await size()).toEqual(before);
+  // A content that fits is no stop between the close button and the footer.
+  await page.locator('#scroll-close').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#scroll-fewer')).toBeFocused();
+
+  await page.locator('#scroll-more').click();
+  await expect(content).toHaveAttribute('tabindex', '0');
+});
+
+test('a focused content draws its ring along its inside edge and is a group', async ({ page }) => {
+  await gotoFixture(page, 'dialog');
+  await page.locator('#scroll-opener').click();
+  const content = page.locator('#scroll-content');
+  await expect(content).toHaveAttribute('tabindex', '0');
+  await expect(content).toHaveAttribute('role', 'group');
+  await expect(content).toHaveCSS('outline-style', 'none');
+
+  await expect(page.locator('#scroll-close')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(content).toBeFocused();
+  await expect(content).toHaveCSS('outline-style', 'solid');
+  await expect(content).toHaveCSS('outline-width', '3px');
+  await expect(content).toHaveCSS('outline-offset', '-3px');
+});

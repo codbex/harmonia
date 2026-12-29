@@ -181,6 +181,7 @@ x-h-radio radio.md
 x-h-range range.md
 x-h-rating rating.md
 x-h-responsive responsive.md
+x-h-scroll-area scroll-area.md
 x-h-select select.md
 x-h-select-action select.md
 x-h-select-content select.md

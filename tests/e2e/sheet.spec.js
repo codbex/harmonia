@@ -243,3 +243,41 @@ test('a max-w- class on a side sheet replaces its default limit', async ({ page 
     expect(narrow.width).toBe(375);
   }).toPass();
 });
+
+// Firefox stops on a scroll area by itself. A stop the focus trap does not
+// know sends Tab back to the first control, the header button here, so the
+// items were never reached. With a stop of its own the content is known.
+test('Tab passes through sidebar content that scrolls, from the header button to the items', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#tall-opener').click();
+  await expect(page.locator('#tall-head')).toBeFocused();
+  await expect(page.locator('#tall-content')).toHaveAttribute('tabindex', '0');
+
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    seen.push(await activeId(page));
+  }
+  expect(seen).toEqual(['tall-content', 'tall-item-1', 'tall-item-2']);
+
+  await page.locator('#tall-head').focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await activeId(page)).toBe('tall-item-60');
+});
+
+// The content gets its stop only once it has been laid out. By the tab order
+// alone a sheet would open on the first item the first time, and on the
+// content when it opens again before the content lost its box.
+test('a sheet opens on the first control of its sidebar and never on content that scrolls, also when it is reopened while it fades out', async ({ page }) => {
+  await gotoFixture(page, 'sheet');
+  await page.locator('#bare-opener').click();
+  await expect(page.locator('#bare-item-1')).toBeFocused();
+  await expect(page.locator('#bare-content')).toHaveAttribute('tabindex', '0');
+
+  await page.keyboard.press('Escape');
+  // Reopen immediately, before the fade-out transition finishes.
+  await page.locator('#bare-opener').click();
+  await expect(page.locator('#bare-overlay')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#bare-content')).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('#bare-item-1')).toBeFocused();
+});

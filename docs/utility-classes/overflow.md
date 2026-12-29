@@ -1,6 +1,6 @@
 # Overflow
 
-CSS utility classes set overflow behaviour.
+CSS utility classes set overflow behaviour. For content that the user scrolls, use a [scroll area](/utilities/scroll-area), which the keyboard can also reach and scroll in every browser.
 
 ## Class names
 
@@ -58,7 +58,7 @@ CSS utility classes set overflow behaviour.
 
 </LiveExample>
 
-### Scroll vertivally
+### Scroll vertically
 
 <LiveExample>
 

@@ -184,6 +184,7 @@
 @source inline("rounded-{s,e,t,b,tl,tr,bl,br}-{xs,sm,md,lg,xl,2xl,3xl,4xl,none,full}");
 @source inline("rounded-{xs,sm,md,lg,xl,2xl,3xl,4xl,none,none!,full}");
 @source inline("rounded-control");
+@source inline("rounded{-s,-e,-t,-b,-tl,-tr,-bl,-br,}-[inherit]");
 @source inline("{max-sm:,max-md:,max-lg:,max-xl:}rounded-none");
 @source inline("shadow-{xs,sm,md,lg,xl,none,none!}");
 @source inline("shadow-input");

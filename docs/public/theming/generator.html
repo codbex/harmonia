@@ -90,15 +90,29 @@
         </div>
 
         <template x-for="previewSection in previewSections" :key="previewSection.value">
-          <div class="h-full overflow-scroll p-4" x-h-include="`/harmonia/theming/fragments/${previewSection.value}.html`" :data-js="previewSection.scripts" x-show="active.value === previewSection.value"></div>
+          <div
+            x-h-scroll-area
+            :aria-label="`${previewSection.label} preview`"
+            class="h-full p-4"
+            x-h-include="`/harmonia/theming/fragments/${previewSection.value}.html`"
+            :data-js="previewSection.scripts"
+            x-show="active.value === previewSection.value"
+          ></div>
         </template>
 
         <template x-for="layoutSection in layoutSections" :key="layoutSection.value">
-          <div class="h-full overflow-scroll p-4" x-h-include="`/harmonia/theming/fragments/${layoutSection.value}.html`" :data-js="layoutSection.scripts" x-show="active.value === layoutSection.value"></div>
+          <div
+            x-h-scroll-area
+            :aria-label="`${layoutSection.label} preview`"
+            class="h-full p-4"
+            x-h-include="`/harmonia/theming/fragments/${layoutSection.value}.html`"
+            :data-js="layoutSection.scripts"
+            x-show="active.value === layoutSection.value"
+          ></div>
         </template>
 
         <template x-for="chartSection in chartSections" :key="chartSection.value">
-          <div class="h-full overflow-scroll p-4" x-h-include="`/harmonia/theming/fragments/${chartSection.value}.html`" x-show="active.value === chartSection.value"></div>
+          <div x-h-scroll-area :aria-label="`${chartSection.label} preview`" class="h-full p-4" x-h-include="`/harmonia/theming/fragments/${chartSection.value}.html`" x-show="active.value === chartSection.value"></div>
         </template>
       </div>
 

@@ -183,8 +183,8 @@ describe('h-rating', () => {
   });
 
   it('requires the explicit "true" value to lock the rating', () => {
-    // A bound attribute renders the literal string "false", so a presence check
-    // would lock exactly the rating the author meant to keep usable.
+    // The value "false" says the rating is enabled, so a presence check would
+    // lock exactly the rating the user meant to keep usable.
     const el = build({ 'aria-disabled': 'false', 'data-value': '2' });
     mount(el);
     key(el, 'ArrowRight');

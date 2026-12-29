@@ -1,21 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fadePlugin from '../../src/utils/fade.js';
-import { mountDirective } from '../test-utils.js';
+import { cleanupMounted, mountDirective, stubFrames } from '../test-utils.js';
 
 describe('h-fade directive', () => {
   let el;
+  // A fade is set up and checked in a frame, which this runs.
+  let runFrames;
 
   beforeEach(() => {
     el = document.createElement('div');
     document.body.appendChild(el);
-    vi.stubGlobal('requestAnimationFrame', (callback) => {
-      callback();
-      return 1;
-    });
-    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    ({ run: runFrames } = stubFrames());
   });
 
   afterEach(() => {
+    // All fades share one frame, so a fade left over from one test would still wait in the next.
+    cleanupMounted();
     el.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -26,6 +26,7 @@ describe('h-fade directive', () => {
 
   it('fades the top and bottom edges by default', () => {
     mountDirective(fadePlugin, 'h-fade', el);
+    runFrames();
     expect(el.classList.contains('before:sticky')).toBe(true);
     expect(el.classList.contains(mask('before', 'bottom'))).toBe(true);
     expect(el.classList.contains(mask('after', 'top'))).toBe(true);
@@ -34,14 +35,18 @@ describe('h-fade directive', () => {
   it('fades the left and right edges when horizontal', () => {
     el.setAttribute('data-orientation', 'horizontal');
     mountDirective(fadePlugin, 'h-fade', el);
+    runFrames();
     expect(el.classList.contains(mask('before', 'right'))).toBe(true);
     expect(el.classList.contains(mask('before', 'bottom'))).toBe(false);
   });
 
   it('follows a data-orientation change', async () => {
     mountDirective(fadePlugin, 'h-fade', el);
+    runFrames();
+    expect(el.classList.contains(mask('before', 'bottom'))).toBe(true);
     el.setAttribute('data-orientation', 'horizontal');
     await new Promise((resolve) => setTimeout(resolve, 0));
+    runFrames();
     expect(el.classList.contains(mask('before', 'right'))).toBe(true);
     expect(el.classList.contains(mask('before', 'bottom'))).toBe(false);
   });
@@ -50,6 +55,7 @@ describe('h-fade directive', () => {
     Object.defineProperty(el, 'scrollHeight', { value: 400, configurable: true });
     Object.defineProperty(el, 'clientHeight', { value: 200, configurable: true });
     mountDirective(fadePlugin, 'h-fade', el);
+    runFrames();
     expect(el.classList.contains('after:opacity-0')).toBe(false);
     expect(el.classList.contains('before:opacity-0')).toBe(true);
     el.scrollTop = 200;
@@ -69,6 +75,8 @@ describe('h-fade directive', () => {
     const addWindowListener = vi.spyOn(window, 'addEventListener');
     const removeWindowListener = vi.spyOn(window, 'removeEventListener');
     const { ctx } = mountDirective(fadePlugin, 'h-fade', el);
+    runFrames();
+    expect(el.classList.contains('before:sticky')).toBe(true);
     for (const [cleanupFn] of ctx.cleanup.mock.calls) cleanupFn();
     expect(disconnect).toHaveBeenCalledTimes(2);
     expect(removeListener).toHaveBeenCalledWith('scroll', expect.any(Function));

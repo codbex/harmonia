@@ -184,7 +184,7 @@ Without `data-position` the button stays in normal flow, so you can place it you
 
 ```html
 <div class="relative size-full overflow-hidden">
-  <div class="vbox size-full gap-2 overflow-y-auto p-6">
+  <div x-h-scroll-area aria-label="Items" class="vbox size-full gap-2 p-6">
     <template x-for="i in 20">
       <div x-h-text x-text="`Item ${i}`"></div>
     </template>
@@ -202,7 +202,7 @@ The ref names the scrolling element, so it does not have to be an ancestor of th
 
 ```html
 <div x-data class="relative size-full overflow-hidden">
-  <div class="vbox size-full gap-2 overflow-y-auto p-6" x-ref="panel">
+  <div x-h-scroll-area aria-label="Items" class="vbox size-full gap-2 p-6" x-ref="panel">
     <template x-for="i in 40">
       <div x-h-text x-text="`Item ${i}`"></div>
     </template>

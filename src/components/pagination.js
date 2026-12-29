@@ -63,7 +63,7 @@ export default function (Alpine) {
           } else {
             el.classList.add('bg-transparent');
             el.classList.remove('border', 'bg-background');
-            el.setAttribute('aria-current', false);
+            el.removeAttribute('aria-current');
           }
         });
       });

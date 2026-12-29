@@ -56,6 +56,7 @@ const NO_DATA_SLOT = new Set([
   'x-h-focus',
   'x-h-include',
   'x-h-responsive',
+  'x-h-scroll-area',
   'x-h-template',
   'x-h-translate',
 ]);

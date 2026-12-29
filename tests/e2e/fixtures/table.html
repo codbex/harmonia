@@ -667,5 +667,84 @@
         </tbody>
       </table>
     </div>
+
+    <div id="tab-stops" class="flex flex-col gap-4" x-data="{ rows: 3 }">
+      <button id="tab-before-scroll" x-h-button>Before the tables</button>
+      <div id="tab-scroll" x-h-table-container.scroll style="height: 12rem; width: 24rem">
+        <table x-h-table>
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th x-h-table-head scope="col">Crate</th>
+              <th x-h-table-head scope="col">Stock</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <template x-for="row in rows" :key="row">
+              <tr x-h-table-row>
+                <td x-h-table-cell x-text="`Crate ${row}`"></td>
+                <td x-h-table-cell x-text="row * 12"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <button id="tab-more-rows" x-h-button @click="rows = 30">More rows</button>
+      <button id="tab-fewer-rows" x-h-button @click="rows = 3">Fewer rows</button>
+      <div id="tab-fits" x-h-table-container.scroll style="height: 12rem; width: 24rem">
+        <table x-h-table>
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th x-h-table-head scope="col">Crate</th>
+              <th x-h-table-head scope="col">Stock</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <tr x-h-table-row>
+              <td x-h-table-cell>Crate 1</td>
+              <td x-h-table-cell>12</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <button id="tab-after-fits" x-h-button>After the table that fits</button>
+      <div id="tab-plain" x-h-table-container data-border="true" style="max-width: 20rem">
+        <table x-h-table>
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th x-h-table-head scope="col" style="min-width: 12rem">Crate</th>
+              <th x-h-table-head scope="col" style="min-width: 12rem">Stock</th>
+              <th x-h-table-head scope="col" style="min-width: 12rem">Warehouse</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <tr x-h-table-row>
+              <td x-h-table-cell>Crate 1</td>
+              <td x-h-table-cell>12</td>
+              <td x-h-table-cell>North quay</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <button id="tab-after-plain" x-h-button>After the wide table</button>
+      <div id="tab-controls" x-h-table-container.scroll style="height: 12rem; width: 24rem">
+        <table x-h-table>
+          <thead x-h-table-header>
+            <tr x-h-table-row>
+              <th x-h-table-head scope="col"><button id="tab-controls-sort" x-h-table-head-button>Crate</button></th>
+              <th x-h-table-head scope="col">Stock</th>
+            </tr>
+          </thead>
+          <tbody x-h-table-body>
+            <template x-for="row in 30" :key="row">
+              <tr x-h-table-row>
+                <td x-h-table-cell x-text="`Crate ${row}`"></td>
+                <td x-h-table-cell x-text="row * 12"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <button id="tab-after-controls" x-h-button>After the tables</button>
+    </div>
   </body>
 </html>

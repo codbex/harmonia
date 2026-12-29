@@ -1,0 +1,10 @@
+/* The 16 between a header and the content is paid by the content, so a footer pays it only where a header is rendered before it, without the content element.
+  Asked that way, the template of an `x-if` between the two changes nothing, and a header or a content hidden with `x-show` (an inline `display: none`) or the `hidden` attribute counts as not there, as it does once it is removed.
+  The rule names two other parts, which a class on the footer cannot say briefly, so it is written here.
+  It stays in the utilities layer, where the class it replaces was, so a stylesheet of the page can still override it.
+  The footer of an object card is left out and keeps the tighter padding of its own class. */
+@layer utilities {
+  [data-slot="card-header"]:not([hidden], [style*="display: none"]) ~ [data-slot="card-footer"]:not([data-slot="card-content"]:not([hidden], [style*="display: none"]) ~ *, [data-slot="card"][data-type="object"] *) {
+    @apply pt-4;
+  }
+}

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>scroll area fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data="{ lines: 30, page: 0, orientation: 'horizontal' }" class="bg-background p-4 text-foreground">
+    <!-- An area of a fixed size that holds text only. Its lines come and go while it keeps its box. -->
+    <button id="before-tall" x-h-button>Before</button>
+    <div id="tall" x-h-scroll-area aria-label="Release notes" style="height: 8rem; width: 16rem">
+      <template x-for="line in lines" :key="line">
+        <p x-text="`Line ${line} of the notes.`"></p>
+      </template>
+    </div>
+    <button id="fewer" x-h-button @click="lines = 2">Fewer</button>
+    <button id="more" x-h-button @click="lines = 30">More</button>
+
+    <!-- An area that is wider inside than its box. -->
+    <div id="wide" x-h-scroll-area aria-label="Columns" class="hbox gap-2" style="width: 16rem">
+      <template x-for="column in 8" :key="column">
+        <div class="shrink-0" style="width: 6rem" x-text="`Column ${column}`"></div>
+      </template>
+    </div>
+
+    <!-- An area whose content fits. -->
+    <button id="before-fits" x-h-button>Between</button>
+    <div id="fits" x-h-scroll-area aria-label="One line" style="height: 8rem; width: 16rem">
+      <p>One line.</p>
+    </div>
+    <button id="after-fits" x-h-button>After</button>
+
+    <!-- An area that holds a control. -->
+    <div id="controls" x-h-scroll-area aria-label="Steps" style="height: 8rem; width: 16rem">
+      <template x-for="line in 8" :key="line">
+        <p x-text="`Step ${line}.`"></p>
+      </template>
+      <button id="inner" x-h-button>Inside</button>
+      <template x-for="line in 8" :key="line">
+        <p x-text="`Step ${line + 8}.`"></p>
+      </template>
+    </div>
+    <button id="after-controls" x-h-button>After</button>
+
+    <!-- A list, which keeps its own meaning, and a div with a role the user set. -->
+    <ul id="list" x-h-scroll-area aria-label="Fruit" style="height: 4rem; width: 16rem">
+      <template x-for="item in 10" :key="item">
+        <li x-text="`Fruit ${item}`"></li>
+      </template>
+    </ul>
+    <div id="log" x-h-scroll-area role="log" aria-label="Messages" style="height: 4rem; width: 16rem">
+      <template x-for="item in 10" :key="item">
+        <p x-text="`Message ${item}`"></p>
+      </template>
+    </div>
+
+    <!-- An area that scrolls only sideways, with columns that are also taller than it. -->
+    <button id="before-row" x-h-button>Before row</button>
+    <div id="row" x-h-scroll-area data-orientation="horizontal" aria-label="Timetable" class="hbox gap-2" style="width: 16rem; height: 3rem">
+      <template x-for="column in 8" :key="column">
+        <div class="shrink-0" style="width: 6rem">
+          <p x-text="`Column ${column}`"></p>
+          <p>Early</p>
+          <p>Late</p>
+        </div>
+      </template>
+    </div>
+
+    <!-- Areas whose only overflow is in the direction they do not scroll in. -->
+    <button id="before-row-cut" x-h-button>Before cut row</button>
+    <div id="row-cut" x-h-scroll-area data-orientation="horizontal" aria-label="Notes" style="width: 16rem; height: 3rem">
+      <p>First line.</p>
+      <p>Second line.</p>
+      <p>Third line.</p>
+      <p>Fourth line.</p>
+    </div>
+    <button id="after-row-cut" x-h-button>After cut row</button>
+    <div id="column-cut" x-h-scroll-area data-orientation="vertical" aria-label="Code" style="width: 10rem; height: 6rem">
+      <p>Averyverylongwordwithnoplaceatalltobreakitintolines</p>
+    </div>
+    <button id="after-column-cut" x-h-button>After cut column</button>
+
+    <!-- An area whose direction is bound, and content that is only taller than it. -->
+    <button id="before-switch" x-h-button>Before switch</button>
+    <div id="switch" x-h-scroll-area :data-orientation="orientation" aria-label="Changes" style="width: 16rem; height: 3rem">
+      <p>First change.</p>
+      <p>Second change.</p>
+      <p>Third change.</p>
+      <p>Fourth change.</p>
+    </div>
+    <button id="scroll-both" x-h-button @click="orientation = null">Scroll both ways</button>
+
+    <!-- An area whose only child keeps its height, as the outlet of a router does.
+         The page it holds comes and goes without changing a box the area watches. -->
+    <button id="before-outlet" x-h-button>Before outlet</button>
+    <div id="outlet-area" x-h-scroll-area aria-label="Page" style="height: 8rem; width: 16rem">
+      <div style="height: 100%">
+        <template x-for="line in page" :key="line">
+          <p x-text="`Line ${line} of the page.`"></p>
+        </template>
+        <a id="outlet-link" href="#outlet-area">A link in the page</a>
+      </div>
+    </div>
+    <button id="load-page" x-h-button @click="page = 30">Load page</button>
+    <button id="leave-page" x-h-button @click="page = 0">Leave page</button>
+
+    <!-- Cards whose content is also a scroll area, with the two directives written in either order, and the same card without the area. -->
+    <button id="before-card-area" x-h-button>Before card</button>
+    <div id="card-area-after" x-h-card style="width: 16rem">
+      <div x-h-card-header><div x-h-card-title>Storage</div></div>
+      <div id="content-area-after" x-h-card-content x-h-scroll-area aria-label="Storage" style="height: 5rem">
+        <template x-for="line in 10" :key="line">
+          <p x-text="`Line ${line} of the storage.`"></p>
+        </template>
+      </div>
+      <div x-h-card-footer><button id="card-area-footer" x-h-button>Manage</button></div>
+    </div>
+    <div id="card-area-before" x-h-card style="width: 16rem">
+      <div x-h-card-header><div x-h-card-title>Storage</div></div>
+      <div id="content-area-before" x-h-scroll-area x-h-card-content aria-label="Storage" style="height: 5rem">
+        <template x-for="line in 10" :key="line">
+          <p x-text="`Line ${line} of the storage.`"></p>
+        </template>
+      </div>
+      <div x-h-card-footer><button x-h-button>Manage</button></div>
+    </div>
+    <div id="card-plain" x-h-card style="width: 16rem">
+      <div x-h-card-header><div x-h-card-title>Storage</div></div>
+      <div x-h-card-content style="height: 5rem">Nothing stored yet.</div>
+      <div x-h-card-footer><button x-h-button>Manage</button></div>
+    </div>
+
+    <!-- Cards whose last part is a flush content that is also a scroll area, with corners the page set. -->
+    <div id="card-round" x-h-card style="width: 16rem; border-radius: 1.5rem">
+      <div x-h-card-header><div x-h-card-title>Activity</div></div>
+      <div id="content-round" x-h-card-content.flush x-h-scroll-area aria-label="Activity" style="height: 5rem">
+        <template x-for="line in 10" :key="line">
+          <p x-text="`Line ${line} of the activity.`"></p>
+        </template>
+      </div>
+    </div>
+    <div id="card-square" x-h-card style="width: 16rem; border-radius: 0">
+      <div x-h-card-header><div x-h-card-title>Activity</div></div>
+      <div id="content-square" x-h-card-content.flush x-h-scroll-area aria-label="Activity" style="height: 5rem">
+        <template x-for="line in 10" :key="line">
+          <p x-text="`Line ${line} of the activity.`"></p>
+        </template>
+      </div>
+    </div>
+
+    <!-- A dialog whose body is a scroll area the page wrote itself, between a close button and the footer. -->
+    <div x-data="{ show: false }" @keydown.escape.window="show = false">
+      <button id="dialog-opener" x-h-button @click="show = true">Show dialog</button>
+
+      <div x-h-dialog-overlay :data-open="show">
+        <div id="dialog" x-h-dialog style="height: 20rem">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Terms of use</h2>
+            <button id="dialog-close" x-h-dialog-close aria-label="Close" @click="show = false">
+              <svg x-h-icon data-icon="close" role="presentation"></svg>
+            </button>
+          </div>
+          <div id="dialog-area" x-h-scroll-area aria-label="Terms" class="flex-1 px-4">
+            <template x-for="paragraph in 40" :key="paragraph">
+              <p x-text="`Paragraph ${paragraph} of the terms.`"></p>
+            </template>
+          </div>
+          <div x-h-dialog-footer>
+            <button id="dialog-accept" x-h-button data-variant="primary" @click="show = false">Accept</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A dialog that holds a scroll area and no control. -->
+    <div x-data="{ show: false }" @keydown.escape.window="show = false">
+      <button id="read-opener" x-h-button @click="show = true">Show text only</button>
+
+      <div id="read-overlay" x-h-dialog-overlay :data-open="show">
+        <div id="read-dialog" x-h-dialog style="height: 16rem">
+          <div x-h-dialog-header>
+            <h2 x-h-dialog-title>Release notes</h2>
+          </div>
+          <div id="read-area" x-h-scroll-area aria-label="Notes" class="flex-1 px-4">
+            <template x-for="paragraph in 40" :key="paragraph">
+              <p x-text="`Paragraph ${paragraph} of the notes.`"></p>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- A sheet whose body is a scroll area, with one button after it. -->
+    <div x-data="{ show: false }" @keydown.escape.window="show = false">
+      <button id="sheet-opener" x-h-button @click="show = true">Show sheet</button>
+
+      <div id="sheet-overlay" x-h-sheet-overlay="show">
+        <div x-h-sheet data-align="right" aria-label="Details" class="vbox">
+          <div id="sheet-area" x-h-scroll-area aria-label="Notes" class="flex-1 p-4">
+            <template x-for="paragraph in 60" :key="paragraph">
+              <p x-text="`Paragraph ${paragraph} of the details.`"></p>
+            </template>
+          </div>
+          <div class="p-4">
+            <button id="sheet-done" x-h-button @click="show = false">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

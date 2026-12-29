@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 10, y: 20, placement: 'bottom' }),
@@ -585,5 +585,88 @@ describe('h-popover open and close', () => {
     outside.focus();
     trigger._h_popover.expanded = false;
     expect(document.activeElement).toBe(outside);
+  });
+});
+
+// Focus stays on the trigger when a popover opens, so one that scrolls could not be scrolled from the keyboard.
+describe('h-popover as a tab stop', () => {
+  let observers;
+  let OriginalResizeObserver;
+
+  beforeEach(() => {
+    observers = [];
+    OriginalResizeObserver = global.ResizeObserver;
+    global.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+        this.observe = vi.fn();
+        this.unobserve = vi.fn();
+        this.disconnect = vi.fn();
+        observers.push(this);
+      }
+    };
+  });
+
+  afterEach(() => {
+    global.ResizeObserver = OriginalResizeObserver;
+  });
+
+  // happy-dom has no layout and loads no stylesheet, so the scroll box is stubbed and the style stands in for the `overflow-` class.
+  // Its computed style does not split `overflow` into the two axes as a browser does, so both are written.
+  function mountWithBox(overflow, modifiers = []) {
+    const trigger = document.createElement('button');
+    trigger._h_popover = { id: 'trigger-id', controls: 'hpc-test-id', expanded: false, auto: true, close: vi.fn() };
+    const popoverEl = document.createElement('div');
+    document.body.append(trigger, popoverEl);
+    popoverEl.style.overflowX = overflow;
+    popoverEl.style.overflowY = overflow;
+    const metrics = { scrollHeight: 300, clientHeight: 300, scrollWidth: 400, clientWidth: 400 };
+    for (const key of Object.keys(metrics)) Object.defineProperty(popoverEl, key, { get: () => metrics[key], configurable: true });
+    const { ctx } = mountDirective(popoverPlugin, 'h-popover', popoverEl, { original: 'x-h-popover', modifiers });
+    return { popoverEl, ctx, metrics, report: () => observers.at(-1).callback() };
+  }
+
+  it('draws its focus ring along its inside edge', () => {
+    const { popoverEl } = mountWithBox('auto');
+    for (const name of ['outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]']) {
+      expect(popoverEl.classList.contains(name), name).toBe(true);
+    }
+    expect(popoverEl.classList.contains('outline-hidden')).toBe(false);
+  });
+
+  it('is a tab stop while it scrolls, and still takes focus from a click while its content fits', () => {
+    const { popoverEl, metrics, report } = mountWithBox('auto');
+    report();
+    expect(popoverEl.getAttribute('tabindex')).toBe('-1');
+
+    metrics.scrollHeight = 900;
+    report();
+    expect(popoverEl.getAttribute('tabindex')).toBe('0');
+
+    metrics.scrollHeight = 300;
+    report();
+    expect(popoverEl.getAttribute('tabindex')).toBe('-1');
+  });
+
+  // `no-scroll` and an `overflow-` class of the page's own. By its sizes alone such a popover would count as scrolling.
+  it.each(['hidden', 'visible', 'clip'])('is no tab stop with an overflow of %s, however much it holds', (overflow) => {
+    const { popoverEl, metrics, report } = mountWithBox(overflow, ['no-scroll']);
+    metrics.scrollHeight = 900;
+    report();
+    expect(popoverEl.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('scrolls on one axis alone too', () => {
+    const { popoverEl, metrics, report } = mountWithBox('hidden');
+    popoverEl.style.overflowY = 'scroll';
+    metrics.scrollHeight = 900;
+    report();
+    expect(popoverEl.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('stops following when it is cleaned up', () => {
+    const { ctx } = mountWithBox('auto');
+    ctx.cleanup.mock.calls.forEach(([stop]) => stop());
+    expect(observers.at(-1).disconnect).toHaveBeenCalled();
   });
 });

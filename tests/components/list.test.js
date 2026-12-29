@@ -111,9 +111,9 @@ describe('h-list-secondary', () => {
     list.remove();
   });
 
-  it('recolors inside the current row but not inside one bound to a false expression', () => {
-    // A bound aria-current renders the literal string "false" when the row is
-    // not current, which the variant must not treat as current.
+  it('recolors inside the current row but not inside one marked aria-current="false"', () => {
+    // The value "false" says the row is not the current one, so the variant
+    // must not treat it as current.
     const list = document.createElement('ul');
     document.body.appendChild(list);
     const secondaries = ['true', 'false'].map((current) => {

@@ -29,7 +29,7 @@
           </button>
         </div>
 
-        <div class="vbox flex-1 overflow-auto" x-h-fade style="--fade-size: 2rem" x-ref="timeline" role="log" aria-label="Messages">
+        <div x-h-scroll-area x-h-fade class="vbox flex-1" style="--fade-size: 2rem" x-ref="timeline" role="log" aria-label="Messages">
           <template x-if="conversation">
             <div class="vbox pb-2">
               <template x-for="item in timeline" :key="item.id">
@@ -203,7 +203,7 @@
             <svg x-h-icon data-icon="close" role="presentation"></svg>
           </button>
         </div>
-        <div class="flex-1 overflow-auto p-4">
+        <div x-h-scroll-area aria-label="Details" class="flex-1 p-4">
           <template x-if="conversation && !isDm">
             <div class="vbox gap-4">
               <div class="vbox gap-1">

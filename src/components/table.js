@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { rejectContentDirectives } from '../common/content';
+import { syncScrollTabStop } from '../common/scroll-tab-stop';
 import uuidv4 from '../utils/uuid';
 import { ChevronRight, createSvg } from './../common/icons';
 
@@ -46,7 +47,7 @@ export default function (Alpine) {
     }
   }
 
-  Alpine.directive('h-table-container', (el, { modifiers }) => {
+  Alpine.directive('h-table-container', (el, { modifiers }, { cleanup }) => {
     if (modifiers.includes('scroll')) {
       el.classList.add(
         'overflow-scroll',
@@ -72,14 +73,44 @@ export default function (Alpine) {
       el.classList.add('w-full', 'overflow-x-auto');
     }
     el.setAttribute('data-slot', 'table-container');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
 
     el.classList.add('data-[border=true]:border', 'data-[border=true]:rounded-md', '[&:has([data-sticky-from])]:@container/table-container', ...Object.values(STICKY_FROM));
 
+    // The focus ring of a container that scrolls.
+    // A container with a border draws it around itself, as an input does.
+    // One without a border sits flush with the box around it, which would cut such a ring off, so it draws the ring along its inside edge.
+    el.classList.add(
+      'outline-ring/50',
+      '-outline-offset-[--spacing(0.75)]',
+      'focus-visible:outline-[--spacing(0.75)]',
+      'data-[border=true]:focus-visible:outline-none',
+      'data-[border=true]:focus-visible:border-ring',
+      'data-[border=true]:focus-visible:ring-ring/50',
+      'data-[border=true]:focus-visible:ring-[calc(var(--spacing)*0.75)]'
+    );
+
+    // The container is a tab stop only while it can scroll.
+    // Its box follows the layout around it and the table's box follows the rows and columns, so both are watched.
+    // The first check comes with the observer's first report, so nothing reads the layout while a large table is still being initialized.
+    const resizeObserver = new ResizeObserver(() => syncScrollTabStop(el));
+    resizeObserver.observe(el);
+
+    // The table registers here to have its box watched.
     // A `data-sticky-from` cell looks for this and warns when it is outside any table container.
-    el._h_table_container = {};
+    el._h_table_container = {
+      register: (table) => resizeObserver.observe(table),
+      unregister: (table) => resizeObserver.unobserve(table),
+    };
+
+    cleanup(() => resizeObserver.disconnect());
   });
 
   Alpine.directive('h-table', (el, _, { cleanup }) => {
+    // A table container watches the box of its table, to stay a tab stop while the table scrolls.
+    const container = findAncestorState(Alpine, el, '_h_table_container');
+    container?._h_table_container.register(el);
+
     el.classList.add('group', 'w-full', 'caption-bottom', 'text-sm', 'border-separate', 'border-spacing-0', 'data-[fixed=true]:table-fixed');
     // A header button fills its cell through a percentage height, and the cell
     // takes a percentage height too (see h-table-head). Those percentages only
@@ -102,6 +133,7 @@ export default function (Alpine) {
     observer.observe(el, { attributes: true, attributeFilter: ['data-borders'] });
     cleanup(() => {
       observer.disconnect();
+      container?._h_table_container.unregister(el);
     });
   });
 

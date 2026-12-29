@@ -104,7 +104,7 @@ describe('h-pagination-link', () => {
   it('does not mark the link of another page', () => {
     const el = document.createElement('a');
     mountDirective(paginationPlugin, 'h-pagination-link', el, { expression: 'page === 2' }, { evaluateLater: () => (callback) => callback(false) });
-    expect(el.getAttribute('aria-current')).toBe('false');
+    expect(el.hasAttribute('aria-current')).toBe(false);
     expect(el.classList.contains('border')).toBe(false);
     expect(el.classList.contains('bg-background')).toBe(false);
     expect(el.classList.contains('bg-transparent')).toBe(true);
@@ -117,7 +117,7 @@ describe('h-pagination-link', () => {
     const el = document.createElement('a');
     const ctx = createMockContext(alpine, { evaluateLater: () => (callback) => callback(state.page === 2) });
     alpine._directives['h-pagination-link'](el, { modifiers: [], expression: 'page === 2' }, ctx);
-    expect(el.getAttribute('aria-current')).toBe('false');
+    expect(el.hasAttribute('aria-current')).toBe(false);
 
     state.page = 2;
     expect(el.getAttribute('aria-current')).toBe('page');
@@ -125,7 +125,7 @@ describe('h-pagination-link', () => {
     expect(el.classList.contains('bg-transparent')).toBe(false);
 
     state.page = 3;
-    expect(el.getAttribute('aria-current')).toBe('false');
+    expect(el.hasAttribute('aria-current')).toBe(false);
     expect(el.classList.contains('border')).toBe(false);
   });
 
@@ -137,7 +137,7 @@ describe('h-pagination-link', () => {
     });
     mountDirective(paginationPlugin, 'h-pagination-link', el, { expression: '' }, { evaluateLater });
     expect(evaluateLater).not.toHaveBeenCalled();
-    expect(el.getAttribute('aria-current')).toBe('false');
+    expect(el.hasAttribute('aria-current')).toBe(false);
     expect(el.classList.contains('bg-transparent')).toBe(true);
   });
 });

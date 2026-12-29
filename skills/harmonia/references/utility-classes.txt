@@ -1337,9 +1337,11 @@ rotate-90
 rounded-2xl
 rounded-3xl
 rounded-4xl
+rounded-[inherit]
 rounded-b-2xl
 rounded-b-3xl
 rounded-b-4xl
+rounded-b-[inherit]
 rounded-b-full
 rounded-b-lg
 rounded-b-md
@@ -1350,6 +1352,7 @@ rounded-b-xs
 rounded-bl-2xl
 rounded-bl-3xl
 rounded-bl-4xl
+rounded-bl-[inherit]
 rounded-bl-full
 rounded-bl-lg
 rounded-bl-md
@@ -1360,6 +1363,7 @@ rounded-bl-xs
 rounded-br-2xl
 rounded-br-3xl
 rounded-br-4xl
+rounded-br-[inherit]
 rounded-br-full
 rounded-br-lg
 rounded-br-md
@@ -1371,6 +1375,7 @@ rounded-control
 rounded-e-2xl
 rounded-e-3xl
 rounded-e-4xl
+rounded-e-[inherit]
 rounded-e-full
 rounded-e-lg
 rounded-e-md
@@ -1386,6 +1391,7 @@ rounded-none!
 rounded-s-2xl
 rounded-s-3xl
 rounded-s-4xl
+rounded-s-[inherit]
 rounded-s-full
 rounded-s-lg
 rounded-s-md
@@ -1397,6 +1403,7 @@ rounded-sm
 rounded-t-2xl
 rounded-t-3xl
 rounded-t-4xl
+rounded-t-[inherit]
 rounded-t-full
 rounded-t-lg
 rounded-t-md
@@ -1407,6 +1414,7 @@ rounded-t-xs
 rounded-tl-2xl
 rounded-tl-3xl
 rounded-tl-4xl
+rounded-tl-[inherit]
 rounded-tl-full
 rounded-tl-lg
 rounded-tl-md
@@ -1417,6 +1425,7 @@ rounded-tl-xs
 rounded-tr-2xl
 rounded-tr-3xl
 rounded-tr-4xl
+rounded-tr-[inherit]
 rounded-tr-full
 rounded-tr-lg
 rounded-tr-md
