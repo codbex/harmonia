@@ -385,8 +385,8 @@ export default function (Alpine) {
     }
 
     const onKeyDown = (event) => {
-      // Enter and Space on the trigger are the trigger's own toggle (onPress).
-      // The Enter that opens the list must not go on to close it again here, and a Space that closed it here would be undone by that toggle, which runs a task later.
+      // Enter and Space on the trigger are the trigger's own toggle (onPress), which has run by the time the key gets here.
+      // The key that opened the list must not go on to close it again.
       if (!select._h_select.expanded || (event.target === fakeTrigger && (event.key === 'Enter' || event.key === ' '))) return;
       switch (event.key) {
         case 'Down':
@@ -462,9 +462,13 @@ export default function (Alpine) {
       }
     };
 
+    // A tick cannot be cancelled, so the one that is waiting reads this.
+    let removed = false;
+
     const onClick = () => {
       select._h_select.expanded = !select._h_select.expanded;
       Alpine.nextTick(() => {
+        if (removed) return;
         if (select._h_select.expanded) {
           addDismiss(el, 'click', onDismiss);
         } else {
@@ -478,12 +482,9 @@ export default function (Alpine) {
         event.stopPropagation();
         event.preventDefault();
         close(true);
-      } else if (event.key === 'Enter') {
+      } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         onClick();
-      } else if (event.key === ' ') {
-        event.preventDefault();
-        setTimeout(() => onClick(), 0);
       }
     };
 
@@ -535,6 +536,7 @@ export default function (Alpine) {
     }
 
     cleanup(() => {
+      removed = true;
       fakeTrigger.removeEventListener('click', onClick);
       fakeTrigger.removeEventListener('keydown', onPress);
       el.parentElement.removeEventListener('keydown', onKeyDown);

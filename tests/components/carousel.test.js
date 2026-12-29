@@ -192,6 +192,73 @@ describe('h-carousel', () => {
     vi.advanceTimersByTime(2000);
     expect(root._h_carousel.active).toBe(1); // no further advance after cleanup
   });
+
+  describe('autoplay pause', () => {
+    function makeAutoplay() {
+      vi.useFakeTimers();
+      const { root } = makeRoot({ 'data-autoplay': '', 'data-interval': '1000' });
+      for (let i = 0; i < 4; i++) addItem(root);
+      return root;
+    }
+
+    it('holds the slide while focus is inside, also after the pointer came and went', () => {
+      const root = makeAutoplay();
+      root.focus();
+      root.dispatchEvent(new Event('mouseenter'));
+      root.dispatchEvent(new Event('mouseleave'));
+      vi.advanceTimersByTime(3000);
+      expect(root._h_carousel.active).toBe(0);
+
+      // A whole interval passes after focus has left.
+      root.blur();
+      root.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      vi.advanceTimersByTime(999);
+      expect(root._h_carousel.active).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect(root._h_carousel.active).toBe(1);
+    });
+
+    it('holds the slide while the pointer is over it, also after focus came and went', () => {
+      const root = makeAutoplay();
+      root.dispatchEvent(new Event('mouseenter'));
+      root.focus();
+      root.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      root.blur();
+      root.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      vi.advanceTimersByTime(3000);
+      expect(root._h_carousel.active).toBe(0);
+
+      root.dispatchEvent(new Event('mouseleave'));
+      vi.advanceTimersByTime(999);
+      expect(root._h_carousel.active).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect(root._h_carousel.active).toBe(1);
+    });
+
+    it('goes on after a focused control lost focus without an event', () => {
+      const root = makeAutoplay();
+      // Firefox and WebKit send no `focusout` for a control that is removed while it has focus.
+      const button = document.createElement('button');
+      root.appendChild(button);
+      root.dispatchEvent(new Event('mouseenter'));
+      button.focus();
+      button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      button.remove();
+      root.dispatchEvent(new Event('mouseleave'));
+      vi.advanceTimersByTime(1000);
+      expect(root._h_carousel.active).toBe(1);
+    });
+
+    // A web component keeps its controls in a shadow root, which `contains` does not look into.
+    it('holds the slide while focus is in a shadow root inside a slide', () => {
+      const root = makeAutoplay();
+      const host = root.querySelector('[data-slot=carousel-item]').appendChild(document.createElement('div'));
+      const inner = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('button'));
+      inner.focus();
+      vi.advanceTimersByTime(3000);
+      expect(root._h_carousel.active).toBe(0);
+    });
+  });
 });
 
 describe('h-carousel-content', () => {
@@ -312,6 +379,33 @@ describe('h-carousel-item', () => {
     root._h_carousel.active = 1;
     expect(document.activeElement).toBe(root);
     expect(first.hasAttribute('inert')).toBe(true);
+  });
+
+  // A web component keeps its controls in a shadow root, which `contains` does not look into.
+  it('moves focus from a shadow root in a slide that leaves the screen to the carousel', () => {
+    const { root } = makeRoot();
+    const first = addItem(root);
+    addItem(root);
+    const host = first.appendChild(document.createElement('div'));
+    const inner = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('button'));
+    inner.focus();
+
+    root._h_carousel.active = 1;
+    expect(document.activeElement).toBe(root);
+  });
+
+  // The doc examples render in a shadow root, where `document.activeElement` is the host of the whole example.
+  it('moves focus to a carousel that lives in a shadow root itself', () => {
+    const shadow = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    const root = shadow.appendChild(document.createElement('div'));
+    mountDirective(carouselPlugin, 'h-carousel', root);
+    const first = addItem(root);
+    addItem(root);
+    const step = first.appendChild(document.createElement('button'));
+    step.focus();
+
+    root._h_carousel.active = 1;
+    expect(shadow.activeElement).toBe(root);
   });
 
   it('leaves focus outside the carousel where it is', () => {

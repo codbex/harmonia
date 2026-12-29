@@ -157,12 +157,18 @@ export default function (Alpine) {
       });
     }
 
+    // A tick cannot be cancelled, so the one that is waiting reads this.
+    let removed = false;
+
     const handler = (event) => {
       if (event.type === 'keydown' && event.key !== 'Enter') return;
       const input = el._h_timepicker.input;
       if (input && (input.readOnly || input.disabled)) return;
+      // Enter on a text field also submits the form around it, and here it opens the popup.
+      if (event.type === 'keydown') event.preventDefault();
       el._h_timepicker.expanded = !el._h_timepicker.expanded;
       Alpine.nextTick(() => {
+        if (removed) return;
         if (el._h_timepicker.expanded) {
           addDismiss(el, 'click', el._h_timepicker.close);
         } else {
@@ -178,6 +184,7 @@ export default function (Alpine) {
     const stopLanguage = observeDocumentLanguage(applyLocale);
 
     cleanup(() => {
+      removed = true;
       observer.disconnect();
       stopLanguage();
       el.removeEventListener('click', handler);
@@ -567,6 +574,10 @@ export default function (Alpine) {
         }
         event.stopPropagation();
         event.preventDefault();
+      } else if (event.key === 'Enter') {
+        // The picker toggles its popup on an `Enter` that reaches it, which is meant for the input.
+        // One pressed on a button in the popup presses that button, so it stops here, as a click in the popup does.
+        event.stopPropagation();
       }
     }
 
@@ -853,9 +864,11 @@ export default function (Alpine) {
           top: `${y}px`,
         });
         el.classList.remove('scale-95', 'opacity-0');
-        if (focusFirstItem) {
+        // Still in the step that opened the popup, so a key pressed right after reaches it.
+        // A popup that closed before it was placed takes no focus, and its next opening still does.
+        if (focusFirstItem && timepicker._h_timepicker.expanded) {
           focusFirstItem = false;
-          Alpine.nextTick(focusFirstColumn);
+          focusFirstColumn();
         }
       });
     }

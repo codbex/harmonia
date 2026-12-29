@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>focus fixture</title>
+    <link rel="stylesheet" href="/dist/harmonia.css" />
+    <script src="/dist/harmonia.js"></script>
+    <script src="/node_modules/alpinejs/dist/cdn.min.js" defer></script>
+  </head>
+  <body x-data class="flex flex-col gap-4 bg-background p-4 text-foreground">
+    <div x-data="{ searching: false }" class="flex gap-2">
+      <button id="plain-toggle" x-h-button @click="searching = !searching">Search orders</button>
+      <input id="plain-field" x-show="searching" x-h-input x-h-focus="searching" aria-label="Order number" />
+    </div>
+
+    <!-- Two values show the field and one of them focuses it. -->
+    <div x-data="{ searching: false, ready: true }" class="flex gap-2">
+      <button id="two-toggle" x-h-button @click="searching = !searching">Search orders</button>
+      <button id="two-ready" x-h-button @click="ready = !ready">Ready</button>
+      <input id="two-field" x-show="ready && searching" x-h-input x-h-focus="searching" aria-label="Order number" />
+    </div>
+
+    <!-- The value starts as `true` and initialization sets it back. -->
+    <div x-data="{ focused: true, async init() { await Promise.resolve(); this.focused = false; } }" class="flex gap-2">
+      <input id="init-field" x-h-input x-h-focus="focused" aria-label="Customer name" />
+    </div>
+
+    <!-- A key sets the value, and the field is already shown. -->
+    <div x-data="{ finding: false }" @keydown.slash.window="finding = true" class="flex gap-2">
+      <button id="key-other" x-h-button>Other</button>
+      <input id="key-field" x-h-input x-h-focus="finding" aria-label="Find" />
+    </div>
+
+    <!-- A key makes the form, and the field of the form takes focus. -->
+    <div x-data="{ editing: false, sent: false }" class="flex flex-col gap-2">
+      <div id="row" role="button" tabindex="0" @keydown.enter="editing = true">Edit the name</div>
+      <template x-if="editing">
+        <form class="flex gap-2" @submit.prevent="sent = true">
+          <input id="row-field" x-h-input x-h-focus="true" aria-label="Name" />
+          <button x-h-button>Save</button>
+        </form>
+      </template>
+      <output id="row-sent" x-text="sent ? 'sent' : 'not sent'"></output>
+    </div>
+  </body>
+</html>

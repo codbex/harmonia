@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 0, y: 0, placement: 'bottom' }),
-  autoUpdate: vi.fn().mockReturnValue(() => {}),
+  // Places the popup once at the start, as the real one does.
+  autoUpdate: vi.fn((reference, floating, update) => {
+    update();
+    return () => {};
+  }),
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
@@ -755,7 +759,10 @@ describe('h-month-picker-popup', () => {
     }
   });
 
-  it('opening focuses the selected month button', () => {
+  // The popup shows its value and takes focus once it is placed, which the mocked `computePosition` resolves a microtask after the open.
+  const placed = () => Promise.resolve();
+
+  it('opening focuses the selected month button', async () => {
     // Real wrapper mount so the picker state is reactive and the popover's
     // expanded effect (which runs onOpen) actually fires.
     const wrapper = createWrapper();
@@ -766,11 +773,12 @@ describe('h-month-picker-popup', () => {
     mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-06') });
 
     wrapper._h_monthpicker.state.expanded = true;
+    await placed();
     expect(document.activeElement).toBe(popup.querySelector('[data-month="5"]'));
   });
 
   // A view left on another year would show no selection and put focus on January.
-  it('reopens on the year of the selected month after the view was moved', () => {
+  it('reopens on the year of the selected month after the view was moved', async () => {
     const wrapper = createWrapper();
     mountDirective(monthPickerPlugin, 'h-month-picker', wrapper, { original: 'h-month-picker' });
     const popup = document.createElement('div');
@@ -779,18 +787,20 @@ describe('h-month-picker-popup', () => {
     mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-06') });
 
     wrapper._h_monthpicker.state.expanded = true;
+    await placed();
     popup.querySelector('button[aria-label="next year"]').click();
     popup.querySelector('button[aria-label="next year"]').click();
     expect(popup.querySelector('h2').textContent).toBe('2027');
     wrapper._h_monthpicker.state.expanded = false;
     wrapper._h_monthpicker.state.expanded = true;
+    await placed();
 
     expect(popup.querySelector('h2').textContent).toBe('2025');
     expect(document.activeElement).toBe(popup.querySelector('[data-month="5"]'));
     expect(document.activeElement.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('reopens on the current year when no month is selected', () => {
+  it('reopens on the current year when no month is selected', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 3, 12, 0, 0));
     try {
@@ -801,10 +811,12 @@ describe('h-month-picker-popup', () => {
       mountDirective(monthPickerPlugin, 'h-month-picker-popup', popup, { original: 'h-month-picker-popup' });
 
       wrapper._h_monthpicker.state.expanded = true;
+      await placed();
       popup.querySelector('button[aria-label="previous year"]').click();
       expect(popup.querySelector('h2').textContent).toBe('2025');
       wrapper._h_monthpicker.state.expanded = false;
       wrapper._h_monthpicker.state.expanded = true;
+      await placed();
 
       expect(popup.querySelector('h2').textContent).toBe('2026');
       expect(document.activeElement).toBe(popup.querySelector('[data-month="7"]'));

@@ -11,8 +11,8 @@ export async function gotoFixture(page, name) {
 }
 
 // Resolves once Alpine has run every `nextTick` callback queued so far.
-// Components move focus and attach listeners (outside click, a menu's keys and
-// picks) in one after an open, and nothing in the DOM marks it.
+// A panel adds its outside-click listener in one after an open, a menu also its
+// pick listener, and nothing in the DOM marks it.
 export function nextTick(page) {
   return page.evaluate(() => window.Alpine.nextTick());
 }

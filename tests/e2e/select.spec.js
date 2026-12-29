@@ -110,6 +110,35 @@ test('a key pressed right after the list opens is handled', async ({ page }) => 
   await expect(page.locator('#opt-banana')).toBeFocused();
 });
 
+// Space opens the list in the step that handles the key, as Enter does, so the
+// key after it finds the list open.
+test('a key pressed right after Space opens the list is handled', async ({ page }) => {
+  await gotoFixture(page, 'select');
+  await trigger(page).focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#opt-apple')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#content')).toBeHidden();
+
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  // A step later, where a list opened late would show.
+  await nextTick(page);
+  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#content')).toBeHidden();
+});
+
+test('a letter typed right after Space opens the list goes to its search field', async ({ page }) => {
+  await gotoFixture(page, 'select-tab');
+  await trigger(page, '#search-select').focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('c');
+  const search = page.locator('#search-content [data-slot=select-search-input]');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('c');
+});
+
 // A dialog or sheet that closes on an Escape reaching the window must stay
 // open when that Escape only closed the select's list.
 test('an Escape that closes the list stops at the select, and passes through once it is closed', async ({ page }) => {

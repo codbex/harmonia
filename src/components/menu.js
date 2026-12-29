@@ -375,6 +375,8 @@ export default function (Alpine) {
 
     let autoUpdateCleanup;
     let isOpen = false;
+    // A tick cannot be cancelled, so the one that is waiting reads this.
+    let removed = false;
     // Point mode. The element focused when the menu opened, and a way to move the open menu to another point without reopening it.
     let previousFocus;
     let reposition;
@@ -456,9 +458,9 @@ export default function (Alpine) {
                 else focusItem(focusTarget);
                 listenForTrigger(false);
               }
-              // A menu that an early key closed has nothing left to listen for.
+              // A menu that an early key closed has nothing left to listen for, and neither has one that is removed.
               Alpine.nextTick(() => {
-                if (isOpen) listenForPicks();
+                if (isOpen && !removed) listenForPicks();
               });
             }
           });
@@ -544,6 +546,7 @@ export default function (Alpine) {
     }
 
     cleanup(() => {
+      removed = true;
       if (autoUpdateCleanup) autoUpdateCleanup();
       if (menuTrigger) listenForTrigger(false);
       removeDismiss(el, 'click', onClick);

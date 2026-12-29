@@ -688,6 +688,21 @@ describe('h-menu', () => {
       document.body.click();
       expect(trigger._h_menu_trigger.setOpen).not.toHaveBeenCalled();
     });
+
+    it('does not listen for an outside click once it is removed before the next tick', async () => {
+      const pending = [];
+      const alpine = createMockAlpine();
+      alpine.nextTick = (fn) => pending.push(fn);
+      const { trigger, menu } = createHeldMenu(alpine);
+      trigger.click();
+      await flush();
+      expect(menu.classList.contains('hidden')).toBe(false);
+      cleanupMounted();
+      const added = vi.spyOn(document, 'addEventListener');
+      for (const fn of pending.splice(0)) fn();
+      expect(added).not.toHaveBeenCalled();
+      added.mockRestore();
+    });
   });
 });
 

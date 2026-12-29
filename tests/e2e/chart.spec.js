@@ -44,3 +44,58 @@ test('overriding a chart color variable recolors the chart without a re-render',
   // A deprecated standard color name keeps its fixed color.
   expect(await barFill(page, 2)).toBe(green);
 });
+
+// Whether a frame is painted with the drawing of its own size is a matter of
+// when the browser lays out and paints, which the unit suite cannot see.
+// A `ResizeObserver` made after the chart's own runs after it, right before the
+// frame is painted, so what it reads is what that frame shows.
+const watchPaintedFrames = (page, id) =>
+  page.evaluate((chartId) => {
+    const chart = document.getElementById(chartId);
+    window.paintedFrames = [];
+    window.loopErrors = 0;
+    window.addEventListener('error', (event) => {
+      if (/ResizeObserver loop/.test(event.message)) window.loopErrors++;
+    });
+    new ResizeObserver(() => {
+      const svg = chart.querySelector('[data-slot=chart-svg]');
+      window.paintedFrames.push({ box: chart.getBoundingClientRect().width, drawing: Number(svg.getAttribute('width')) });
+    }).observe(chart);
+  }, id);
+
+const paintedFrames = (page) => page.evaluate(() => window.paintedFrames);
+
+// A loop error is reported in the frame of the report that caused it.
+const loopErrors = async (page) => {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return page.evaluate(() => window.loopErrors);
+};
+
+test('a resized chart is drawn at its new size in the frame that paints it', async ({ page }) => {
+  await watchPaintedFrames(page, 'resized');
+  // The observer's first report, of the size the chart already has.
+  await expect.poll(async () => (await paintedFrames(page)).length).toBe(1);
+
+  await page.evaluate(() => {
+    document.getElementById('resize-box').style.width = '20rem';
+  });
+  await expect.poll(async () => (await paintedFrames(page)).length).toBeGreaterThan(1);
+
+  const frames = await paintedFrames(page);
+  expect(frames.at(-1).box).toBe(320);
+  expect(frames.map((frame) => frame.drawing)).toEqual(frames.map((frame) => frame.box));
+  expect(await loopErrors(page)).toBe(0);
+});
+
+test('a chart that was hidden is drawn in the first frame that shows it', async ({ page }) => {
+  await watchPaintedFrames(page, 'shown-later');
+  await page.evaluate(() => {
+    document.getElementById('hidden-box').style.display = '';
+  });
+  // Some engines report the hidden chart once before, with an empty box.
+  await expect.poll(async () => (await paintedFrames(page)).at(-1)?.box).toBe(480);
+
+  const frames = await paintedFrames(page);
+  expect(frames.map((frame) => frame.drawing)).toEqual(frames.map((frame) => frame.box));
+  expect(await loopErrors(page)).toBe(0);
+});

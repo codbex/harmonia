@@ -280,6 +280,19 @@ describe('h-date-picker-trigger', () => {
     expect(wrapperEl._h_datepicker.state.expanded).toBe(true);
   });
 
+  // Alpine runs a tick a task later, and the trigger can be gone by then.
+  it('adds no outside-click listener when it is removed before its tick runs', () => {
+    const ticks = [];
+    const { ctx } = mountDirective(datepickerPlugin, 'h-date-picker-trigger', triggerEl, { original: 'h-date-picker-trigger' }, { Alpine: { ...createMockAlpine(), nextTick: (fn) => ticks.push(fn) } });
+    triggerEl.dispatchEvent(new MouseEvent('click'));
+    expect(wrapperEl._h_datepicker.state.expanded).toBe(true);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    const added = vi.spyOn(document, 'addEventListener');
+    ticks.forEach((fn) => fn());
+    expect(added).not.toHaveBeenCalled();
+    added.mockRestore();
+  });
+
   it('toggling readonly at runtime updates aria-disabled on the trigger', async () => {
     const input = document.createElement('input');
     wrapperEl.insertBefore(input, triggerEl);

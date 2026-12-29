@@ -81,6 +81,13 @@ export default function (Alpine) {
     let currentTabStop = null;
     // The time grid's initial scroll, saved until the grid has a scroll box that could use it.
     let pendingScroll = null;
+    // The frame that finishes the time grid's layout after a drawing.
+    // One waits at a time, and none once the calendar is removed, since a background tab runs no frames and a waiting one keeps the calendar in memory.
+    let gridFrame = 0;
+    // Set by a change of the page's language or of a label the view shows, until the next drawing.
+    let stale = false;
+    // A microtask cannot be cancelled, so the one that is waiting reads this.
+    let removed = false;
     let draggable = false;
     let dragStep = 15;
     // Set when a drag just completed so the click that follows it does not fire event-click.
@@ -887,6 +894,9 @@ export default function (Alpine) {
     // `scrollTo` target of the new events instead. It also keeps focus on the
     // element built in place of the focused one, found by its `_focusKey`.
     function render(keepScroll = false) {
+      // A drawing reads the language and the labels as they are now, so a label whose change is not reported yet asks for no drawing of its own.
+      stale = false;
+      if (labelObserver.takeRecords().length) applyLabels();
       periodLabel.textContent = formatPeriodLabel();
       updateViewSwitcher();
       const oldGrid = keepScroll && !pendingScroll ? viewArea.querySelector('[data-slot="calendar-time-grid"]') : null;
@@ -896,6 +906,7 @@ export default function (Alpine) {
       markedDay = toDateString(new Date());
       viewArea.replaceChildren();
       dragByKey.clear();
+      cancelAnimationFrame(gridFrame);
       pendingScroll = null;
       currentTrimAll = null;
       currentStickyPad = null;
@@ -909,6 +920,19 @@ export default function (Alpine) {
       keptScroll = null;
       resumeDrag?.();
       followOverflowTrigger();
+    }
+
+    // A language switch changes `<html lang>`, the bound labels and often the configuration in one go, and each is reported on its own.
+    // So the drawing for a report waits for a microtask, and a drawing made by then has read it all.
+    function queueRedraw() {
+      if (stale) return;
+      stale = true;
+      queueMicrotask(() => {
+        if (!stale || removed) return;
+        stale = false;
+        // Nothing is drawn before the first configuration arrives.
+        if (markedDay) render(true);
+      });
     }
 
     // Follows the clock. Every minute the current-time line moves, and a new day
@@ -1362,7 +1386,7 @@ export default function (Alpine) {
         scrollArea.style.scrollPaddingTop = `${stickyHead.offsetHeight / base}rem`;
       };
       currentTabStop = () => syncScrollTabStop(scrollArea);
-      requestAnimationFrame(() => {
+      gridFrame = requestAnimationFrame(() => {
         currentStickyPad?.();
         currentTabStop?.();
         applyPendingScroll();
@@ -1556,6 +1580,21 @@ export default function (Alpine) {
     nextBtn.addEventListener('click', onNext);
     todayBtn.addEventListener('click', onToday);
 
+    // The labels of the view itself, such as an event's, which only a new drawing writes again.
+    const VIEW_LABELS = ['data-all-day-label', 'data-time-range-label', 'data-unconfirmed-label', 'data-rejected-label', 'data-more-label', 'data-event-count-label', 'data-has-events-label'];
+    // A bound label that changes later, on a language switch, is applied immediately.
+    // The observer is made before the first configuration is applied, since every drawing reads what it has not reported yet.
+    const labelObserver = new MutationObserver((records) => {
+      applyLabels();
+      updateViewSwitcher();
+      // The toolbar's labels need no new drawing.
+      if (records.some((record) => VIEW_LABELS.includes(record.attributeName))) queueRedraw();
+    });
+    labelObserver.observe(el, {
+      attributes: true,
+      attributeFilter: ['data-aria-prev', 'data-aria-next', 'data-aria-views', 'data-today-label', 'data-day-label', 'data-week-label', 'data-month-label', 'data-year-label', ...VIEW_LABELS],
+    });
+
     // === Config ===
 
     if (expression) {
@@ -1566,32 +1605,20 @@ export default function (Alpine) {
     }
     scheduleClockTick();
 
-    // The labels of the view itself, such as an event's, which only a new drawing writes again.
-    const VIEW_LABELS = ['data-all-day-label', 'data-time-range-label', 'data-unconfirmed-label', 'data-rejected-label', 'data-more-label', 'data-event-count-label', 'data-has-events-label'];
-    // A bound label that changes later, on a language switch, is applied immediately.
-    const labelObserver = new MutationObserver((records) => {
-      applyLabels();
-      updateViewSwitcher();
-      // The toolbar's labels need no new drawing. Nothing is drawn before the first configuration arrives.
-      if (markedDay && records.some((record) => VIEW_LABELS.includes(record.attributeName))) render(true);
-    });
-    labelObserver.observe(el, {
-      attributes: true,
-      attributeFilter: ['data-aria-prev', 'data-aria-next', 'data-aria-views', 'data-today-label', 'data-day-label', 'data-week-label', 'data-month-label', 'data-year-label', ...VIEW_LABELS],
-    });
-
     // A configuration without `locale` formats for the page's language, so a change of it draws again.
     const stopLanguage = observeDocumentLanguage(() => {
       const next = resolveLocale(configLocale);
       if (next === locale) return;
       locale = next;
-      if (markedDay) render(true);
+      queueRedraw();
     });
 
     cleanup(() => {
+      removed = true;
       labelObserver.disconnect();
       stopLanguage();
       clearTimeout(clockTimer);
+      cancelAnimationFrame(gridFrame);
       prevBtn.removeEventListener('click', onPrev);
       nextBtn.removeEventListener('click', onNext);
       todayBtn.removeEventListener('click', onToday);

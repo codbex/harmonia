@@ -63,6 +63,55 @@ describe('chart directives', () => {
     expect(ctx.cleanup).toHaveBeenCalled();
   });
 
+  describe('resize', () => {
+    // happy-dom never lays a page out, so the test reports the new box itself.
+    let report;
+    let disconnect;
+
+    beforeEach(() => {
+      disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback) {
+            report = callback;
+          }
+          observe() {}
+          disconnect() {
+            disconnect();
+          }
+        }
+      );
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    function resizeTo(host, width) {
+      host.getBoundingClientRect = () => ({ width, height: 400, top: 0, left: 0, right: width, bottom: 400, x: 0, y: 0 });
+      report();
+    }
+
+    it('draws again at the new size as soon as its box changed', () => {
+      mount('h-chart-bar', { series: [{ data: [1] }] }, el);
+      resizeTo(el, 300);
+      expect(attr(slot(el, 'chart-svg')[0], 'width')).toBe(300);
+    });
+
+    it('does not draw again for a report of the size it has', () => {
+      mount('h-chart-bar', { series: [{ data: [1] }] }, el);
+      const drawn = slot(el, 'chart-svg')[0];
+      resizeTo(el, 600);
+      expect(slot(el, 'chart-svg')[0]).toBe(drawn);
+    });
+
+    it('stops watching its box when it is removed', () => {
+      const { ctx } = mount('h-chart-bar', { series: [{ data: [1] }] }, el);
+      expect(disconnect).not.toHaveBeenCalled();
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('bar', () => {
     it('renders one bar per data point with the palette color', () => {
       mount('h-chart-bar', { labels: ['A', 'B'], series: [{ name: 'S1', data: [10, 20] }] }, el);

@@ -2,7 +2,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 0, y: 0, placement: 'bottom' }),
-  autoUpdate: vi.fn().mockReturnValue(() => {}),
+  // Places the popup once at the start, as the real one does.
+  autoUpdate: vi.fn((reference, floating, update) => {
+    update();
+    return () => {};
+  }),
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
@@ -990,6 +994,97 @@ describe('h-slot-picker', () => {
         expect(tileLabels()[1]).toBe('от 09:00 до 10:00, Option 2');
       });
     });
+  });
+
+  // A language switch changes `<html lang>`, the bound labels and often the configuration in one go, and each is reported on its own.
+  describe('a language switch draws the day columns once', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const firstHeader = () => el.querySelector('[data-slot="slot-picker-header"]').textContent;
+    const firstLabel = () => el.querySelector('[data-slot="slot-picker-cell"]').getAttribute('aria-label');
+    let ctx;
+    // Applies a configuration, as the effect does when it runs again.
+    let configure;
+    // The calls that empty the day grid, one for each drawing.
+    let drawn;
+
+    beforeEach(() => {
+      document.documentElement.setAttribute('lang', 'en-US');
+      ({ ctx } = mount('config', {
+        evaluateLater: () => (cb) => {
+          configure = cb;
+          cb({ date: FIXED_DATE });
+        },
+      }));
+      drawn = vi.spyOn(el.querySelector('[data-slot="slot-picker-day-grid"]').firstElementChild, 'replaceChildren');
+    });
+
+    afterEach(() => document.documentElement.removeAttribute('lang'));
+
+    // The two are reported in the order they were written.
+    it.each([
+      ['<html lang> first', ['lang', 'label']],
+      ['the label first', ['label', 'lang']],
+    ])('when <html lang> and a label change in one run, %s', async (_order, steps) => {
+      const write = { lang: () => document.documentElement.setAttribute('lang', 'de-DE'), label: () => el.setAttribute('data-time-range-label', '{start} bis {end}') };
+      steps.forEach((step) => write[step]());
+      await flush();
+      expect(drawn).toHaveBeenCalledTimes(1);
+      expect(firstHeader()).toContain('Juni');
+      expect(firstLabel()).toMatch(/, 08:00 bis 09:00$/);
+    });
+
+    it('when the label is written a microtask after <html lang>, as the i18next plugin writes it', async () => {
+      document.documentElement.setAttribute('lang', 'de-DE');
+      queueMicrotask(() => el.setAttribute('data-time-range-label', '{start} bis {end}'));
+      await flush();
+      expect(drawn).toHaveBeenCalledTimes(1);
+      expect(firstHeader()).toContain('Juni');
+      expect(firstLabel()).toMatch(/, 08:00 bis 09:00$/);
+    });
+
+    it('when a label is written and the configuration runs again', async () => {
+      el.setAttribute('data-time-range-label', '{start} bis {end}');
+      configure({ date: FIXED_DATE, locale: 'de-DE' });
+      await flush();
+      expect(drawn).toHaveBeenCalledTimes(1);
+      expect(firstHeader()).toContain('Juni');
+      expect(firstLabel()).toMatch(/, 08:00 bis 09:00$/);
+    });
+
+    it('when the configuration runs again while the drawing for <html lang> waits', async () => {
+      document.documentElement.setAttribute('lang', 'de-DE');
+      queueMicrotask(() => configure({ date: FIXED_DATE }));
+      await flush();
+      expect(drawn).toHaveBeenCalledTimes(1);
+      expect(firstHeader()).toContain('Juni');
+    });
+
+    it('and not at all once the picker is removed while the drawing waits', async () => {
+      el.setAttribute('data-time-range-label', '{start} bis {end}');
+      // The report of the label has run by now, and the drawing it asked for comes after this step.
+      await Promise.resolve();
+      ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+      await flush();
+      expect(drawn).not.toHaveBeenCalled();
+      expect(firstLabel()).toMatch(/, 08:00 to 09:00$/);
+    });
+  });
+
+  // Alpine runs a tick a task later, and the picker can be gone by then.
+  it('adds no outside-click listener when it is removed before the tick of its calendar button runs', () => {
+    const ticks = [];
+    const { ctx } = mount('', { Alpine: { ...createMockAlpine(), nextTick: (fn) => ticks.push(fn) } });
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-label', 'Choose date');
+    el.appendChild(btn);
+    mountDirective(slotPickerPlugin, 'h-slot-picker-calendar', btn, { original: 'h-slot-picker-calendar' });
+    btn.click();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    const added = vi.spyOn(document, 'addEventListener');
+    ticks.forEach((fn) => fn());
+    expect(added).not.toHaveBeenCalled();
+    added.mockRestore();
   });
 
   describe('day grid tab stop', () => {
@@ -3228,6 +3323,8 @@ describe('h-slot-picker', () => {
       it('marks the day the picker was moved to, not the first visible day', async () => {
         await mountReactive(week());
         openDialog();
+        // The dialog shows the day once it is placed, a microtask after it opens.
+        await tick();
         expect(marked().getAttribute('data-day')).toBe('24');
       });
 
@@ -3246,6 +3343,7 @@ describe('h-slot-picker', () => {
         await mountReactive(week());
         el._h_slot_picker.next();
         openDialog();
+        await tick();
         expect(marked().getAttribute('data-day')).toBe('1');
         expect(marked().getAttribute('data-month')).toBe('6');
       });

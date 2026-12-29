@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIXED_TIME, gotoFixture } from './helpers.js';
+import { animationsDone, FIXED_TIME, gotoFixture, nextTick } from './helpers.js';
 
 // Every picker popover is a modal dialog: Tab and Shift+Tab stay inside it
 // while it is open, and Esc hands focus back to the control that opened it.
@@ -48,6 +48,36 @@ for (const { name, opener, popup } of PICKERS) {
     await page.keyboard.press('Escape');
     await expect(page.locator(popup)).toBeHidden();
     await expect(page.locator(opener)).toBeFocused();
+  });
+}
+
+// Focus moves into the popup in the step that opens it. Moved a step later, a
+// key pressed right after the one that opened the popup would still find focus
+// on the opener: an Esc would be lost, and a second Enter would close the
+// popup before focus moved into it and then went nowhere.
+for (const { name, opener, popup } of PICKERS) {
+  test(`a key pressed right after the ${name} picker opens reaches its popup`, async ({ page }) => {
+    await page.locator(opener).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    // A step later, where a late focus move would have happened.
+    await nextTick(page);
+    await expect(page.locator(popup)).toBeHidden();
+    await expect(page.locator(opener)).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await nextTick(page);
+    await animationsDone(page);
+    // The second Enter picks in the popup, which closes some pickers and leaves others open.
+    const kept = await page.evaluate(
+      ([openerSelector, popupSelector]) => {
+        const active = document.activeElement;
+        return active === document.querySelector(openerSelector) || document.querySelector(popupSelector).contains(active);
+      },
+      [opener, popup]
+    );
+    expect(kept, 'focus is on the opener or in the popup').toBe(true);
   });
 }
 

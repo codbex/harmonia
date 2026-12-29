@@ -385,6 +385,35 @@ test('with the document language on, <html lang> and the dates and times follow 
   await expect(page.locator('#time')).toHaveValue('13:30');
 });
 
+// The plugin writes `<html lang>` before the translations run again, and Alpine writes the bound labels before a configuration runs again.
+// Only real Alpine and the real plugin have this order, in which each change is reported on its own.
+test('with the document language on, a language switch draws a calendar and a slot picker once', async ({ page }) => {
+  await gotoFixture(page, 'i18next-lang');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#calendar')).toContainText('All day');
+  // A drawing empties its view once, so the removals from each view are counted.
+  await page.evaluate(() => {
+    window.drawings = { calendar: 0, locale: 0, slots: 0 };
+    const count = (name, view) =>
+      new MutationObserver((records) => {
+        window.drawings[name] += records.filter((record) => record.removedNodes.length).length;
+      }).observe(view, { childList: true });
+    count('calendar', document.querySelector('#calendar [data-slot=calendar-view]'));
+    count('locale', document.querySelector('#calendar-locale [data-slot=calendar-view]'));
+    count('slots', document.querySelector('#slots [data-slot=slot-picker-day-grid]').firstElementChild);
+  });
+
+  await page.locator('#german').click();
+  for (const calendar of ['#calendar', '#calendar-locale']) {
+    await expect(page.locator(calendar)).toContainText('Heute');
+    await expect(page.locator(calendar)).toContainText('Ganztags');
+    await expect(page.locator(calendar)).toContainText('Juni 2026');
+  }
+  await expect(page.locator('#slots')).toContainText('Freitag');
+  await expect(page.locator('#slots [data-slot=slot-picker-cell]').first()).toHaveAttribute('aria-label', / bis /);
+  expect(await page.evaluate(() => window.drawings)).toEqual({ calendar: 1, locale: 1, slots: 1 });
+});
+
 test('with the document language on, a page that loads with a stored language comes up in it', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, 'de'), STORAGE_KEY);
   await gotoFixture(page, 'i18next-lang');

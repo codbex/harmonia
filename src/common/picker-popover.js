@@ -143,10 +143,14 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
     lockedObserver.observe(pickerState.input, { attributeFilter: ['readonly', 'disabled'] });
   }
 
+  // A tick cannot be cancelled, so the one that is waiting reads this.
+  let removed = false;
+
   const handler = () => {
     if (inputLocked()) return;
     pickerState.state.expanded = !pickerState.state.expanded;
     Alpine.nextTick(() => {
+      if (removed) return;
       if (pickerState.state.expanded) {
         addDismiss(el, 'click', close);
       } else {
@@ -158,6 +162,7 @@ export function setupTrigger(el, { pickerState, Alpine, effect, cleanup, origina
   el.addEventListener('click', handler);
 
   cleanup(() => {
+    removed = true;
     stopFollowingId();
     if (lockedObserver) lockedObserver.disconnect();
     el.removeEventListener('click', handler);
@@ -193,10 +198,10 @@ export function releasePickerTrap(el, trap) {
  * positioning effect (driven by `pickerState.state.expanded`), the focus trap
  * of the modal dialog it is, and the transition-end hide. While it is open the
  * dialog is named after `pickerState.trigger`, unless the user named the
- * popup. `onOpen` runs after the popover is shown (e.g. to move focus). The
- * caller still sets role / aria / data-slot and the content.
+ * popup. `onOpen` runs once the popover is shown and placed (e.g. to move focus).
+ * The caller still sets 'role' / 'aria' / 'data-slot' and the content.
  */
-export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup, onOpen }) {
+export function setupPopover(el, { anchor, pickerState, effect, cleanup, onOpen }) {
   el.classList.add(...popoverClasses);
 
   let autoUpdateCleanup;
@@ -207,6 +212,9 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
   // wrote and every open can tell the two apart by a plain look at the attributes.
   let named = false;
 
+  // True from an open until the popup is placed for the first time, which is when `onOpen` runs.
+  let opening = false;
+
   function updatePosition() {
     computePosition(anchor, el, {
       placement: el.getAttribute('data-align') || 'bottom-start',
@@ -214,6 +222,11 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
     }).then(({ x, y }) => {
       Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
       el.classList.remove('scale-95', 'opacity-0');
+      if (opening) {
+        opening = false;
+        // Still in the step that opened the popup, so a key pressed right after reaches it, and once it is placed, so focus does not scroll toward where it was.
+        if (onOpen) onOpen();
+      }
     });
   }
 
@@ -230,6 +243,7 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
     if (pickerState.state.expanded) {
       closer.cancel();
       el.classList.remove('hidden', 'pointer-events-none');
+      opening = true;
       if (autoUpdateCleanup) autoUpdateCleanup();
       autoUpdateCleanup = autoUpdate(anchor, el, updatePosition);
       // Read on every open, so an id or a label bound on the trigger or on the
@@ -243,10 +257,8 @@ export function setupPopover(el, { anchor, pickerState, Alpine, effect, cleanup,
       }
       // Before onOpen moves focus in, so the trap remembers the opener.
       trap.trap();
-      Alpine.nextTick(() => {
-        if (onOpen) onOpen();
-      });
     } else {
+      opening = false;
       releasePickerTrap(el, trap);
       if (named) {
         el.removeAttribute('aria-labelledby');

@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@floating-ui/dom', () => ({
   computePosition: vi.fn().mockResolvedValue({ x: 0, y: 0, placement: 'bottom' }),
-  autoUpdate: vi.fn().mockReturnValue(() => {}),
+  // Places the popup once at the start, as the real one does.
+  autoUpdate: vi.fn((reference, floating, update) => {
+    update();
+    return () => {};
+  }),
   flip: vi.fn(),
   offset: vi.fn(),
   shift: vi.fn(),
@@ -836,7 +840,10 @@ describe('h-week-picker-popup', () => {
     expect(popup.querySelectorAll('[role="columnheader"]')[1].textContent).toBe(expected);
   });
 
-  it('opening focuses the selected week row', () => {
+  // The popup shows its value and takes focus once it is placed, which the mocked `computePosition` resolves a microtask after the open.
+  const placed = () => Promise.resolve();
+
+  it('opening focuses the selected week row', async () => {
     // Real wrapper mount so the picker state is reactive and the popover's
     // expanded effect (which runs onOpen) actually fires.
     const wrapper = createWrapper();
@@ -847,12 +854,26 @@ describe('h-week-picker-popup', () => {
     mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W24') });
 
     wrapper._h_weekpicker.state.expanded = true;
+    await placed();
     const selected = bodyRows(popup).find((row) => row.getAttribute('aria-selected') === 'true');
     expect(document.activeElement).toBe(selected);
   });
 
-  // A view left on another month would show no selection and put focus on its first week.
-  it('reopens on the month of the selected week after the view was moved', () => {
+  // A tick that never comes stands for a key pressed before it: focus must be in the popup by then.
+  it('moves focus in without waiting for a tick', async () => {
+    const wrapper = createWrapper();
+    mountDirective(weekPickerPlugin, 'h-week-picker', wrapper, { original: 'h-week-picker' });
+    const popup = document.createElement('div');
+    wrapper.appendChild(popup);
+    withModel(popup);
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W24'), Alpine: { ...createMockAlpine(), nextTick: () => {} } });
+
+    wrapper._h_weekpicker.state.expanded = true;
+    await placed();
+    expect(popup.contains(document.activeElement)).toBe(true);
+  });
+
+  it('leaves focus alone when the popup closed before it was placed', async () => {
     const wrapper = createWrapper();
     mountDirective(weekPickerPlugin, 'h-week-picker', wrapper, { original: 'h-week-picker' });
     const popup = document.createElement('div');
@@ -861,18 +882,35 @@ describe('h-week-picker-popup', () => {
     mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W24') });
 
     wrapper._h_weekpicker.state.expanded = true;
+    wrapper._h_weekpicker.state.expanded = false;
+    await placed();
+    expect(popup.contains(document.activeElement)).toBe(false);
+  });
+
+  // A view left on another month would show no selection and put focus on its first week.
+  it('reopens on the month of the selected week after the view was moved', async () => {
+    const wrapper = createWrapper();
+    mountDirective(weekPickerPlugin, 'h-week-picker', wrapper, { original: 'h-week-picker' });
+    const popup = document.createElement('div');
+    wrapper.appendChild(popup);
+    withModel(popup);
+    mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' }, { evaluateLater: () => (cb) => cb('2025-W24') });
+
+    wrapper._h_weekpicker.state.expanded = true;
+    await placed();
     expect(popup.querySelector('h2').textContent).toBe('June 2025');
     popup.querySelector('button[aria-label="next month"]').click();
     popup.querySelector('button[aria-label="next month"]').click();
     expect(popup.querySelector('h2').textContent).toBe('August 2025');
     wrapper._h_weekpicker.state.expanded = false;
     wrapper._h_weekpicker.state.expanded = true;
+    await placed();
 
     expect(popup.querySelector('h2').textContent).toBe('June 2025');
     expect(document.activeElement.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('reopens on the current month when no week is selected', () => {
+  it('reopens on the current month when no week is selected', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 3, 12, 0, 0));
     try {
@@ -883,10 +921,12 @@ describe('h-week-picker-popup', () => {
       mountDirective(weekPickerPlugin, 'h-week-picker-popup', popup, { original: 'h-week-picker-popup' });
 
       wrapper._h_weekpicker.state.expanded = true;
+      await placed();
       popup.querySelector('button[aria-label="previous month"]').click();
       expect(popup.querySelector('h2').textContent).toBe('July 2026');
       wrapper._h_weekpicker.state.expanded = false;
       wrapper._h_weekpicker.state.expanded = true;
+      await placed();
 
       expect(popup.querySelector('h2').textContent).toBe('August 2026');
       expect(document.activeElement.getAttribute('aria-current')).toBe('date');

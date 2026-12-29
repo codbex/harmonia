@@ -4,7 +4,7 @@
 
 A feature release that adds `x-h-scroll-area`, a directive for content of your own that scrolls and that the keyboard can reach in every browser. The Card's header and content can now be written as a link or a button, which makes that part of the card clickable.
 
-It also fixes keyboard access to the scroll areas the library adds itself. The table container, the dialog content, the expansion panel content, the sidebar content, the popover and `code` text can now be reached with `Tab` in every browser while they scroll, so each adds a tab stop to a page where it scrolls. The Expansion Panel also keeps `Tab` out of a collapsed panel and follows a bound variable that the page changes. A card footer keeps its distance from the header while the content between them is hidden. A pagination link to another page no longer carries `aria-current="false"`. There are no breaking changes.
+It also fixes keyboard access to the scroll areas the library adds itself. The table container, the dialog content, the expansion panel content, the sidebar content, the popover and `code` text can now be reached with `Tab` in every browser while they scroll, so each adds a tab stop to a page where it scrolls. The Expansion Panel also keeps `Tab` out of a collapsed panel and follows a bound variable that the page changes. A card footer keeps its distance from the header while the content between them is hidden. A pagination link to another page no longer carries `aria-current="false"`. A key pressed right after the one that opens a picker popup or a select list is no longer lost. `Enter` on a time picker's input opens the popup and no longer also submits the form around it. A carousel's autoplay stays paused for as long as the carousel is hovered or focused, and `x-h-focus` no longer misses an element that `x-show` shows. A chart is drawn in the frame that shows its new size, and one that is removed right after a resize leaves no listener behind. A calendar and an `x-h-focus` element that are removed in a background tab no longer stay in memory until the tab is shown again. An element whose `x-h-focus` value the page sets back to `false` while it initializes no longer takes focus. A calendar and a slot picker are drawn once, no longer twice, when the page switches language. There are no breaking changes.
 
 ### Agent Skill
 
@@ -17,15 +17,38 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 
 - **Fixed: every breadcrumb without a variant slowed down the loading of its page a little.** It fades its edges and had the same cost as `x-h-fade`. Its fade is now checked together with all others.
 
+### Calendar
+
+- **Fixed: a calendar removed in a background tab stayed in memory until the tab was shown again.** A week or day view finishes its layout in the next frame, and a browser runs no frames in a background tab. A calendar that was drawn and removed there was kept until the tab came back, and every drawing made there left one more step waiting for that moment. One step now waits at a time, and none once the calendar is removed.
+- **Fixed: a language switch drew the calendar twice.** When the page's language and a label of the view changed together, as on a page that binds the labels to translations and lets `<html lang>` or `locale` follow the language, the calendar built its view twice in a row. It now builds it once.
+
 ### Card
 
 - **New: a header and a content written as a link or a button are clickable.** `x-h-card-header` and `x-h-card-content` on an `<a>` or a `<button>` show the pointer, a hover color, a pressed color and a focus ring along their inside edge. `aria-pressed="true"` or `aria-current` on the part keeps it in the pressed color. An `x-h-card-description` and an `x-h-text.muted` inside take the color of the title while the part is hovered, pressed or selected. A clickable part throws an error when it contains another button, link or form control.
 - **Fixed: a footer sat directly under the header while the content between them was hidden.** With the content hidden by `x-show` or the `hidden` attribute, the 16px between the header and the footer were lost. A footer under a hidden header kept 16px above it, where a footer on its own has 24px. Both now get the padding they have when the part is removed.
 - **Fixed: a flush content kept the default corners on a card whose corners the page changed.** On a card with `rounded-none`, a table or a list in it was still clipped to round corners, and on a card more rounded than the default what it held reached past the card's curve. The content element now takes the corners of the card, whatever they are.
 
+### Carousel
+
+- **Fixed: autoplay could start again while the carousel was still hovered or focused.** With focus inside, a pointer that moved over the carousel and away started it again, and so did focus that left while the pointer was still over it. Autoplay now waits until the carousel is neither hovered nor focused, so after a click on one of its controls it stays stopped until focus leaves the carousel.
+- **Fixed: focus inside a web component in a slide fell to the page when the slide moved away.** When the page moved the carousel through `x-model` away from a slide whose web component held focus, focus was lost. It now moves to the carousel, as it does from any other control in a slide.
+
+### Chart
+
+- **Fixed: a chart was drawn one frame after its size changed.** While its container changed size the chart showed the drawing for its previous size, in every second frame of a window resize and in every frame of a split drag, and a chart that was shown after being hidden was painted empty first. It is now drawn in the frame that paints the new size.
+- **Fixed: a chart removed right after it was resized left a listener behind.** A chart that the page removed right after its size changed, as when a window is dragged across a breakpoint that removes the chart, drew itself once more and left a listener on the document. Each such removal left one more.
+
 ### Code Block
 
 - **Fixed: in WebKit-based browsers a block whose content fits could be a tab stop while the page was zoomed.** Between 110% and 175% zoom the browser reports one pixel of scroll room for content that fits, and the block took that for scrolling. A block is now a tab stop only with more than one pixel to scroll.
+
+### Date Picker
+
+- **Fixed: a key pressed right after the popup opened could be lost.** The popup took focus a moment after it opened. An `Esc` pressed in that moment left it open, and a second `Enter` closed it and left focus on the page. Focus now moves into the popup in the step that opens it.
+
+### Date Time Picker
+
+- **Fixed: a key pressed right after the popup opened could be lost.** The popup took focus a moment after it opened. An `Esc` pressed in that moment left it open, and a second `Enter` closed it and left focus on the page. Focus now moves into the popup in the step that opens it.
 
 ### Dialog
 
@@ -43,6 +66,16 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 - **New: the faded edges keep clear of the focus ring of the area they are on.** An `x-h-scroll-area`, an `x-h-dialog-content` and an `x-h-sidebar-content` draw their focus ring along their inside edge. While one of them shows it, an `x-h-fade` on it starts just inside the ring, so the ring is not painted over.
 - **Fixed: every faded area slowed down the loading of its page a little, also one that was not shown.** Each `x-h-fade` made the browser work out the styles of the page twice and its layout once as it was added, inside a closed dialog too. A page with 50 faded areas did about 100 style passes and 50 layouts more than it needed. All fades of a page are now checked together, once per frame. A fade is set up in the first frame after its element is added, and no longer at that very moment.
 
+### Focus
+
+- **Fixed: an element shown by `x-show` could miss focus.** When the `x-show` expression read a second value and that value had changed on its own, `x-h-focus` asked for focus before the element was shown, and focus stayed where it was. Focus now moves once the element is shown.
+- **Fixed: an element removed in a background tab could stay in memory until the tab was shown again.** `x-h-focus` moves focus in the next frame, and a browser runs no frames in a background tab. An element that was asked to take focus there and was then removed was kept until the tab came back. The request now ends with the element.
+- **Fixed: an element could take focus although its value was `false` again.** When a value started as `true` and the page set it to `false` while it initialized, `x-h-focus` could still move focus to the element. When the value is `false` again by the time focus would move, focus now stays where it is.
+
+### Month Picker
+
+- **Fixed: a key pressed right after the popup opened could be lost.** The popup took focus a moment after it opened. An `Esc` pressed in that moment left it open, and a second `Enter` closed it and left focus on the page. Focus now moves into the popup in the step that opens it.
+
 ### Pagination
 
 - **Changed: a link to another page no longer carries `aria-current="false"`.** It has no `aria-current`, like the links and buttons of the other components that mark the current one. Screen readers announce it the same way.
@@ -50,10 +83,15 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 ### Popover
 
 - **Fixed: a popover whose content scrolls could not be scrolled from the keyboard.** Focus stays on the trigger when a popover opens, `Tab` skipped the popover and the arrow keys did nothing. `x-h-popover` is now a tab stop while it scrolls, right after its trigger, and draws a focus ring along its inside edge. A popover whose content fits is no tab stop, and neither is one that does not scroll because of the `no-scroll` modifier or an `overflow-` class of its own.
+- **Fixed: a popover trigger removed in the step that opened its popover left a listener behind.** A trigger that the page removed in the same step as the click on it left a click listener on the document for good. Each such removal left one more.
 
 ### Scroll Area
 
 - **New: `x-h-scroll-area` makes an element scroll the content in it.** It scrolls in whichever direction the content overflows, or only in the one `data-orientation` names. The area is a tab stop while it scrolls, in every browser and also inside a dialog or a sheet, where focus never starts on it. It draws a focus ring along its inside edge, and on a `div` it is announced as a group, named by an `aria-label` or `aria-labelledby` on it. It sets no `data-slot`, so it can go on a card content, which keeps its own slot and gives the focus ring the corners of the card.
+
+### Select
+
+- **Fixed: a key pressed right after `Space` opened the list could be lost.** `Space` on the trigger opened the list a moment after the key, where `Enter` opens it at once. An `Esc`, an arrow key or a letter pressed in that moment went to the closed select. `Space` now opens the list at once.
 
 ### Sidebar
 
@@ -62,6 +100,8 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 ### Slot Picker
 
 - **Fixed: in WebKit-based browsers a day grid that fits could be a tab stop while the page was zoomed.** Between 110% and 175% zoom the browser reports one pixel of scroll room for content that fits, and the grid took that for scrolling. The grid is now a tab stop only with more than one pixel to scroll.
+- **Fixed: a key pressed right after the calendar popup opened could be lost.** The popup took focus a moment after it opened. An `Esc` pressed in that moment left it open, and a second `Enter` closed it and left focus on the page. Focus now moves into the popup in the step that opens it.
+- **Fixed: a language switch drew the slot picker twice.** When the page's language and a label changed together, as on a page that binds the labels to translations and lets `<html lang>` or `locale` follow the language, the slot picker built its day columns twice in a row. It now builds them once.
 
 ### Table
 
@@ -76,6 +116,16 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 - **Fixed: a tile written as a button showed no hover color and no pointer, and centered its description where the tile was wider than its text.** `x-h-tile` on a `<button>` now lights up under the pointer and starts its text as a link tile does.
 - **Fixed: the description of a tile written as a link was hard to read while the tile was hovered.** On the hover color its muted text stood 4.1 to 1 in the light theme and 3.8 to 1 in the dark one. `x-h-tile-description` and `x-h-text.muted` in a tile written as a link or a button now take the color of the title while the tile is hovered.
 - **Fixed: a disabled tile looked and reacted like an enabled one.** `x-h-tile` on a `disabled` button, or on a link or a button with `aria-disabled="true"`, is now dimmed and does not react to the pointer.
+
+### Time Picker
+
+- **Fixed: a key pressed right after the popup opened could be lost.** The popup took focus a moment after it opened. An `Esc` pressed in that moment left it open, and a second `Enter` closed it and left focus on the page. Focus now moves into the popup in the step that opens it.
+- **Fixed: `Enter` on the input could also submit the form around it.** The key opened the popup and was left to the browser as well, and Firefox and WebKit-based browsers went on to submit the form. The key now only opens the popup. On a read-only input, which opens no popup, it is still left to the browser.
+- **Fixed: `Enter` on the "Now" button closed the popup without setting the time.** In Chromium-based and WebKit-based browsers the key closed the popup before the button was pressed. It now presses the button, as `Space` does.
+
+### Week Picker
+
+- **Fixed: a key pressed right after the popup opened could be lost.** The popup took focus a moment after it opened. An `Esc` pressed in that moment left it open, and a second `Enter` closed it and left focus on the page. Focus now moves into the popup in the step that opens it.
 
 ### New utility classes
 

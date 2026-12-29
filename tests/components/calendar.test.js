@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import calendarPlugin from '../../src/components/calendar.js';
-import { cleanupMounted, createMockAlpine, mountDirective } from '../test-utils.js';
+import { cleanupMounted, createMockAlpine, mountDirective, stubFrames } from '../test-utils.js';
 
 // A change of `<html lang>` then draws only the calendars of the test that makes it.
 afterEach(cleanupMounted);
@@ -447,6 +447,38 @@ describe('h-calendar', () => {
     it('ignores an invalid scrollTo value', () => {
       mountGrid({ view: 'day', date: '2020-06-18', scrollTo: 'bogus', events: [{ title: 'Standup', start: '2020-06-18T10:00' }] });
       expect(scrollTop()).toBe(8 * 60);
+    });
+  });
+
+  describe('layout frame', () => {
+    // A background tab runs no frames, so a frame that waits there keeps the calendar in memory until the tab is shown again.
+    let frames;
+    let original;
+
+    beforeEach(() => {
+      original = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+      ({ frames } = stubFrames());
+    });
+
+    afterEach(() => {
+      // Not `vi.unstubAllGlobals()`, which would also drop this file's `matchMedia`.
+      [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = original;
+    });
+
+    const mountWeek = () => mount('calConfig', { evaluateLater: () => (cb) => cb({ view: 'week', date: '2020-06-18', events: [{ title: 'Standup', start: '2020-06-18T10:00' }] }) });
+
+    it('lets one frame wait when the time grid is drawn again before it', () => {
+      mountWeek();
+      expect(frames.size).toBe(1);
+      el.querySelector('button[aria-label="Next"]').click();
+      expect(frames.size).toBe(1);
+    });
+
+    it('lets no frame wait once it is removed', () => {
+      mountWeek();
+      expect(frames.size).toBe(1);
+      cleanupMounted();
+      expect(frames.size).toBe(0);
     });
   });
 
@@ -2241,5 +2273,101 @@ describe('a later change of <html lang>', () => {
     el.setAttribute('data-more-label', '+{count}');
     await flush();
     expect(el.querySelector('[role="grid"]')).not.toBe(drawn);
+  });
+});
+
+// A language switch changes `<html lang>`, the bound labels and often the configuration in one go, and each is reported on its own.
+describe('a language switch draws the calendar once', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // Five events on one day, so the month view shows the overflow button that `data-more-label` names.
+  const events = Array.from({ length: 5 }, (_, i) => ({ id: String(i), title: `Event ${i}`, start: '2026-06-18T10:00:00', end: '2026-06-18T11:00:00', color: 'blue' }));
+  let el;
+  let ctx;
+  // Applies a configuration, as the effect does when it runs again.
+  let configure;
+  // The calls that empty the view, one for each drawing.
+  let drawn;
+
+  beforeEach(() => {
+    document.documentElement.setAttribute('lang', 'en-US');
+    el = makeEl();
+    ({ ctx } = mountDirective(
+      calendarPlugin,
+      'h-calendar',
+      el,
+      { original: 'h-calendar', expression: 'calConfig' },
+      {
+        evaluateLater: () => (cb) => {
+          configure = cb;
+          cb({ view: 'month', date: '2026-06-18', events });
+        },
+      }
+    ));
+    drawn = vi.spyOn(el.querySelector('[data-slot="calendar-view"]'), 'replaceChildren');
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('lang');
+    document.body.replaceChildren();
+  });
+
+  const today = () => el.querySelectorAll('button')[1].textContent;
+  const more = () => el.querySelector('[data-slot="overflow-more-btn"]').textContent;
+
+  // The two are reported in the order they were written.
+  it.each([
+    ['<html lang> first', ['lang', 'label']],
+    ['the label first', ['label', 'lang']],
+  ])('when <html lang> and a label of the view change in one run, %s', async (_order, steps) => {
+    const write = { lang: () => document.documentElement.setAttribute('lang', 'de-DE'), label: () => el.setAttribute('data-more-label', 'noch {count}') };
+    steps.forEach((step) => write[step]());
+    await flush();
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('Juni 2026');
+    expect(more()).toBe('noch 2');
+  });
+
+  it('when the labels are written a microtask after <html lang>, as the i18next plugin writes them', async () => {
+    document.documentElement.setAttribute('lang', 'de-DE');
+    queueMicrotask(() => {
+      el.setAttribute('data-more-label', 'noch {count}');
+      el.setAttribute('data-today-label', 'Heute');
+    });
+    await flush();
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('Juni 2026');
+    expect(more()).toBe('noch 2');
+    expect(today()).toBe('Heute');
+  });
+
+  it('when labels are written and the configuration runs again', async () => {
+    el.setAttribute('data-more-label', 'noch {count}');
+    el.setAttribute('data-today-label', 'Heute');
+    configure({ view: 'month', date: '2026-06-18', events, locale: 'de-DE' });
+    await flush();
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('Juni 2026');
+    expect(more()).toBe('noch 2');
+    expect(today()).toBe('Heute');
+  });
+
+  it('when the configuration runs again while the drawing for <html lang> waits', async () => {
+    document.documentElement.setAttribute('lang', 'de-DE');
+    queueMicrotask(() => configure({ view: 'month', date: '2026-06-18', events }));
+    await flush();
+    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('Juni 2026');
+  });
+
+  it('and not at all once the calendar is removed while the drawing waits', async () => {
+    el.setAttribute('data-more-label', 'noch {count}');
+    el.setAttribute('data-today-label', 'Heute');
+    // The report applies the toolbar label at once, and the drawing it asks for comes after it.
+    for (let i = 0; i < 10 && today() !== 'Heute'; i++) await Promise.resolve();
+    expect(today()).toBe('Heute');
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    await flush();
+    expect(drawn).not.toHaveBeenCalled();
+    expect(more()).toBe('+2 more');
   });
 });

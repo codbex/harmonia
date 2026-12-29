@@ -844,14 +844,12 @@ function defineChart(Alpine, name, render) {
     }
 
     // SVG coordinates are pixels, so a resized container needs a redraw.
+    // It is drawn in the report and not a frame later, so the frame that paints the new size also paints the new drawing.
+    // No frame is needed, since the drawing fills the chart's box and does not change it.
     if (typeof ResizeObserver !== 'undefined') {
-      let frame = 0;
       const observer = new ResizeObserver(() => {
         const rect = el.getBoundingClientRect();
-        if (rect.width === drawnWidth && rect.height === drawnHeight) return;
-        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-        if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(() => draw());
-        else draw();
+        if (rect.width !== drawnWidth || rect.height !== drawnHeight) draw();
       });
       observer.observe(el);
       cleanup(() => observer.disconnect());

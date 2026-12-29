@@ -78,15 +78,15 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 The rules in this file are the ones most tasks need. The rest live in the files below, which are not loaded automatically. Read every file whose row matches the task before you plan or write anything, and again when the task grows into another row.
 
-| The task involves                                                                                                                                               | Read first                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| A new component, directive, part or opt-in plugin, an event dispatched from a render, a floating panel or menu, a new `data-slot` value, the build entry points | `agents/components.md`    |
-| Adding or changing classes, selectors, transitions, CSS or theme variables, in `src/`, a docs example or a template                                             | `agents/styling.md`       |
-| An `id`, a label, an `aria-*` attribute, or an `<svg>` or `<img>` the consumer wrote                                                                            | `agents/accessibility.md` |
-| Writing or running a Playwright test                                                                                                                            | `agents/e2e.md`           |
-| Editing `docs/**`, a `<LiveExample>`, the theme generator, the generated `skills/` or the skill evals in `evals/`                                               | `agents/docs.md`          |
-| A `CHANGELOG.md` entry, a breaking change, a deprecation, a version bump, the support policy, whether a platform feature may be used                            | `agents/versioning.md`    |
-| Split layout, drag or persistence (`src/components/split.js`)                                                                                                   | `SPLIT.md`                |
+| The task involves                                                                                                                                                                          | Read first                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| A new component, directive, part or opt-in plugin, an event dispatched from a render, a `ResizeObserver` report, a floating panel or menu, a new `data-slot` value, the build entry points | `agents/components.md`    |
+| Adding or changing classes, selectors, transitions, CSS or theme variables, in `src/`, a docs example or a template                                                                        | `agents/styling.md`       |
+| An `id`, a label, an `aria-*` attribute, or an `<svg>` or `<img>` the consumer wrote                                                                                                       | `agents/accessibility.md` |
+| Writing or running a Playwright test                                                                                                                                                       | `agents/e2e.md`           |
+| Editing `docs/**`, a `<LiveExample>`, the theme generator, the generated `skills/` or the skill evals in `evals/`                                                                          | `agents/docs.md`          |
+| A `CHANGELOG.md` entry, a breaking change, a deprecation, a version bump, the support policy, whether a platform feature may be used                                                       | `agents/versioning.md`    |
+| Split layout, drag or persistence (`src/components/split.js`)                                                                                                                              | `SPLIT.md`                |
 
 ## Architecture
 
@@ -119,7 +119,7 @@ The rules in this file are the ones most tasks need. The rest live in the files 
 - **`data-slot` is public API.** Consumers select Harmonia elements by it in tests, scripts and CSS (see `docs/testing.md`), so renaming or removing a value is a breaking change and waits for a major.
   - Every component directive sets `data-slot` on its host element. The value is the directive name without the `h-` prefix (`x-h-card-title` sets `card-title`). An element the directive creates is named `<component>-<part>` (`accordion-trigger`, `split-gutter`) and should carry a slot too, at least when a test would target it.
   - Assert the host slot in the component's unit test, and list every value the component produces in its doc page's `### Data Slots` table.
-- **Every event listener added inside a directive must be removed in its `cleanup`** (the function passed to Alpine's `cleanup(() => ...)`). No listener may outlive the directive's lifecycle.
+- **Every event listener added inside a directive must be removed in its `cleanup`** (the function passed to Alpine's `cleanup(() => ...)`). No listener may outlive the directive's lifecycle. A directive keeps the id that `requestAnimationFrame` returns, lets one frame wait at a time, and cancels it in `cleanup` too. A browser runs no frames in a background tab, so a waiting callback keeps a removed element in memory until the tab is shown again. A timer that is still waiting is cancelled in `cleanup` when its callback adds a listener or draws, since it would run for an element that is gone. An `Alpine.nextTick` or `queueMicrotask` callback cannot be cancelled, so it reads a flag that `cleanup` sets.
 - **No hardcoded user-facing titles/labels in components.** A default fallback string is fine, but there must always be a way for the consumer to override the text (e.g. `el.getAttribute('data-today-label') || 'Today'`).
   - A page that switches language binds these attributes, so a changed or removed label attribute applies at once. A `MutationObserver` with an `attributeFilter` of the label attributes writes the text again, and `cleanup` disconnects it. When the directive already observes that element, the label attributes join that observer's `attributeFilter` instead of adding a second observer. The component's unit test changes each label attribute after mounting and asserts the new text.
   - A validation message a label attribute sets is replaced only while the control still shows the previous text, so a message the page set with `setCustomValidity` is kept.

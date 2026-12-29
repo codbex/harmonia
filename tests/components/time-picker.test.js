@@ -13,6 +13,7 @@ vi.mock('../../src/common/input-size.js', () => ({
   sizeObserver: vi.fn().mockReturnValue({ disconnect: vi.fn() }),
 }));
 
+import { autoUpdate } from '@floating-ui/dom';
 import timepickerPlugin from '../../src/components/time-picker.js';
 import { collectForm, createMockAlpine, mountDirective } from '../test-utils.js';
 
@@ -129,6 +130,30 @@ describe('h-time-picker', () => {
     expect(el._h_timepicker.expanded).toBe(false);
   });
 
+  // Enter on a text field also submits the form around it. Here the key opens the popup, so it is cancelled.
+  it('cancels the Enter that opens the popover, and leaves it to the browser on a readonly input', () => {
+    const mount = (readonly) => {
+      const el = document.createElement('div');
+      const input = document.createElement('input');
+      if (readonly) input.setAttribute('readonly', '');
+      el.appendChild(input);
+      document.body.appendChild(el);
+      mountDirective(timepickerPlugin, 'h-time-picker', el, { modifiers: [], expression: '' });
+      mountDirective(timepickerPlugin, 'h-time-picker-input', input, { original: 'x-h-time-picker-input' });
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      input.dispatchEvent(event);
+      return { el, event };
+    };
+
+    const editable = mount(false);
+    expect(editable.el._h_timepicker.expanded).toBe(true);
+    expect(editable.event.defaultPrevented).toBe(true);
+
+    const locked = mount(true);
+    expect(locked.el._h_timepicker.expanded).toBe(false);
+    expect(locked.event.defaultPrevented).toBe(false);
+  });
+
   it('disabled input: a click does not open the popover, also when toggled after init', () => {
     const el = document.createElement('div');
     const input = document.createElement('input');
@@ -182,6 +207,22 @@ describe('h-time-picker', () => {
     expect(el._h_timepicker.expanded).toBe(true);
     // The input carries aria-expanded. On the wrapper it has no role to belong to, and nothing took it back on close.
     expect(el.hasAttribute('aria-expanded')).toBe(false);
+  });
+
+  // Alpine runs a tick a task later, and the picker can be gone by then.
+  it('adds no outside-click listener when it is removed before its tick runs', () => {
+    const ticks = [];
+    const el = document.createElement('div');
+    el.appendChild(document.createElement('input'));
+    document.body.appendChild(el);
+    const { ctx } = mountDirective(timepickerPlugin, 'h-time-picker', el, { modifiers: [], expression: '' }, { Alpine: { ...createMockAlpine(), nextTick: (fn) => ticks.push(fn) } });
+    el.dispatchEvent(new MouseEvent('click'));
+    expect(el._h_timepicker.expanded).toBe(true);
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    const added = vi.spyOn(document, 'addEventListener');
+    ticks.forEach((fn) => fn());
+    expect(added).not.toHaveBeenCalled();
+    added.mockRestore();
   });
 
   describe('clock', () => {
@@ -662,6 +703,26 @@ describe('h-time-picker-popup', () => {
     expect(reachedPage).not.toHaveBeenCalled();
   });
 
+  // The picker toggles its popup on an Enter that reaches it, which is meant for the input.
+  // One pressed on a button of the popup is the browser's, which turns it into a press of that button.
+  it('leaves an Enter on a button of the popup to the browser, and the popup open', () => {
+    const el = document.createElement('div');
+    const input = document.createElement('input');
+    const popup = document.createElement('div');
+    el.append(input, popup);
+    document.body.appendChild(el);
+    mountDirective(timepickerPlugin, 'h-time-picker', el, { modifiers: [], expression: '' });
+    mountDirective(timepickerPlugin, 'h-time-picker-input', input, { original: 'x-h-time-picker-input' });
+    mountDirective(timepickerPlugin, 'h-time-picker-popup', popup, {});
+    el._h_timepicker.expanded = true;
+    for (const action of ['time', 'close']) {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      popup.querySelector(`button[data-action="${action}"]`).dispatchEvent(event);
+      expect(el._h_timepicker.expanded).toBe(true);
+      expect(event.defaultPrevented).toBe(false);
+    }
+  });
+
   describe('open and close', () => {
     function mountReactivePopup() {
       const { timepicker, popup } = createTimepickerPopupSetup();
@@ -706,6 +767,47 @@ describe('h-time-picker-popup', () => {
       expect(popup.classList.contains('pointer-events-none')).toBe(false);
       popup.dispatchEvent(new Event('transitionend'));
       expect(popup.classList.contains('hidden')).toBe(false);
+    });
+
+    // The popup takes focus where it is placed. `autoUpdate` places it at once, as the real one does, and the mocked `computePosition` resolves a microtask later.
+    const placeAtOnce = () =>
+      autoUpdate.mockImplementation((reference, floating, update) => {
+        update();
+        return () => {};
+      });
+    const placed = () => Promise.resolve();
+    const focusedColumn = () => document.activeElement.parentElement?.getAttribute('data-type');
+
+    // A tick that never comes stands for a key pressed before it: focus must be in the popup by then.
+    it('moves focus into the first column where the popup is placed, without waiting for a tick', async () => {
+      placeAtOnce();
+      try {
+        const { timepicker, popup } = createTimepickerPopupSetup();
+        timepicker._h_timepicker = createMockAlpine().reactive(timepicker._h_timepicker);
+        mountDirective(timepickerPlugin, 'h-time-picker-popup', popup, {}, { Alpine: { ...createMockAlpine(), nextTick: () => {} } });
+        timepicker._h_timepicker.expanded = true;
+        await placed();
+        expect(focusedColumn()).toBe('hours');
+      } finally {
+        autoUpdate.mockReturnValue(() => {});
+      }
+    });
+
+    it('takes no focus when it closed before it was placed, and takes it on the next opening', async () => {
+      placeAtOnce();
+      try {
+        const { timepicker, popup } = mountReactivePopup();
+        timepicker._h_timepicker.expanded = true;
+        timepicker._h_timepicker.expanded = false;
+        await placed();
+        expect(popup.contains(document.activeElement)).toBe(false);
+
+        timepicker._h_timepicker.expanded = true;
+        await placed();
+        expect(focusedColumn()).toBe('hours');
+      } finally {
+        autoUpdate.mockReturnValue(() => {});
+      }
     });
   });
 

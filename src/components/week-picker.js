@@ -573,7 +573,6 @@ export default function (Alpine) {
     setupPopover(el, {
       anchor: picker,
       pickerState: picker._h_weekpicker,
-      Alpine,
       effect,
       cleanup,
       onOpen: () => {

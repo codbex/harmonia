@@ -211,3 +211,51 @@ test('a picked time is sent as its 24-hour value', async ({ page }) => {
   await expect(time).toHaveValue('09:33 PM');
   expect((await sent(page)).find(([name]) => name === 'time')).toEqual(['time', '21:33']);
 });
+
+// Enter on a text field submits the form around it. On a time picker the key
+// opens the popup, and it must not do both.
+const countSubmits = (page) =>
+  page.evaluate(() => {
+    window.submits = 0;
+    document.querySelector('#enter').addEventListener('submit', (event) => {
+      event.preventDefault();
+      window.submits++;
+    });
+  });
+
+test('Enter on a time picker input opens its popup and does not submit the form', async ({ page }) => {
+  await countSubmits(page);
+  await page.locator('#enter input[name=start]').focus();
+  await page.keyboard.press('Enter');
+  const popup = page.locator('#enter [data-slot=time-picker-popup]').first();
+  await expect(popup).toBeVisible();
+  await expect(popup.locator('[role=option]:focus')).toHaveCount(1);
+  expect(await page.evaluate(() => window.submits)).toBe(0);
+});
+
+// A read-only time picker opens no popup, so the key is left to the browser, as on a plain read-only field.
+test('Enter on a read-only time picker input submits the form', async ({ page }) => {
+  await countSubmits(page);
+  await page.locator('#enter input[name=locked]').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.submits)).toBe(1);
+  await expect(page.locator('#enter [data-slot=time-picker-popup]').last()).toBeHidden();
+});
+
+// The picker toggles its popup on an Enter that reaches it, which is meant for the input.
+// Pressed on a button of the popup, the key presses that button. Whether the button is still
+// pressed after the keydown was handled is the browser's part, which the unit suite cannot see.
+test('Enter on the Now button of a time picker sets the time and closes the popup', async ({ page }) => {
+  await countSubmits(page);
+  const input = page.locator('#enter input[name=start]');
+  await input.focus();
+  await page.keyboard.press('Enter');
+  const popup = page.locator('#enter [data-slot=time-picker-popup]').first();
+  await expect(popup.locator('[role=option]:focus')).toHaveCount(1);
+  await popup.locator('button[data-action=time]').focus();
+  await page.keyboard.press('Enter');
+  await expect(input).toHaveValue(/^\d\d:\d\d [AP]M$/);
+  await expect(popup).toBeHidden();
+  await expect(input).toBeFocused();
+  expect(await page.evaluate(() => window.submits)).toBe(0);
+});

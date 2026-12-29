@@ -1300,6 +1300,9 @@ export default function (Alpine) {
     }
 
     function render() {
+      // A drawing reads the language and the labels as they are now, so a label whose change is not reported yet asks for no drawing of its own.
+      stale = false;
+      labelObserver.takeRecords();
       // A render replaces every node of the grid, the focused one included.
       // Its key (a day header has none) and its day are held, so focus can follow to the new node.
       const focused = activeElement();
@@ -1608,7 +1611,6 @@ export default function (Alpine) {
       setupPopover(calPopover, {
         anchor: button,
         pickerState: { state: calState },
-        Alpine,
         effect: ctx.effect,
         cleanup: ctx.cleanup,
         onOpen: () => {
@@ -1619,6 +1621,7 @@ export default function (Alpine) {
       const onCalBtn = () => {
         calState.expanded = !calState.expanded;
         Alpine.nextTick(() => {
+          if (removed) return;
           if (calState.expanded) addDismiss(el, 'click', closeCalendar);
           else removeDismiss(el, 'click', closeCalendar);
         });
@@ -1709,6 +1712,26 @@ export default function (Alpine) {
       clampCurrentDate();
     }
 
+    // Set by a change of the page's language or of a label, until the next drawing.
+    let stale = false;
+    // A microtask and a tick cannot be cancelled, so one that is waiting reads this.
+    let removed = false;
+
+    // A language switch changes `<html lang>`, the bound labels and often the configuration in one go, and each is reported on its own.
+    // So the drawing for a report waits for a microtask, and a drawing made by then has read it all.
+    function queueRedraw() {
+      if (stale) return;
+      stale = true;
+      queueMicrotask(() => {
+        if (stale && !removed) render();
+      });
+    }
+
+    // A bound label that changes later, on a language switch, is applied immediately.
+    // The observer is made before the first drawing, since every drawing reads what it has not reported yet.
+    const labelObserver = new MutationObserver(queueRedraw);
+    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-unavailable-label', 'data-time-range-label', 'data-tile-label'] });
+
     if (expression) {
       const evaluate = evaluateLater(expression);
       effect(() =>
@@ -1724,17 +1747,13 @@ export default function (Alpine) {
       render();
     }
 
-    // A bound label that changes later, on a language switch, is applied immediately.
-    const labelObserver = new MutationObserver(render);
-    labelObserver.observe(el, { attributes: true, attributeFilter: ['data-unavailable-label', 'data-time-range-label', 'data-tile-label'] });
-
     // Without a configured `locale` the days are named in the page's language, so a change of it draws them again.
     const stopLanguage = observeDocumentLanguage(() => {
       const next = resolveLocale(configLocale);
       if (next === locale) return;
       locale = next;
       syncCalendarConfig();
-      render();
+      queueRedraw();
     });
 
     // Sync `x-model` with the selection from an external value, marking the cells in place as a click does.
@@ -1754,6 +1773,7 @@ export default function (Alpine) {
       breakpointQueries?.forEach(({ query }) => query.removeEventListener('change', onBreakpointChange));
       resizeObserver.disconnect();
       headerObserver.disconnect();
+      removed = true;
       labelObserver.disconnect();
       stopLanguage();
       cancelLongPress();

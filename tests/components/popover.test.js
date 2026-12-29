@@ -183,6 +183,19 @@ describe('h-popover-trigger', () => {
     expect(el._h_popover.expanded).toBe(true);
     expect(event.defaultPrevented).toBe(false);
   });
+
+  // Alpine runs a tick a task later, and the trigger can be gone by then.
+  it('adds no outside-click listener when it is removed before its tick runs', () => {
+    const ticks = [];
+    const el = document.createElement('button');
+    const { ctx } = mountDirective(popoverPlugin, 'h-popover-trigger', el, { modifiers: [], expression: '' }, { Alpine: { ...createMockAlpine(), nextTick: (fn) => ticks.push(fn) } });
+    el._h_popover.expanded = true;
+    ctx.cleanup.mock.calls.forEach(([fn]) => fn());
+    const added = vi.spyOn(document, 'addEventListener');
+    ticks.forEach((fn) => fn());
+    expect(added).not.toHaveBeenCalled();
+    added.mockRestore();
+  });
 });
 
 // The trigger and the popover mounted together, as on a page.

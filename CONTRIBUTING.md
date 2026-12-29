@@ -140,6 +140,12 @@ When a component shows controls a consumer might want to arrange differently, pr
 
 An event that a directive dispatches while rendering must be sent from a `queueMicrotask` callback, and only when its value differs from the last one sent (see `announceRange` in `src/components/slot-picker.js`). Sent synchronously, it is missed by an `@event` listener written after the directive on the same element, and a handler that updates the component's configuration has no effect. The unit-test helpers do not reproduce the second problem, so cover it with an end-to-end test.
 
+### Resize observers
+
+Do the work that a `ResizeObserver` report asks for in the callback itself. The report comes after layout and right before the frame is painted, so work that waits for `requestAnimationFrame` leaves that frame painted with the old state. The chart draws in its report for that reason (`src/components/chart.js`).
+
+Wait for a frame only when the work changes the size of an element that a `ResizeObserver` watches, or starts a `ResizeObserver` on an element. It makes no difference which observer watches that element, the one whose callback does the work or any other on the page. The browser may report either as an error on `window`, depending on what else it reports in the same frame, and it then reports the element a frame later. An element inside the one the report is about needs no frame, since the browser always reports it in the same frame. `x-h-responsive` waits for a frame, since the classes it sets change the size of the element that its own observer watches (see `src/utils/responsive.js`). The combobox waits for a frame, since placing its panel starts Floating UI's observer on the panel the report is about (see `src/components/combobox.js`).
+
 ### Building the DOM
 
 Build elements with `createElement` and set text with `textContent`. Never use `innerHTML` or template strings containing markup, and never accept HTML from a consumer.
@@ -183,13 +189,14 @@ If you add, rename, or remove a CSS variable in `globals.css`, mirror the change
 
 ### Floating panels
 
-A menu, popover, select list, picker popup or tooltip is positioned next to its trigger with [floating-ui](https://floating-ui.com/) and kept in place with `autoUpdate`. Panels use floating-ui's default `absolute` strategy. Menus and the tooltip are the exceptions and use `fixed`. Menus use it because they also open at pointer coordinates as context menus, and the tooltip because it takes no focus and shows from cells and containers that clip their content. Five things to keep in mind:
+A menu, popover, select list, picker popup or tooltip is positioned next to its trigger with [floating-ui](https://floating-ui.com/) and kept in place with `autoUpdate`. Panels use floating-ui's default `absolute` strategy. Menus and the tooltip are the exceptions and use `fixed`. Menus use it because they also open at pointer coordinates as context menus, and the tooltip because it takes no focus and shows from cells and containers that clip their content. Six things to keep in mind:
 
 - **A `fixed` panel is placed again after an ancestor's transition.** An ancestor that is scaling in, as a popover does while it opens, holds a fixed panel in its own box until that transition ends. A panel shown meanwhile takes its position again once the transition has ended, as the submenu and the tooltip do.
 - **Do not move a panel that moves focus into itself to `fixed`.** `focus()` and `scrollIntoView()` scroll every scrollable ancestor to reveal the element, and a fixed panel does not follow, so the page scrolled away from under the input while the popup stayed put. That is why the date and time picker popups went from `fixed` to `absolute` in version 0.9.1 (commit `8736297`), and the calendar overflow popover showed the same symptom when it went back to `fixed` (issue #132).
 - **Keep the ancestors of a panel unpositioned.** An `absolute` panel anchors to the nearest positioned ancestor and is clipped by any `overflow` container between the two. The select root is deliberately not positioned for this reason.
 - **A transform counts as positioning.** Any `transform`, `translate` or `filter` on an ancestor creates a containing block and a stacking context for the panel. The `transform-gpu` class on form fields once trapped every dropdown inside its own field (v2.3.1).
 - **Never mask an element that can hold a panel.** A mask (`mask-image`, the `fade-*` classes) hides everything inside the element past its edges, a panel opened from inside it too, whatever its positioning. Fade the edges of such an element with the overlay fade in `src/common/edge-fade.js`, which `x-h-fade`, the tab list and the breadcrumb share.
+- **Move focus into a panel, and add its key listeners, in the step that opens it.** `Alpine.nextTick` and `setTimeout` run a task later, and the browser handles a key that is already waiting before that task. An `Esc` pressed right after the opening key would be lost, and a second `Enter` would close the panel and leave focus on the page. Move focus where the panel is placed, the `then` of `computePosition`, so it does not scroll toward the panel's old place. Only the outside-click listener, and a menu's pick listener, are added in `Alpine.nextTick`, since the click that opened the panel is still on its way to the document and would close it again.
 
 ### Data slots
 
@@ -204,7 +211,7 @@ A menu, popover, select list, picker popup or tooltip is positioned next to its 
 
 ### Cleaning up
 
-Every event listener a directive adds must be removed in its `cleanup` callback. No listener may outlive the directive that created it. A directive/component must always clean up after itself.
+Every event listener a directive adds must be removed in its `cleanup` callback. No listener may outlive the directive that created it. A directive keeps the id that `requestAnimationFrame` returns, lets one frame wait at a time, and cancels it in `cleanup` too. A browser runs no frames in a background tab, so a waiting callback keeps a removed element in memory until the tab is shown again. A timer that is still waiting is cancelled in `cleanup` when its callback adds a listener or draws, because it would otherwise run for an element that is gone. An `Alpine.nextTick` or `queueMicrotask` callback cannot be cancelled, so it reads a flag that `cleanup` sets. A directive/component must always clean up after itself.
 
 ### Accessibility
 

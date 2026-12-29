@@ -1,6 +1,6 @@
 # Components
 
-Read this before adding a component, directive, part or opt-in plugin, dispatching an event from a render, working on a floating panel or menu, choosing a new `data-slot` value, or changing the build entry points.
+Read this before adding a component, directive, part or opt-in plugin, dispatching an event from a render, acting on a `ResizeObserver` report, working on a floating panel or menu, choosing a new `data-slot` value, or changing the build entry points.
 
 ## Build and plugins
 
@@ -20,9 +20,14 @@ Read this before adding a component, directive, part or opt-in plugin, dispatchi
 
 - **Render-driven events dispatch in a microtask.** Wrap every event a render dispatches in `queueMicrotask` and dedupe against the last value sent (see `announceRange` in `src/components/slot-picker.js`). Dispatched synchronously, it misses an `@event` written after the directive on the same element, and a handler's write to the configuration is silently dropped, which only an e2e test with real Alpine reproduces.
 
+## Resize observers
+
+- **Do the work a `ResizeObserver` report asks for in the callback itself.** The report comes after layout and right before the frame is painted, so work that waits for `requestAnimationFrame` leaves that frame painted with the old state. The chart draws in its report for that reason (`chart.js`). Wait for a frame only when the work changes the size of an element that a `ResizeObserver` watches, or starts a `ResizeObserver` on an element. It makes no difference which observer watches that element, the one whose callback does the work or any other on the page. The browser may report either as an error on `window` ("ResizeObserver loop completed with undelivered notifications"), depending on what else it reports in the same frame, and it then reports the element a frame later. An element inside the one the report is about needs no frame, since the browser always reports it in the same frame. `x-h-responsive` waits for a frame, since the classes it sets change the size of the element that its own observer watches (`src/utils/responsive.js`). The combobox waits for a frame, since placing its panel starts Floating UI's observer on the panel the report is about (`combobox.js`).
+
 ## Floating panels
 
 - **Floating panels are `absolute`, menus and the tooltip are `fixed`.** Panels (popover, select list, pickers, time picker) use floating-ui's default `absolute` strategy with `autoUpdate`. Menus use `fixed` because they also open at pointer coordinates, and the tooltip because it takes no focus and shows from cells and containers that clip their content. A `fixed` panel follows a scroll only through `autoUpdate`, and one shown while an ancestor is still scaling in is placed again when that transition ends, since the ancestor holds it in its own box until then (see the submenu in `menu.js` and `tooltip.js`). Never move a panel that moves focus into itself to `fixed`: `focus()` / `scrollIntoView()` scroll the ancestors and a fixed panel does not follow, so the page scrolls away from under the input (issue #132). Keep a panel's ancestors unpositioned, inside the library too: an `absolute` panel anchors to the nearest positioned ancestor and is clipped by any overflow between (the select root is unpositioned on purpose, see its source note). A `transform`, `translate` or `filter` on an ancestor has the same effect. Never mask an element that can hold a panel: a mask (`mask-image`, `fade-*`) hides everything inside it past its edges, whatever the positioning. Fade such an element with the overlay fade in `src/common/edge-fade.js`, which `x-h-fade`, the tab list and the breadcrumb share.
+- **Move focus into a panel, and add its key listeners, in the step that opens it.** Never in `Alpine.nextTick` or a `setTimeout`. Both run a task later, and the browser handles a key that is already waiting before that task, so an `Esc` pressed right after the opening key is lost, and a second `Enter` closes the panel and drops focus to `<body>`. Move focus where the panel is placed, the `then` of `computePosition`, as `setupPopover` in `src/common/picker-popover.js` does, so focus does not scroll toward the panel's old place. Only the outside-click listener, and a menu's pick listener, wait for `Alpine.nextTick`, since the click that opened the panel is still on its way to the document and would close it again. The e2e test presses the second key with no wait between the two.
 
 ## Data slots
 

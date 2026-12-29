@@ -674,7 +674,6 @@ export default function (Alpine) {
     setupPopover(el, {
       anchor: picker,
       pickerState: picker._h_datetimepicker,
-      Alpine,
       effect,
       cleanup,
       onOpen: () => widget.focusDay(),

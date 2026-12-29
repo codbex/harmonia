@@ -12,7 +12,7 @@ Read this before writing or running a Playwright test.
 - Fixtures are plain HTML files in `tests/e2e/fixtures/`, served over http from the repo root (never `file://` - the fixtures load everything by absolute path, and an opaque origin has no localStorage, so a seeded color scheme and stored split sizes are not read). Load `/dist/harmonia.css`, `/dist/harmonia.js`, then `/node_modules/alpinejs/dist/cdn.min.js` with `defer`. `<body>` must carry `x-data` or Alpine initializes nothing, silently.
 - Use `tests/e2e/helpers.js`:
   - `gotoFixture` waits for Alpine and a rendered directive.
-  - `nextTick(page)` waits until Alpine has run the `nextTick` callbacks queued so far. Components move focus and attach listeners (outside click, a menu's keys) in one after an open, and nothing in the DOM marks it.
+  - `nextTick(page)` waits until Alpine has run the `nextTick` callbacks queued so far. A panel adds its outside-click listener in one after an open, a menu also its pick listener, and nothing in the DOM marks it. Focus moves into a panel in the step that opens it, so a key needs no tick before it.
   - `animationsDone(target)` waits until every transition and animation that has an end has ended, on the page or inside a locator. Wait for the state change first, since a transition that has not started yet is not seen.
   - `seedColorScheme` seeds a theme before navigation, and `drag` makes real pointer drags.
 

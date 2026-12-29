@@ -1682,6 +1682,20 @@ describe('h-select-input keyboard navigation', () => {
       expect(document.activeElement).toBe(options[0]);
     });
 
+    // The select can be gone by the time that tick runs.
+    it('adds no outside-click listener when it is removed before its tick runs', () => {
+      const ticks = [];
+      const held = createMockAlpine();
+      held.nextTick = (fn) => ticks.push(fn);
+      const { inputCtx, state } = createOpenSelect({ count: 3, inputContext: { Alpine: held } });
+      expect(state.expanded).toBe(true);
+      inputCtx.cleanup.mock.calls.forEach(([fn]) => fn());
+      const added = vi.spyOn(document, 'addEventListener');
+      ticks.forEach((fn) => fn());
+      expect(added).not.toHaveBeenCalled();
+      added.mockRestore();
+    });
+
     it('keeps the list open after the Enter on the trigger that opened it', () => {
       const { root, state } = createOpenSelect({ count: 3 });
       keydown(root, 'Escape');
@@ -1691,14 +1705,22 @@ describe('h-select-input keyboard navigation', () => {
       expect(state.expanded).toBe(true);
     });
 
-    // The trigger's own toggle runs a task after the key. A close from the
-    // root handler in between would be undone by it, and the list would stay open.
+    // The trigger's own toggle closes the list, and the root handler, which the
+    // key reaches next, leaves it closed.
     it('closes the list on Space on the trigger', () => {
-      vi.useFakeTimers();
       const { state } = createOpenSelect({ count: 3 });
       keydown(state.trigger, ' ');
-      vi.runAllTimers();
       expect(state.expanded).toBe(false);
+    });
+
+    // A timer that never runs stands for a key pressed right after Space, which must find the list open.
+    it('opens the list on Space on the trigger without waiting for a timer', () => {
+      vi.useFakeTimers();
+      const { root, state } = createOpenSelect({ count: 3 });
+      keydown(root, 'Escape');
+      expect(state.expanded).toBe(false);
+      keydown(state.trigger, ' ');
+      expect(state.expanded).toBe(true);
     });
 
     it('does nothing while the list is closed', () => {

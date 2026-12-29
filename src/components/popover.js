@@ -93,9 +93,13 @@ export default function (Alpine) {
       // expanded state rather than off the click handlers, so the listeners
       // re-sync even when the popover is opened or closed through the bound
       // variable (for example a button elsewhere setting it to false).
+      // A tick cannot be cancelled, so the one that is waiting reads this.
+      let removed = false;
+
       effect(() => {
         const expanded = el._h_popover.expanded;
         Alpine.nextTick(() => {
+          if (removed) return;
           if (expanded) {
             el.removeEventListener('click', open);
             addDismiss(el, 'click', dismiss);
@@ -107,6 +111,7 @@ export default function (Alpine) {
       });
 
       cleanup(() => {
+        removed = true;
         el.removeEventListener('click', open);
         el.removeEventListener('keydown', onKeyDown);
         removeDismiss(el, 'click', dismiss);

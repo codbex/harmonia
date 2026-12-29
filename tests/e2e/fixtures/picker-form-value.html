@@ -108,5 +108,18 @@
 
       <button type="reset" id="plain-reset">Reset</button>
     </form>
+
+    <!-- Enter on a text field submits a form that has a submit button. On a time picker it opens the popup instead. -->
+    <form id="enter" class="flex max-w-3xs flex-col gap-2 pt-4">
+      <div x-h-time-picker>
+        <input type="text" name="start" aria-label="Start" x-h-time-picker-input />
+        <div x-h-time-picker-popup></div>
+      </div>
+      <div x-h-time-picker>
+        <input type="text" name="locked" value="09:00" aria-label="Locked" x-h-time-picker-input readonly />
+        <div x-h-time-picker-popup></div>
+      </div>
+      <button type="submit">Send</button>
+    </form>
   </body>
 </html>

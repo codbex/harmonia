@@ -22,13 +22,31 @@
         <div x-h-time-picker-popup :data-label-now="$t('now')" :data-label-ok="$t('done')"></div>
       </div>
     </div>
+    <!-- A language switch changes the formats and the bound labels of these three in one go. The second calendar takes its locale from the language. -->
+    <div class="flex max-w-3xl flex-col gap-2 pt-4">
+      <div
+        id="calendar"
+        x-h-calendar="{ view: 'week', date: '2026-06-19', events: [{ title: 'Review', start: '2026-06-19T14:00', end: '2026-06-19T15:00' }] }"
+        :data-today-label="$t('today')"
+        :data-all-day-label="$t('allDay')"
+        style="height: 20rem"
+      ></div>
+      <div
+        id="calendar-locale"
+        x-h-calendar="{ view: 'week', date: '2026-06-19', locale: $i18n.language, events: [{ title: 'Review', start: '2026-06-19T14:00', end: '2026-06-19T15:00' }] }"
+        :data-today-label="$t('today')"
+        :data-all-day-label="$t('allDay')"
+        style="height: 20rem"
+      ></div>
+      <div id="slots" x-h-slot-picker="{ date: '2026-06-19' }" :data-time-range-label="$t('range')" style="height: 20rem"></div>
+    </div>
     <script>
       if (!window.keepLang) Harmonia.plugins.i18next.setDocumentLanguage(true);
       i18next.init({
         lng: "en",
         resources: {
-          en: { translation: { due: "Due", time: "Time", now: "Now", done: "Done" } },
-          de: { translation: { due: "Fällig", time: "Uhrzeit", now: "Jetzt", done: "Fertig" } },
+          en: { translation: { due: "Due", time: "Time", now: "Now", done: "Done", today: "Today", allDay: "All day", range: "{start} to {end}" } },
+          de: { translation: { due: "Fällig", time: "Uhrzeit", now: "Jetzt", done: "Fertig", today: "Heute", allDay: "Ganztags", range: "{start} bis {end}" } },
         },
       });
     </script>

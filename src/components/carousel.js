@@ -1,8 +1,11 @@
 import { findAncestorState } from '../common/ancestor';
-import { activeElement } from '../common/focus-trap';
 import { rejectModelEventModifiers } from '../common/model';
 import { disabledControlClasses } from '../common/shared-classes';
 import { ChevronLeft, ChevronRight, createSvg } from './../common/icons';
+
+// Whether focus is in `el`, read from the root `el` lives in.
+// That root names the host of a shadow root that holds focus, so a web component in a slide counts.
+const holdsFocus = (el) => el.contains(el.getRootNode().activeElement);
 
 export default function (Alpine) {
   Alpine.directive('h-carousel', (el, { original }, { cleanup, effect, Alpine }) => {
@@ -38,7 +41,7 @@ export default function (Alpine) {
     labelObserver.observe(el, { attributes: true, attributeFilter: ['data-item-label'] });
 
     let timer;
-    let paused = false;
+    let hovered = false;
 
     // Slides register themselves rather than being queried, so the set is never
     // read mid-render. Registration is in mount order, which x-for and later
@@ -151,6 +154,9 @@ export default function (Alpine) {
     observer.observe(el, { childList: true, subtree: true });
 
     function tick() {
+      // Focus inside holds the slide, whatever the pointer does meanwhile.
+      // It is read here and not kept in a flag, since Firefox and WebKit send no `focusout` for a focused control that is removed with its slide.
+      if (holdsFocus(el)) return;
       if (!loop && state.active >= state.count - 1) {
         clearInterval(timer);
         return;
@@ -160,7 +166,7 @@ export default function (Alpine) {
 
     function restartAutoplay() {
       clearInterval(timer);
-      if (autoplay && !paused && state.count > 1) {
+      if (autoplay && !hovered && state.count > 1) {
         timer = setInterval(tick, interval);
       }
     }
@@ -207,19 +213,20 @@ export default function (Alpine) {
     };
 
     const onEnter = () => {
-      paused = true;
+      hovered = true;
       clearInterval(timer);
     };
     const onLeave = () => {
-      paused = false;
+      hovered = false;
       restartAutoplay();
     };
+    // A whole interval passes after focus has left, as it does after the pointer has.
+    const onFocusOut = () => restartAutoplay();
 
     el.addEventListener('keydown', onKeydown);
     el.addEventListener('mouseenter', onEnter);
     el.addEventListener('mouseleave', onLeave);
-    el.addEventListener('focusin', onEnter);
-    el.addEventListener('focusout', onLeave);
+    el.addEventListener('focusout', onFocusOut);
 
     // Start (or restart) autoplay once the slides have registered and bumped the count.
     effect(() => {
@@ -257,8 +264,7 @@ export default function (Alpine) {
       el.removeEventListener('keydown', onKeydown);
       el.removeEventListener('mouseenter', onEnter);
       el.removeEventListener('mouseleave', onLeave);
-      el.removeEventListener('focusin', onEnter);
-      el.removeEventListener('focusout', onLeave);
+      el.removeEventListener('focusout', onFocusOut);
     });
   });
 
@@ -302,7 +308,7 @@ export default function (Alpine) {
       const isActive = active === index;
       el.setAttribute('aria-hidden', String(!isActive));
       // Focus left in a slide that goes inert would drop to the page, so it moves to the carousel.
-      if (!isActive && el.contains(activeElement())) root.focus({ preventScroll: true });
+      if (!isActive && holdsFocus(el)) root.focus({ preventScroll: true });
       // Keeps Tab out of a slide that is off screen, which would scroll the carousel to it.
       el.toggleAttribute('inert', !isActive);
       el.setAttribute('data-active', String(isActive));
