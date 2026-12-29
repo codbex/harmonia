@@ -749,9 +749,12 @@ describe('h-dialog-content', () => {
     }
   });
 
-  it('tells a fade on the same element how wide its focus ring is', () => {
+  // On the content itself the width would be inherited by everything in it, which the browser would then style again on every focus change.
+  it('tells a fade on the same element how wide its focus ring is, on the overlays of the fade and not on the content', () => {
     mountDirective(dialogPlugin, 'h-dialog-content', el);
-    expect(el.classList.contains('focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+    expect(el.classList.contains('focus-visible:[&::before]:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+    expect(el.classList.contains('focus-visible:[&::after]:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+    expect(el.classList.contains('focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(false);
   });
 
   describe('a content that scrolls', () => {

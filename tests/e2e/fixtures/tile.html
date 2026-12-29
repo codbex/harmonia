@@ -37,6 +37,22 @@
       </div>
     </div>
 
+    <!-- Tiles that cannot be used. -->
+    <div id="disabled" class="flex flex-col gap-2" style="width: 28rem">
+      <button id="button-disabled" x-h-tile data-variant="outline" disabled>
+        <div x-h-tile-content>
+          <div x-h-tile-title>Open the forecast</div>
+          <p x-h-tile-description><span>Not ready yet</span></p>
+        </div>
+      </button>
+      <a id="link-disabled" x-h-tile data-variant="outline" href="#column" aria-disabled="true">
+        <div x-h-tile-content>
+          <div x-h-tile-title>Open the budget</div>
+          <p x-h-tile-description><span>Not ready yet</span></p>
+        </div>
+      </a>
+    </div>
+
     <!-- The color a tile written on a link or a button takes under the pointer. -->
     <div id="hover-color" style="background-color: var(--secondary-hover)"></div>
 

@@ -330,14 +330,15 @@ describe.each(['h-card-header', 'h-card-content'])('%s on a link or a button', (
     expect(el.hasAttribute('type')).toBe(false);
   });
 
-  it('makes a button a plain button, and keeps a type the user set', () => {
+  it('makes a button a plain button, whatever type the page wrote, and gives a link none', () => {
     expect(mount('button').getAttribute('type')).toBe('button');
 
-    // A part inside a form can be its submit.
+    // A card never submits a form. That is the job of a button of its own.
     const submit = child('button', { type: 'submit' });
     mountDirective(cardPlugin, name, submit);
-    expect(submit.getAttribute('type')).toBe('submit');
+    expect(submit.getAttribute('type')).toBe('button');
 
+    // On a link `type` names the kind of resource it leads to.
     expect(mount('a').hasAttribute('type')).toBe(false);
   });
 

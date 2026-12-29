@@ -57,6 +57,13 @@
       </template>
     </div>
 
+    <!-- An area written ahead of a component that sets a role of its own on the same element. -->
+    <div id="tiles" x-h-scroll-area x-h-tile-group aria-label="Shortcuts" class="flex flex-col" style="height: 4rem; width: 16rem">
+      <template x-for="item in 6" :key="item">
+        <div x-h-tile x-text="`Shortcut ${item}`"></div>
+      </template>
+    </div>
+
     <!-- An area that scrolls only sideways, with columns that are also taller than it. -->
     <button id="before-row" x-h-button>Before row</button>
     <div id="row" x-h-scroll-area data-orientation="horizontal" aria-label="Timetable" class="hbox gap-2" style="width: 16rem; height: 3rem">

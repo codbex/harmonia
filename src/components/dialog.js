@@ -208,11 +208,13 @@ export default function (Alpine) {
     // The content sits flush with the dialog around it, which leaves no room for a ring around it, so it draws the ring along its inside edge.
     // Where it is the first or the last part of the dialog it takes the dialog's corners, so the ring follows them.
     // A fade on the content reads the width of the ring from `--h-fade-ring` and keeps its edges inside it.
+    // The width is set on the two overlays of the fade and not on the content, where everything in the content would inherit it.
     el.classList.add(
       'outline-ring/50',
       '-outline-offset-[--spacing(0.75)]',
       'focus-visible:outline-[--spacing(0.75)]',
-      'focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]',
+      'focus-visible:[&::before]:[--h-fade-ring:calc(var(--spacing)*0.75)]',
+      'focus-visible:[&::after]:[--h-fade-ring:calc(var(--spacing)*0.75)]',
       'first-rendered:rounded-t-[inherit]',
       'last-rendered:rounded-b-[inherit]'
     );

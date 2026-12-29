@@ -297,13 +297,13 @@ describe('edgeFade', () => {
       expect(el.style.getPropertyValue('--h-fade-cross-end')).toBe('-0.375rem');
     });
 
-    // A custom property is inherited, so a fade inside a focused area would otherwise step in by the ring of that area.
-    it('starts from no ring on its own element, and takes that back on destroy', () => {
+    // A host sets the width of its ring on its two overlays, where nothing inherits it.
+    // So the fade writes no value of its own on the host, which everything in the host would inherit.
+    it('sets no ring on its own element', () => {
       const fade = edgeFade(el);
       fade.update(true);
-      expect(el.classList.contains('[--h-fade-ring:0rem]')).toBe(true);
-      fade.destroy();
-      expect(el.classList.contains('[--h-fade-ring:0rem]')).toBe(false);
+      expect([...el.classList].filter((name) => name.startsWith('[--h-fade-ring'))).toEqual([]);
+      expect(el.style.getPropertyValue('--h-fade-ring')).toBe('');
     });
 
     it('reads the inline padding of a vertical fade from the other side right-to-left', () => {

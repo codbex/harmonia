@@ -9,7 +9,7 @@ function makeControl(el, original) {
   if (el.querySelector(CONTROLS)) {
     throw new Error(`${original} on a link or a button cannot contain a button, a link or a form control`);
   }
-  el.setAttribute('type', 'button');
+  if (el.tagName === 'BUTTON') el.setAttribute('type', 'button');
   el.classList.add(
     'cursor-pointer',
     'text-start',

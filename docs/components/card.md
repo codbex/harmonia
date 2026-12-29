@@ -10,7 +10,7 @@ Use cards to group related information or actions in a visually distinct contain
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
 
-Write the header, the content and the footer directly inside the card. A content takes the card's corners from the element it is directly inside. A flush content inside an element of your own between the two, such as a `<form>` around the content and the footer, has square corners unless that element takes the card's corners too, with `rounded-[inherit]` or a side form such as `rounded-b-[inherit]`.
+Write the header, the content and the footer directly inside the card, where a content follows the card's corners. A flush content wrapped in another element, such as a `<form>` around the content and the footer, has square corners unless that element takes the card's corners too, with `rounded-[inherit]` or a side form such as `rounded-b-[inherit]`.
 
 Add and remove an optional part with `x-if`, or hide it with `x-show` or the `hidden` attribute. Each of the three leaves the other parts spaced as if the part were not there. Don't hide a part with a class such as `hidden`, which can still change the spacing of the parts around it.
 

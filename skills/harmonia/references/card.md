@@ -8,25 +8,25 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 - Usage (line 31)
 - Behavior (line 35)
-- Agent Notes (line 45)
-  - Put a border between a clickable header or content and the parts beside it (line 47)
-- Directives (line 83)
-- API (line 95)
-  - Attributes (line 97)
-  - Modifiers (line 119)
-  - Data Slots (line 127)
-- Examples (line 139)
-  - Action Card (line 141)
-  - Login Form (line 172)
-  - Action Menu (line 205)
-  - Clickable Header (line 232)
-  - Clickable Content (line 249)
-  - Separated Header (line 268)
-  - Separated Footer (line 295)
-  - Separated Header and Footer (line 325)
-  - Flush Content (line 363)
-  - Interactive List (line 409)
-- Notes (line 431)
+- Agent Notes (line 47)
+  - Put a border between a clickable header or content and the parts beside it (line 49)
+- Directives (line 85)
+- API (line 97)
+  - Attributes (line 99)
+  - Modifiers (line 121)
+  - Data Slots (line 129)
+- Examples (line 141)
+  - Action Card (line 143)
+  - Login Form (line 174)
+  - Action Menu (line 207)
+  - Clickable Header (line 234)
+  - Clickable Content (line 251)
+  - Separated Header (line 270)
+  - Separated Footer (line 297)
+  - Separated Header and Footer (line 327)
+  - Flush Content (line 365)
+  - Interactive List (line 411)
+- Notes (line 433)
 
 ## Usage
 
@@ -35,6 +35,8 @@ Use cards to group related information or actions in a visually distinct contain
 ## Behavior
 
 The card itself has no padding. The header, the content and the footer do. By default, the header has left, right and top padding, the content has an all-around padding and the footer has a left, right and bottom padding.
+
+Write the header, the content and the footer directly inside the card, where a content follows the card's corners. A flush content wrapped in another element, such as a `<form>` around the content and the footer, has square corners unless that element takes the card's corners too, with `rounded-[inherit]` or a side form such as `rounded-b-[inherit]`.
 
 Add and remove an optional part with `x-if`, or hide it with `x-show` or the `hidden` attribute. Each of the three leaves the other parts spaced as if the part were not there. Don't hide a part with a class such as `hidden`, which can still change the spacing of the parts around it.
 
@@ -180,7 +182,7 @@ These directives make up one component. Arrange them as the Examples show:
       <button x-h-button data-variant="link">Sign Up</button>
     </div>
   </div>
-  <form x-h-card-content>
+  <form x-h-card-content id="login-form" @submit.prevent>
     <div class="flex flex-col gap-6">
       <div class="grid gap-2">
         <label x-h-label for="email">Email</label>
@@ -196,7 +198,7 @@ These directives make up one component. Arrange them as the Examples show:
     </div>
   </form>
   <div x-h-card-footer class="flex-col gap-2">
-    <button x-h-button data-variant="primary" type="submit" class="w-full">Login</button>
+    <button x-h-button data-variant="primary" type="submit" form="login-form" class="w-full">Login</button>
     <button x-h-button class="w-full">Single sign-on</button>
   </div>
 </div>

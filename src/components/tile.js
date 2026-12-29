@@ -1,5 +1,6 @@
 import { findAncestorState } from '../common/ancestor';
 import { classListStartsWith } from '../common/class-list';
+import { disabledControlClasses } from '../common/shared-classes';
 
 export default function (Alpine) {
   Alpine.directive('h-tile-group', (el) => {
@@ -61,7 +62,8 @@ export default function (Alpine) {
     } else {
       if (el.tagName === 'A' || el.tagName === 'BUTTON') {
         // The group lets the description follow the hover.
-        el.classList.add('group/tile-control', 'hover:bg-secondary-hover', 'hover:text-secondary-foreground');
+        // A disabled tile is dimmed and takes no pointer, so it does not light up.
+        el.classList.add('group/tile-control', 'hover:bg-secondary-hover', 'hover:text-secondary-foreground', ...disabledControlClasses, 'aria-disabled:pointer-events-none', 'aria-disabled:opacity-disabled');
       }
       // A link shows the pointer and starts its text by itself, a button does neither.
       if (el.tagName === 'BUTTON') {

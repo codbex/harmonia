@@ -63,7 +63,7 @@ While the area can scroll, `Tab` moves focus to it, ahead of the controls inside
 
 ## Accessibility
 
-A scroll area on a `div` has the `group` role, and a `role` you set on it is kept. Any other element, such as a list or a `main` element, keeps its own role. Name an area that scrolls with `aria-label`, or with `aria-labelledby` and the `id` of its heading, so a screen reader says what the focused area holds.
+A scroll area on a `div` has the `group` role. A `role` you set on it is kept, and so is the role of a component on the same element, such as the list of an `x-h-tile-group`. Any other element, such as a list or a `main` element, keeps its own role. Name an area that scrolls with `aria-label`, or with `aria-labelledby` and the `id` of its heading, so a screen reader says what the focused area holds.
 
 A dialog or a sheet never opens with focus on a scroll area, and `Tab` passes through an area inside one in the order of the page.
 

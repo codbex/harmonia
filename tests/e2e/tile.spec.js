@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gotoFixture } from './helpers.js';
+import { animationsDone, gotoFixture } from './helpers.js';
 
 // A button shows the default cursor and centers its text, where a link shows
 // the pointer and starts its text by itself. The centering shows only in a tile
@@ -27,6 +27,30 @@ test('a tile written on a button looks and reacts like one written on a link', a
   await button.hover();
   await expect(button).toHaveCSS('background-color', lit);
 });
+
+// A tile that cannot be used must not light up like one that can. Only a real
+// browser tells whether the pointer still reaches it.
+for (const [kind, id] of [
+  ['a disabled button', 'button-disabled'],
+  ['a link with aria-disabled', 'link-disabled'],
+]) {
+  test(`a tile written on ${kind} is dimmed and does not light up under the pointer`, async ({ page }) => {
+    await gotoFixture(page, 'tile');
+    const tile = page.locator(`#${id}`);
+    const background = () => tile.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(tile).toHaveCSS('pointer-events', 'none');
+    expect(Number(await tile.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+    const resting = await background();
+
+    // The tile lets the pointer through, so the element around it takes the `pointerover`.
+    await page.locator('#disabled').evaluate((el) => el.addEventListener('pointerover', () => (window.overDisabled = true), { once: true }));
+    await tile.hover({ force: true });
+    await expect.poll(() => page.evaluate(() => window.overDisabled)).toBe(true);
+    // A tile that did light up would still be on its way to the hover color.
+    await animationsDone(tile);
+    expect(await background()).toBe(resting);
+  });
+}
 
 // The description and muted text set a muted color of their own, which is too
 // faint on the hover color. Only a real browser resolves which of their classes

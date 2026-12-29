@@ -300,10 +300,13 @@ describe('h-sidebar-content', () => {
     }
   });
 
-  it('tells a fade on the same element how wide its focus ring is', () => {
+  // On the content itself the width would be inherited by everything in it, which the browser would then style again on every focus change.
+  it('tells a fade on the same element how wide its focus ring is, on the overlays of the fade and not on the content', () => {
     const el = document.createElement('div');
     mountDirective(sidebarPlugin, 'h-sidebar-content', el);
-    expect(el.classList.contains('focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+    expect(el.classList.contains('focus-visible:[&::before]:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+    expect(el.classList.contains('focus-visible:[&::after]:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(true);
+    expect(el.classList.contains('focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(false);
   });
 
   it('is a tab stop only while it scrolls, and follows its own box and the elements inside it', () => {

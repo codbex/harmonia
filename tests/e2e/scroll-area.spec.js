@@ -160,6 +160,15 @@ test('a div is a group, a list keeps its own meaning and a role the user set is 
   await expect(page.locator('#log')).toHaveAttribute('role', 'log');
 });
 
+// Alpine runs the directives of an element in the order the page wrote them, and here the area comes first.
+// The tile group sets its role only on an element that has none, so an area that had already made the element a group would take the list away from it and its tiles.
+test('an area written ahead of a tile group on the same element leaves the group a list', async ({ page }) => {
+  const tiles = page.locator('#tiles');
+  await expect(tiles).toHaveAttribute('tabindex', '0');
+  await expect(tiles).toHaveAttribute('role', 'list');
+  await expect(tiles.locator('[data-slot=tile]').first()).toHaveAttribute('role', 'listitem');
+});
+
 test('a focused area draws its ring along its inside edge', async ({ page }) => {
   const tall = page.locator('#tall');
   await expect(tall).toHaveAttribute('tabindex', '0');

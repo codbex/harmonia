@@ -6,25 +6,30 @@ Part of the Harmonia Alpine.js component library. Every directive uses the `x-h-
 
 ## Contents
 
-- Usage (line 25)
-- Directives (line 29)
-- API (line 43)
-  - Attributes (line 45)
-  - Data Slots (line 62)
-- Accessibility (line 76)
-- Examples (line 84)
-  - Variants (line 86)
-  - As link (line 134)
-  - With image or icon (line 150)
-  - Long description (line 193)
-  - In group (line 229)
-  - Sizes (line 263)
-  - Selectable (line 271)
-- Notes (line 366)
+- Usage (line 26)
+- Behavior (line 30)
+- Directives (line 34)
+- API (line 48)
+  - Attributes (line 50)
+  - Data Slots (line 67)
+- Accessibility (line 81)
+- Examples (line 89)
+  - Variants (line 91)
+  - As link (line 139)
+  - With image or icon (line 155)
+  - Long description (line 198)
+  - In group (line 234)
+  - Sizes (line 268)
+  - Selectable (line 276)
+- Notes (line 371)
 
 ## Usage
 
 Use tiles to create visually engaging entry points to content, functionality, or related information. Ensure the purpose is clear, and avoid overloading tiles with too much information.
+
+## Behavior
+
+A tile written as a link or a button lights up under the pointer. A `disabled` button tile, or a link or button tile with `aria-disabled="true"`, is dimmed and does not react to the pointer.
 
 ## Directives
 

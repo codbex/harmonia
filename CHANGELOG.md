@@ -21,7 +21,7 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 
 - **New: a header and a content written as a link or a button are clickable.** `x-h-card-header` and `x-h-card-content` on an `<a>` or a `<button>` show the pointer, a hover color, a pressed color and a focus ring along their inside edge. `aria-pressed="true"` or `aria-current` on the part keeps it in the pressed color. An `x-h-card-description` and an `x-h-text.muted` inside take the color of the title while the part is hovered, pressed or selected. A clickable part throws an error when it contains another button, link or form control.
 - **Fixed: a footer sat directly under the header while the content between them was hidden.** With the content hidden by `x-show` or the `hidden` attribute, the 16px between the header and the footer were lost. A footer under a hidden header kept 16px above it, where a footer on its own has 24px. Both now get the padding they have when the part is removed.
-- **Fixed: a flush content kept the default corners on a card whose corners the page changed.** On a card with `rounded-none`, a table or a list in it was still clipped to round corners, and on a card more rounded than the default what it held reached past the card's curve. A content now takes the corners of the card, whatever they are.
+- **Fixed: a flush content kept the default corners on a card whose corners the page changed.** On a card with `rounded-none`, a table or a list in it was still clipped to round corners, and on a card more rounded than the default what it held reached past the card's curve. The content element now takes the corners of the card, whatever they are.
 
 ### Code Block
 
@@ -75,6 +75,7 @@ It also fixes keyboard access to the scroll areas the library adds itself. The t
 
 - **Fixed: a tile written as a button showed no hover color and no pointer, and centered its description where the tile was wider than its text.** `x-h-tile` on a `<button>` now lights up under the pointer and starts its text as a link tile does.
 - **Fixed: the description of a tile written as a link was hard to read while the tile was hovered.** On the hover color its muted text stood 4.1 to 1 in the light theme and 3.8 to 1 in the dark one. `x-h-tile-description` and `x-h-text.muted` in a tile written as a link or a button now take the color of the title while the tile is hovered.
+- **Fixed: a disabled tile looked and reacted like an enabled one.** `x-h-tile` on a `disabled` button, or on a link or a button with `aria-disabled="true"`, is now dimmed and does not react to the pointer.
 
 ### New utility classes
 

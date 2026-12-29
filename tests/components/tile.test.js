@@ -90,6 +90,14 @@ describe('h-tile (as a link or a button)', () => {
     expect(mount(tag).classList.contains('group/tile-control')).toBe(true);
   });
 
+  // A disabled tile that lit up under the pointer would look like one that can be used.
+  it.each(['a', 'button'])('is dimmed and takes no pointer while it is disabled on <%s>', (tag) => {
+    const el = mount(tag);
+    for (const name of ['disabled:pointer-events-none', 'disabled:opacity-disabled', 'aria-disabled:pointer-events-none', 'aria-disabled:opacity-disabled']) {
+      expect(el.classList.contains(name), name).toBe(true);
+    }
+  });
+
   it('shows the pointer and starts its text on a button', () => {
     // A button shows the default cursor and centers its text.
     const el = mount('button');
@@ -113,6 +121,8 @@ describe('h-tile (as a link or a button)', () => {
     expect(el.classList.contains('hover:text-secondary-foreground')).toBe(false);
     expect(el.classList.contains('text-start')).toBe(false);
     expect(el.classList.contains('group/tile-control')).toBe(false);
+    expect(el.classList.contains('disabled:opacity-disabled')).toBe(false);
+    expect(el.classList.contains('aria-disabled:opacity-disabled')).toBe(false);
   });
 });
 

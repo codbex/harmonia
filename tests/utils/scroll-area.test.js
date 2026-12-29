@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFocusable, getFocusTargets } from '../../src/common/focusable.js';
 import cardPlugin from '../../src/components/card.js';
+import tilePlugin from '../../src/components/tile.js';
 import scrollAreaPlugin from '../../src/utils/scroll-area.js';
 import { mountDirective } from '../test-utils.js';
 
@@ -53,28 +54,50 @@ describe('h-scroll-area', () => {
     }
   });
 
-  it('makes a div a group, unless the user set a role', () => {
+  it('makes a div a group, unless the user set a role', async () => {
     mountDirective(scrollAreaPlugin, 'h-scroll-area', el);
-    expect(el.getAttribute('role')).toBe('group');
-
     const log = document.createElement('div');
     log.setAttribute('role', 'log');
     mountDirective(scrollAreaPlugin, 'h-scroll-area', log);
+    await Promise.resolve();
+
+    expect(el.getAttribute('role')).toBe('group');
     expect(log.getAttribute('role')).toBe('log');
   });
 
+  // A component on the same element sets its role when its own directive runs, which can be after the area's.
+  // The page decides that order by the order it writes the two attributes in, so the group waits for all of them.
+  it('keeps the role a component on the same element sets after the area was mounted', async () => {
+    mountDirective(scrollAreaPlugin, 'h-scroll-area', el);
+    expect(el.hasAttribute('role')).toBe(false);
+    mountDirective(tilePlugin, 'h-tile-group', el);
+    await Promise.resolve();
+
+    expect(el.getAttribute('role')).toBe('list');
+  });
+
   // A list or a landmark that became a group would no longer be one.
-  it.each(['ul', 'ol', 'main', 'nav', 'section', 'pre'])('leaves a %s with the meaning it has', (tag) => {
+  it.each(['ul', 'ol', 'main', 'nav', 'section', 'pre'])('leaves a %s with the meaning it has', async (tag) => {
     const other = document.createElement(tag);
     mountDirective(scrollAreaPlugin, 'h-scroll-area', other);
+    await Promise.resolve();
     expect(other.hasAttribute('role')).toBe(false);
   });
 
-  it('draws its focus ring along its inside edge, and tells a fade on the same element how wide the ring is', () => {
+  it('draws its focus ring along its inside edge', () => {
     mountDirective(scrollAreaPlugin, 'h-scroll-area', el);
-    for (const name of ['outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]', 'focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]']) {
+    for (const name of ['outline-ring/50', '-outline-offset-[--spacing(0.75)]', 'focus-visible:outline-[--spacing(0.75)]']) {
       expect(el.classList.contains(name), name).toBe(true);
     }
+  });
+
+  // On the area itself the width would be inherited by everything in the area, which the browser would then style again on every focus change.
+  it('tells a fade on the same element how wide the ring is, on the overlays of the fade and not on the area', () => {
+    mountDirective(scrollAreaPlugin, 'h-scroll-area', el);
+    for (const name of ['focus-visible:[&::before]:[--h-fade-ring:calc(var(--spacing)*0.75)]', 'focus-visible:[&::after]:[--h-fade-ring:calc(var(--spacing)*0.75)]']) {
+      expect(el.classList.contains(name), name).toBe(true);
+    }
+    expect(el.classList.contains('focus-visible:[--h-fade-ring:calc(var(--spacing)*0.75)]')).toBe(false);
   });
 
   it('is a tab stop only while it scrolls, and follows its own box and the elements inside it', () => {

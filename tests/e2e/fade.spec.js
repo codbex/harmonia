@@ -300,9 +300,10 @@ test('x-h-fade on a dialog content keeps its edges inside the focus ring while t
   expect(await overlayCoversEdge(content, 'end', false, 6)).toBe(true);
 });
 
-// The width of the ring reaches the fade through a custom property, which is inherited.
-// Without a reset on its own element, a fade would take the ring of a focused area around it for its own.
-test('x-h-fade on an element inside a focused scroll area stays at its own edges', async ({ page }) => {
+// The width of the ring reaches the fade through a custom property, which the area sets on its own overlays.
+// Set on the area itself it would be inherited. A fade inside would take the ring of the focused area for its own,
+// and the browser would work out the styles of everything in the area again each time focus arrives or leaves.
+test('x-h-fade on an element inside a focused scroll area stays at its own edges, and nothing in the area carries the width of its ring', async ({ page }) => {
   const outer = page.locator('#ring-outer');
   const inner = page.locator('#ring-inner');
   await expect(outer).toHaveAttribute('tabindex', '0');
@@ -318,6 +319,8 @@ test('x-h-fade on an element inside a focused scroll area stays at its own edges
   await expect(outer).toBeFocused();
   await expect(outer).toHaveCSS('outline-style', 'solid');
   expect(await insets()).toEqual(['0px', '0px', '0px']);
+  const carried = await outer.evaluate((el) => [...el.querySelectorAll('*')].map((inside) => getComputedStyle(inside).getPropertyValue('--h-fade-ring')).filter(Boolean));
+  expect(carried).toEqual([]);
 });
 
 // A fade reads the computed style, writes, reads the scroll box and writes again.
